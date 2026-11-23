@@ -65,10 +65,10 @@ function admUser(user) {
   const self = user.id === account.user?.id, actions = [];
   if (!user.owner && !self) actions.push(user.banned ? ["unban", "Unban"] : ["ban", "Ban"]);
   if (!user.banned) {
-    if (!user.admin) actions.push(["promote", "Make admin"]);
+    if (!user.admin && account.user?.owner) actions.push(["promote", "Make admin"]);
     else if (!user.owner && !self) actions.push(["demote", "Remove admin"]);
   }
-  const tags = [user.owner && t("owner"), user.admin && t("admin"), user.banned && t("banned"), self && t("you")].filter(Boolean).map(tag => `<i class="adm-tag">${tag}</i>`).join(" ");
+  const tags = [user.owner && t("owner"), user.admin && t("admin"), user.banned && t("banned"), user.mfa && t("2FA"), self && t("you")].filter(Boolean).map(tag => `<i class="adm-tag">${tag}</i>`).join(" ");
   return `<li class="adm-item"><div class="adm-head"><strong>${esc(user.name)}</strong> ${tags}
       <small>Discord ${esc(user.id)} · ${tn(user.teams, "{n} team")} · ${tn(user.reported, "{n} report")} · ${t("last login {date}", { date: admDate(user.seen) })}</small></div>
     <div class="adm-actions">${actions.map(([action, label]) => `<button class="tool${["ban", "demote"].includes(action) ? " ed-danger" : ""}" data-adm-user="${esc(user.id)}" data-adm-action="${action}">${t(label)}</button>`).join("")}</div></li>`;
@@ -80,9 +80,16 @@ async function admAct(kind, id, action) {
   if (action === "ban") {
     if (!confirm(t("Ban this account? It is logged out everywhere and can't log in again until unbanned."))) return;
     body = { ...body, removeTeams: confirm(t("Also take all of this account's teams off the site?")) };
+  } else if (action === "promote") {
+    // Handing out admin needs the name typed back, and the account must have two-factor login on Discord
+    const name = $(`[data-adm-user="${CSS.escape(id)}"]`)?.closest(".adm-item")?.querySelector("strong")?.textContent || "";
+    const typed = prompt(t("Make this account an admin? Admins can ban accounts and take teams down. Type its name to confirm: {name}", { name }));
+    if (typed === null) return;
+    body = { ...body, confirm: typed.trim() };
   } else if (["remove", "demote", "reject"].includes(action) && !confirm(t("Are you sure?"))) return;
   const result = await postJson(`/api/admin/${kind === "team" ? "teams" : "users"}`, body);
-  adm.message = result.ok ? t("Done.") : { state: t("Someone changed this first. The list was loaded again."), owner: t("The owner's account can't be changed."), self: t("You can't do that to your own account.") }[result.error] || t("That did not work. Try again.");
+  adm.message = result.ok ? t("Done.") : { state: t("Someone changed this first. The list was loaded again."), owner: t("The owner's account can't be changed."), self: t("You can't do that to your own account."),
+    mfa: t("This account needs two-factor login on Discord, and must log in to the site again so it shows. Then try again."), confirm: t("The name did not match, so nothing changed."), "owner-only": t("Only the owner can make someone an admin.") }[result.error] || t("That did not work. Try again.");
   if (result.ok) markFresh();
   admLoad();
 }

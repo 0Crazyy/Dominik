@@ -229,8 +229,28 @@ async function edLoadShared(code) {
   edMessage = "Team loaded from the link.";
   route();
 }
+// /editor?edit=<id>: a team already on the site is opened to be changed. The server decides who may save it
+let edEditing = 0;
+async function edLoadEdit(id) {
+  const list = await fetch(`/api/teams?fresh=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  const item = Array.isArray(list) ? list.find(x => x?.id === id) : null;
+  if (!item?.team) return edStatus("That team could not be opened. Your saved team is still here.");
+  edDraft = edClean(item.team);
+  edSave();
+  edEditing = id;
+  edMessage = "Editing a team on the site. Save changes when you are done.";
+  route();
+}
 function edImport() {
-  const shared = new URLSearchParams(location.search).get("s");
+  const params = new URLSearchParams(location.search), editId = Number(params.get("edit"));
+  if (/^\d{1,9}$/.test(params.get("edit") || "") && editId > 0) {
+    history.replaceState(null, "", location.pathname);
+    pageUrl = location.href;
+    edMessage = "Loading the team...";
+    edLoadEdit(editId);
+    return;
+  }
+  const shared = params.get("s");
   if (/^[a-z0-9]{6,12}$/.test(shared || "")) {
     history.replaceState(null, "", location.pathname);
     pageUrl = location.href;
@@ -379,7 +399,10 @@ function edTopBar(team) {
       <div class="ed-topbar-page">${page ? menuIcon(dir, page.name) : ""}<span><small>${esc(t(page?.kind || "Page"))}</small><b>${esc(page?.name || "")}</b></span>
         <button type="button" class="ed-pill" data-ed="choose">${t("Change")}</button></div>
       <div class="ed-topbar-actions" role="group" aria-label="${t("Share and send")}">
-        <button type="button" class="ed-pill ed-pill-main" data-ed="send">${t("Publish")}</button>
+        ${edEditing
+          ? `<button type="button" class="ed-pill ed-pill-main" data-ed="save-edit">${t("Save changes")}</button>
+        <button type="button" class="ed-pill" data-ed="stop-edit">${t("Stop editing")}</button>`
+          : `<button type="button" class="ed-pill ed-pill-main" data-ed="send">${t("Publish")}</button>`}
         <button type="button" class="ed-pill" data-ed="link">${t("Copy link")}</button>
         <button type="button" class="ed-pill" data-export>${t("Export image")}</button>
         <button type="button" class="ed-pill ed-pill-danger" data-ed="reset">${t("Start over")}</button>
@@ -1036,7 +1059,10 @@ const ED_ERRORS = {
   off: "Publishing teams is not available right now.",
   bad: "The site could not read this team. Reload the page and send again.",
   restamped: "This page was open for too long. Wait a few seconds and send again.",
-  network: "The team could not be sent. Check your connection and try again."
+  network: "The team could not be sent. Check your connection and try again.",
+  forbidden: "Only the author or an admin can change this team.",
+  gone: "This team is no longer on the site.",
+  state: "This team is no longer on the site."
 };
 // Mirrors teamProblem() of server/team.js, so most mistakes are caught before the verification shows up
 function edProblem(team) {
@@ -1098,6 +1124,22 @@ async function edSend() {
   if (result.error === "login") { location.href = signInHref("/editor"); return; }
   // A new time stamp starts the 10 seconds the server waits for again, so the message says to wait
   if (result.error === "stale") { edConfig = edLoadConfig(); return edStatus(ED_ERRORS.restamped); }
+  edStatus(ED_ERRORS[result.error] || ED_ERRORS.network);
+}
+// Saves the open team over the one on the site (/api/team-edit). No verification step: the account is the proof
+async function edSaveEdit() {
+  const problem = edProblem(edDraft);
+  if (problem) return edStatus(ED_ERRORS[problem]);
+  if (!account.user) return edStatus(ED_ERRORS.login);
+  edStatus("Saving...");
+  const result = await postJson("/api/team-edit", { id: edEditing, team: edDraft });
+  if (result.ok) {
+    markFresh();
+    edEditing = 0;
+    location.href = buildHref(result.page, `c-${result.id}`);
+    return;
+  }
+  if (result.error === "login") { location.href = signInHref("/editor"); return; }
   edStatus(ED_ERRORS[result.error] || ED_ERRORS.network);
 }
 
@@ -1471,6 +1513,7 @@ addEventListener("click", e => {
     if (button.dataset.ed === "reset") {
       if (!confirm(t("Clear this team and start over?"))) return;
       edDraft = edBlank();
+      edEditing = 0;
       edSave();
       edPickerTarget = null;
       edCubSkillPick = null;
@@ -1485,6 +1528,13 @@ addEventListener("click", e => {
       return scrollTo({ top: 0 });
     }
     if (button.dataset.ed === "send") edOpenSend();
+    if (button.dataset.ed === "save-edit") edSaveEdit();
+    if (button.dataset.ed === "stop-edit") {
+      // The draft stays, now as a new team that can be published separately
+      edEditing = 0;
+      edStatus("");
+      route();
+    }
     if (button.dataset.ed === "confirm") edSend();
     if (button.dataset.ed === "link") edCopyLink();
     return;

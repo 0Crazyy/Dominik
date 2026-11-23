@@ -1,6 +1,6 @@
 // /api/me: the account of this browser.
 // GET answers { user, liked } (user is null when logged out); with ?teams=1 it adds the account's own teams, for /account.
-// DELETE erases the account and everything it made (LGPD art. 18 VI, GDPR art. 17): its teams, likes, reports and sessions.
+// DELETE erases the account and everything it made (LGPD art. 18 VI, GDPR art. 17): its teams, likes, reports, comments and sessions.
 import { isAdmin, isOwner, json, needUser, setCookie } from "../../server/session.js";
 
 export async function onRequestGet({ request, env }) {
@@ -25,6 +25,7 @@ export async function onRequestDelete({ request, env }) {
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM likes WHERE user_id = ?1 OR team_id IN (${mine})`).bind(user.id),
     env.DB.prepare(`DELETE FROM reports WHERE user_id = ?1 OR team_id IN (${mine})`).bind(user.id),
+    env.DB.prepare(`DELETE FROM comments WHERE user_id = ?1 OR team_id IN (${mine})`).bind(user.id),
     env.DB.prepare("DELETE FROM teams WHERE user_id = ?1").bind(user.id),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?1").bind(user.id),
     env.DB.prepare("DELETE FROM users WHERE id = ?1").bind(user.id)

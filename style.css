@@ -492,6 +492,8 @@ nav a.sr{justify-content:flex-start;align-items:center;gap:10px;padding:6px 8px;
 .contact-label{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
 .contact-name{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
 .contact-name .tool{margin-left:auto}
+.contact-gap{margin-top:20px}
+.contact-name strong.contact-mail{font-size:18px}
 .contact-name strong{font-size:26px;overflow-wrap:anywhere}
 .contact-card ul{display:grid;gap:10px;margin-top:14px;padding:0;list-style:none;font-family:var(--prose);font-size:15px;line-height:1.5;color:#dcdaf0}
 .contact-card a{color:#fff;text-decoration:underline}
@@ -968,6 +970,9 @@ a.empty-link:hover{border-color:var(--red);background:#ffffff08;color:var(--txt)
 .mt-art{width:56px}
 .mt-art.wpn-art,.mt-art.cub-art{width:72px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.pin-knob,.hero-mark img,.hero-splash span,.fcard .bar{animation:none!important}.hero-splash span{opacity:1}}
+.notice span{flex:1}
+.notice-x{flex:none;margin-left:12px;padding:0 6px;border:0;background:none;color:inherit;font-size:22px;line-height:1;cursor:pointer}
+.notice-x:hover{opacity:.65}
 /* From this width the notice fits on one line, inside the empty space at the top of #main, so it moves nothing below it */
 @media(min-width:1440px){#main{position:relative}#noticeBox{position:absolute;inset:0 0 auto}.notice{height:30px;margin:0;padding:0 14px;font-size:13px}}
 @media(min-width:1520px){.notice{font-size:14px}}
@@ -1732,3 +1737,19 @@ a.ctile:hover{border-color:color-mix(in srgb,var(--c) 60%,#fff0);transform:trans
 .adm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .adm-actions:empty{display:none}
 .adm-actions .ed-danger{background:none;color:#ff8a94;border-color:#6b2a30}
+/* Comments under a community team */
+.comments{margin-top:32px;max-width:720px;margin-inline:auto}
+.comments h2{font-size:20px;margin-bottom:12px}
+.cm-form textarea{width:100%;padding:8px;background:var(--bg);border:1px solid var(--line);color:var(--txt);font:15px var(--prose);resize:vertical}
+.cm-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.cm-status{font-size:13px;color:var(--mute)}
+.cm-login{margin-bottom:12px;color:var(--mute)}
+.cm-list{list-style:none;padding:0;margin-top:16px;display:grid;gap:10px}
+.cm{padding:10px 12px;background:var(--panel);border:1px solid var(--line)}
+.cm-head{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--mute)}
+.cm-head b{color:var(--txt);font-size:14px}
+.cm-del{margin-left:auto;padding:0;border:0;background:none;color:var(--mute);font:inherit;cursor:pointer}
+.cm-del:hover{color:#ff4d4d}
+.cm p{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--prose);font-size:15px;line-height:1.45}
+/* The site-wide bar (#noticeBox): red text on a dark slate, apart from the page background */
+#noticeBox .notice{background:#22242d;border-bottom:2px solid var(--red);color:#ff5a5a}

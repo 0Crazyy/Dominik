@@ -108,7 +108,7 @@ Plain HTML, CSS and JavaScript with no build step and no runtime dependencies. I
 
 ## Feedback
 
-Found a wrong build, or have a question or suggestion? Message **crazy117** on Discord. You can also find the details on the [Credits page](https://dominiko.pages.dev/credits).
+Found a wrong build, or have a question or suggestion? Message **crazy117** on Discord or write to **info.dominik@proton.me**. You can also find the details on the [Credits page](https://dominiko.pages.dev/credits).
 
 If the site helps you, you can [support it on Ko-fi](https://ko-fi.com/ofcrazy).
 

@@ -114,11 +114,14 @@ const WH_FRAME = {
 
 const classIcon = name => `assets/classes/${name}.png`;
 
-// Shown above any build with this character until the date below (Brasília time)
-const NEW_CHARACTER_NOTICE = {
-  name: "Leia: Fortunaster", until: "2026-11-12T02:00:00-03:00",
-  text: "Leia: Fortunaster is a recent character, so there is little feedback on these builds so far. It's recommended to wait at least 1 week for more information. Take it with a grain of salt."
+// The bar at the top of every page. Closing it is remembered in this browser; change the version to show it again
+const SITE_NOTICE = {
+  version: "construction-1",
+  text: "Dominik is still under construction. Things may break or not work properly while it grows."
 };
+const NOTICE_KEY = "dominik-site-notice";
+const noticeClosed = () => { try { return localStorage.getItem(NOTICE_KEY) === SITE_NOTICE.version; } catch { return false; } };
+const siteNotice = () => noticeClosed() ? "" : `<div id="noticeBox"><p class="notice" role="note"><span>${esc(t(SITE_NOTICE.text))}</span><button type="button" class="notice-x" data-notice-close aria-label="${t("Close")}">×</button></p></div>`;
 
 // Rank badge of a card: its own, or SSS on free frames and SS on the rest
 const rankArt = c => c.rank || (TL_FREE[c.name] ? "assets/rank/SSS.png" : "assets/rank/SS.png");
@@ -893,15 +896,11 @@ function buildList(path) {
     <div class="blist">${builds.map(b => listRow(path, b)).join("")}</div>
     <p class="empty" hidden>${t("No builds match this search.")}</p></div>`;
 }
-const noticeTimeLeft = () => Date.parse(NEW_CHARACTER_NOTICE.until) - Date.now();
-const notice = cards => noticeTimeLeft() > 0 && cards.some(c => c.name === NEW_CHARACTER_NOTICE.name) ? `<p class="notice" role="note">${esc(t(NEW_CHARACTER_NOTICE.text))}</p>` : "";
 // The category of a page (Assets, Energy...), small above its title
 const eyebrow = text => `<p class="eyebrow">${text}</p>`;
 let shownTeam = null; // the build on screen, for the export button
 const pickedVariant = sel => COMPS[sel].variants?.find(x => x.id === chosen);
 const pickedCards = sel => sel && (COMPS[sel].variants ? pickedVariant(sel)?.cards : COMPS[sel].cards);
-// Sits above the page title, so it has its own box and changes along with the build on screen
-const teamNotice = sel => { const cards = pickedCards(sel); return cards ? notice(cards) : ""; };
 // Only shows while the cards slide: who is in the team, and a way to change card without swiping
 function pager(cards) {
   const member = (c, i) => `<button class="pg-${c.bar}" data-slide="${i}" aria-label="${esc(t("Show {name}", { name: c.name }))}">${c.portrait ? pic(c.portrait) : ""}<span>${esc(c.name.split(":")[0])}</span></button>`;
@@ -922,9 +921,9 @@ function team(path, pick) {
     const back = `<div class="backs"><a class="back" href="/${path}">‹ ${esc(t("{name} builds", { name: list }))}</a></div>`;
     if (!shown) return `${back}<p class="empty">${t("Build not found.")}</p>`;
     const v = pickedVariant(shown), name = v?.name || COMPS[shown].name, by = byLine(v?.author, v?.date);
-    return `<div id="noticeBox">${teamNotice(shown)}</div>${back}<h1>${esc(name)}</h1>
+    return `${back}<h1>${esc(name)}</h1>
       <p class="sub">${esc(list)} · ${t(TEAM_LISTS[kind].label)}</p>${by ? `<p class="brow-by">${by}</p>` : ""}<p class="brow-tags build-tags">${buildTags(shown, v?.group, "")}</p>
-      <div id="compBox">${compBody(shown)}</div>`;
+      <div id="compBox">${compBody(shown)}</div>${commentsSection(v?.teamId)}`;
   }
   const head = `${eyebrow(t(TEAM_LISTS[kind].label))}<h1>${list}</h1>`;
   // The whole box opens the Team Builder
@@ -1344,6 +1343,8 @@ const creditsPage = () => `<div class="credits-page"><h1>${t("Credits")}</h1><p 
     <section class="contact-card">
       <p class="contact-label">Discord</p>
       <div class="contact-name"><span class="credit-art big">${pic("assets/credits/crazy117.png")}</span><strong>crazy117</strong><button class="tool" data-copy="crazy117">${t("Copy")}</button></div>
+      <p class="contact-label contact-gap">Email</p>
+      <div class="contact-name"><strong class="contact-mail"><a href="mailto:info.dominik@proton.me">info.dominik@proton.me</a></strong><button class="tool" data-copy="info.dominik@proton.me">${t("Copy")}</button></div>
       <div class="contact-links">
         <a class="tool contact-kofi" href="${DISCORD_INVITE}" target="_blank" rel="noopener noreferrer">${pic("assets/credits/discord.png")}${t("Join the Discord server")}</a>
         <a class="tool contact-kofi icon-only" href="${KOFI}" target="_blank" rel="noopener noreferrer" aria-label="${t("Support me on Ko-fi")}" title="${t("Support me on Ko-fi")}">${pic("assets/credits/kofi.png")}</a>
@@ -2440,8 +2441,9 @@ function teamActions(v) {
     ? `<button class="tool like-btn${liked ? " on" : ""}" data-like="${v.teamId}" aria-pressed="${liked}" aria-label="${t("Like")}">♥ <span>${v.likes}</span></button>`
     : `<a class="tool like-btn" href="${esc(signInHref())}" data-signin title="${t("Log in to like")}">♥ <span>${v.likes}</span></a>`;
   const report = user && !mine ? `<button class="tool" data-report="${v.teamId}">${t("Report")}</button>` : "";
+  const edit = user && (mine || user.admin) ? `<button class="tool" data-team-edit="${v.teamId}">${t("Edit")}</button>` : "";
   const remove = user && (mine || user.admin) ? `<button class="tool ed-danger" data-team-delete="${v.teamId}">${mine ? t("Delete") : t("Remove (admin)")}</button>` : "";
-  return `<span class="team-actions">${like}${report}${remove}</span>`;
+  return `<span class="team-actions">${like}${report}${edit}${remove}</span>`;
 }
 const variantOf = teamId => Object.values(COMPS).flatMap(c => c.variants || []).find(v => v.teamId === teamId);
 async function toggleLike(button) {
@@ -2467,10 +2469,89 @@ async function deleteTeam(id) {
   location.href = `/${location.pathname.split("/").filter(Boolean).slice(0, 2).join("/")}`;
 }
 $("#main").addEventListener("click", e => {
-  const like = e.target.closest("[data-like]"), report = e.target.closest("[data-report]"), remove = e.target.closest("[data-team-delete]");
+  const like = e.target.closest("[data-like]"), report = e.target.closest("[data-report]"), remove = e.target.closest("[data-team-delete]"), edit = e.target.closest("[data-team-edit]");
+  if (edit && confirm(t("Open this team in the Team Builder? It replaces the team saved in your editor."))) location.href = `/editor?edit=${Number(edit.dataset.teamEdit)}`;
   if (like) toggleLike(like);
   if (report) openReport(Number(report.dataset.report));
   if (remove) deleteTeam(Number(remove.dataset.teamDelete));
+});
+/* ---------- comments under a community team: /api/comments ---------- */
+const COMMENT_MAX = 500;
+const commentsCache = new Map(); // team id -> its comments, so a redraw of the page doesn't blink
+const COMMENT_ERRORS = {
+  links: "Links are not allowed in comments.",
+  long: "That comment is too long.",
+  limit: "You are commenting too fast. Wait a little and try again.",
+  duplicate: "You already wrote that.",
+  gone: "This team is no longer on the site.",
+  login: "Log in with Discord to comment.",
+  network: "The comment could not be sent. Check your connection and try again."
+};
+function commentRow(c) {
+  const mine = account.user?.id === c.user, canDelete = mine || account.user?.admin;
+  const date = new Date(c.created).toISOString().slice(0, 10);
+  const del = canDelete ? `<button type="button" class="cm-del" data-comment-delete="${c.id}">${mine ? t("Delete") : t("Remove (admin)")}</button>` : "";
+  return `<li class="cm"><div class="cm-head"><b>${esc(c.author)}</b><time datetime="${date}">${date}</time>${del}</div><p>${esc(c.body)}</p></li>`;
+}
+function commentsSection(teamId, load = true) {
+  if (!teamId) return "";
+  const list = commentsCache.get(teamId);
+  if (load) queueMicrotask(() => loadComments(teamId));
+  const form = account.user
+    ? `<form class="cm-form" data-comment-form="${teamId}"><textarea name="body" rows="3" maxlength="${COMMENT_MAX}" required placeholder="${t("Write a comment...")}" aria-label="${t("Write a comment...")}"></textarea>
+        <div class="cm-bar"><span class="cm-status" role="status" aria-live="polite"></span><button class="tool ed-primary">${t("Post comment")}</button></div></form>`
+    : account.ready ? `<p class="cm-login"><a href="${esc(signInHref())}" data-signin>${t("Log in with Discord to comment")}</a></p>` : "";
+  return `<section class="comments" id="comments" data-comments="${teamId}"><h2>${t("Comments")}${list ? ` (${list.length})` : ""}</h2>${form}
+    ${list ? (list.length ? `<ul class="cm-list">${list.map(commentRow).join("")}</ul>` : `<p class="empty">${t("No comments yet.")}</p>`) : `<p class="empty">${t("Loading...")}</p>`}</section>`;
+}
+async function loadComments(teamId) {
+  const result = await fetch(`/api/comments?team=${teamId}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!result?.comments) return;
+  commentsCache.set(teamId, result.comments);
+  paintComments(teamId);
+}
+// Draws the section again without touching the box being typed in
+function paintComments(teamId) {
+  const box = $(`[data-comments="${teamId}"]`);
+  if (!box) return;
+  const draft = $("textarea", box)?.value || "";
+  const next = document.createElement("template");
+  next.innerHTML = commentsSection(teamId, false);
+  box.innerHTML = $("section", next.content).innerHTML;
+  const area = $("textarea", box);
+  if (area && draft) area.value = draft;
+}
+async function postComment(form) {
+  const teamId = Number(form.dataset.commentForm), area = form.elements.body, status = $(".cm-status", form), button = $("button", form);
+  const text = area.value.trim();
+  if (!text) return;
+  button.disabled = true;
+  status.textContent = "";
+  const result = await postJson("/api/comments", { team: teamId, body: text });
+  button.disabled = false;
+  if (result.error === "login") { location.href = signInHref(); return; }
+  if (!result.ok) { status.textContent = t(COMMENT_ERRORS[result.error] || COMMENT_ERRORS.network); return; }
+  area.value = "";
+  commentsCache.set(teamId, [...(commentsCache.get(teamId) || []), result.comment]);
+  paintComments(teamId);
+}
+async function deleteComment(button) {
+  const id = Number(button.dataset.commentDelete), box = button.closest("[data-comments]"), teamId = Number(box.dataset.comments);
+  const mine = commentsCache.get(teamId)?.find(c => c.id === id)?.user === account.user?.id;
+  if (!confirm(mine ? t("Delete this comment for good?") : t("Hide this comment? It stays in the database, out of sight."))) return;
+  const result = await postJson("/api/comments", { id }, "DELETE");
+  if (!result.ok) { alert(t("The comment could not be deleted. Reload the page and try again.")); return; }
+  commentsCache.set(teamId, (commentsCache.get(teamId) || []).filter(c => c.id !== id));
+  paintComments(teamId);
+}
+addEventListener("submit", e => {
+  if (!e.target.matches?.("[data-comment-form]")) return;
+  e.preventDefault();
+  postComment(e.target);
+});
+addEventListener("click", e => {
+  const del = e.target.closest?.("[data-comment-delete]");
+  if (del) deleteComment(del);
 });
 // The report form: a reason from the list and an optional note
 function openReport(id) {
@@ -2533,12 +2614,12 @@ function accountPage() {
     <section class="account-card"><h2>${t("Your teams")}</h2>
       ${!teams ? `<p class="sub">${t("Loading...")}</p>` : teams.length ? `<ul class="account-teams">${teams.map(row).join("")}</ul>` : `<p class="sub">${t("You have not published a team yet. Make one in the {link}.", { link: `<a href="/editor">${t("Team Builder")}</a>` })}</p>`}</section>
     <section class="account-card"><h2>${t("Your data")}</h2>
-      <p class="sub">${t("Download everything the site keeps about your account, or erase the account with your teams, likes and reports. Erasing can't be undone.")} <a href="/privacy">${t("Privacy")}</a></p>
+      <p class="sub">${t("Download everything the site keeps about your account, or erase the account with your teams, likes, comments and reports. Erasing can't be undone.")} <a href="/privacy">${t("Privacy")}</a></p>
       <div class="account-buttons"><a class="tool" href="/api/me/export" download>${t("Download my data")}</a>${user.owner ? "" : `<button class="tool ed-danger" data-erase>${t("Delete my account")}</button>`}</div>
     </section>`;
 }
 async function eraseAccount() {
-  if (!confirm(t("Delete your account? Your teams, likes and reports are erased too, and this can't be undone."))) return;
+  if (!confirm(t("Delete your account? Your teams, likes, comments and reports are erased too, and this can't be undone."))) return;
   const result = await postJson("/api/me", null, "DELETE");
   if (!result.ok) { alert(t("The account could not be deleted. Try again.")); return; }
   markFresh();
@@ -2571,13 +2652,13 @@ function adminPage() {
 const PRIVACY_UPDATED = "2026-11-23";
 const PRIVACY = [
   ["Who is responsible", [
-    "Dominik is an independent site run by one person, known on Discord as crazy117, who decides how its data is used (the \"controller\" under Brazil's LGPD and the EU's GDPR). Questions and requests go to crazy117 on Discord; the contact is on the {credits} page.",
+    "Dominik is an independent site run by one person, known on Discord as crazy117, who decides how its data is used (the \"controller\" under Brazil's LGPD and the EU's GDPR). Questions and requests go to crazy117 on Discord or to {mail}; the contact is on the {credits} page.",
     "The site is not affiliated with Kuro Games."
   ]],
   ["What the site collects, and why", [
     "Browsing needs no account, and the site itself keeps no record of who visits it.",
     "When you log in with Discord, the site receives your Discord user id and display name, and nothing else: no email, no password, no avatar, no list of servers. The id tells your account apart; the name is shown as the author of your teams.",
-    "What you do with an account is kept with it: the teams you publish, the teams you like, and the reports you send.",
+    "What you do with an account is kept with it: the teams you publish, the teams you like, the comments you write, and the reports you send.",
     "When you publish a team or create a short link in the Team Builder, the site keeps your internet address in hashed form (scrambled with a secret, so it can't be turned back into the address) to limit how many each address can send. It is erased after 2 days.",
     "Publishing a team runs Cloudflare Turnstile, a check that tells people from bots without puzzles. Cloudflare Web Analytics counts page views without cookies and without identifying anyone."
   ]],
@@ -2599,13 +2680,13 @@ const PRIVACY = [
     "Cloudflare's servers are spread around the world, so your data may be handled outside Brazil or the European Union. Cloudflare covers these transfers with the standard contractual clauses and its data processing terms (LGPD art. 33; GDPR chapter V)."
   ]],
   ["How long data is kept", [
-    "Your account, teams, likes and reports: until you delete them or your account.",
+    "Your account, teams, likes, comments and reports: until you delete them or your account.",
     "Login sessions: 30 days. Hashed addresses: 2 days. The record of admin actions: 1 year.",
     "A team taken down by an admin stays stored, off the site, so the decision can be reviewed or undone."
   ]],
   ["Your rights", [
     "Under the LGPD (art. 18) you can confirm what is kept, see it, correct it, take a copy, have it erased, and be told who it is shared with. The GDPR (arts. 15 to 21) gives the same rights, plus objecting to processing based on legitimate interest. In California, the CCPA/CPRA gives similar rights; the site does not sell or share personal information.",
-    "On your {account} page you can download everything the site keeps about you, or erase your account with your teams, likes and reports. For anything else, message crazy117 on Discord.",
+    "On your {account} page you can download everything the site keeps about you, or erase your account with your teams, likes, comments and reports. For anything else, message crazy117 on Discord or write to {mail}.",
     "You can also complain to a data protection authority: the ANPD in Brazil, or the authority of your country."
   ]],
   ["Age", [
@@ -2619,7 +2700,7 @@ const PRIVACY = [
   ]]
 ];
 function privacyPage() {
-  const links = { credits: `<a href="/credits">${t("Credits")}</a>`, account: `<a href="/account">${t("Account")}</a>`, updates: `<a href="/updates">${t("Updates")}</a>` };
+  const links = { mail: `<a href="mailto:info.dominik@proton.me">info.dominik@proton.me</a>`, credits: `<a href="/credits">${t("Credits")}</a>`, account: `<a href="/account">${t("Account")}</a>`, updates: `<a href="/updates">${t("Updates")}</a>` };
   return `<div class="privacy-page"><h1>${t("Privacy")}</h1>
     <p class="sub">${t("How Dominik handles your data, under Brazil's LGPD, the EU's GDPR and similar laws.")}</p>
     ${PRIVACY.map(([title, paragraphs]) => `<section><h2>${t(title)}</h2>${paragraphs.map(text => `<p>${t(text, links)}</p>`).join("")}</section>`).join("")}
@@ -4013,7 +4094,7 @@ function route(patch = false) {
   const html = kind === "assets" ? assetsPage(key, pick) : kind === "constructs" ? (key || part ? (character ? characterPage(character) : `<p class="empty">${t("Page not found.")}</p>`) : charactersPage()) : kind === "credits" ? creditsPage() : kind === "account" ? accountPage() : kind === "admin" ? adminPage() : kind === "privacy" ? privacyPage() : kind === "updates" ? updatesPage() : kind === "calculator" ? calculatorPage() : kind === "timeline" ? timelinePage() : kind === "editor" ? editorPage()
     : path ? team(path, pick) : home();
   // One box around the page, centered on wide screens; each kind of page sets its width in style.css (.page[data-page])
-  const page = `<div class="page" data-page="${esc(TEAM_LISTS[kind] && key ? "team" : kind || "home")}">${html}</div>`;
+  const page = `${siteNotice()}<div class="page" data-page="${esc(TEAM_LISTS[kind] && key ? "team" : kind || "home")}">${html}</div>`;
   if (patch) {
     const next = document.createElement("template");
     next.innerHTML = page;
@@ -4222,8 +4303,11 @@ searchResults.addEventListener("keydown", e => {
   if (e.key === "ArrowUp") { e.preventDefault(); (link.previousElementSibling || searchBox).focus(); }
 });
 addEventListener("pagechange", clearSearch);
-// Removes the notice from a page left open past the date
-if (noticeTimeLeft() > 0) setTimeout(() => document.querySelectorAll(".notice").forEach(el => el.remove()), noticeTimeLeft());
+addEventListener("click", e => {
+  if (!e.target.closest("[data-notice-close]")) return;
+  try { localStorage.setItem(NOTICE_KEY, SITE_NOTICE.version); } catch { /* storage blocked: it comes back on the next page */ }
+  $("#noticeBox")?.remove();
+});
 dropOldHash();
 pageUrl = location.href;
 route();

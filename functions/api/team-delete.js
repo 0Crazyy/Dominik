@@ -15,6 +15,7 @@ export async function onRequestPost({ request, env }) {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM likes WHERE team_id = ?").bind(id),
       env.DB.prepare("DELETE FROM reports WHERE team_id = ?").bind(id),
+      env.DB.prepare("DELETE FROM comments WHERE team_id = ?").bind(id),
       env.DB.prepare("DELETE FROM teams WHERE id = ?").bind(id)
     ]);
     return json({ ok: true, erased: true });

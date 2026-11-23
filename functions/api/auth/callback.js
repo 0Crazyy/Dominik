@@ -1,6 +1,6 @@
 // GET /api/auth/callback: where Discord sends the browser after the login. Checks the state, trades the code for the
 // account's id and name, creates or refreshes the account and starts a session. The owner (OWNER_DISCORD_ID) is always an admin.
-// A banned account gets no session.
+// A banned account gets no session. Discord also says whether the account has two-factor login (mfa_enabled): an admin needs it.
 import { cleanName, isOwner, json, readCookie, safeBack, setCookie, startSession } from "../../../server/session.js";
 
 const away = (request, path) => new Response(null, { status: 302,
@@ -29,8 +29,8 @@ export async function onRequestGet({ request, env }) {
   const known = await env.DB.prepare("SELECT banned FROM users WHERE id = ?").bind(me.id).first();
   if (known?.banned) return away(request, "/account?login=banned");
   const now = Date.now(), name = cleanName(me.global_name || me.username);
-  await env.DB.prepare(`INSERT INTO users (id, name, role, banned, created, seen) VALUES (?1, ?2, ?3, 0, ?4, ?4)
-      ON CONFLICT (id) DO UPDATE SET name = excluded.name, seen = excluded.seen, role = CASE WHEN ?3 = 'admin' THEN 'admin' ELSE users.role END`)
-    .bind(me.id, name, isOwner(env, me.id) ? "admin" : "user", now).run();
+  await env.DB.prepare(`INSERT INTO users (id, name, role, banned, created, seen, mfa) VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5)
+      ON CONFLICT (id) DO UPDATE SET name = excluded.name, seen = excluded.seen, mfa = excluded.mfa, role = CASE WHEN ?3 = 'admin' THEN 'admin' ELSE users.role END`)
+    .bind(me.id, name, isOwner(env, me.id) ? "admin" : "user", now, me.mfa_enabled === true ? 1 : 0).run();
   return startSession(request, env, me.id, back);
 }

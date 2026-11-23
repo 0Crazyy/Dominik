@@ -89,6 +89,8 @@ export const cleanAuthor = raw => typeof raw === "string" ? raw.replace(/\s+/g, 
 
 // Links are what spam is sent for, and nothing in a build needs one
 const LINK = /https?:|www\.|discord\.gg|t\.me\/|\b[\w-]+\.(com|net|org|gg|io|ru|xyz|top|shop|site|online|info|link|ly|app|dev)\b/i;
+// Whether one text holds a link
+export const textLinks = text => LINK.test(text);
 // Whether any text of a clean team holds a link
 export const teamLinks = (team, author = "") =>
   [team.name, team.order, author, ...team.cards.flatMap(c => [c.desc, c.rotation])].some(t => LINK.test(t));
