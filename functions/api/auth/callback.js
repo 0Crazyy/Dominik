@@ -30,7 +30,7 @@ export async function onRequestGet({ request, env }) {
   if (known?.banned) return away(request, "/account?login=banned");
   const now = Date.now(), name = cleanName(me.global_name || me.username);
   await env.DB.prepare(`INSERT INTO users (id, name, role, banned, created, seen, mfa) VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5)
-      ON CONFLICT (id) DO UPDATE SET name = excluded.name, seen = excluded.seen, mfa = excluded.mfa, role = CASE WHEN ?3 = 'admin' THEN 'admin' ELSE users.role END`)
+      ON CONFLICT (id) DO UPDATE SET name = CASE WHEN users.name_changed > 0 THEN users.name ELSE excluded.name END, seen = excluded.seen, mfa = excluded.mfa, role = CASE WHEN ?3 = 'admin' THEN 'admin' ELSE users.role END`)
     .bind(me.id, name, isOwner(env, me.id) ? "admin" : "user", now, me.mfa_enabled === true ? 1 : 0).run();
   return startSession(request, env, me.id, back);
 }

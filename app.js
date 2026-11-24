@@ -1090,7 +1090,7 @@ function readFilters() {
   setQuery(filterQuery());
 }
 // Order of the Class filter; a class not listed goes last, alphabetically
-const CLASS_ORDER = ["Attacker", "Tank", "Support", "Amplifier", "Breaker", "Overlinker", "Annihilator", "Observer", "Vanguard"];
+const CLASS_ORDER = ["Attacker", "Tank", "Support", "Amplifier", "Breaker", "Overlinker", "Annihilator", "Observer", "Originator", "Vanguard"];
 const classOrder = c => { const i = CLASS_ORDER.indexOf(c); return i < 0 ? CLASS_ORDER.length : i; };
 const constructValue = (c, group) => CONSTRUCTS[c.name][CONSTRUCT_FILTERS.indexOf(group) + 1];
 // Class files that are not named after the class. Only rank S has art: any other rank shows its letter
@@ -1482,9 +1482,9 @@ for (const pass of CALC_PASSES) if (pass.intel) pass.upfront = intelGains(pass.i
 const DAILY_PASSES = CALC_PASSES.filter(pass => pass.daily);
 const INTEL_PASSES = CALC_PASSES.filter(pass => pass.intel);
 const CALC_SPENDING = [
-  { key: "copies", name: "Frame copies" },
-  { key: "weapons", name: "Weapons" },
-  { key: "cubs", name: "C.U.B.s" },
+  { key: "copies", name: "Frame copies", note: patch => patch.collab ? t("{first} BC the first, {n} BC each after", { first: amount(COLLAB_COST.firstFrame), n: amount(COLLAB_COST[patch.rank]) }) : t("{n} BC each", { n: amount(COST[patch.rank]) }) },
+  { key: "weapons", name: "Weapons", note: patch => patch.collab ? t("{first} BC the first, {n} BC each after", { first: amount(COLLAB_COST.firstWeapon), n: amount(COST.weapon) }) : t("{n} BC each", { n: amount(COST.weapon) }) },
+  { key: "cubs", name: "C.U.B.s", note: () => t("{n} BC each", { n: amount(COST.cub) }) },
   { key: "custom", name: "Other BC spend", note: "Skins, special banners...", step: 1000 },
   { key: "resonance", name: "6★ Resonance", note: "150 Shards each" },
   { key: "shards", name: "Frame shards", note: "804 Vouchers each" }
@@ -1559,7 +1559,7 @@ function saveCalc() {
 }
 // "owned" is what was bought or done before today: the day each daily pass was bought, and the rounds already played ("done").
 // The Tactical Assessment level and paid tiers are typed in each patch's card (plans[id])
-const newCalc = () => ({ balance: {}, plans: {}, owned: {}, pick: "", tab: "plan", calibration: false, useVouchers: true, pullKind: Object.keys(PULL_ODDS)[0], pulls: 0, doneEvents: {} });
+const newCalc = () => ({ balance: {}, plans: {}, owned: {}, pick: "", tab: "plan", hidePasses: true, calibration: false, useVouchers: true, pullKind: Object.keys(PULL_ODDS)[0], pulls: 0, doneEvents: {} });
 let calc = { ...newCalc(), ...readCalc() };
 // Plans saved while patches were folding cards still carry which ones were open
 delete calc.open;
@@ -1730,13 +1730,14 @@ function packCost(rc, column) {
 const rcPrice = rc => rc ? t("≈ {usd} · {brl} on Codashop", { usd: packCost(rc, 2).toLocaleString(loc("en-US"), { style: "currency", currency: "USD" }), brl: packCost(rc, 1).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) }) : "";
 const calcIcon = art => `<span class="calc-icon">${pic(art)}</span>`;
 const numberBox = (attr, value, label, step = 1) => `<input type="number" inputmode="numeric" min="0" step="${step}" placeholder="0" ${attr} value="${whole(value) || ""}" aria-label="${esc(label)}">`;
+// Add or subtract from a balance without doing the math elsewhere
 const currencyGrid = (values, cell) => `<div class="calc-money">${CURRENCIES.map(c => `<div class="calc-coin">${calcIcon(c.art)}<small title="${esc(coinTip(c))}">${esc(t(c.name))}</small>${cell(c, values[c.key])}</div>`).join("")}</div>`;
 const frameLink = name => CONSTRUCTS[name] ? `<a href="${characterHref(name)}">${esc(name)}</a>` : esc(name || t("Frame to be confirmed"));
 // What a pass gives, as small currency icons with amounts: on purchase, once a day, or over the Tactical Assessment levels
 const coinIcon = key => { const c = CURRENCIES.find(c => c.key === key), name = esc(coinTip(c)); return `<span class="calc-mini" title="${name}">${pic(c.art, `alt="${name}"`)}</span>`; };
 const rewardList = gains => Object.entries(gains).filter(([, n]) => n).map(([c, n]) => `<span class="calc-reward">${coinIcon(c)}${amount(n)}</span>`).join("");
 function passLegend({ upfront, daily, days, intel }) {
-  const part = (when, gains) => `<span class="calc-legend-part"><i>${when}</i>${rewardList(gains)}</span>`;
+  const part = (when, gains) => `<span class="calc-legend-part"><i>${when}</i><span class="calc-rewards">${rewardList(gains)}</span></span>`;
   return `<span class="calc-legend">${intel ? part(`Lv 1–${INTEL_TOP}`, upfront) : part(t("Now"), upfront) + (daily ? part(t("Daily ×{n}", { n: days }), daily) : "")}</span>`;
 }
 // The belt: one stop per patch, in order, with the BC it leaves and the RC spent in it. Picking a stop shows that patch's card
@@ -1758,7 +1759,7 @@ const passCount = plan => {
 };
 function patchCard(patch, today, picked) {
   const plan = calc.plans[calcId(patch)] || {}, time = patchTime(patch, today);
-  const field = ({ key, name, note, step = 1 }) => `<div class="calc-field"><span>${esc(t(name))}</span><span class="calc-step"><button type="button" data-step="-${step}" aria-label="${esc(t("Less: {name}", { name: t(name) }))}">−</button>${numberBox(`data-plan="${key}"`, plan[key], t(name))}<button type="button" data-step="${step}" aria-label="${esc(t("More: {name}", { name: t(name) }))}">+</button></span>${note ? `<small>${esc(t(note))}</small>` : ""}</div>`;
+  const field = ({ key, name, note, step = 1 }) => { const text = typeof note === "function" ? note(patch) : t(note || ""); return `<div class="calc-field"><span class="calc-fname">${esc(t(name))}${text ? `<small>${esc(text)}</small>` : ""}</span><span class="calc-step"><button type="button" data-step="-${step}" aria-label="${esc(t("Less: {name}", { name: t(name) }))}">−</button>${numberBox(`data-plan="${key}"`, plan[key], t(name))}<button type="button" data-step="${step}" aria-label="${esc(t("More: {name}", { name: t(name) }))}">+</button></span></div>`; };
   const passes = CALC_PASSES.map(pass => {
     const { key, name, art, rc, max } = pass;
     // A Tactical Assessment pass is one checkbox, to buy in this patch. It pays only the levels above the one typed in the card
@@ -1769,29 +1770,27 @@ function patchCard(patch, today, picked) {
     // A daily pass bought before today: its day is the same in every card, since its remaining days run before any copy planned
     const bought = DAILY_PASSES.some(p => p.key === key)
       ? `<span class="calc-pass-own">${t("Already bought on")}<input type="date" data-own="${key}" max="${today}" value="${esc(calc.owned[key] || "")}" aria-label="${esc(t("{name}: day it was bought", { name }))}"></span>` : "";
-    return `<label class="calc-pass${intel ? " intel" : ""}">${calcIcon(art)}<span class="calc-pass-tx"><b>${esc(name)} <small>${rc} RC${max > 1 ? t(" each") : ""}</small></b>${passLegend(pass)}</span>${control}${bought}</label>`;
+    return `<label class="calc-pass${intel ? " intel" : ""}">${calcIcon(art)}<span class="calc-pass-tx"><b title="${esc(name)}">${esc(pass.short || name)} <small>${rc} RC${max > 1 ? t(" each") : ""}</small></b>${passLegend(pass)}</span>${control}${bought}</label>`;
   }).join("");
   const head = patch.collab
     ? `<h3>${frameLink(patch.frame)}</h3><p>${t("Collab banner · no income of its own, and tickets don't apply")}</p>`
     : `<h3>${esc(patch.patch)}${time ? `<span class="calc-tag">${t("Day {day} of {days}", time)}</span>` : ""}${patch.predicted ? `<span class="calc-tag guess">${t("Predicted")}</span>` : ""}</h3>
       <p class="calc-meta"><span>${t("{from} to {to}", { from: shortDate(patch.start), to: shortDate(patch.end) })}</span><span>${tn(time?.days ?? planDays(patch, today), "{n} day")}</span><span>${patch.patch === patch.frame ? "" : frameLink(patch.frame)}</span></p>`;
   const income = time && patch.daily
-    ? `<p class="calc-label">${t("Income left")}</p><ul class="calc-hint calc-left"><li>${t("{left} of {total} days of dailies", { left: time.daysLeft, total: time.days })}</li><li>${t("{left} of {total} weekly resets", { left: time.weeksLeft, total: time.weeks })}</li>${time.cycles.map(cycle => `<li>${t("{left} of {total} {name} resets", cycle)}</li>`).join("")}<li>${t("{left} of {total} timed events", { left: patch.events.filter(event => event.end >= today).length, total: patch.events.length })}</li></ul>`
+    ? `<div class="calc-incleft"><p class="calc-label">${t("Income left")}</p><ul class="calc-hint calc-left"><li>${t("{left} of {total} days of dailies", { left: time.daysLeft, total: time.days })}</li><li>${t("{left} of {total} weekly resets", { left: time.weeksLeft, total: time.weeks })}</li>${time.cycles.map(cycle => `<li>${t("{left} of {total} {name} resets", cycle)}</li>`).join("")}<li>${t("{left} of {total} timed events", { left: patch.events.filter(event => event.end >= today).length, total: patch.events.length })}</li></ul><button class="tool calc-events-open" type="button" data-events-open="${esc(calcId(patch))}">${t("Events List")}<span data-events-count></span></button></div>`
     : "";
   return `<section class="calc-patch${patch.collab ? " collab" : ""}" role="tabpanel" data-id="${esc(calcId(patch))}"${picked ? "" : " hidden"}>
     ${patch.collab ? "" : `<div class="calc-income" role="group" aria-label="${t(time ? "Income left" : "Patch income")}" title="${t("Includes the passes picked in this card")}"><small>${t(time ? "Left" : "Income")}</small>${CURRENCIES.map(c => `<div class="calc-gain" title="${esc(coinTip(c))}">${calcIcon(c.art)}<output data-gain="${c.key}" aria-label="${esc(coinTip(c))}"></output></div>`).join("")}</div>`}
-    <div class="calc-cols">
-      <div>
-        <div class="calc-head"><div>${head}</div></div>
-        ${patch.collab ? "" : `<button class="calc-label calc-fold" type="button" data-calc-passes aria-expanded="${!calc.hidePasses}" title="${t(calc.hidePasses ? "Show passes" : "Hide passes")}">${t("Passes")}<small data-pass-count>${passCount(plan)}</small><span aria-hidden="true">▾</span></button><div class="calc-passes"${calc.hidePasses ? " hidden" : ""}>${passes}</div><label class="calc-own level calc-level"><span>${t("Tactical Assessment level")}<small>${t(time ? "Where you are now" : "Where you expect to be when this patch starts")}</small></span>${numberBox(`data-plan="level" max="${INTEL_TOP}"`, plan.level, t("Tactical Assessment level"))}</label>
-        <div class="calc-rc-row"><span class="calc-rc">${calcIcon(RC_ART)}<output data-rc></output></span><b data-rc-price></b><small data-monthly></small></div>`}
-      </div>
+    <div class="calc-head"><div>${head}</div></div>
+    <div class="calc-cols${income ? "" : " solo"}">
+      ${income}
       <div class="calc-side">
-        ${income}
         <p class="calc-label">${t("Spending")}</p><div class="calc-fields">${CALC_SPENDING.map(field).join("")}</div>
         <div class="calc-patch-actions">${patch.collab ? "" : `<button class="tool calc-copy" type="button" data-calc-copy>${t("Repeat this plan in later patches")}</button>`}<button class="tool calc-clear-patch" type="button" data-calc-clear-patch>${t("Clear this patch")}</button></div>
       </div>
     </div>
+        ${patch.collab ? "" : `<button class="calc-label calc-fold" type="button" data-calc-passes aria-expanded="${!calc.hidePasses}" title="${t(calc.hidePasses ? "Show passes" : "Hide passes")}">${t("Passes")}<small data-pass-count>${passCount(plan)}</small><span aria-hidden="true">▾</span></button><div class="calc-passes"${calc.hidePasses ? " hidden" : ""}>${passes}</div><div class="calc-lvl-row"><label class="calc-own level calc-level"><span>${t("Tactical Assessment level")}<small>${t(time ? "Where you are now" : "Where you expect to be when this patch starts")}</small></span>${numberBox(`data-plan="level" max="${INTEL_TOP}"`, plan.level, t("Tactical Assessment level"))}</label>
+        <div class="calc-rc-row"><span class="calc-rc">${calcIcon(RC_ART)}<output data-rc></output></span><b data-rc-price></b><small data-monthly></small></div></div>`}
   </section>`;
 }
 // One row of the final balance column: what each patch leaves. Picking a row picks that patch
@@ -1920,16 +1919,16 @@ function eventsMenu(patches) {
 }
 // "X done · Y skipped" for each patch in the menu, and the total on the button
 function syncEvents() {
-  let total = 0;
+  const marked = {};
   document.querySelectorAll("#calcEvents [data-ev-patch]").forEach(section => {
     const rows = [...section.querySelectorAll(".calc-ev:not(.ended)")], mark = row => calc.doneEvents[row.querySelector("[data-event]").dataset.event];
     const done = rows.filter(row => mark(row) === true).length, skipped = rows.filter(row => mark(row) === "skip").length;
-    total += done + skipped;
+    marked[section.dataset.evPatch] = done + skipped;
     section.querySelectorAll("[data-ev-set][data-event]").forEach(button => button.setAttribute("aria-pressed", calc.doneEvents[button.dataset.event] === (button.dataset.evSet === "skip" ? "skip" : true)));
     section.querySelector("[data-ev-count]").textContent = ` · ${t("{n} of {total} done", { n: done, total: rows.length })}${skipped ? t(", {n} skipped", { n: skipped }) : ""}`;
   });
-  const count = $("#calcEventsCount");
-  if (count) count.textContent = total ? ` (${total})` : "";
+  // Each button counts only the events of its own patch
+  document.querySelectorAll("[data-events-count]").forEach(count => { const n = marked[count.closest("[data-events-open]").dataset.eventsOpen]; count.textContent = n ? ` (${n})` : ""; });
 }
 function calculatorPage() {
   const option = (key, name, note, art) => `<label class="calc-check${art ? " has-icon" : ""}"><input type="checkbox" data-option="${key}"${calc[key] ? " checked" : ""}>${art ? calcIcon(art) : ""}<span>${esc(t(name))}<small>${esc(t(note))}</small></span></label>`;
@@ -1952,10 +1951,9 @@ function calculatorPage() {
       <div class="calc-board">
         <section class="calc-card calc-balance">
           <div class="calc-head"><div><h3>${t("Starting balance")}</h3><p>${t("What you have right now")}</p></div></div>
-          <div class="calc-start">${currencyGrid(calc.balance, (c, value) => numberBox(`data-balance="${c.key}"`, value, coinTip(c), 250))}</div>
+          <div class="calc-start">${currencyGrid(calc.balance, (c, value) => numberBox(`data-balance="${c.key}"`, value, coinTip(c), c.key === "shard" ? 25 : 250))}</div>
           ${ownedBox(runningPatch(patches, today))}
           <div class="calc-checks">${option("calibration", "Calibration mode", "Counts each weapon at double cost")}${option("useVouchers", "Buy missing Shards with Vouchers", "120 Vouchers per 6★ Weapon Resonance Shard", CURRENCIES.find(c => c.key === "shard").art)}</div>
-          <button class="tool calc-events-open" type="button" data-events-open>${t("Events List")}<span id="calcEventsCount"></span></button>
           <button class="tool calc-clear" type="button" data-calc-clear>${t("Clear all")}</button>
         </section>
         <div class="calc-center">
@@ -2093,7 +2091,9 @@ $("#main").addEventListener("click", e => {
     showCalc();
   }
   if (e.target.closest("[data-events-open]")) {
-    const menu = $("#calcEvents");
+    const menu = $("#calcEvents"), id = e.target.closest("[data-events-open]").dataset.eventsOpen;
+    // The list opens on the patch of the card that asked for it, not on the others
+    menu?.querySelectorAll("[data-ev-patch]").forEach(section => { section.hidden = section.dataset.evPatch !== id; });
     if (menu && !menu.open) menu.showModal();
   }
   // The close button, or a click on the backdrop (which lands on the dialog itself)
@@ -2611,6 +2611,12 @@ function accountPage() {
         <small>${user.admin ? t("Admin") : t("Member")} · Discord ${esc(user.id)}</small></div></div>
       <div class="account-buttons">${user.admin ? `<a class="tool" href="/admin">${t("Admin panel")}</a>` : ""}<button class="tool" data-logout>${t("Log out")}</button></div>
     </section>
+    <section class="account-card"><h2>${t("Username")}</h2>
+      <p class="sub">${t("The name shown as the author of your teams and comments. You can change it once an hour.")}</p>
+      <form class="account-buttons" data-rename><input type="text" name="name" maxlength="32" minlength="2" required value="${esc(user.name)}" aria-label="${t("Username")}" autocomplete="off">
+        <button class="tool" type="submit">${t("Save name")}</button></form>
+      <p class="sub" data-rename-note role="status">${user.nameNext > Date.now() ? t("You can change it again in {n} min.", { n: Math.ceil((user.nameNext - Date.now()) / 60e3) }) : ""}</p>
+    </section>
     <section class="account-card"><h2>${t("Your teams")}</h2>
       ${!teams ? `<p class="sub">${t("Loading...")}</p>` : teams.length ? `<ul class="account-teams">${teams.map(row).join("")}</ul>` : `<p class="sub">${t("You have not published a team yet. Make one in the {link}.", { link: `<a href="/editor">${t("Team Builder")}</a>` })}</p>`}</section>
     <section class="account-card"><h2>${t("Your data")}</h2>
@@ -2625,6 +2631,19 @@ async function eraseAccount() {
   markFresh();
   location.href = "/";
 }
+$("#main").addEventListener("submit", async e => {
+  const form = e.target.closest("[data-rename]");
+  if (!form) return;
+  e.preventDefault();
+  const note = $("[data-rename-note]", form.parentNode), result = await postJson("/api/me/name", { name: form.elements.name.value });
+  if (result.ok) {
+    account.user.name = result.name; account.user.nameNext = result.next;
+    markFresh(); drawAccount(); route(true);
+    return;
+  }
+  if (result.error === "cooldown") { account.user.nameNext = result.next; note.textContent = t("You can change it again in {n} min.", { n: Math.ceil((result.next - Date.now()) / 60e3) }); }
+  else note.textContent = result.error === "name" ? t("Pick a name with 2 to 32 characters.") : t("The name could not be changed. Try again.");
+});
 $("#main").addEventListener("click", e => {
   if (e.target.closest("[data-logout]")) logOut();
   if (e.target.closest("[data-erase]")) eraseAccount();
@@ -2649,7 +2668,7 @@ function adminPage() {
 
 /* ---------- Privacy: how the site handles personal data (LGPD, GDPR, CCPA) ---------- */
 // Written for visitors. Change PRIVACY_UPDATED whenever the text changes, and keep it true to what functions/api/ does
-const PRIVACY_UPDATED = "2026-11-23";
+const PRIVACY_UPDATED = "2026-11-24";
 const PRIVACY = [
   ["Who is responsible", [
     "Dominik is an independent site run by one person, known on Discord as crazy117, who decides how its data is used (the \"controller\" under Brazil's LGPD and the EU's GDPR). Questions and requests go to crazy117 on Discord or to {mail}; the contact is on the {credits} page.",
@@ -2685,15 +2704,22 @@ const PRIVACY = [
     "A team taken down by an admin stays stored, off the site, so the decision can be reviewed or undone."
   ]],
   ["Your rights", [
-    "Under the LGPD (art. 18) you can confirm what is kept, see it, correct it, take a copy, have it erased, and be told who it is shared with. The GDPR (arts. 15 to 21) gives the same rights, plus objecting to processing based on legitimate interest. In California, the CCPA/CPRA gives similar rights; the site does not sell or share personal information.",
+    "Under the LGPD (art. 18) you can confirm what is kept, see it, correct it, take a copy, have it erased, and be told who it is shared with. The GDPR (arts. 15 to 21) gives the same rights, plus objecting to processing based on legitimate interest. The UK GDPR gives UK residents the same rights. The United States has no single federal privacy law, but state laws such as California's CCPA/CPRA and those of Virginia, Colorado and other states give similar rights (to know, correct and delete your data, and to opt out of its sale or sharing); the site does not sell or share personal information.",
     "On your {account} page you can download everything the site keeps about you, or erase your account with your teams, likes, comments and reports. For anything else, message crazy117 on Discord or write to {mail}.",
-    "You can also complain to a data protection authority: the ANPD in Brazil, or the authority of your country."
+    "You can also complain to a data protection authority: the ANPD in Brazil, the authority of your country, or your state attorney general in the US."
   ]],
   ["Age", [
-    "Accounts need a Discord account, and Discord requires its users to be at least 13 (or older where local law sets a higher age, like 16 in parts of the EU). Children under 13 should not log in."
+    "Accounts need a Discord account, and Discord requires its users to be at least 13 (or older where local law sets a higher age, like 16 in parts of the EU). Children under 13 should not log in, and the site does not knowingly collect data from them (US COPPA). If you think a child's data is here, write to crazy117 and it will be erased."
   ]],
   ["Security", [
     "The site is served only over HTTPS. Login tokens are stored only in hashed form, and the login cookie can't be read by scripts. Every change needs a request from the site itself, admin rights are checked by the server on every action, and admin actions are recorded."
+  ]],
+  ["Disclaimer", [
+    "Dominik is a fan-made, unofficial project. It is not affiliated with, endorsed by or sponsored by Kuro Games or Discord. Punishing: Gray Raven, its characters, names, art and music belong to Kuro Games and their respective owners, and are shown here only to describe the game.",
+    "The game data, numbers, skill texts and release dates are collected with care from the game and public sources, but the game changes often. They may be wrong or out of date, so check them in the game before spending resources. Nothing here is official or guaranteed.",
+    "Teams, notes and comments come from the community, not from the site. Each author is responsible for what they publish, and the site does not review or endorse it. Tools such as the Planner and the damage calculator are estimates.",
+    "The site is provided \"as is\", without warranties of any kind, and may be unavailable or change without notice. To the extent the law allows, its owner is not liable for losses from using it, or from external sites it links to.",
+    "To report content that breaks someone's rights, message crazy117 on Discord or write to {mail}."
   ]],
   ["Changes", [
     "If this page changes, the date below changes with it, and important changes are announced on the {updates} page."
@@ -2702,15 +2728,15 @@ const PRIVACY = [
 function privacyPage() {
   const links = { mail: `<a href="mailto:info.dominik@proton.me">info.dominik@proton.me</a>`, credits: `<a href="/credits">${t("Credits")}</a>`, account: `<a href="/account">${t("Account")}</a>`, updates: `<a href="/updates">${t("Updates")}</a>` };
   return `<div class="privacy-page"><h1>${t("Privacy")}</h1>
-    <p class="sub">${t("How Dominik handles your data, under Brazil's LGPD, the EU's GDPR and similar laws.")}</p>
+    <p class="sub">${t("How Dominik handles your data, under Brazil's LGPD, the EU's GDPR, US state laws and similar laws.")}</p>
     ${PRIVACY.map(([title, paragraphs]) => `<section><h2>${t(title)}</h2>${paragraphs.map(text => `<p>${t(text, links)}</p>`).join("")}</section>`).join("")}
     <p class="sub">${t("Last updated: {date}", { date: postedOn(PRIVACY_UPDATED) })}</p></div>`;
 }
 
 /* ---------- Meta timeline: who held each class of an element or Effect, from timeline-data.js ---------- */
-const TL_ROLES = ["Attacker", "Tank", "Breaker", "Support", "Amplifier", "Overlinker", "Annihilator", "Observer"];
+const TL_ROLES = ["Attacker", "Tank", "Breaker", "Support", "Amplifier", "Overlinker", "Annihilator", "Observer", "Originator"];
 // Each class here is the next step of the one before it, so a newer frame of any of them replaces the older ones
-const TL_LINES = [["Tank", "Breaker"], ["Support", "Amplifier", "Overlinker"]];
+const TL_LINES = [["Tank", "Breaker"], ["Support", "Amplifier", "Overlinker"], ["Annihilator", "Originator"]];
 const roleLine = role => TL_LINES.find(line => line.includes(role)) || [role];
 const TL_VIEWS = {
   element: { field: "element", rank: "S", name: "S-rank Element", groups: () => ENERGY, dir: "energy-type", rule: "class and element", plural: "elements" },
@@ -2719,6 +2745,7 @@ const TL_VIEWS = {
 };
 // The characters a tab counts: its rank, and collabs only when the option is on
 // On the Global calendar a frame takes its Global date. `cn` keeps the China date, which orders frames that arrive on the same day
+// Frames announced but not out yet (UPCOMING in tools/update-timeline.mjs) show too: their release day is ahead of today
 const tlFrames = view => TIMELINE.filter(c => c.rank === view.rank && (timelineCollabs || !c.collab)).map(c => ({ ...c, cn: c.date, date: timelineServer === "global" ? c.gl : c.date })).sort((x, y) => x.date.localeCompare(y.date) || x.cn.localeCompare(y.cn));
 const TL_ZOOMS = [1, 2, 4, 8, 16];
 const TL_MONTHS = LANG === "pt" ? ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"] : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -2726,14 +2753,13 @@ const TL_MONTHS = LANG === "pt" ? ["jan", "fev", "mar", "abr", "mai", "jun", "ju
 const tlColor = group => TILE_COLOR[group] || { Disruption: TILE_COLOR.Nihil, Raydiance: "#e6bd52" }[group];
 const TL_SKIP = "Lee: Entropy", TL_SKIP_NOTE = () => `${timelineServer === "global" ? 18 : 19} days between Lee: Entropy and Lucia: Crimson Abyss`;
 // Frames the community moved on from before anything newer of their class took their place, and what took it over, by what the tab
-// groups by. The reign ends on the release date of that frame. Pyroath, Pianissimo and Crepuscule: judged from what teams use today
+// groups by. The reign ends on the release date of that frame. the Tanks below: judged from what teams use today
 const TL_PRACTICAL = {
-  "Lucia: Pyroath": { element: "Kamui: Aeternion", effect: "Kamui: Aeternion" },
-  "Selena: Pianissimo": { element: "Karenina: Effulgence", effect: "Leia: Fortunaster" },
-  "Bianca: Crepuscule": { element: "Adelyde: Anabasis" },
   "Bianca: Stigmata": { effect: "Rosetta: Arete" },
   // A Tank kept after a Breaker (see timelineLanes), except where the Breaker took over in practice
-  "Watanabe: Epitaph": { effect: "Karenina: Effulgence" },
+  "Watanabe: Epitaph": { element: "Kamui: Aeternion", effect: "Karenina: Effulgence" },
+  "Hanying: Solacetune": { element: "Karenina: Effulgence" },
+  "Wanshi: Lucid Dreamer": { element: "Leia: Fortunaster", effect: "Leia: Fortunaster" },
   "Karenina: Scire": { element: "Rosetta: Arete", effect: "Kamui: Aeternion" }
 };
 // Frames Kuro lets anyone get without pulling, and how
@@ -2752,7 +2778,7 @@ const TL_CN_HISTORY = "https://wiki.biligame.com/zspms/%E6%88%98%E5%8F%8C%E5%A4%
 // The first patch both servers got on the same day
 const TL_SYNC = "2025-11-13";
 let timelineView = "element", timelineGroup = "", timelineRole = "", timelineRank = "longest", timelineRankAll = false, timelineNow = false, timelineCollabs = false, timelineZoom = 1;
-let timelineServer = "cn", timelinePractical = true;
+let timelineServer = "cn", timelinePractical = false;
 const TL_ROW = 46, TL_RANKED = 6;
 const monthYear = iso => new Date(`${iso}T00:00`).toLocaleDateString(loc("en-GB"), { month: "short", year: "numeric" });
 const roleArt = role => CLASS_ART[role] || classIcon(role);
@@ -2761,19 +2787,21 @@ function timelineLanes(view, group) {
   const today = dayNumber(calcToday()), all = tlFrames(view), frames = all.filter(c => c[view.field] === group);
   return TL_ROLES.map(role => ({ role, reigns: frames.filter(c => c.role === role).map(c => {
     // Two frames of a class line that reach Global the same day (an integration patch): the one released later in China counts as the newer
-    // In practical meta a Breaker does not push out the Tank before it, nor an Overlinker the Amplifier: teams kept using them (Epitaph, Solacetune, Lucid Dreamer, Lilith)
+    // In practical meta a Breaker does not push out the Tank before it: teams kept using them (Epitaph, Solacetune, Lucid Dreamer)
     const later = other => (other.date > c.date || other.date === c.date && other.cn > c.cn) && roleLine(role).includes(other.role);
-    const kept = other => timelinePractical && (role === "Tank" && other.role === "Breaker" || role === "Amplifier" && other.role === "Overlinker");
+    const kept = other => timelinePractical && (role === "Tank" && other.role === "Breaker");
     const real = frames.find(later);
     let next = frames.find(other => later(other) && !kept(other)), practical = false;
     const by = timelinePractical && all.find(other => other.name === TL_PRACTICAL[c.name]?.[view.field]);
-    if (by && (!next || by.date < next.date)) { next = by; practical = true; }
-    const start = dayNumber(c.date), end = next ? dayNumber(next.date) : today;
+    // Same frame as the official replacement: nothing practical about it, so no tag
+    if (by && (!next || by.date < next.date)) { next = by; practical = by !== real; }
+    const start = dayNumber(c.date), end = next ? dayNumber(next.date) : Math.max(today, start);
     // `special`: the reign differs from the official one because of the practical meta, and the page marks it
-    return { ...c, start, end, days: end - start, next, practical, special: practical || Boolean(real && real !== next) };
+    // days only counts up to today: a frame not out yet has none, and one whose replacement is announced is still in place
+    return { ...c, start, end, days: Math.max(0, Math.min(end, today) - start), next, practical, special: practical || Boolean(real && real !== next) };
   }) })).filter(lane => lane.reigns.length);
 }
-const reignInfo = r => `${t("Released in {patch}", r)} · ${t("{from} to {to}", { from: monthYear(r.date), to: r.next ? monthYear(r.next.date) : t("today") })} · ${t("{n} days", { n: amount(r.days) })}${r.next ? ` · ${t(r.practical ? "replaced in practice by {name}" : r.days ? "replaced by {name}" : "arrived the same day as {name}", r.next)}${r.next.role === r.role ? "" : ` (${r.next.role})`}` : ` · ${t("still in place")}`}${r.collab ? " · collab" : ""}${TL_FREE[r.name] ? ` · ${t("free from {where}", { where: t(TL_FREE[r.name]) })}` : ""}`;
+const reignInfo = r => r.start > dayNumber(calcToday()) ? `${t("Releases {date} in {patch}", { date: longDate(r.date), patch: r.patch })}` : `${t("Released in {patch}", r)} · ${t("{from} to {to}", { from: monthYear(r.date), to: r.next ? monthYear(r.next.date) : t("today") })} · ${t("{n} days", { n: amount(r.days) })}${r.next ? ` · ${t(r.next.date > calcToday() ? "to be replaced by {name}" : r.practical ? "replaced in practice by {name}" : r.days ? "replaced by {name}" : "arrived the same day as {name}", r.next)}${r.next.role === r.role ? "" : ` (${r.next.role})`}` : ` · ${t("still in place")}`}${r.collab ? " · collab" : ""}${TL_FREE[r.name] ? ` · ${t("free from {where}", { where: t(TL_FREE[r.name]) })}` : ""}`;
 // The tag of a reign that the practical meta changed, in the colour of "Overdue"
 const practicalTag = (tag = "em") => `<${tag} class="tl-free tl-prac" title="${esc(t("Differs from the official count because of the practical meta"))}">${t("Practical")}</${tag}>`;
 // Expected replacement of whoever holds a class now, by "group|class", filled by timelineBody (see the forecast there)
@@ -2791,7 +2819,7 @@ const reignHref = name => CONSTRUCTS[name] ? ` href="${characterHref(name)}"` : 
 function timelineShown(view) {
   return view.groups().filter(group => !timelineGroup || group === timelineGroup).map(group => ({
     group,
-    lanes: timelineLanes(view, group).filter(lane => !timelineRole || lane.role === timelineRole).map(lane => ({ ...lane, reigns: lane.reigns.filter(r => !timelineNow || !r.next) })).filter(lane => lane.reigns.length)
+    lanes: timelineLanes(view, group).filter(lane => !timelineRole || lane.role === timelineRole).map(lane => ({ ...lane, reigns: lane.reigns.filter(r => !timelineNow || !r.next || r.end > dayNumber(calcToday())) })).filter(lane => lane.reigns.length)
   })).filter(({ lanes }) => lanes.length);
 }
 // The day each class first appeared, and the day the Global server caught up with this one
@@ -2801,7 +2829,9 @@ function timelineMarks(view) {
   return [...debuts, { date: TL_SYNC, text: t("Global/CN sync") }].sort((x, y) => x.date.localeCompare(y.date));
 }
 function timelineChart(view) {
-  const start = tlFrames(view)[0].date, first = dayNumber(start), last = dayNumber(calcToday()), marks = timelineMarks(view);
+  const start = tlFrames(view)[0].date, first = dayNumber(start), marks = timelineMarks(view);
+  // An announced frame ahead of today stretches the chart, with a little room after it for its card
+  const ahead = Math.max(...tlFrames(view).map(c => dayNumber(c.date))), last = Math.max(dayNumber(calcToday()), ahead > dayNumber(calcToday()) ? ahead + 14 : 0);
   const at = day => ((day - first) / (last - first) * 100).toFixed(2);
   const years = Array.from({ length: Number(calcToday().slice(0, 4)) - Number(start.slice(0, 4)) }, (_, i) => Number(start.slice(0, 4)) + i + 1);
   // Zoomed in far enough, every month gets its own line and name
@@ -2895,9 +2925,8 @@ function timelineBody() {
       ${averages.map(row => `<div class="tl-average${timelineRole && row.name !== timelineRole ? " dim" : ""}"${nextOf(row.name) ? ` title="${esc(t("Next: {when}", { when: when(nextOf(row.name)) }))}"` : ""}>${pic(roleArt(row.name))}<span>${esc(row.name)}<small>${t("Since {date} · {n} replaced", { date: monthYear(row.first), n: row.replaced })}${nextOf(row.name) ? ` · ${t("next")} ${nextOf(row.name).expected > today ? "≈ " + monthYear(dayDate(nextOf(row.name).expected)) : t("overdue")}` : ""}</small></span><b>${row.days ? days(row.days) : t("None yet")}</b><i style="width:${(row.days / top * 100).toFixed(1)}%"></i></div>`).join("")}
     </details>
   </div>
-  ${calcMore("How replacement works", `<p class="tl-rule">${t(`A character counts as replaced when a new {rank}-Rank frame with the same ${view.rule} comes out. Breakers are the next step of Tanks, and Amplifiers and Overlinkers of Supports, so they replace them too.`, { rank: view.rank })}${view.rank === "S" ? ` ${t("The numbers above leave out the {gap}. The watch is a guide, not a release date.", { gap: t(TL_SKIP_NOTE()) })}` : ` ${t("The dates of A-Rank frames and collabs come from the Fandom wiki.")}`}${view.field === "effect" ? ` ${t("Frames with no Effect are left out.")}` : ""}${timelineCollabs ? ` ${t("Collabs are counted like any other frame.")}` : ""}${timelinePractical ? ` ${t("Practical meta also counts as replaced the frames the community stopped using.")}` : ""}${timelineServer === "global" ? ` ${t("On Global, frames of a class that arrive on the same day count as one release, and the one released later in China replaces the other.")}` : ""}</p>${timelineNotes()}`)}
+  ${calcMore("How replacement works", `<p class="tl-rule">${t(`A character counts as replaced when a new {rank}-Rank frame with the same ${view.rule} comes out. Breakers are the next step of Tanks, Amplifiers and Overlinkers of Supports, and Originators of Annihilators, so they replace them too.`, { rank: view.rank })}${view.rank === "S" ? ` ${t("The numbers above leave out the {gap}. The watch is a guide, not a release date.", { gap: t(TL_SKIP_NOTE()) })}` : ` ${t("The dates of A-Rank frames and collabs come from the Fandom wiki.")}`}${view.field === "effect" ? ` ${t("Frames with no Effect are left out.")}` : ""}${timelineCollabs ? ` ${t("Collabs are counted like any other frame.")}` : ""}${timelinePractical ? ` ${t("Practical meta also counts as replaced the frames the community stopped using.")}` : ""}${timelineServer === "global" ? ` ${t("On Global, frames of a class that arrive on the same day count as one release, and the one released later in China replaces the other.")}` : ""}</p>${timelineNotes()}`)}
   <div class="tl-tools"><div class="tl-filters" role="group" aria-label="${esc(t(view.field === "effect" ? "Effect" : "Element"))}">${groupFilters}</div><div class="tl-filters" role="group" aria-label="${t("Class")}">${roleFilters}</div>
-    <div class="tl-filters tl-opts"><button class="tool tog collab${timelineCollabs ? " on" : ""}" type="button" data-tl-collab aria-pressed="${timelineCollabs}" title="${t("Count collab frames too")}">Collabs</button><button class="tool tog place${timelineNow ? " on" : ""}" type="button" data-tl-now aria-pressed="${timelineNow}" title="${t("Only characters not replaced yet")}">${t("In place")}</button><button class="tool tog practical${timelinePractical ? " on" : ""}" type="button" data-tl-practical aria-pressed="${timelinePractical}" title="${esc(t("Count as replaced the frames the community stopped using, even with nothing newer of their kind"))}">${t("Practical meta")}</button></div>
     <span class="tl-zoom"><button class="tool" type="button" data-tl-zoom="-1" aria-label="${t("Zoom out")}"${timelineZoom === TL_ZOOMS[0] ? " disabled" : ""}>−</button><b>${timelineZoom}×</b><button class="tool" type="button" data-tl-zoom="1" aria-label="${t("Zoom in")}"${timelineZoom === TL_ZOOMS.at(-1) ? " disabled" : ""}>+</button></span></div>
   ${timelineChart(view)}${timelineList(view)}`;
 }
@@ -2907,13 +2936,15 @@ const timelineNotes = () => `<ul class="tl-notes">${[
   t("Uniframes are not counted, and collabs only when you turn on \"Collabs\"."),
   t("\"Free\" marks frames you can get without pulling."),
   t("Click a filter icon again to clear it."),
-  t("Practical meta ends the reign of Lucia: Pyroath, Selena: Pianissimo, Bianca: Crepuscule and Bianca: Stigmata when the frame that replaced them in teams came out. Breakers do not replace the Tanks before them, nor Overlinkers the Amplifiers, which teams kept using. It is a judgment of what teams use today, not a rule of the game.")
+  t("Practical meta ends the reign of Bianca: Stigmata and the Tanks Epitaph, Solacetune, Lucid Dreamer and Scire when the frame that replaced them in teams came out. Other Breakers do not replace the Tanks before them, which teams kept using. It is a judgment of what teams use today, not a rule of the game.")
 ].map(line => `<li>${line}</li>`).join("")}</ul>`;
 const timelineSub = () => t(timelineServer === "global" ? "How long each character held their place in the meta on the Global server, where several patches of the Chinese server arrive at once." : "How long each character held their place in the meta on the Chinese server, the first to get each frame.");
+// Collabs, In place and Practical meta sit above the tabs, outside the body that is redrawn, so a click refreshes them by hand
+const timelineOpts = () => `<button class="tool tog collab${timelineCollabs ? " on" : ""}" type="button" data-tl-collab aria-pressed="${timelineCollabs}" title="${t("Count collab frames too")}">Collabs</button><button class="tool tog place${timelineNow ? " on" : ""}" type="button" data-tl-now aria-pressed="${timelineNow}" title="${t("Only characters not replaced yet")}">${t("In place")}</button><button class="tool tog practical${timelinePractical ? " on" : ""}" type="button" data-tl-practical aria-pressed="${timelinePractical}" title="${esc(t("Count as replaced the frames the community stopped using, even with nothing newer of their kind"))}">${t("Practical meta")}</button>`;
 function timelinePage() {
   const tab = key => `<button class="tool${timelineView === key ? " on" : ""}" type="button" data-tl-view="${key}">${t(TL_VIEWS[key].name)}</button>`;
   return `<h1>${t("Meta Timeline")}</h1><p class="sub" id="timelineSub">${timelineSub()}</p>
-  <div id="timeline"><div class="calc-tabs">${tab("element")}${tab("effect")}${tab("elementA")}<span class="tl-server" role="group" aria-label="${t("Server")}">${["cn", "global"].map(key => `<button class="tool${timelineServer === key ? " on" : ""}" type="button" data-tl-server="${key}" aria-pressed="${timelineServer === key}" title="${esc(t(key === "cn" ? "Release dates on the Chinese server" : "Release dates on the Global server, with integration patches"))}">${key === "cn" ? "CN" : "Global"}</button>`).join("")}</span></div><div id="timelineBody">${timelineBody()}</div></div>`;
+  <div id="timeline"><div class="tl-filters tl-opts" id="timelineOpts">${timelineOpts()}</div><div class="calc-tabs">${tab("element")}${tab("effect")}${tab("elementA")}<span class="tl-server" role="group" aria-label="${t("Server")}">${["cn", "global"].map(key => `<button class="tool${timelineServer === key ? " on" : ""}" type="button" data-tl-server="${key}" aria-pressed="${timelineServer === key}" title="${esc(t(key === "cn" ? "Release dates on the Chinese server" : "Release dates on the Global server, with integration patches"))}">${key === "cn" ? "CN" : "Global"}</button>`).join("")}</span></div><div id="timelineBody">${timelineBody()}</div></div>`;
 }
 $("#main").addEventListener("click", e => {
   const view = e.target.closest("[data-tl-view]"), group = e.target.closest("[data-tl-group]"), now = e.target.closest("[data-tl-now]");
@@ -2939,6 +2970,7 @@ $("#main").addEventListener("click", e => {
   if (now) timelineNow = !timelineNow;
   if (collab) timelineCollabs = !timelineCollabs;
   if (zoom) timelineZoom = TL_ZOOMS[Math.max(0, Math.min(TL_ZOOMS.length - 1, TL_ZOOMS.indexOf(timelineZoom) + Number(zoom.dataset.tlZoom)))];
+  $("#timelineOpts").innerHTML = timelineOpts();
   $("#timelineBody").innerHTML = timelineBody();
   // Zooming in lands on the newest end, where the frames too short to see at 1× are
   if (zoom) { const box = $(".tl-scroll", $("#timelineBody")); if (box) box.scrollLeft = box.scrollWidth; }
@@ -4224,6 +4256,9 @@ addEventListener("click", e => {
   if (mark) {
     const phrase = nextSplash();
     mark.dataset.splash = phrase;
+    mark.classList.remove("pop");
+    void mark.offsetWidth; // restart the animation on rapid clicks
+    mark.classList.add("pop");
     mark.nextElementSibling.innerHTML = splashMarkup(phrase);
     return;
   }

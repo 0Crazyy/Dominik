@@ -75,5 +75,6 @@ const TIMELINE = [
   {"name":"Karenina: Effulgence","date":"2026-08-19","gl":"2026-08-19","patch":"Steering By Light","element":"Physical","role":"Breaker","effect":"Darkflow","head":"assets/timeline/karenina-effulgence.png","rank":"S"},
   {"name":"Adelyde: Anabasis","date":"2026-09-24","gl":"2026-09-24","patch":"Anchored in Faith","element":"Dark","role":"Overlinker","effect":"Ultima Slash","head":"assets/timeline/adelyde-anabasis.png","rank":"S"},
   {"name":"Kurumi Tokisaki","date":"2026-09-24","gl":"2026-09-24","patch":"Anchored in Faith","element":"Dark","role":"Attacker","effect":"","head":"assets/timeline/kurumi-tokisaki.png","rank":"S","collab":true},
-  {"name":"Leia: Fortunaster","date":"2026-11-05","gl":"2026-11-05","patch":"A Comet's Afterglow","element":"Ice","role":"Breaker","effect":"Glaciation","head":"assets/timeline/leia-fortunaster.png","rank":"S"}
+  {"name":"Leia: Fortunaster","date":"2026-11-05","gl":"2026-11-05","patch":"A Comet's Afterglow","element":"Ice","role":"Breaker","effect":"Glaciation","head":"assets/timeline/leia-fortunaster.png","rank":"S"},
+  {"name":"Chaos","date":"2026-12-17","gl":"2026-12-17","patch":"Let There Be Tomorrow","element":"Nihil","role":"Originator","effect":"Disruption","head":"assets/classes/Originator.png","rank":"S"}
 ];

@@ -7,7 +7,8 @@ export async function onRequestGet({ request, env }) {
   const { user } = await needUser(request, env, { write: false });
   if (!user) return json({ user: null, liked: [] });
   const liked = await env.DB.prepare("SELECT team_id FROM likes WHERE user_id = ?").bind(user.id).all();
-  const out = { user: { id: user.id, name: user.name, admin: isAdmin(env, user), owner: isOwner(env, user.id) }, liked: liked.results.map(r => r.team_id) };
+  const out = { user: { id: user.id, name: user.name, admin: isAdmin(env, user), owner: isOwner(env, user.id),
+    nameNext: user.name_changed ? user.name_changed + 60 * 60 * 1000 : 0 }, liked: liked.results.map(r => r.team_id) };
   if (new URL(request.url).searchParams.get("teams")) {
     const { results } = await env.DB.prepare(`SELECT t.id, t.page, t.team, t.status, t.created, (SELECT COUNT(*) FROM likes l WHERE l.team_id = t.id) AS likes
         FROM teams t WHERE t.user_id = ? ORDER BY t.created DESC`).bind(user.id).all();

@@ -73,7 +73,7 @@ export const safeBack = back => typeof back === "string" && back.length < 300 &&
 export async function currentUser(request, env) {
   const token = readCookie(request, "dk_session");
   if (!token || !env.DB) return null;
-  return env.DB.prepare(`SELECT u.id, u.name, u.role, u.created FROM sessions s JOIN users u ON u.id = s.user_id
+  return env.DB.prepare(`SELECT u.id, u.name, u.role, u.created, u.name_changed FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ? AND s.expires > ? AND u.banned = 0`).bind(await sha(token), Date.now()).first();
 }
 

@@ -26,6 +26,12 @@ const COLUMNS = {
   108: ["Nihil", "Annihilator"], 112: ["Nihil", "Observer"], 116: ["Nihil", "Amplifier"]
 };
 
+// S-Rank frames announced but not out yet: neither the tab nor the wiki has them, so they are written by hand (replace them with the
+// generated entry once the wiki lists them). The site hides a frame until its release day. No portrait yet: its class icon stands in
+const UPCOMING = [
+  { name: "Chaos", date: "2026-12-17", gl: "2026-12-17", patch: "Let There Be Tomorrow", element: "Nihil", role: "Originator", effect: "Disruption", head: "assets/classes/Originator.png", rank: "S" }
+];
+
 // The China patch of each older release date. The tab shows patches as banners, so this list is written by hand. Dates after it
 // come from calculator-data.js. Each CN version keeps its own name, even where Global merged several into one patch
 const PATCH_NAMES = {
@@ -170,6 +176,7 @@ for (const [name, [date, patch]] of Object.entries(EXTRA_DATES)) {
   entries.push({ name, date, gl: globalDate(date, name), patch, element: onSite[1], role: onSite[2], effect: onSite[4] || "", head: `${FOLDER}/${slug(name)}.png`, rank: onSite[3], ...(c.characterName === c.frameName ? { collab: true } : {}), icon: c.icons.normal });
 }
 
+for (const frame of UPCOMING) if (!entries.some(e => e.name === frame.name)) entries.push(frame);
 mkdirSync(join(ROOT, FOLDER), { recursive: true });
 for (const { head, icon } of entries) {
   const file = join(ROOT, head);
