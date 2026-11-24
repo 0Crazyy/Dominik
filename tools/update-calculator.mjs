@@ -181,12 +181,24 @@ function forecast(slot, after, name, frame) {
       ? (fortnightPay(mode, start, end)[key] || 0) - (slot.fortnightly[mode.key][key] || 0) : 0), 0))]));
   return { patch: name, start: isoOf(start), end: isoOf(end), rank: slot.rank, predicted: true, forecast: true, gains, frame };
 }
+// Name of a forecast patch that is an x.0 one, by its dates (China dates, since the sync): the first patch of a year is Chinese New Year,
+// the one covering Jun 5 is the Half Anniversary, and the one starting in Dec 6-31 is the Anniversary (Let There Be Tomorrow was the first
+// to start after Dec 5, and the most recent one counts)
+function milestone(after, slot) {
+  const start = isoOf(dayOf(after.end) + 1), end = isoOf(dayOf(after.end) + 1 + dayOf(slot.end) - dayOf(slot.start));
+  const year = start.slice(0, 4);
+  if (after.start.slice(0, 4) < year) return "Chinese New Year";
+  if (start <= `${year}-06-05` && end >= `${year}-06-05`) return "Half Anniversary";
+  if (start > `${year}-12-05`) return "Anniversary";
+  return "";
+}
 const series = merged.filter(p => !p.collab);
 // A frame stops being a forecast as soon as a patch of the sheet takes it
 const nextFrames = NEXT_FRAMES.filter(name => !merged.some(patch => patch.frame === name));
 for (let i = 0; i < PATCHES_PER_YEAR; i++) {
   const frame = nextFrames[i] || "";
-  const next = forecast(series[series.length - PATCHES_PER_YEAR], series.at(-1), frame || `Future patch ${i + 1}`, frame);
+  const slot = series[series.length - PATCHES_PER_YEAR], after = series.at(-1);
+  const next = forecast(slot, after, milestone(after, slot) || `Future patch ${i + 1}`, frame);
   series.push(next);
   merged.push(next);
 }
