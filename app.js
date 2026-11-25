@@ -1481,10 +1481,17 @@ const CALC_PASSES = [
 for (const pass of CALC_PASSES) if (pass.intel) pass.upfront = intelGains(pass.intel);
 const DAILY_PASSES = CALC_PASSES.filter(pass => pass.daily);
 const INTEL_PASSES = CALC_PASSES.filter(pass => pass.intel);
+// "15,000 [BC]/[ticket] each": the cost of a copy and the currencies that pay it, as icons. A frame is paid in Construct Tickets when its rank is A
+const frameTicket = patch => patch.rank === "A" ? "construct" : "limited";
+const eachCost = (n, ticket) => t("{n} each", { n: `${amount(n)} <span class="calc-cost-icons">${coinIcon("bc")}/${coinIcon(ticket)}</span>` });
 const CALC_SPENDING = [
-  { key: "copies", name: "Frame copies", note: patch => patch.collab ? t("{first} BC the first, {n} BC each after", { first: amount(COLLAB_COST.firstFrame), n: amount(COLLAB_COST[patch.rank]) }) : t("{n} BC each", { n: amount(COST[patch.rank]) }) },
-  { key: "weapons", name: "Weapons", note: patch => patch.collab ? t("{first} BC the first, {n} BC each after", { first: amount(COLLAB_COST.firstWeapon), n: amount(COST.weapon) }) : t("{n} BC each", { n: amount(COST.weapon) }) },
-  { key: "cubs", name: "C.U.B.s", note: () => t("{n} BC each", { n: amount(COST.cub) }) },
+  // A collab has one frame banner, so it shows a single "Frame copies" row
+  { key: "themed", name: "Themed Construct", note: patch => patch.collab ? t("{first} BC the first, {n} BC each after", { first: amount(COLLAB_COST.firstFrame), n: amount(COLLAB_COST[patch.rank]) }) : eachCost(frameCost(patch.rank, "Themed Construct"), frameTicket(patch)) },
+  { key: "arrival", name: "Arrival Construct", note: patch => eachCost(frameCost(patch.rank, "Arrival Construct"), frameTicket(patch)) },
+  { key: "weapons", name: "Weapon Target", note: patch => patch.collab ? t("{first} BC the first, {n} BC each after", { first: amount(COLLAB_COST.firstWeapon), n: amount(COST.weapon) }) : eachCost(COST.weapon, "weapon") },
+  { key: "cubs", name: "CUB Target", note: () => eachCost(COST.cub, "cub") },
+  { key: "member", name: "Member Target", note: () => eachCost(COST.S, "construct") },
+  { key: "uniframes", name: "Target Uniframe", note: () => eachCost(2500, "limited") },
   { key: "custom", name: "Other BC spend", note: "Skins, special banners...", step: 1000 },
   { key: "resonance", name: "6★ Resonance", note: "150 Shards each" },
   { key: "shards", name: "Frame shards", note: "804 Vouchers each" }
@@ -1497,19 +1504,58 @@ const COST = { S: 15000, A: 2500, weapon: 7500, cub: 5000, frameShard: 804, reso
 // A collab gives free pulls, so its first frame and weapon are cheaper. It pays in BC only, and tickets carry over untouched
 const COLLAB_COST = { S: 10500, A: 2500, firstFrame: 6300, firstWeapon: 4000 };
 // Base rates from each banner's in-game Drop Details. The first key is the banner the page opens on
+// "pity" is the pull that is guaranteed, or [first, last] when the game draws it at random. "cost" is the worst case in BC
+const PULL_BC = 250;
 const FRAME_ODDS = { rate: 0.005, pity: 60, cost: COST.S };
-const PULL_ODDS = { "Themed Construct": FRAME_ODDS, "Arrival Construct": FRAME_ODDS, "Target Weapon": { rate: 0.04, pity: 30, cost: COST.weapon }, "C.U.B. Target": { rate: 0.0582, pity: 20, cost: COST.cub } };
+// Fate pools: 1.5% base (1.9% with the guarantee) and a guarantee drawn between 80 and 100 pulls, so the worst case is 100 pulls at 250 BC
+const FATE_ODDS = { rate: 0.015, pity: [80, 100], cost: 100 * COST.S / FRAME_ODDS.pity };
+const FATE_BANNERS = ["Themed Construct", "Arrival Construct"];
+const PULL_ODDS = {
+  "Themed Construct": FRAME_ODDS, "Arrival Construct": FRAME_ODDS,
+  "Target Weapon Research": { rate: 0.04, pity: 30, cost: COST.weapon }, "CUB Target": { rate: 0.0582, pity: 20, cost: COST.cub },
+  // Omniframe pools, from their in-game Drop Details: 250 BC a pull
+  "Member Target": { rate: 0.005, pity: 60, cost: COST.S },
+  "Target Uniframe": { rate: 0.05, pity: 10, cost: 2500 }
+};
+// Banner names the planner saved before they matched the game
+const OLD_BANNERS = { "Target Weapon": "Target Weapon Research", "C.U.B. Target": "CUB Target" };
+// The Fate switch only changes the construct pools. A frame's worst-case cost follows it
+const fateOn = kind => Boolean(calc.fate?.[kind]) && FATE_BANNERS.includes(kind);
+const oddsOf = kind => fateOn(kind) ? FATE_ODDS : PULL_ODDS[kind];
+const frameCost = (rank, banner) => rank === "S" && fateOn(banner) ? FATE_ODDS.cost : COST[rank];
+// Each banner keeps its own count, and the Fate version of a pool counts apart
+const pullKey = kind => fateOn(kind) ? `Fate ${kind}` : kind;
+const pullsDone = () => calc.pullsBy[pullKey(calc.pullKind)] || 0;
+// The spending rows that are banners, with the banner each one counts its pulls in. Omniframe rows are paid in BC only
+const BANNER_SPENDING = [
+  { key: "themed", banner: "Themed Construct" }, { key: "arrival", banner: "Arrival Construct" },
+  { key: "weapons", banner: "Target Weapon Research" }, { key: "cubs", banner: "CUB Target" },
+  // Member Target spends Construct Tickets first, and Target Uniframe Limited Tickets, before BC
+  { key: "member", banner: "Member Target", omni: "construct" }, { key: "uniframes", banner: "Target Uniframe", omni: "limited" }
+];
+const bannerOf = key => BANNER_SPENDING.find(s => s.key === key)?.banner;
 // What's left after one patch. "start" is the balance going in, "plan" what was typed in that patch's card.
 // "passDays" holds how many days of each daily pass fall in this patch, and "extra" what passes bought before today still pay in it.
 // The frame's rank comes from the spreadsheet, or from the forecast for patches it doesn't have yet
-function patchResult(patch, start, plan, { calibration, useVouchers }, passDays = {}, extra = {}) {
+// The Researched box of a card ("r_" + the spending key) sets the pulls already made in that banner when the patch starts.
+// They carry from patch to patch until one plans copies of that banner: the first copy takes them off its cost, at 250 BC a pull,
+// and the patches after it start at 0 unless a box says otherwise. A collab has its own banners, so it never uses them
+const researchedKey = key => `r_${key}`;
+const researchedMax = key => pullStats(bannerOf(key), 0).last - 1;
+function patchResult(patch, start, plan, { calibration, useVouchers }, passDays = {}, extra = {}, credit = {}) {
   const count = key => plan[key] || 0;
+  const discount = (key, cost) => {
+    const used = Math.min(credit[key] || 0, Math.floor(cost / PULL_BC));
+    credit[key] = (credit[key] || 0) - used;
+    return cost - used * PULL_BC;
+  };
   const rank = patch.rank;
   const weaponCost = COST.weapon * (calibration ? 2 : 1);
   const left = { ...start };
   let bcSpent = count("custom");
   if (patch.collab) {
-    if (count("copies")) bcSpent += COLLAB_COST.firstFrame + (count("copies") - 1) * COLLAB_COST[rank];
+    const copies = count("themed") + count("arrival");
+    if (copies) bcSpent += COLLAB_COST.firstFrame + (copies - 1) * COLLAB_COST[rank];
     if (count("weapons")) bcSpent += COLLAB_COST.firstWeapon + (count("weapons") - 1) * weaponCost;
     bcSpent += count("cubs") * COST.cub;
   } else {
@@ -1524,9 +1570,14 @@ function patchResult(patch, start, plan, { calibration, useVouchers }, passDays 
       left[ticket] -= used;
       bcSpent += cost - used;
     };
-    pay(count("copies") * COST[rank], rank === "A" ? "construct" : "limited");
-    pay(count("weapons") * weaponCost, "weapon");
-    pay(count("cubs") * COST.cub, "cub");
+    for (const { key, banner } of BANNER_SPENDING.filter(s => s.key === "themed" || s.key === "arrival")) {
+      const cost = count(key) * frameCost(rank, banner);
+      pay(rank === "S" ? discount(key, cost) : cost, rank === "A" ? "construct" : "limited");
+    }
+    pay(discount("weapons", count("weapons") * weaponCost), "weapon");
+    pay(discount("cubs", count("cubs") * COST.cub), "cub");
+    // The Omniframe pools: their own ticket first, and BC covers the rest
+    for (const { key, banner, omni } of BANNER_SPENDING.filter(s => s.omni)) pay(discount(key, count(key) * PULL_ODDS[banner].cost), omni);
   }
   left.bc -= bcSpent;
   const shardCost = count("resonance") * COST.resonance;
@@ -1538,11 +1589,15 @@ function patchResult(patch, start, plan, { calibration, useVouchers }, passDays 
 // Warframe's "Expected" and "Nearly Guaranteed" numbers with pity added: the average stops at the pull that is guaranteed,
 // and the last pull before pity is the last one that can come from luck
 const NEARLY_SURE = 0.99;
+// A guarantee drawn at random counts every value from "first" to "last" as equally likely
 function pullStats(kind, pulls) {
-  const { rate, pity, cost } = PULL_ODDS[kind], miss = 1 - rate, average = (1 - miss ** pity) / rate;
+  const { rate, pity, cost } = oddsOf(kind), miss = 1 - rate;
+  const [first, last] = [].concat(pity, pity), guarantees = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+  const mean = f => guarantees.reduce((total, p) => total + f(p), 0) / guarantees.length;
+  const average = mean(p => (1 - miss ** p) / rate);
   return {
-    rate, pity, average, averageCost: average * cost / pity,
-    early: 1 - miss ** Math.min(pulls, pity - 1),
+    rate, first, last, average, averageCost: average * cost / last,
+    early: mean(p => 1 - miss ** Math.min(pulls, p - 1)),
     noPity: Math.ceil(Math.log(1 - NEARLY_SURE) / Math.log(miss))
   };
 }
@@ -1559,12 +1614,21 @@ function saveCalc() {
 }
 // "owned" is what was bought or done before today: the day each daily pass was bought, and the rounds already played ("done").
 // The Tactical Assessment level and paid tiers are typed in each patch's card (plans[id])
-const newCalc = () => ({ balance: {}, plans: {}, owned: {}, pick: "", tab: "plan", hidePasses: true, calibration: false, useVouchers: true, pullKind: Object.keys(PULL_ODDS)[0], pulls: 0, doneEvents: {} });
+const newCalc = () => ({ balance: {}, plans: {}, owned: {}, pick: "", tab: "plan", hidePasses: true, calibration: false, useVouchers: true, fate: {}, pullKind: Object.keys(PULL_ODDS)[0], pullsBy: {}, doneEvents: {} });
 let calc = { ...newCalc(), ...readCalc() };
 // Plans saved while patches were folding cards still carry which ones were open
 delete calc.open;
 // A plan saved before a banner was renamed still holds the old name
+// Fate was one switch for both construct pools: it is now one per pool
+if (typeof calc.fate !== "object" || !calc.fate) calc.fate = calc.fate ? Object.fromEntries(FATE_BANNERS.map(b => [b, true])) : {};
+// Frame copies were one row: they become Themed Construct copies
+for (const id in calc.plans) if (calc.plans[id].copies) { calc.plans[id].themed ||= calc.plans[id].copies; delete calc.plans[id].copies; }
+calc.pullKind = OLD_BANNERS[calc.pullKind] || calc.pullKind;
 if (!PULL_ODDS[calc.pullKind]) calc.pullKind = newCalc().pullKind;
+// Pulls used to be one number for whichever banner was picked: it goes to that banner
+calc.pullsBy ||= {};
+if (calc.pulls) calc.pullsBy[calc.pullKind] ||= calc.pulls;
+delete calc.pulls;
 calc.owned ||= {};
 // The level used to be typed once, for the patch running then: it moves into that patch's card
 if (calc.owned.level && calc.owned.patch) {
@@ -1693,6 +1757,9 @@ function boughtDaysLeft(date, days, today) {
 function calcRun() {
   const today = calcToday(), patches = calcPlan();
   let balance = Object.fromEntries(CURRENCIES.map(({ key }) => [key, calc.balance[key] || 0]));
+  // Pulls already made in each banner, used up by the first copies planned
+  // Pulls already made in each banner at this point of the plan, by spending key
+  const credit = Object.fromEntries(BANNER_SPENDING.map(({ key }) => [key, 0]));
   const queued = Object.fromEntries(DAILY_PASSES.map(({ key, days }) => [key, boughtDaysLeft(calc.owned[key], days, today)]));
   return patches.map(patch => {
     const plan = { ...calc.plans[calcId(patch)] }, passDays = {}, passLeft = {}, extra = {}, level = levelOf(patch);
@@ -1713,8 +1780,11 @@ function calcRun() {
       for (const c in upfront) bonus[c] = (bonus[c] || 0) + (plan[key] || 0) * upfront[c];
       for (const c in daily) bonus[c] = (bonus[c] || 0) + (passDays[key] || 0) * daily[c];
     }
-    balance = patchResult(patch, balance, plan, calc, passDays, extra);
-    return { patch, plan, left: balance, passDays, passLeft, bonus };
+    // A number typed in this card's box replaces what carried over
+    for (const { key } of BANNER_SPENDING) if (plan[researchedKey(key)] !== undefined) credit[key] = Math.min(plan[researchedKey(key)], researchedMax(key));
+    const before = { ...credit };
+    balance = patchResult(patch, balance, plan, calc, passDays, extra, credit);
+    return { patch, plan, left: balance, passDays, passLeft, bonus, before };
   });
 }
 const whole = value => Math.max(0, Math.floor(Number(value)) || 0);
@@ -1759,7 +1829,20 @@ const passCount = plan => {
 };
 function patchCard(patch, today, picked) {
   const plan = calc.plans[calcId(patch)] || {}, time = patchTime(patch, today);
-  const field = ({ key, name, note, step = 1 }) => { const text = typeof note === "function" ? note(patch) : t(note || ""); return `<div class="calc-field"><span class="calc-fname">${esc(t(name))}${text ? `<small>${esc(text)}</small>` : ""}</span><span class="calc-step"><button type="button" data-step="-${step}" aria-label="${esc(t("Less: {name}", { name: t(name) }))}">−</button>${numberBox(`data-plan="${key}"`, plan[key], t(name))}<button type="button" data-step="${step}" aria-label="${esc(t("More: {name}", { name: t(name) }))}">+</button></span></div>`; };
+  const field = ({ key, name, note, step = 1 }) => {
+    const text = typeof note === "function" ? note(patch) : t(note || ""), html = typeof note === "function", banner = bannerOf(key);
+    if (patch.collab && (key === "arrival" || BANNER_SPENDING.find(s => s.key === key)?.omni)) return "";
+    if (patch.collab && key === "themed") name = "Frame copies";
+    // Researched: the pulls already made in this banner, the same number in every card, taken off the first copy planned.
+    // Its hint shows the pity as the game does, "0/60" or "0/80~100"
+    const odds = banner && !patch.collab ? pullStats(banner, 0) : null;
+    // A pull count at the pity or above would already be a guaranteed copy, so the most it takes is one pull short of the last pity.
+    // The hint shows that last pity, so a Fate pool reads "0/100"
+    const done = odds ? `<input type="number" inputmode="numeric" min="0" max="${odds.last - 1}" class="calc-researched${fateOn(banner) ? " fate" : ""}" placeholder="0/${odds.last}" data-researched="${key}" value="${Math.min(whole(plan[researchedKey(key)]), odds.last - 1) || ""}" title="${esc(t("Researched"))}" aria-label="${esc(t("Researched: {name}", { name: t(name) }))}">` : "";
+    // The Fate switch sits left of the title of a pool that has one, and is the same setting in every card
+    const fate = odds && FATE_BANNERS.includes(banner) ? `<label class="calc-fate" title="${esc(t("Fate banner: 1.5% base and a pity drawn between 80 and 100 pulls"))}"><input type="checkbox" data-fate="${esc(banner)}"${calc.fate[banner] ? " checked" : ""} aria-label="${esc(t("Fate: {name}", { name: t(name) }))}"><span>${t("Fate")}</span></label>` : "";
+    return `<div class="calc-field${odds ? " has-researched" : ""}"><span class="calc-fname${fate ? " has-fate" : ""}">${fate}<span class="calc-name">${esc(t(name))}</span>${text ? `<small>${html ? text : esc(text)}</small>` : ""}</span><span class="calc-ctl">${done}<span class="calc-step"><button type="button" data-step="-${step}" aria-label="${esc(t("Less: {name}", { name: t(name) }))}">−</button>${numberBox(`data-plan="${key}"`, plan[key], t(name))}<button type="button" data-step="${step}" aria-label="${esc(t("More: {name}", { name: t(name) }))}">+</button></span></span></div>`;
+  };
   const passes = CALC_PASSES.map(pass => {
     const { key, name, art, rc, max } = pass;
     // A Tactical Assessment pass is one checkbox, to buy in this patch. It pays only the levels above the one typed in the card
@@ -1785,7 +1868,7 @@ function patchCard(patch, today, picked) {
     <div class="calc-cols${income ? "" : " solo"}">
       ${income}
       <div class="calc-side">
-        <p class="calc-label">${t("Spending")}</p><div class="calc-fields">${CALC_SPENDING.map(field).join("")}</div>
+        <p class="calc-label">${t("Research type")}<span class="calc-label-hint">${t("Insert the research type")}</span></p><div class="calc-fields">${CALC_SPENDING.map(field).join("")}</div>
         <div class="calc-patch-actions">${patch.collab ? "" : `<button class="tool calc-copy" type="button" data-calc-copy>${t("Repeat this plan in later patches")}</button>`}<button class="tool calc-clear-patch" type="button" data-calc-clear-patch>${t("Clear this patch")}</button></div>
       </div>
     </div>
@@ -1823,7 +1906,9 @@ const calcStat = (label, value, note) => `<div class="calc-stat"><small>${esc(la
 function showCalc() {
   syncEvents();
   const cards = document.querySelectorAll(".calc-patch"), stops = document.querySelectorAll(".calc-stop"), rows = document.querySelectorAll(".calc-final-row"), run = calcRun();
-  run.forEach(({ patch, plan, left, passDays, passLeft, bonus }, i) => {
+  run.forEach(({ patch, plan, left, passDays, passLeft, bonus, before }, i) => {
+    // The box of a card shows what carried over to it, and keeps what is typed in it while it is being edited
+    cards[i].querySelectorAll("[data-researched]").forEach(box => { if (box !== document.activeElement) box.value = before[box.dataset.researched] || ""; });
     for (const { key } of CURRENCIES) {
       const out = $(`[data-left="${key}"]`, rows[i]);
       out.textContent = amount(left[key]);
@@ -1851,17 +1936,18 @@ function showCalc() {
   const lastBc = run.at(-1).left.bc;
   $("#calcBarBc").textContent = `${amount(lastBc)} BC`;
   $("#calcBarBc").classList.toggle("short", lastBc < 0);
-  const { rate, pity, average, averageCost, early, noPity } = pullStats(calc.pullKind, calc.pulls);
+  const pulls = pullsDone(), { rate, first, last, average, averageCost, early, noPity } = pullStats(calc.pullKind, pulls);
+  const pity = first === last ? `${first}` : `${first}–${last}`;
   const tone = early >= 0.66 ? "high" : early >= 0.33 ? "mid" : "low";
-  const progress = Math.min(calc.pulls, pity) / pity;
+  const progress = Math.min(pulls, first) / first;
   $("#calcOdds").innerHTML = `<div class="calc-hero ${tone}">
       <small>${t("Chance before pity")}</small>
       <b>${(early * 100).toFixed(2)}%</b>
-      <div class="calc-meter" role="img" aria-label="${t("{n} of {pity} pulls to pity", { n: calc.pulls, pity })}"><span></span></div>
-      <div class="calc-meter-note"><span>${calc.pulls >= pity ? t("Pity reached: guaranteed by pull {n}", { n: pity }) : t("{n} to pity", { n: pity - calc.pulls })}</span><span>${t("{n}% per pull", { n: (rate * 100).toFixed(2).replace(/\.?0+$/, "") })}</span></div>
+      <div class="calc-meter" role="img" aria-label="${t("{n} of {pity} pulls to pity", { n: pulls, pity })}"><span></span></div>
+      <div class="calc-meter-note"><span>${pulls >= last ? t("Pity reached: guaranteed by pull {n}", { n: last }) : pulls >= first ? t("Pity can hit any pull now: guaranteed by pull {n}", { n: last }) : t("{n} to pity", { n: first - pulls })}</span><span>${t("{n}% per pull", { n: (rate * 100).toFixed(2).replace(/\.?0+$/, "") })}</span></div>
     </div>
     <div class="calc-stats">`
-    + calcStat(t("Pity hits"), `${Math.floor(calc.pulls / pity)}×`, t("Every {pity} pulls · {n} to the next", { pity, n: pity - calc.pulls % pity }))
+    + calcStat(t("Pity hits"), first === last ? `${Math.floor(pulls / first)}×` : `${Math.floor(pulls / last)}–${Math.floor(pulls / first)}×`, t("Every {pity} pulls · {n} to the next", { pity, n: first - pulls % first }))
     + calcStat(t("Expected"), tn(Math.round(average), "{n} pull"), t("About {n} BC", { n: amount(Math.round(averageCost / 10) * 10) }))
     + calcStat(t("Nearly Guaranteed"), tn(noPity, "{n} pull"), t("{n}% chance without pity", { n: NEARLY_SURE * 100 }))
     + `</div>`;
@@ -2000,8 +2086,9 @@ function calculatorPage() {
       <section class="calc-card">
         <div class="calc-fields calc-pull">
           <label class="calc-field"><span>${t("Banner")}</span><select data-pull-kind aria-label="${t("Banner")}">${Object.keys(PULL_ODDS).map(k => `<option${k === calc.pullKind ? " selected" : ""}>${esc(k)}</option>`).join("")}</select></label>
-          <label class="calc-field"><span>${t("Pulls")}</span>${numberBox("data-pulls", calc.pulls, t("Pulls"))}</label>
+          <label class="calc-field"><span>${t("Pulls")}</span>${numberBox("data-pulls", pullsDone(), t("Pulls"))}</label>
         </div>
+        ${FATE_BANNERS.includes(calc.pullKind) ? `<label class="calc-check"><input type="checkbox" data-fate="${esc(calc.pullKind)}"${calc.fate[calc.pullKind] ? " checked" : ""}><span>Fate<small>${t("1.5% base and a pity drawn between 80 and 100 pulls")}</small></span></label>` : ""}
         <div class="calc-quick" aria-label="${t("Quick pulls")}"><button class="tool" type="button" data-pulls-add="10">+10</button><button class="tool" type="button" data-pulls-add="30">+30</button><button class="tool" type="button" data-pulls-add="pity">${t("To pity")}</button><button class="tool" type="button" data-pulls-add="0">${t("Clear")}</button></div>
         <div class="calc-odds" id="calcOdds"></div>
       </section>
@@ -2010,6 +2097,7 @@ function calculatorPage() {
         ["Pity hits", t("How many times pity triggers in these pulls if luck never comes first. Getting it early restarts the count.")],
         ["Expected", t("What one copy takes on average once pity is counted, at 250 BC per pull.")],
         ["Nearly Guaranteed", t("How many pulls a {n}% chance would take if pity didn't exist.", { n: NEARLY_SURE * 100 })],
+        ["Fate banners", t("Fate pools have a 1.5% base rate (1.9% with the guarantee) and a guarantee drawn at random between 80 and 100 pulls, so each of those values is counted as equally likely. Pulls are kept apart for each banner, and the Fate version of a pool counts on its own.")],
         ["Method", t("The rate is treated as flat until pity. Expected and Nearly Guaranteed adapt {link} from Warframe.", { link: `<a href="${ODDS_METHOD}" target="_blank" rel="noopener noreferrer">${t("FINNER's numbers")}</a>` })]
       ])}</section>`)}
     </div>
@@ -2024,8 +2112,16 @@ function redrawCalc() {
 $("#main").addEventListener("input", e => {
   const el = e.target;
   if (!el.closest("#calc")) return;
-  const { balance, plan, option, own, state, round } = el.dataset;
+  const { balance, plan, option, own, state, round, researched } = el.dataset;
   if (balance) calc.balance[balance] = whole(el.value);
+  else if (researched) {
+    // Typed in a card, it replaces what carried over to that patch, and carries on from there. Empty goes back to the carried value.
+    // A count at the pity or above isn't possible
+    const plans = (calc.plans[el.closest(".calc-patch").dataset.id] ||= {}), max = Number(el.max);
+    if (el.value === "") delete plans[researchedKey(researched)];
+    else plans[researchedKey(researched)] = Math.min(whole(el.value), max);
+    if (whole(el.value) > max) el.value = max;
+  }
   else if (state) {
     // One checkbox per paid tier, to buy in that patch
     (calc.plans[el.closest(".calc-patch").dataset.id] ||= {})[state] = Number(el.checked);
@@ -2046,9 +2142,22 @@ $("#main").addEventListener("input", e => {
     saveCalc();
     return redrawCalc();
   }
+  else if (el.dataset.fate) {
+    // The switch of a pool is the same one in every card and in the Pull chance tab. Costs and the pity shown follow it
+    calc.fate[el.dataset.fate] = el.checked;
+    saveCalc();
+    return redrawCalc();
+  }
   else if (option) calc[option] = el.checked;
-  else if ("pullKind" in el.dataset) calc.pullKind = el.value;
-  else if ("pulls" in el.dataset) calc.pulls = whole(el.value);
+  else if ("pullKind" in el.dataset) {
+    // The Fate switch only shows for the construct pools, and the count shown belongs to the banner picked
+    calc.pullKind = el.value;
+    saveCalc();
+    return redrawCalc();
+  }
+  else if ("pulls" in el.dataset) {
+    calc.pullsBy[pullKey(calc.pullKind)] = whole(el.value);
+  }
   saveCalc();
   showCalc();
 });
@@ -2057,8 +2166,9 @@ $("#main").addEventListener("click", e => {
   const add = e.target.closest?.("[data-pulls-add]");
   if (!add) return;
   const by = add.dataset.pullsAdd;
-  calc.pulls = by === "pity" ? PULL_ODDS[calc.pullKind].pity : by === "0" ? 0 : calc.pulls + Number(by);
-  $("#calc [data-pulls]").value = calc.pulls || "";
+  const pulls = by === "pity" ? pullStats(calc.pullKind, 0).first : by === "0" ? 0 : pullsDone() + Number(by);
+  calc.pullsBy[pullKey(calc.pullKind)] = pulls;
+  $("#calc [data-pulls]").value = pulls || "";
   saveCalc();
   showCalc();
 });
@@ -2126,6 +2236,7 @@ $("#main").addEventListener("click", e => {
     delete plan.rank;
     // The level is where each patch starts, so it isn't repeated
     delete plan.level;
+    for (const key in plan) if (key.startsWith("r_")) delete plan[key];
     const patches = calcPlan().filter(p => !p.collab);
     for (const patch of patches.slice(patches.findIndex(p => calcId(p) === id) + 1)) calc.plans[calcId(patch)] = { ...plan };
     saveCalc();
@@ -3880,9 +3991,12 @@ function longDate(iso) {
 function patchUsed({ patch, plan }, now, today) {
   const count = key => plan[key] || 0, items = [], notes = [];
   const passes = CALC_PASSES.filter(({ key }) => count(key)).map(({ key, rc, art }) => ({ art, n: count(key), rc: count(key) * rc }));
-  if (count("copies")) items.push(`×${count("copies")} ${t("Frame copies")}`);
-  if (count("weapons")) items.push(`×${count("weapons")} ${t("Weapons")}${calc.calibration ? t(" (calibration)") : ""}`);
-  if (count("cubs")) items.push(`×${count("cubs")} C.U.B.s`);
+  if (count("themed")) items.push(`×${count("themed")} ${t("Themed Construct")}`);
+  if (count("arrival")) items.push(`×${count("arrival")} ${t("Arrival Construct")}`);
+  if (count("member")) items.push(`×${count("member")} Member Target`);
+  if (count("uniframes")) items.push(`×${count("uniframes")} Target Uniframe`);
+  if (count("weapons")) items.push(`×${count("weapons")} ${t("Weapon Target")}${calc.calibration ? t(" (calibration)") : ""}`);
+  if (count("cubs")) items.push(`×${count("cubs")} ${t("CUB Target")}`);
   if (count("resonance")) items.push(`×${count("resonance")} ${t("6★ Resonance")}`);
   if (count("shards")) items.push(`×${count("shards")} ${t("Frame shards")}`);
   if (count("custom")) items.push(t("Other BC spend"));
