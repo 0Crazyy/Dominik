@@ -65,7 +65,7 @@ Outras pastas do huaxu conferidas sem achar os ícones marcados como FALTA: `uif
 | liv-luminance | r3lifu01-03 | Yellow = Basic · Blue → Yellow ou Basic · Ping ×3 | |
 | liv-lux | r2lifu01-03 | Blue = **FALTA** (Lightning Mark) · Red ×3 · Yellow → Blue → Basic | |
 | lucia-crimson-abyss | r3luxiyaaerfa01-02 | Blue ×3 + Ping ×3 | |
-| lucia-crimson-weave | r5luxiya | Dodge → **FALTA** (lâmina; "Release Dodge when Blade Aura is full") → Basic | |
+| lucia-crimson-weave | r5luxiya | Dodge → barra de core (`uifightenergy/energyprogressr1luxiya`, cheia, na horizontal, em moldura retangular: `.cb-icon.wide`; o cartão Global usa por engano o Basic Attack da Bambinata) → Basic | |
 | lucia-dawn | r2luxiya01-02 | Blue ou Yellow = **FALTA** (Lightning Mark) · Yellow → Red ×3 | |
 | lucia-inverse-crown | r7luxiya | Ping amarelo (`huangse`) → Blue/Red → `fsi.r7luxiya32`/Yellow → Signature | |
 | lucia-lotus | r1luxiya01-03 | Ping ×3 → Red · Blue ×3 → Red · Yellow ×3 → Red | |

@@ -71,13 +71,28 @@ const GLOBAL_DATES = {
   "2024-07-11": "2025-04-02", "2024-09-26": "2025-04-02", "2024-11-07": "2025-05-14",
   "2024-12-19": "2025-05-14", "2025-01-23": "2025-06-25", "2025-03-06": "2025-06-25",
   "2025-04-10": "2025-06-25", "2025-05-22": "2025-08-06", "2025-07-03": "2025-09-19",
-  "2025-09-25": "2025-09-19"
+  "2025-09-25": "2025-09-19",
+  // China patches with no new S-Rank frame, here for the Leaps (LEAPS below). Woven Prologue reached Global in the Through the Tide Home group
+  "2021-12-16": "2023-04-07", "2022-03-10": "2023-06-15", "2022-06-02": "2023-08-22", "2025-08-21": "2025-09-19"
 };
 function globalDate(date, name) {
   const gl = date >= SYNC_DATE ? date : GLOBAL_DATES[date];
   if (!gl) throw new Error(`${name}: sem data do Global para ${date}: atualize GLOBAL_DATES`);
   return gl;
 }
+
+// The China date each frame got its Leap (Leap Skills). Source: the "New Skills" column of grayravens.com/wiki/PGR_Roadmap/Past_Content
+// (character icons, by patch), with the China date of that patch from grayravens.com/wiki/Patches. Uniframe skills of that column
+// (Tempest, Flambeau, Crocotta) are not Leaps. An announced Leap uses the
+// date of its patch: Ishmael: Parhelion gets hers in Let There Be Tomorrow, the patch of Chaos (UPCOMING)
+const LEAPS = {
+  "Lucia: Dawn": "2021-12-16", "Lee: Palefire": "2022-03-10", "Liv: Luminance": "2022-04-21", "Watanabe: Astral": "2022-06-02",
+  "Rosetta: Rigor": "2022-07-08", "Vera: Rozen": "2022-11-17", "Nanami: Pulse": "2023-03-23", "Lucia: Crimson Abyss": "2023-04-27",
+  "Bianca: Veritas": "2023-08-24", "Vera: Garnet": "2023-11-09", "Liv: Empyrea": "2023-12-21", "Karenina: Scire": "2024-04-18",
+  "Bianca: Stigmata": "2024-07-11", "Lucia: Crimson Weave": "2024-09-26", "Alisa: Echo": "2025-01-23", "Watanabe: Epitaph": "2025-08-21",
+  "Luna: Oblivion": "2025-11-13", "Hanying: Solacetune": "2026-04-21", "Nanami: Startrail": "2026-07-17", "Lucia: Pyroath": "2026-08-19",
+  "Ishmael: Parhelion": "2026-12-17"
+};
 
 // A-Rank frames and collabs are not in the sheet tab, so their China release dates are written by hand: [date, patch].
 // Source: the patch blocks of https://punishing-gray-raven.fandom.com/wiki/Characters ("China Server Release" and the constructs of each).
@@ -177,6 +192,12 @@ for (const [name, [date, patch]] of Object.entries(EXTRA_DATES)) {
 }
 
 for (const frame of UPCOMING) if (!entries.some(e => e.name === frame.name)) entries.push(frame);
+for (const [name, leap] of Object.entries(LEAPS)) {
+  const entry = entries.find(e => e.name === name);
+  if (!entry) throw new Error(`${name}: está em LEAPS mas não na linha do tempo`);
+  if (leap < entry.date) throw new Error(`${name}: Leap em ${leap}, antes do lançamento (${entry.date})`);
+  Object.assign(entry, { leap, leapGl: globalDate(leap, name) });
+}
 mkdirSync(join(ROOT, FOLDER), { recursive: true });
 for (const { head, icon } of entries) {
   const file = join(ROOT, head);

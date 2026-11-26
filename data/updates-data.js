@@ -9,7 +9,7 @@ const UPDATES = [
     date: "2026-11-26",
     type: "Hotfix",
     title: "CN Beta preview: Chaos and Ishmael: Parhelion's Leap Skills, plus every fix since the last update",
-    summary: "Chaos and Ishmael: Parhelion's Leap Skills from the CN test server, with an unofficial translation, plus basic combos on construct pages, team comments and editing, and Planner improvements.",
+    summary: "Chaos and Ishmael: Parhelion's Leap Skills from the CN test server, with an unofficial translation, plus basic combos on construct pages, team comments and editing, Leaps on the Meta Timeline, and Planner improvements.",
     body: `## CN Beta: Chaos
 - **Chaos** (Nihil Originator) has a page with skills from the CN test server. A warning on the page says that everything can still change, and the skill names are an unofficial translation, with the Chinese names beside them.
 - The weapon **Judgement of Atropos**, the **Chaos** memory and the C.U.B. **Tiamat** have their own pages, with the same warning.
@@ -39,8 +39,19 @@ const UPDATES = [
 - The patch forecast was updated: Chrome is back in the January 2027 slot, Jetavie moved to the second future patch, and forecast patches are named by version.
 - Collab patches count frame copies instead of Themed Constructs.
 
+## Meta Timeline: Leaps and next releases
+- A ◆ on the chart marks the day each frame got its **Leap**, with dates from the Gray Raven wiki roadmap. An announced Leap shows as a hollow ◆.
+- A new **Time until Leap** panel shows the estimated next Leap, the average wait from release to Leap and the average gap between Leaps.
+- The ranking has a **Leap** tab (until Leap, between Leaps, after Leap) and a switch to sort longest or shortest first.
+- The class list has a **Next frame** tab that estimates the next frame of each class from the average time between its releases.
+- A replacement that is already announced shows its real date, marked as confirmed, instead of an estimate.
+- On S-Rank, a class that was taken over by the next step of its line (like Tanks by Breakers) is greyed out and listed last, and the class that took over counts the averages of the line before it.
+- Elements or Effects with nobody replaced yet now show at the end of the ranking.
+
 ## Other fixes
 - Meta Timeline: a frame whose replacement is only announced still counts as in place, and frames not out yet stay out of the ranking.
+- Construct pages show the 6-star signature weapon first, when the frame has one.
+- Lucia: Crimson Weave's basic combo uses the right Blade Aura icon (the Global tip card shows the wrong one).
 - A notice bar says the site is still being built, and you can close it.
 - The menu pin uses a switch, and the home belt no longer shows a light line at the tile edges.
 - New skill art for Nanami.`

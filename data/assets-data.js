@@ -1392,7 +1392,7 @@ const COMBOS = {
   "Liv: Luminance": [["Yellow Orb", "=", "Basic Attack"], ["Blue Orb", "→", "Yellow Orb", "or", "Basic Attack", "::Blue Orb + Yellow Orb/Basic ATK for additional ATK"], ["Ping*3"]],
   "Liv: Lux": [["Blue Orb", "=", "Lightning Mark", "::Blue Orb to trigger Lightning Mark"], ["Red Orb*3"], ["Yellow Orb", "→", "Blue Orb", "→", "Basic Attack"]],
   "Lucia: Crimson Abyss": [["Blue Orb*3|Blue 3-Ping", "+", "Ping*3|Any 3-Ping"]],
-  "Lucia: Crimson Weave": [["Dodge|Press and Hold", "→ Accumulate Blade Aura", "~card-r5luxiya|Release Dodge when Blade Aura is full", "→ Gain Selfless Stance", "Basic Attack|Press and hold Basic Attack while wielding the odachi"]],
+  "Lucia: Crimson Weave": [["Dodge|Press and Hold", "→ Accumulate Blade Aura", "~energyprogressr1luxiya|Release Dodge when Blade Aura is full", "→ Gain Selfless Stance", "Basic Attack|Press and hold Basic Attack while wielding the odachi"]],
   "Lucia: Dawn": [["Blue Orb", "or", "Yellow Orb", "=", "Lightning Mark", "::Blue Orb or Yellow Orb to trigger Lightning Mark"], ["Yellow Orb", "→", "Red Orb*3"]],
   "Lucia: Inverse Crown": [["Ping Yellow", "→", "Blue Orb", "/", "Red Orb", "→", "~fightskilliconr7luxiya32", "/", "Yellow Orb", "→", "Signature"]],
   "Lucia: Lotus": [["Ping*3|Any 3-Ping", "→", "Red Orb|Then tap Red Orb"], ["Blue Orb*3|Blue 3-Ping", "→", "Red Orb|Then tap Red Orb"], ["Yellow Orb*3|Yellow 3-Ping", "→", "Red Orb|Then tap Red Orb"]],

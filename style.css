@@ -1043,7 +1043,7 @@ a.empty-link:hover{border-color:var(--red);background:#ffffff08;color:var(--txt)
 .tl-average.dim{opacity:.35}
 .tl-averages summary{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);cursor:pointer}
 .tl-averages[open] summary{margin-bottom:12px}
-.tl-rank ol{display:grid;gap:4px;margin:0;padding:0;counter-reset:rank;list-style:none}
+.tl-rank ol{display:grid;align-content:start;gap:4px;margin:0;padding:0;counter-reset:rank;list-style:none}
 .tl-rank li{display:grid;grid-template-columns:16px 34px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:34px;font-size:13px;counter-increment:rank}
 .tl-rank li::before{content:counter(rank);font-weight:700;color:var(--mute)}
 .tl-rank li:first-child::before{color:var(--red)}
@@ -1361,6 +1361,8 @@ a.empty-link:hover{border-color:var(--red);background:#ffffff08;color:var(--txt)
 .cb-step{display:grid;justify-items:center;gap:6px;max-width:116px}
 .cb-icon{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#000;border:1px solid var(--line)}
 .cb-icon img{width:44px;height:44px;object-fit:contain}
+.cb-icon.wide{width:116px;border-radius:0}
+.cb-icon.wide img{width:100px}
 .cb-n{position:absolute;right:-6px;bottom:-4px;padding:0 4px;font-size:11px;line-height:16px;color:var(--txt);background:var(--red)}
 .cb-step figcaption{font-size:12px;line-height:1.3;color:var(--mute);text-align:center}
 .cb-join{display:grid;justify-items:center;align-content:start;gap:2px;min-height:52px;padding-top:16px;max-width:120px}
@@ -1817,3 +1819,36 @@ a.ctile:hover{border-color:color-mix(in srgb,var(--c) 60%,#fff0);transform:trans
 .calc-label-hint{margin-left:8px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--mute)}
 .calc-cost-icons{display:inline-flex;align-items:center;gap:2px;vertical-align:middle}
 .calc-cost-icons .calc-mini{width:14px;height:14px}
+/* Meta timeline: Leaps (◆ on the chart, numbers at the top) */
+.tl-leapbox{padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:4px}
+.tl-leapbox h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.tl-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.tl-stat{padding:6px 8px;background:#0f0f10;border:1px solid var(--line);border-radius:3px}
+.tl-stat small{display:block;font-size:11px;color:var(--mute)}
+.tl-stat b{font-size:16px;white-space:nowrap}
+.tl-stat:first-child b{color:#7fe0ff}
+.tl-leap-ico{display:inline-block;width:9px;height:9px;background:#7fe0ff;transform:rotate(45deg)}
+/* An unrotated box on the day of the Leap: a diamond at the top and a thin line down the lane */
+.tl-track>.tl-leap{position:absolute;top:0;bottom:0;z-index:4;width:11px;margin-left:-5px;cursor:help}
+.tl-track>.tl-leap::before{content:"";position:absolute;left:1px;top:1px;width:9px;height:9px;background:#7fe0ff;border:1px solid #0f0f10;box-sizing:border-box;transform:rotate(45deg)}
+.tl-track>.tl-leap::after{content:"";position:absolute;left:5px;top:10px;bottom:4px;width:1px;background:#7fe0ff80}
+.tl-track>.tl-leap.soon::before{background:#0f0f10;border-color:#7fe0ff}
+.tl-leapby{color:#7fe0ff!important}
+/* Meta timeline ranking: what the Leap tab measures on the left, the order on the right */
+.tl-rank-opts{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}
+.tl-rank-opts .tool{padding:2px 8px;font-size:11px}
+.tl-stat>small+b+small{margin-top:2px;font-size:10px;line-height:1.3}
+.tl-stat.tl-next-leap b{color:#7fe0ff}
+.tl-stat.tl-late{border-color:#e6bd5280}
+.tl-stat.tl-late b,.tl-stat.tl-late b+small{color:#e6bd52}
+.tl-rank li b small{display:block;overflow:hidden;font-size:11px;font-weight:400;text-overflow:ellipsis;color:var(--mute)}
+/* Meta timeline: a replacement already announced, with its real date instead of an estimate */
+.tl-soon .tl-ok{position:static;display:inline-block;margin-left:6px;vertical-align:1px;font-style:normal}
+.tl-soon.ok em{color:#6fcf8e}
+.tl-next.ok{color:#6fcf8e}
+/* A class retired by the next step of its line (S-Rank): grey, at the end of the list */
+.tl-average.retired{opacity:.45;filter:grayscale(1)}
+.tl-average.retired i{background:var(--mute)}
+.tl-classtabs{margin-bottom:12px}
+.tl-average.late b,.tl-average.late small{color:#e6bd52}
+.tl-average.late i{background:#e6bd52}
