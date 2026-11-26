@@ -16,6 +16,7 @@ Fórmula de dano e números de alvo ficam em [calculo-de-dano.md](calculo-de-dan
 | HX | api.huaxu.app (dados do jogo servidos pelo Huaxu, servidor NA) | consultado 2026-11-18 |
 | SITE | textos de classe e skills em `data/skills-data.js` (vindos da wiki Gray Ravens / Huaxu) | atual |
 | NOTAS | notas de patch do Discord, resumidas em `calculo-de-dano.md` | 2023-12 → 2026-11 |
+| UIH | imagens de ajuda do jogo global ("Image Guide"), assets.huaxu.app/browse/glb/image/uihelp/ (prefixo do arquivo entre parênteses) | consultado 2026-11-26 |
 
 ## Glossário CN ↔ EN
 
@@ -98,6 +99,42 @@ Fatores multiplicam entre si; bônus do mesmo fator somam; o mesmo efeito (mesmo
 - **Weapon Harmony / Harmony Awakening (谐振 / 谐振觉醒):** Harmony é o nível base da arma exclusiva; o Awakening (desde o patch "孑念空行", 2026-06/07) abre 6 nós extras com passiva nova e, completo, **+1 em todas as skills**. Primeira arma: Orpheus' Lullaby (Selena: Pianissimo); custa 50 "Harmony Amplifiers", obtidos de graça em um modo bissemanal. Independente do Leap (ALI-谐振; NOTAS confirma a lista de armas cobertas).
 - **Leap (跃升):** reforço do próprio frame (novas skills e reformulação), liberado por frame em ondas por ano de lançamento (ALI-谐振). No site: 60 frames com "Leap Skill" em `skills-data.js`.
 - **C.U.B.:** ataque próprio com escala por nível; valores aparecem em vermelho próprio no jogo (`#FF6347`, HX).
+
+## Detalhes das telas de ajuda (UIH)
+
+Só o que acrescenta ao que está acima. Exemplos de valores nas imagens são de tela de teste e não valem como dado.
+
+**Construct (`uihelpcharacter`, `uicharactersystemv2p`).**
+- Ranks B / A / S / SS / SSS / SSS+. Cada rank menos o SSS+ tem 10 fases (nós de chip); a fase custa shards do próprio frame. Nó normal dá status; nó especial dá status e destrava melhoria de skill. Todo frame chega a SSS+.
+- Skills na tela: Basic Skill (básico e orbes), Special Skill (Core Passive, Signature, QTE), Common Effect (Leader Skill, Class Skill, Ultima Awaken), Evolution Effect (efeitos de rank) e a aba Leap/Uniframe.
+- Awaken (coloração, Novice → Elementary...): 4 vezes por frame, com nível e BP mínimos; dá aparência, não poder.
+- **Leap (Omniframe):** cada Leap Skill sobe de nível com itens e Cogs (exige o frame no nível 80) e ganha efeitos extras no **Lv.9 e no Lv.18**.
+- **Uniframe Skill:** o análogo do Leap para Uniframes. Destrava **Speed Attacks** (segurar esquiva gasta Dodge Value; esquivar de um All-out Attack solta um contra-ataque) e **Finishing Moves**, ligados a uma **Finisher Gauge**; também melhoram em certos níveis (ex.: Lv.9 enche a gauge 10% mais rápido). Exige Commandant Lv.52.
+
+**Arma (`uihelparmsnew`).**
+- Overclock ao chegar no nível máximo: volta ao Lv.1 com teto e crescimento maiores, mantendo os status atuais. Não muda as estrelas.
+- Ressonância 5★: 2 conjuntos de status base, vale para qualquer personagem. Ressonância 6★: uma skill de arma específica, **presa ao personagem escolhido** (só ativa nele). Custa uma arma da mesma raridade. Ressonar em slot ocupado substitui a skill.
+- **Harmony** (6★, Commandant Lv.80). Lv.1 "Harmony Absorption": escolhe e prende 1 set de memória que ganha **+2 peças** quando o personagem usa essa arma (ex.: 2+2+2 vira 4+2+2). Trocar o set depois não custa de novo.
+
+**Memória (`uihelpwafernew`).**
+- Overclock igual ao da arma. Ressonância 5★: +2 status aleatórios. Ressonância 6★: 1 skill aleatória do pool, **presa ao personagem**; o nível da skill acumula; custa 1 peça do mesmo set.
+- **Hypertune** (6★, nível máximo e ressonância destravada): bônus fixo de status, só para o personagem preso (exemplo da tela: HP +17,5%, CRIT +12,5% da memória). Num personagem não preso, nem a ressonância nem o Hypertune funcionam.
+
+**C.U.B. (`uihelppartner`).**
+- Cada membro leva 1 CUB. **O elemento da skill ativa é sempre o do portador** e não pode ser trocado (Shimmer em Lucia: Plume vira Ice). Todas as ativas dividem o mesmo nível.
+- Ativa: usada à mão em batalha, em geral depois de pingar N orbes (ex.: 6). Passivas: slots dependem da qualidade (S → SS passa de 2 para 3); todas vêm destravadas e são trocáveis antes da luta.
+- Evolve: consumir CUBs iguais soma Evolve Value; cheio, sobe a qualidade. Overclock no nível máximo, como armas.
+
+**Modos fixos.**
+- **Phantom Pain Cage (`uihelpbosssingle`):** chefes trocam toda semana, 3 tentativas por dia. Zonas Advanced (Lv 80–120) e Ultimate (1.000.000 de Progress na Advanced; a escolha vale pela semana inteira). Cada chefe tem 3 dificuldades e um teto de Progress; Progress vem do dano, do tempo restante e do HP restante. **Cada frame tem 3 de Stamina por temporada**, e salvar o resultado gasta Stamina. Auto-clear dá 80% do recorde. Intensive Battle abre com 1.800.000 de Progress total: afixos semanais, conta a soma das 2 melhores fases. Na Ultimate, cada chefe tem um "battle period" próprio.
+- **War Zone (`uiarenanewhelp`):** semanal (luta a partir de segunda 07:00 UTC, apuração domingo 20:00 UTC). Grupos de força parecida; graus Elite → Leader → Hero → Legend, com zonas de promoção e rebaixamento. Cada área tem um Environment Affix e uma **Full-Realm Support** para frames específicos (ex.: Nihil DMG +60% por 8 s depois da Signature). Hero ou mais destrava a Entropic Distortion, onde se escolhe o afixo.
+- **Clash Reflection (Transfinite, `uihelptransfinite`):** lutas seguidas com HP e energia do time **levados de uma luta para a próxima**; o time não muda depois de começar. High Power Zone (Lv 90–120) e Low Power Zone; Spill Point (zonas que não resetam, só conquistas).
+- **Babel Tower (`uihelpbabeltower`):** 3 fases, até 3 times por fase, e os personagens ficam presos ao time que venceu. 5 dificuldades com coeficiente (1,3 / 1,6 / 1,9 / 2,2...). Afixos aumentam a pontuação (1 por tipo). Support Points compram buffs como "Dark Mark" (Dark Resistance dos inimigos −20%).
+- **Norman Revival Plan (`uistronghold`):** rodadas de 14 dias, minas com vários times lutando ao mesmo tempo (Team Preset); Connect Stage remove afixos do Deep Hive.
+- **Extremis Collaboration (`uihelpmultidim`):** co-op por classe (Attacker/Uniframe, Tank, Support/Amplifier), com skills ativas de classe e efeitos de FEVER diferentes por classe.
+- **Arcade Anima (`uihelpcharactertower`):** Heart-Lock Trial por frame; Origins Contract (6 objetivos) dá bônus maiores no Heart-Lock Challenge.
+
+Não lidos ou fora do escopo: eventos que vêm e vão (Special Dispatch, Deep Blue Warzone, Stellar Witching Hour, Infinity Algorithm), guilda, dormitório, mentor, e os grupos com texto cifrado ou só em CN/KR/JP (`uinewweaponoverrun`, `uihelpreform`, `uihelpuisoloreform`, `uiscoretowerhelp`, `uihelpguildwar`).
 
 ## Cores do texto no jogo (HX)
 

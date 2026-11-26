@@ -141,6 +141,13 @@ Object.assign(I18N_PT, {
   "Could not load the skills. Reload the page to try again.": "Não foi possível carregar as skills. Recarregue a página para tentar de novo.",
   "Loading skills...": "Carregando skills...",
   "No skill text for this character yet.": "Ainda não há texto de skills para este personagem.",
+  "Beta V1 (CN test server): everything is subject to change.": "Beta V1 (servidor de teste CN): tudo pode mudar.",
+  "Unofficial ad-hoc translation from the Chinese (CN) test-server text. Skill names are NOT official.": "Tradução não oficial, feita às pressas a partir do texto em chinês (CN) do servidor de teste. Os nomes das skills NÃO são oficiais.",
+  "Names and skill values (Lv.18) follow the community CN Beta Translation doc.": "Os nomes e os valores das skills (Lv.18) seguem o documento da comunidade CN Beta Translation.",
+  "Leap Skills shown at total level 18; values as in the screenshots.": "Leap Skills mostradas no nível total 18; valores como nas capturas.",
+  "Source:": "Fonte:",
+  "Recommended build (beta)": "Build recomendada (beta)",
+  "Unofficial ad-hoc translation from the Chinese (CN) test-server text. Names are NOT official.": "Tradução não oficial, feita às pressas a partir do texto em chinês (CN) do servidor de teste. Os nomes NÃO são oficiais.",
   "Construct page": "Página do construct",
   "Every playable construct": "Todos os constructs jogáveis",
 
@@ -157,6 +164,7 @@ Object.assign(I18N_PT, {
   "Builds": "Builds",
   "No builds available yet.": "Nenhuma build disponível ainda.",
   "Skills": "Skills",
+  "Basic Combo": "Combo básico",
 
   /* credits */
   "Support on Ko-fi": "Apoie no Ko-fi",
@@ -203,9 +211,8 @@ Object.assign(I18N_PT, {
   "Left": "Resta",
   "Income": "Renda",
   "{left} of {total} days of dailies": "{left} de {total} dias de diárias",
-  "{left} of {total} weekly resets": "{left} de {total} resets semanais",
   "{left} of {total} {name} resets": "{left} de {total} resets de {name}",
-  "{left} of {total} timed events": "{left} de {total} eventos temporários",
+  "{left} of {total} limited events": "{left} de {total} eventos limitados",
   "Includes the passes picked in this card": "Inclui os passes escolhidos neste card",
   "Passes": "Passes",
   "Tactical Assessment level": "Nível do Tactical Assessment",

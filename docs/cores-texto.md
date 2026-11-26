@@ -53,4 +53,4 @@ Para ficar o mais perto do jogo:
 
 - `Lee: Palefire`: "Bipolar Expansion" tem "10%%"; "Infernal Shot" junta duas linhas ("every 0.5s.- Attacking"); "Signature - 360o Shooting" usa "o" no lugar de "°".
 - **27 skills de Leader** têm o prefixo dobrado ("Leader - Leader - Riot of Color"), e o site mostra assim no título. O padrão dos outros é "Leader - Nome"; `Karenina: Effulgence` tem só "Eye of the Storm", sem prefixo.
-- Skills sem par no Huaxu (nome diferente): Noctis: Indomitus ("Bursting Plunge— Ping Yellow Orb", "Swift Blow"), Teddy: Decryptor ("Sucessor's RGB", provável erro de grafia de "Successor's").
+- Skills sem par no Huaxu (nome diferente): Noctis: Indomitus ("Bursting Plunge— Ping Yellow Orb", "Swift Blow"), Teddy: Decryptor ("Sucessor's RGB", provável erro de grafia de "Successor's"). Em 2026-11-26 todos os nomes de skill passaram a ser os do Huaxu (casados pelo tipo da skill quando o nome diferia), e os números foram conferidos com o Lv.18 de lá.

@@ -1897,9 +1897,12 @@ const CATALOG = {
     "Blue Orb": "assets/characters/ishmael-parhelion/skills/Blue Orb.png",
     "Class": "assets/characters/ishmael-parhelion/skills/Class.png",
     "Core": "assets/characters/ishmael-parhelion/skills/Core.png",
+    "Dead Star Extinction": "assets/characters/ishmael-parhelion/skills/Dead Star Extinction.png",
+    "Hollow Realm Patrol": "assets/characters/ishmael-parhelion/skills/Hollow Realm Patrol.png",
     "QTE": "assets/characters/ishmael-parhelion/skills/QTE.png",
     "Red Orb": "assets/characters/ishmael-parhelion/skills/Red Orb.png",
     "Signature": "assets/characters/ishmael-parhelion/skills/Signature.png",
+    "Starshadow Returning Light": "assets/characters/ishmael-parhelion/skills/Starshadow Returning Light.png",
     "Yellow Orb": "assets/characters/ishmael-parhelion/skills/Yellow Orb.png"
    }
   },
@@ -2462,6 +2465,27 @@ const CATALOG = {
     "Signature": "assets/characters/leia-fortunaster/skills/Signature.png",
     "Yellow Orb": "assets/characters/leia-fortunaster/skills/Yellow Orb.png"
    }
+  },
+  {
+   "name": "Chaos",
+   "symbol": "assets/classes/Originator.png",
+   "portrait": "assets/characters/chaos/Awaken - Chaos.webp",
+   "weapon": "assets/characters/chaos/Arma - Chaos.png",
+   "construct": "assets/characters/chaos/CUB - Tiamat.png",
+   "skills": [],
+   "signature": "Chaos",
+   "element": "Nihil",
+   "class": "Originator",
+   "skillArt": {
+    "Basic Attack": "assets/characters/chaos/skills/Basic Attack.png",
+    "Blue Orb": "assets/characters/chaos/skills/Blue Orb.png",
+    "Class": "assets/characters/chaos/skills/Class.png",
+    "Core": "assets/characters/chaos/skills/Core.png",
+    "QTE": "assets/characters/chaos/skills/QTE.png",
+    "Red Orb": "assets/characters/chaos/skills/Red Orb.png",
+    "Signature": "assets/characters/chaos/skills/Signature.png",
+    "Yellow Orb": "assets/characters/chaos/skills/Yellow Orb.png"
+   }
   }
  ],
  "sharedWeapons": {
@@ -2566,6 +2590,21 @@ const CATALOG = {
     {
      "rank": "5",
      "art": "assets/characters/bridget-ardeo/Arma - Bridget (5).png"
+    }
+   ]
+  },
+  {
+   "owner": "Chaos",
+   "name": "Judgement of Atropos",
+   "type": "Chrono Spindle",
+   "ranks": [
+    {
+     "rank": "6",
+     "art": "assets/characters/chaos/Arma - Chaos.png"
+    },
+    {
+     "rank": "5",
+     "art": "assets/characters/chaos/Arma - Chaos.png"
     }
    ]
   },
@@ -4312,6 +4351,7 @@ const CATALOG = {
   "Bulgakov",
   "Sothoth",
   "Cleopatra",
+  "Chaos",
   "Liliana",
   "Shelley",
   "Isabel",

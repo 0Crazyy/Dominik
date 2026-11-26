@@ -27,9 +27,9 @@ const COLUMNS = {
 };
 
 // S-Rank frames announced but not out yet: neither the tab nor the wiki has them, so they are written by hand (replace them with the
-// generated entry once the wiki lists them). The site hides a frame until its release day. No portrait yet: its class icon stands in
+// generated entry once the wiki lists them). The site already shows them, with the release date ahead, and their predecessor stays in place until that day. A frame with no portrait yet can use its class icon
 const UPCOMING = [
-  { name: "Chaos", date: "2026-12-17", gl: "2026-12-17", patch: "Let There Be Tomorrow", element: "Nihil", role: "Originator", effect: "Disruption", head: "assets/classes/Originator.png", rank: "S" }
+  { name: "Chaos", date: "2026-12-17", gl: "2026-12-17", patch: "Let There Be Tomorrow", element: "Nihil", role: "Originator", effect: "Disruption", head: "assets/timeline/chaos.png", rank: "S" }
 ];
 
 // The China patch of each older release date. The tab shows patches as banners, so this list is written by hand. Dates after it

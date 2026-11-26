@@ -268,18 +268,21 @@ const FLOWS = {
     await page.reload();
     const totals = () => page.locator("[data-gain]").allInnerTexts().then(list => list.join("|"));
     const before = await totals();
-    await page.click("[data-events-open]");
+    // Each patch card has its own Events List button, which opens the list on that patch only and counts its marked events
+    const open = page.locator("[data-events-open]").first();
+    await open.click();
     await page.waitForSelector("#calcEvents[open]");
     // Events that already ended have Done and Skip locked, so the test takes the first one still running
     if (await page.locator("#calcEvents .calc-ev.ended [data-ev-set]:not([disabled])").count())
       throw new Error("um evento encerrado ainda deixa marcar Done ou Skip");
-    const done = page.locator('#calcEvents .calc-ev:not(.ended) [data-ev-set="done"]').first(), skip = page.locator('#calcEvents .calc-ev:not(.ended) [data-ev-set="skip"]').first();
+    const live = '#calcEvents [data-ev-patch]:not([hidden]) .calc-ev:not(.ended)';
+    const done = page.locator(`${live} [data-ev-set="done"]`).first(), skip = page.locator(`${live} [data-ev-set="skip"]`).first();
     await done.click();
     await page.click("[data-events-close]");
     if (await totals() === before) throw new Error("marcar um evento não mudou o ganho do patch");
-    if (!(await page.locator("#calcEventsCount").innerText()).includes("1")) throw new Error("o botão Events List não mostrou a contagem");
+    if (!(await open.locator("[data-events-count]").innerText()).includes("1")) throw new Error("o botão Events List não mostrou a contagem");
     await page.reload();
-    await page.click("[data-events-open]");
+    await open.click();
     if (await done.getAttribute("aria-pressed") !== "true") throw new Error("o evento marcado não ficou salvo");
     await skip.click();
     if (await done.getAttribute("aria-pressed") !== "false" || await skip.getAttribute("aria-pressed") !== "true") throw new Error("Done e Skip deveriam se excluir");

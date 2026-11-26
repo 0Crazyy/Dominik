@@ -5,6 +5,47 @@
 // so make each title say what changed.
 const UPDATES = [
   {
+    id: "cn-beta-chaos",
+    date: "2026-11-26",
+    type: "Hot-fix",
+    title: "CN Beta preview: Chaos and Ishmael: Parhelion's Leap Skills, plus every fix since the last update",
+    summary: "Chaos and Ishmael: Parhelion's Leap Skills from the CN test server, with an unofficial translation, plus basic combos on construct pages, team comments and editing, and Planner improvements.",
+    body: `## CN Beta: Chaos
+- **Chaos** (Nihil Originator) has a page with skills from the CN test server. A warning on the page says that everything can still change, and the skill names are an unofficial translation, with the Chinese names beside them.
+- The weapon **Judgement of Atropos**, the **Chaos** memory and the C.U.B. **Tiamat** have their own pages, with the same warning.
+- The recommended build seen on the test server is listed under the skills.
+- The max-level stats of the weapon and the memory were not shown yet, so they use the usual values of the newest signature items. A stat that is still unknown shows as "?".
+- Chaos is on the Meta Timeline with its own art and a new **Originator** class icon.
+
+## CN Beta: Ishmael: Parhelion's Leap Skills
+- Ishmael: Parhelion's Leap Skills from the CN beta, with their icons, at total level 18. Only the Leap tab has the beta warning.
+
+## Basic combos on construct pages
+- Construct pages show the frame's **basic combo** above the skills, taken from the game's in-battle tip cards.
+- Class skills now scale with the level slider too.
+
+## Teams: comments and editing
+- Logged-in accounts can **comment** on community teams. Authors can delete their comments, and comments are part of the data download and are erased with the account.
+- Authors can **edit** a team they already published.
+- Comments of a team that was taken down are hidden with it.
+
+## Accounts
+- You can change your display name once per hour. Names with links, or names another account already uses, are refused.
+- A contact email is on the Credits and Privacy pages, and the Privacy page has cleaner cards.
+
+## Planner
+- Per-banner spending rows with ticket icons, Fate pools, Researched pulls and Omniframe banners.
+- Daily, Warzone, Phantom Pain Cage, Norman Revival Plan and Clash Reflection have icons in the income list.
+- The patch forecast was updated: Chrome is back in the January 2027 slot, Jetavie moved to the second future patch, and forecast patches are named by version.
+- Collab patches count frame copies instead of Themed Constructs.
+
+## Other fixes
+- Meta Timeline: a frame whose replacement is only announced still counts as in place, and frames not out yet stay out of the ranking.
+- A notice bar says the site is still being built, and you can close it.
+- The menu pin uses a switch, and the home belt no longer shows a light line at the tile edges.
+- New skill art for Nanami.`
+  },
+  {
     id: "accounts-and-more",
     date: "2026-11-23",
     type: "Update",

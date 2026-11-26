@@ -27,9 +27,10 @@ export async function onRequestPost({ request, env }) {
   const hash = await sha(JSON.stringify(team));
   try {
     await env.DB.prepare("UPDATE teams SET page = ?, team = ?, hash = ? WHERE id = ?").bind(team.page, JSON.stringify(team), hash, id).run();
-  } catch {
-    // Another team already has exactly this content (the hash is unique)
-    return json({ error: "duplicate" }, 409);
+  } catch (e) {
+    // Another team already has exactly this content (the hash is unique); any other error is a real failure
+    if (/UNIQUE/i.test(String(e?.message))) return json({ error: "duplicate" }, 409);
+    throw e;
   }
   if (!mine) await logAdmin(env, user.id, "edit", `team ${id}`, "from the Team Builder");
   return json({ ok: true, id, page: team.page });

@@ -16,6 +16,7 @@ const MEMORY_EFFECTS = {
   "Chang Wuzi": ["Physical DMG increases by 10%", "Harmonic Orbs' Base DMG increases by 100%. The effect of Piercing Blow launched by Hanying: Solacetune increases by 20%. Upon quitting the Lunartone Field, the field will still exist for 12s and deal 50% Physical DMG to enemies within it once every second."],
   "Charlotte": ["Basic Attacks deal 5% more DMG. ATK increases by 7%.", "Glowing Lanternlight deals 50% more Base DMG. Afterglow Shadow deals 100% more Base DMG. Every time upon entering Luminous Realm, rearranges the Signal Orbs when casting Glowing Lanternlight."],
   "Chen Jiyuan": ["ATK increases by 3% and Ice DMG increases by 7%", "Extra DMG Bonus increases by 10%. Attacking a target will inflict them with Frost, reducing their Ice Resistance by 15% for 8s (10s cooldown on the same target). Attacking targets affected by Frost will trigger an Icy Blast that deals 600% Ice DMG (6s cooldown on the same target)."],
+  "Chaos": ["ATK increases by 5% and Nihil DMG increases by 5%.", "Prayer and Glory gained from pinging Signal Orbs increase by 50%. Base DMG of the I Among All Things follow-ups increases by 36%."], // CN beta, see BETA_PREVIEW
   "Cleopatra": ["Nihil DMG increases by 10%", "Gains Eclipse Points 100% faster. Luna: Oblivion gains 30% Extra DMG Bonus when in Main Sequence/Finality."],
   "Clusius": ["Fire DMG increases by 5% and Ignition DMG increases by 10%.", "When casting a Signature Move, ATK increases by 5% and Ignition DMG increases by 10% for 10s. Duration resets every time it is triggered."],
   "Cogito": ["ATK increases by 5% and Lightning DMG and Glaciation DMG increase by 5%.", "Extra DMG of Delve, Manifest, Deflect, Infuse, and Recede increases by 100%."],
@@ -494,6 +495,7 @@ const WEAPONS = [
   ["Ayla: Brilliance", "Faded Color", "Scythe", "ayla-brilliance/Arma - Ayla Brilliance (5).png", "QTEs and 3-Pings grant 10% Extra DMG Bonus for 4s; further triggers refresh the duration."],
   ["Bianca: Crepuscule", "Aurora", "Lashblade", "bianca-crepuscule/Arma - Bianca Crepuscule.png", "ATK increases by 10%. Gains 1 Signal Orb for every 3 Commandment consumed, up to 12 per entry."],
   ["Bridget: Ardeo", "Everburning Ray", "Tactical Tonfas", "bridget-ardeo/Arma - Bridget (5).png", "Grants +10% Fire DMG."],
+  ["Chaos", "Judgement of Atropos", "Chrono Spindle", "chaos/Arma - Chaos.png", "ATK increases by 10%. Casting Butterfly Effect or Absolute Annihilation grants 12 extra Signature Energy. Fate's Threshold and I Among All Things deal 30% more DMG. The first I Among All Things of each entry grants 3 same-color Signal Orbs."], // CN beta, see BETA_PREVIEW
   ["Chrome: Glory", "Apollo", "Gunblade", "chrome-glory/Arma - Chrome Glory.png", "Ice DMG increases by 15%, QTE and any 3-Ping skill can trigger Frost Corrosion."],
   ["Dante", "Devil Sword Dante", "Devil Sword", "dante/Arma - Dante.png", "ATK increases by 10%. After casting SDT - Sin Inferno or SDT - Final Judgement, gains a Signal Orb and converts the remaining SDT into DT. For every 30 SDT converted, additionally gains a Signal Orb. When more than 60 SDT is converted, gains 6 Devil Arm Energy."],
   ["Discord: Secator", "Spinebreaker", "Scissors", "discord-secator/Arma - Discord (5).png", "Grants +10% Physical DMG."],
@@ -544,6 +546,7 @@ const MEMORY_STATS = {
   "Heisen": [134, 219, 66, 1491], "Pesanteur": [132, 223, 66, 1491], "Nimue": [132, 223, 66, 1491], "Jeanne": [132, 223, 66, 1491],
   "Barcelo": [132, 223, 66, 1491], "Derketo": [132, 223, 66, 1491], "Boone": [134, 228, 62, 1506], "Seraphine": [133, 221, 66, 1521],
   "Flamel": [132, 223, 66, 1536], "Bathlon": [134, 223, 64, 1453], "Bulgakov": [132, 223, 66, 1491], "Sothoth": [132, 223, 66, 1491],
+  "Chaos": [132, 223, 66, 1491], // not shown in the CN beta (Lv.1 only): the usual values of the newest Nihil sets, see BETA_PREVIEW
   "Cleopatra": [132, 223, 66, 1491], "Liliana": [132, 223, 66, 1491], "Shelley": [132, 223, 66, 1491], "Isabel": [136, 223, 62, 1521],
   "Marco": [132, 223, 66, 1491], "Jack": [132, 223, 66, 1491], "Lucrezia": [134, 217, 66, 1506], "Wu'an": [134, 219, 66, 1476],
   "Koya": [134, 223, 66, 1491],
@@ -613,6 +616,7 @@ const WEAPON_STATS = {
   "Akasha Keyblade": [467, 241], "Mirage Halberd: Amalga": [436, 249], "Orpheus' Lullaby": [436, 249], "Neon Wayfarer": [436, 249],
   "Deathless Flame": [436, 249], "Yamato": [436, 249], "Empyrean Wrath": [436, 249], "Renewed Dawn": [436, 249],
   "Dark Falcon": [436, 249],
+  "Judgement of Atropos": [436, 249], // not shown in the CN beta (Lv.1: ATK 50, CRIT 25): the usual values of a 6-star signature weapon, see BETA_PREVIEW
 // 5-star weapon stats: [ATK, CRIT]. Source: https://grayravens.com/wiki/Weapons/5%E2%98%85_Weapons
   "Abyss Forgefire": [354, 201], "Animus": [368, 203], "Base Fog": [354, 201], "Bipolar Star Rift": [386, 201],
   "Blooming Rose": [379, 201], "BX-02M Fellfrost": [354, 201], "Celestial Reflection": [354, 201], "Clock Hands": [365, 203],
@@ -1060,6 +1064,7 @@ const EXTRA_CUBS = [
   ["Huiyu", "Qu: Shukra", "S", "Ice", "assets/characters/qu-shukra", true],
   ["Mirage Blades", "Vergil", "S", "Physical", "assets/characters/vergil", true],
   ["Cavaliere", "Dante", "S", "Fire", "assets/characters/dante", true],
+  ["Tiamat", "Chaos", "S", "Nihil", "assets/characters/chaos", false], // CN beta: no skill text yet
   ["Shadow Wing", "Watanabe: Epitaph", "S", "Fire", "assets/characters/watanabe-epitaph", true],
   ["Wrathfang", "Vera: Geiravor", "S", "Fire", "assets/characters/vera-geiravor", true],
   ["Ignis", "Kamui: Aeternion", "S", "Fire", "assets/characters/kamui-aeternion", true],
@@ -1131,6 +1136,7 @@ const MEMORY_RESONANCE_EFFECTS = {
 const LEADER_SKILLS = {
   "Adelyde: Anabasis": ["Leader - Torch Guardian", "Increases all team members' ATK by 10% and Overlinkers' Drk DMG and Ultima Slash DMG by 5%."],
   "Bianca: Crepuscule": ["Leader - Twilight's Decree", "Increases Dark DMG and Raydiance DMG of all members by 10%. Increases ATK of all Attackers in the team by 10%."],
+  "Chaos": ["Leader - Unified Resonance", "Increases Nihil DMG of all members by 10%. Increases ATK of all Originators in the team by 20%."],
   "Hanying: Solacetune": ["Leader - Awakened Strings", "Increases Physical DMG of all members by 10%. Increases DMG of all Tank Omniframes in the team by 5%."],
   "Helentine: Lacrimosa": ["Leader - Fading Fern", "All members' ATK increases by 10%. All Amplifiers' Lightning DMG and Glaciation DMG increase by 5%."],
   "Kamui: Aeternion": ["Leader - Solar Wind", "Increases Fire DMG and Plasma Beam DMG of all members by 10%. Increases DMG of all Breaker Omniframes in the team by 5%."],
@@ -1241,7 +1247,43 @@ const CONSTRUCTS = {
   "Karenina: Effulgence": [2600, "Physical", "Breaker", "S", "Darkflow"],
   "Kurumi Tokisaki": [2610, "Dark", "Attacker", "S", ""],
   "Adelyde: Anabasis": [2620, "Dark", "Overlinker", "S", "Ultima Slash"],
-  "Leia: Fortunaster": [2630, "Ice", "Breaker", "S", "Glaciation"]
+  "Leia: Fortunaster": [2630, "Ice", "Breaker", "S", "Glaciation"],
+  "Chaos": [2640, "Nihil", "Originator", "S", "Disruption"] // Let There Be Tomorrow: CN beta data, see BETA_PREVIEW
+};
+
+// Skills from a CN test server, before Global has them. The construct page shows a warning above them: on every tab ("all")
+// or only on the listed skill tabs. cn: the Chinese name beside each unofficial English name. gear: [kind, name, Chinese name, text]
+const BETA_PREVIEW = {
+  "Chaos": {
+    groups: "all",
+    // The video shows its Class at Lv.19: only the Extra DMG bonus scales (20.59%); these stay as they are
+    fixed: { Class: ["200", "40", "60"] },
+    source: [["CN Beta Translation (community doc)", "https://docs.google.com/document/d/1l1KkKgN0LrVBU5uCPYtHtom4N0QBc6n7i7wBlRZoSDo/edit?tab=t.an6j4hd3uftp#heading=h.l6kcznu1n792"], ["CN test-server showcase by -阿呆蛙之神-", "https://b23.tv/yhSSgof"], ["Official info: @PGR_GLOBAL", "https://x.com/PGR_GLOBAL"]],
+    note: "Names and skill values (Lv.18) follow the community CN Beta Translation doc.",
+    cn: {
+      "Fate's Judgment": "命数裁落", "Silent Revelation": "齐响默示", "Woven Judgment": "织罗裁相", "Sacred Ritual": "圣秘行仪",
+      "Origin of All Things": "万数真源", "All Things Return to Void": "万象终归空无", "Fated Severance": "定命圣别",
+      "Leader - Unified Resonance": "诸声同律", "Originator": "源质", "Ultima Awaken": "终阶解放",
+      "Chaos of All Dreams": "混沌万梦", "Primordial Creation": "太初有为", "The I Once was in Sea": "海中故我"
+    },
+    // The kit seen on the test server: each item has its own page (WEAPONS, MEMORY_TABS, EXTRA_CUBS), with the warning above it
+    items: {
+      weapon: ["Judgement of Atropos", "阿特洛波斯之裁"],
+      memory: ["Chaos", "卡俄斯"],
+      cub: ["Tiamat", "提安马特", "Tags: Pull, Damage. Recommended element: Nihil. Transformable. Its skills were not shown in the video."]
+    },
+    // The recommended build screen of the test server
+    gear: [
+      ["Recommended build · SSS", "Judgement of Atropos", "阿特洛波斯之裁", "Weapon: Judgement of Atropos.\nMemories: 4× Chaos (卡俄斯) and 2× Kuriko (库莉珂, a 6-star set).\nC.U.B.: Tiamat."],
+      ["Recommended build · SS3", "绯迹星梭", "", "Weapon: 绯迹星梭, a 5-star weapon whose English name and effect were not shown.\nMemories: 4× Chaos (卡俄斯) and 2× Kuriko (库莉珂).\nC.U.B.: Tiamat."]
+    ]
+  },
+  "Ishmael: Parhelion": {
+    groups: ["Leap"],
+    source: [["CN beta screenshots"]],
+    note: "Leap Skills shown at total level 18; values as in the screenshots.",
+    cn: { "Starshadow Returning Light": "星影洄光", "Hollow Realm Patrol": "虚界巡行", "Dead Star Extinction": "死星黯灭" }
+  }
 };
 
 // Memory ids from https://huaxu.app/na/wiki/memories: a higher id came out later
@@ -1272,7 +1314,7 @@ const MEMORY_RELEASE = {
   "Liston": 1643, "Heraclitus": 1644, "Wilde": 1645, "Herschell": 1646, "Sothoth": 1647, "Barcelo": 1648,
   "Burana": 1649, "Klenova": 1650, "Hervor": 1651, "Jeanne": 1652, "Keats": 1653, "Natasha": 1654,
   "Poincare": 1655, "Joanna": 1656, "Nimue": 1657, "Bunsen": 1658, "Bulgakov": 1659, "Feynman": 1660,
-  "Pavlichenko": 1661, "Clusius": 1662, "Cogito": 1663, "Santiago": 1664, "Pesanteur": 1665, "Mousme": 1666,
+  "Pavlichenko": 1661, "Clusius": 1662, "Cogito": 1663, "Santiago": 1664, "Pesanteur": 1665, "Mousme": 1666, "Chaos": 1667, // Chaos: CN beta. Not the game's id: only a sort position that keeps it newest until the real one is known
   "Carrielynn": 1506, "Aife": 1507, "Mozart": 1508, "Ike": 1509, "Voltaire": 1510, "Samantha": 1511, "Richelieu": 1512, "Lucia - Summer Daze": 1513, "Lee - Celebration under the Moon": 1514, "Liv - United": 1515, "Chrome - Banquet": 1516, "Luna - Fullmoon Laurel": 1517, "Bianca - Tipsy Night": 1518, "Cerberus - Rave Party": 1519, "Liv - Reindeer": 1520, "Vera - Scarlet Summers": 1521, "New Year Fireworks": 1512.1, "Lantern Festival - Reunion": 1512.2, "Kuriko - Eternal": 1512.3, "Boudica": 1512.4, "Liv - Ceremony": 1512.5
 };
 
@@ -1287,9 +1329,112 @@ const SIGNATURE_MEMORY = {
   "Bianca: Crepuscule": "Jeanne", "Veronica: Aegis": "Keats", "Liv: Limpidity": "Natasha", "Teddy: Spectre": "Joanna",
   "Rosetta: Arete": "Nimue", "Nirvatia: Dirge": "Bulgakov", "Kamui: Aeternion": "Feynman", "Lucia: Inverse Crown": "Pavlichenko",
   "Helentine: Lacrimosa": "Cogito", "Karenina: Effulgence": "Santiago", "Adelyde: Anabasis": "Pesanteur",
-  "Lee: Hyperreal": "Turing", "Selena: Pianissimo": "Burana", "Leia: Fortunaster": "Mousme",
+  "Lee: Hyperreal": "Turing", "Selena: Pianissimo": "Burana", "Leia: Fortunaster": "Mousme", "Chaos": "Chaos",
   // Signature memories began in Firn Night, with Rosetta: Rigor. The ones below say "designed specifically for use by" on their grayravens.com page
   "Rosetta: Rigor": "Leeuwenhoek", "Luna: Laurel": "Flamel", "Qu: Pavo": "Wu'an", "Selena: Tempest": "Lucrezia", "Roland: Flambeau": "Jack",
   "Pulao: Dragontoll": "Marco", "Haicma: Starveil": "Isabel", "Bianca: Stigmata": "Charlotte", "Ayla: Kaleido": "Aline",
   "Lucia: Crimson Weave": "Diesel"
+};
+
+// Basic combo of each frame, from the game's in-battle tip cards (huaxu: glb/image/uifighttips; docs/combos-pgr.md).
+// A row is a list of steps and connectors. Step: "Icon*count|caption". Icon: a skill type of the frame (its icon in skills/),
+// a shared icon of COMBO_ICONS, or "~file" for assets/characters/<frame>/combo/file.png. Connector: → + = or / ← ⇒ ×N,
+// with an optional label after a space ("→ Gain Shotshell"). "::text" is a note under the row. Captions are the cards' own text
+const COMBO_ICONS = {
+  "Ping": "assets/icons/combo/ping.png", "Ping Red": "assets/icons/combo/ping-red.png", "Ping Yellow": "assets/icons/combo/ping-yellow.png",
+  "Dodge": "assets/icons/rotation/dodge.png", "Joystick": "assets/icons/combo/joystick.png",
+  "Ring Arrows": "assets/icons/combo/ring-arrows.png", "Lightning Mark": "assets/icons/combo/lightning-mark.png"
+};
+const COMBOS = {
+  "2B": [["Yellow Orb*3|3-Ping Yellow Orbs", "+", "Ping*3|3-Ping Yellow Orbs"]],
+  "9S": [["Ping*3|Any 3-Ping", "=", "Core|Overclock Indicator"]],
+  "A2": [["Ping*3|Any 3-Ping", "=", "Core"]],
+  "Adelyde: Anabasis": [["Ping", "→", "Red Orb", "→", "Ping", "→", "~fightskilliconr3adelaide12", "→", "Signature"]],
+  "Alisa: Echo": [["Basic Attack|Press and hold", "→ Hold the joystick", "~card-r3yalisha|Ping Cipher Orbs", "→", "Ping|Ping Orbs to accumulate Splendor Points", "→ Ping Orbs of the same color at max Splendor Points", "Core|Judgment Co-Strike"]],
+  "Ayla: Brilliance": [["Ping*3|Start with any 3-Ping", "+", "Blue Orb|Then Blue Orb"]],
+  "Ayla: Kaleido": [["Ping|3-Ping", "+", "Basic Attack|Press and hold Basic Attack", "→ Restore Signature Energy", "Signature|1-Phase Signature", "→ 3-Ping Restores Energy", "~fightskilliconr3aila51b|2-Phase Signature"]],
+  "Bambinata: Vitrum": [["Ping|Ping Orbs", "→ Accumulate Jete Points", "Basic Attack|Press and Hold", "→ Enter", "Core|Take hit or release Basic Attack", "→ Dodge", "Ping|Ping Orbs"]],
+  "Bianca: Crepuscule": [["Ping", "→", "~card-r5bianka", "→", "Signature", "→", "~fightskilliconr5bianka52"]],
+  "Bianca: Stigmata": [["Dodge|Press and hold", "→ To activate Luminous Realm", "Ping|Ping Orbs", "→ 60 Energy", "Signature|Phase I Signature", "→ Resolution active", "~fighticonr4biankab|Continue to press and hold"]],
+  "Bianca: Veritas": [["Red Orb*3|Red 3-Ping", "+", "Blue Orb|Blue Orb"]],
+  "Bianca: Zero": [["Yellow Orb", "=", "Ring Arrows"], ["Ping*3", "→", "Signature", "::Any 3-Ping to increase Signature Move Damage"], ["Blue Orb*3", "→", "Basic Attack"]],
+  "BLACK★ROCK SHOOTER": [["Signature|Tap Signature", "→ Enters Azure Awakening", "Ping|Flare Strike/Starry Bayonet", "→ Gains Blue Orbs", "~fightskilliconr2blackrock53|Tap/Tap & Hold Signature"]],
+  "Bridget: Ardeo": [["Core|Block Attack", "→ Recover Fortification Points", "Red Orb|Block Counter", "→ Charge Up", "Signature|Signature"]],
+  "Camu: Crocotta": [["Ping*3|Any 3-Ping"]],
+  "Changyu: Qilin": [["Ping*3|Any 3-Ping", "+", "~fightskilliconr2changyu41|Follow-Up Orb"]],
+  "Chrome: Arclight": [["Ping*3|Any 3-Ping", "+", "Blue Orb|Blue Orb"]],
+  "Chrome: Glory": [["Ping*3|Any 3-Ping +50% Shield", "or", "Core|Core Passive", "+", "Basic Attack|Basic Attack"]],
+  "Dante": [["Ping", "→ Press and hold Basic Attack", "~fightskilliconr3dante51a", "→", "Ping|Press and hold"]],
+  "Discord: Secator": [["Dodge", "→", "Signature", "→", "Red Orb", "→", "~fightskilliconr2xiezou52"]],
+  "Haicma: Starveil": [["Dodge|Press and hold", "→ Energy bar full charge", "Core|Trigger", "→", "Signature|1st Hit", "→ Signature bar full charge", "Signature|2nd Hit"]],
+  "Hanying: Solacetune": [["Ping|Ping Orbs", "→ Gain Core Stats", "~fightskilliconr3hanying42|Lunartone Field", "→", "Signature|Continuously Tap Signature", "→", "~fightskilliconr3hanying52|Press and Hold Signature"]],
+  "Hanying: Zitherwoe": [["Ping|3-Ping", "→ Accumulate Spring of Emerald Flow", "Dodge|Tap Dodge", "→ Trigger", "Core|Silk Dance", "→ Gain", "~card-r2hanying|Enhanced Skills"]],
+  "Helentine: Lacrimosa": [["Dodge", "→", "~fightskilliconr3helentine41", "→", "~fightskilliconr3helentine42", "→", "Signature", "→", "~fightskilliconr3helentine52"]],
+  "Ishmael: Parhelion": [["Ping|3-Ping", "→ Press and Hold Dodge", "Signature", "→ Tap Repeatedly and Hold", "Dodge|Dodge"]],
+  "Jetavie: Daybreak": [["Ping|Ping Orbs", "→ Fully Charge Energy", "Signature|Tap", "→", "Red Orb|Hold and Release", "→ During Red Orb", "~fighticonr2jetavieg|Tap"]],
+  "Kamui: Aeternion": [["Yellow Orb", "→", "Ping", "→", "Dodge", "→", "~fightskilliconr4shenweipg02", "→", "Signature"]],
+  "Kamui: Bastion": [["Yellow Orb", "=", "Core", "::Tap Yellow Orb to block and counter"], ["Red Orb*3"]],
+  "Kamui: Tenebrion": [["Ping*3|Any 3-Ping to increase", "=", "Ring Arrows|Signature Move Rage"], ["~card-r3shenwei02", "→", "Ping*3"]],
+  "Karenina: Blast": [["Ping*3|Any 3-Ping 3 times continuously", "×3", "=", "Core"], ["Signature", "=", "Core"], ["Blue Orb", "→", "Signature", "→", "Core"], ["Yellow Orb*3", "→", "Core"]],
+  "Karenina: Effulgence": [["Ping", "→", "Dodge", "→", "Basic Attack"]],
+  "Karenina: Ember": [["Ping*3|Any 3-Ping to increase"]],
+  "Karenina: Scire": [["Basic Attack|Press and hold", "→ to trigger an auto 3-Ping", "Core|Leap Attack", "→", "~fighticonr4kalieninab|Keep tapping", "→ while falling to consume energy", "Core|and free fall"]],
+  "Kurumi Tokisaki": [["Ping", "→", "Dodge", "→", "Signature", "→", "Basic Attack", "→", "~fightskilliconr3kurumi52"]],
+  "Lamia: Lost Lullaby": [["Ping|Ping Orbs", "→ Accumulate Fathomless Points", "~fightskilliconr3lamiya0|Special Orbs", "→ Activate Ocean's Scar", "~fighticonr3lamiyab|Press and hold Basic Attack during Dark Tide Form"]],
+  "Lee: Entropy": [["Ping*3|Any 3-Ping", "→", "Red Orb|Then tap Red Orb"]],
+  "Lee: Hyperreal": [["Basic Attack|Press and hold Basic Attack", "→ Activate Hypermatrix", "Ping|3-Ping", "→ Restore", "Core|Finishing Points", "→ Signature", "~fightskilliconr4liang51b|Cast"]],
+  "Lee: Palefire": [["Yellow Orb", "→", "Red Orb", "::Yellow Orb + Red Orb"]],
+  "Leia: Fortunaster": [["Ping", "→", "~fightskilliconr3laiya43", "→", "~fightskilliconr3laiya41", "→", "Signature"]],
+  "Lilith: Daemonissa": [["Blue Orb|Ping Orbs twice", "→", "Signature"], ["Yellow Orb|3-Ping ×3", "→", "Red Orb|Tap"]],
+  "Liv: Eclipse": [["Ping*3|Any 3-Ping", "→", "Red Orb|Then tap Red Orb"], ["Yellow Orb*3", "→", "Red Orb"]],
+  "Liv: Empyrea": [["Dodge|Double tap", "→ To enter", "Core|Core Passive", "→ During this time", "Ping*2|Ping Signal Orbs 1/2 times"]],
+  "Liv: Limpidity": [["~card-r5lifu|Ping Orbs", "→ Accumulate", "Basic Attack|Press and Hold", "→ Signature Energy / Signature DMG Increase", "Signature|Signature Move"]],
+  "Liv: Luminance": [["Yellow Orb", "=", "Basic Attack"], ["Blue Orb", "→", "Yellow Orb", "or", "Basic Attack", "::Blue Orb + Yellow Orb/Basic ATK for additional ATK"], ["Ping*3"]],
+  "Liv: Lux": [["Blue Orb", "=", "Lightning Mark", "::Blue Orb to trigger Lightning Mark"], ["Red Orb*3"], ["Yellow Orb", "→", "Blue Orb", "→", "Basic Attack"]],
+  "Lucia: Crimson Abyss": [["Blue Orb*3|Blue 3-Ping", "+", "Ping*3|Any 3-Ping"]],
+  "Lucia: Crimson Weave": [["Dodge|Press and Hold", "→ Accumulate Blade Aura", "~card-r5luxiya|Release Dodge when Blade Aura is full", "→ Gain Selfless Stance", "Basic Attack|Press and hold Basic Attack while wielding the odachi"]],
+  "Lucia: Dawn": [["Blue Orb", "or", "Yellow Orb", "=", "Lightning Mark", "::Blue Orb or Yellow Orb to trigger Lightning Mark"], ["Yellow Orb", "→", "Red Orb*3"]],
+  "Lucia: Inverse Crown": [["Ping Yellow", "→", "Blue Orb", "/", "Red Orb", "→", "~fightskilliconr7luxiya32", "/", "Yellow Orb", "→", "Signature"]],
+  "Lucia: Lotus": [["Ping*3|Any 3-Ping", "→", "Red Orb|Then tap Red Orb"], ["Blue Orb*3|Blue 3-Ping", "→", "Red Orb|Then tap Red Orb"], ["Yellow Orb*3|Yellow 3-Ping", "→", "Red Orb|Then tap Red Orb"]],
+  "Lucia: Plume": [["Ping*3|Any 3-Ping", "=", "Signature|Enhanced Signature"]],
+  "Lucia: Pyroath": [["Signature|Press and Hold", "→ Accumulate Aura Points", "Basic Attack|Press and Hold", "→ Tap at Full Energy", "~fightskilliconr6luxiya52|Enter Floating Mode"]],
+  "Luna: Laurel": [["Core|Accumulate Annihilation Pts", "→", "Basic Attack|Annihilation Form", "→", "Basic Attack|Annihilation Basic Attack", "+", "~fightskilliconr3luna42|Annihilation Orb"]],
+  "Luna: Oblivion": [["Basic Attack|Press and Hold", "→ Accumulate Crescent Points", "Core|Release at max Crescent Points", "→ Gain Eclipse Stance", "Basic Attack|Press and Hold in Main Sequence"]],
+  "Nanami: Pulse": [["Signature|Signature Move", "=", "Core|Enhance Effects"]],
+  "Nanami: Starfarer": [["Signature|Signature", "→", "~fighticonr4yongyechaob|\"Rumbling\" Basic Attack", "→ Hit", "~fighticonr4yongyechaob|Press and hold Basic Attack", "→ Release", "Core|Launch Branch Attack"]],
+  "Nanami: Startrail": [["Ping|Ping Orbs", "→ Obtain Starlight Points", "Yellow Orb|Tap", "→ Tap Basic Attack Repeatedly", "~fighticonr5yongyechao2|Basic Attack"]],
+  "Nanami: Storm": [["Ping*3|Any 3-Ping", "→", "Yellow Orb|Then tap Yellow Orb"], ["Red Orb*3", "→", "Yellow Orb"], ["Blue Orb*3", "→", "Yellow Orb"]],
+  "Nirvatia: Dirge": [["Ping", "→", "Yellow Orb", "→", "Signature"]],
+  "No.21: Feral": [["Ping|3-Ping", "→ Enter Predator Stance", "Basic Attack|Tap", "→ Accumulate Wolfspirit Points", "Basic Attack|Hold & Tap Consecutively", "→", "Signature|Enhanced Signature"]],
+  "No.21: XXI": [["Basic Attack|Basic Attack 4 times", "or", "Dodge|Dodge during Haywire", "=", "Core|Twilight Matrix", "← Detonate", "Basic Attack|Co-Bot"]],
+  "Noan: Arca": [["Ping*3|Any 3-Ping", "+", "Basic Attack|Basic Attack", "→ Charge DMG Increase", "Core|Combo Strike"]],
+  "Noctis: Indomitus": [["Basic Attack|Press and hold", "→ Accumulate Energy", "Signature|Phase I Signature", "→ During Core Passive Ping Overload Orb", "Basic Attack|Hold at the same time", "→ Gain Engine Point", "~fightskilliconr2nuoketi51b|Enhance Signature Move"]],
+  "Pulao: Dragontoll": [["Ping|Ping Orbs", "+", "Signature|Catch Dragon Axe", "→ Trigger", "Core|Core Attack", "→ Trigger", "Basic Attack|Tap multiple times"]],
+  "Qu: Pavo": [["Ping|Ping", "or", "Signature|Main", "=", "Core|Sync Rate", "→ Consumed", "Ping|Enhancement"]],
+  "Qu: Shukra": [["Ping|3-Ping", "→ Into the Fray with full Inscription", "Basic Attack|Press and hold Basic Attack", "→", "Signature|Phase 1 Signature Move", "→ Enhances with 3-Pings", "~fightskilliconr3qu52|Phase 2 Signature Move"]],
+  "Roland: Flambeau": [["Basic Attack|Combo Attack", "→", "Core|Accumulate Deception Points", "→", "Ping Red|Signal Orb Skills", "→", "Signature|Signature Move"]],
+  "Rosetta: Arete": [["Ping", "⇒", "Basic Attack", "→", "~fightskilliconr4luosaita41", "→", "~fightskilliconr4luosaita42"]],
+  "Rosetta: Rigor": [["Basic Attack|Press and Hold", "→ Trigger", "Core|Core Attack"]],
+  "Selena: Capriccio": [["Ping*3", "or", "~fightskilliconr4sailinna41", "+", "Joystick|drag the joystick", "::3-Ping or Signature Move Special Orb"]],
+  "Selena: Pianissimo": [["Ping|Ping Orbs", "→ Obtain Musical Notes", "Basic Attack|Press and Hold Basic Attack", "→", "Blue Orb", "→", "Signature"]],
+  "Selena: Tempest": [["Ping*3|Any 3-Ping", "+", "Ping|Any Ping"]],
+  "Sophia: Silverfang": [["~roleheadsufeiya|QTE", "or", "Basic Attack|Basic Attack", "or", "Signature|Signature Move", "or", "Ping|Any 3-Ping", "×3", "=", "Ring Arrows|Energy Ball"]],
+  "Teddy: Decryptor": [["Ping|Ping Orbs", "→ Instant Computing", "Basic Attack|Press and hold Basic Attack", "→", "Signature|Phrase 1 Signature", "→", "~fightskilliconr2buouxiong52|Phrase 2 Signature"]],
+  "Teddy: Spectre": [["Ping", "/", "Basic Attack", "→", "~fightskilliconr3buouxiong43", "→", "~fightskilliconr3buouxiong52"]],
+  "Vera: Garnet": [["Ping|Any 3-Ping", "+", "Basic Attack|Basic Attack", "=", "Core|Electric Charge", "→", "Basic Attack|Press and Hold - Lightning Fall"]],
+  "Vera: Geiravor": [["Ping", "/", "Basic Attack", "→", "Signature"]],
+  "Vera: Rozen": [["Basic Attack|Press and hold basic attack", "→ to trigger", "Core|Core Attack", "→", "Basic Attack|Then keep using Basic Attack", "→ to trigger", "Core|subsequent Core Attacks"]],
+  "Vergil": [
+    ["Ping", "+", "Basic Attack", "→", "~fightskilliconr3vergil51b", "::Branch Basic Attack"],
+    ["~fightskilliconr3vergil51b", "→", "Basic Attack", "→ JCE Points", "Signature", "::Quickly tap or press and hold"],
+    ["~fightskilliconr3vergil51b", "→", "~fightskilliconr3vergil21a", "→ JCE Points", "Signature", "::Quickly tap"],
+    ["~fightskilliconr3vergil51b", "→", "~fightskilliconr3vergil61", "→ JCE Points", "Signature", "::Press and hold Jump"]
+  ],
+  "Veronica: Aegis": [["~fightskilliconr3weiluonika31", "→", "Signature", "→", "Yellow Orb", "→", "~fightskilliconr3weiluonika52"]],
+  "Wanshi: Hypnos": [["Ping|Any 3-Ping", "+", "Basic Attack|Hold Attack", "→", "Basic Attack|Release Attack", "→", "Core|Dodge & Enhanced Shot"]],
+  "Wanshi: Lucid Dreamer": [["Ping|Ping", "→ To Fill the Calibration Gauge", "~fightskilliconr3wanshi13|Hold Down", "→ To Enter Quiet Calibration Mode", "~fightskilliconr3wanshi12|Tap Repeatedly"]],
+  "Watanabe: Astral": [["Ping*3|Start with any 3-Ping", "+", "Red Orb|Then Red Orb"]],
+  "Watanabe: Epitaph": [["Ping|3-Ping", "→ Gain Shotshell", "Signature|Enter Assault Mode", "→ Tap Basic Attack", "~fightskilliconr4dubian12|Blaze Orb", "→", "~fightskilliconr4dubian52|Explosive Purge"]],
+  "Watanabe: Nightblade": [["Ping*3|Any 3-Ping 2 times continuously", "×2"], ["Yellow Orb", "=", "~card-r2dubian02"], ["Yellow Orb", "→", "Blue Orb"]],
+  "Yata: Fulgor": [["Ping|Ping Orbs", "→ Obtain Blue Orbs", "Blue Orb|Ping Blue Orbs", "→ Signature DMG Increase", "Basic Attack|Press and Hold Basic Attack", "→ Obtain Signature Energy", "Signature|Signature Move"]]
 };

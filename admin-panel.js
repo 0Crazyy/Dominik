@@ -65,7 +65,7 @@ function admUser(user) {
   const self = user.id === account.user?.id, actions = [];
   if (!user.owner && !self) actions.push(user.banned ? ["unban", "Unban"] : ["ban", "Ban"]);
   if (!user.banned) {
-    if (!user.admin && account.user?.owner) actions.push(["promote", "Make admin"]);
+    if (!user.admin) { if (account.user?.owner) actions.push(["promote", "Make admin"]); }
     else if (!user.owner && !self) actions.push(["demote", "Remove admin"]);
   }
   const tags = [user.owner && t("owner"), user.admin && t("admin"), user.banned && t("banned"), user.mfa && t("2FA"), self && t("you")].filter(Boolean).map(tag => `<i class="adm-tag">${tag}</i>`).join(" ");

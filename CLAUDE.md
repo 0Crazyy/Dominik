@@ -21,7 +21,7 @@ Na primeira sessão em um computador, confira estes itens antes de qualquer tare
 | Arquivo | Conteúdo |
 |---|---|
 | `app.js` | Dados até a linha `const $ = (s, r = document)` (o site não tem builds próprias: `COMPS` e `PAGES` começam vazios e recebem os times da comunidade; `HOME_BELT` é a lista fixa da esteira da home); depois a interface, dividida por comentários `/* ---------- seção ---------- */` |
-| `data/assets-data.js` | Textos das páginas Assets: memórias, armas, ressonâncias, CUBs, `CONSTRUCTS` |
+| `data/assets-data.js` | Textos das páginas Assets: memórias, armas, ressonâncias, CUBs, `CONSTRUCTS`. No fim, `COMBOS`: o combo básico de cada frame, tirado dos cartões de dica do jogo e mostrado acima das skills na página do construct (`comboSection` no `app.js`). Formato no comentário acima dele; ícones próprios em `assets/characters/<frame>/combo/`, genéricos em `assets/icons/combo/`; fontes e pendências em `docs/combos-pgr.md` |
 | `data/skills-data.js` | Textos das skills. Só carrega quando uma página precisa, via `loadSkills()` |
 | `data/calculator-data.js` | Renda por patch. `tools/update-calculator.mjs` atualiza a planilha; `frame` e as linhas de collab são escritos à mão |
 | `data/updates-data.js` | Posts da página Updates, em Markdown, do mais novo para o mais antigo. Só carrega em `/updates`. Escrito à mão e só quando o usuário pedir um post (sem rotina nem script); o formato está no topo do arquivo |
@@ -90,3 +90,4 @@ O smoke não julga aparência. Para mudanças visuais, abra com `Read` os prints
 - **Contas no site publicado: ligadas.** Segredos do Discord e migrações aplicados. Rodar `npx wrangler d1 migrations apply dominik --remote` antes do deploy sempre que houver migração nova.
 - **Calculadora de dano: fora do deploy** até ficar pronta (`DAMAGE_ENABLED` no `app.js`). Para publicar: tire do `deploy.mjs` a troca para `false` e os dois arquivos de `DRAFT_PATHS`.
 - **Comentários nas builds:** combinado para depois das contas.
+- **Conteúdo do beta CN (Chaos e as Leap da Ishmael: Parhelion):** traduções não oficiais, com aviso na página, controladas por `BETA_PREVIEW` em `data/assets-data.js` (abas com aviso, nomes chineses, notas da arma, memória e CUB, build recomendada). Os stats no nível máximo da arma Judgement of Atropos e da memória Chaos são os valores padrão das últimas de assinatura, não confirmados (um stat desconhecido pode ficar `null`, e o site mostra "?"). O `MEMORY_RELEASE` dela é só uma posição de ordenação, não o id do jogo. Quando o Global lançar: troque textos e nomes pelos oficiais (Huaxu, wiki), confira os stats, tire as entradas de `BETA_PREVIEW` e rode `fetch-colors`.

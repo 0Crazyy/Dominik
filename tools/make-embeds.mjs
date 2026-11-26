@@ -125,14 +125,14 @@ for (const set of memories) {
   const [name, boost] = set, [ATK, DEF, CRIT, HP] = MEMORY_STATS[name];
   const used = usedIn(c => c.wh === name || (c.memories || []).some(piece => memoryName(piece) === name));
   const bonuses = MEMORY_EFFECTS[name].map((text, i) => `${(i + 1) * 2} pcs: ${text}`).join("\n");
-  add(`assets/memory/${linkId(name)}`, `${name} Memory`, `${boost} · ATK ${ATK} · DEF ${DEF} · CRIT ${CRIT} · HP ${HP} · Used in ${used}\n${bonuses}`, memoryArt(set) ? image(memoryArt(set)) : DEFAULT_IMAGE);
+  add(`assets/memory/${linkId(name)}`, `${name} Memory`, `${boost} · ATK ${ATK ?? "?"} · DEF ${DEF ?? "?"} · CRIT ${CRIT ?? "?"} · HP ${HP ?? "?"} · Used in ${used}\n${bonuses}`, memoryArt(set) ? image(memoryArt(set)) : DEFAULT_IMAGE);
 }
 
 listPages("weapons", "Weapons", elementTabs(WEAPONS, ([owner]) => owner), count => `${plural(count, "weapon")}, sortable by ATK and CRIT, each with its effect.`, ([owner]) => releaseOf(owner), ([, name]) => name, weaponArt);
 for (const weapon of WEAPONS) {
   const [owner, name, type, , effect, rank] = weapon, [ATK, CRIT] = WEAPON_STATS[name];
   const subtitle = owner ? [type, owner].filter(Boolean).join(" · ") : `${rank || 5}-star weapon`;
-  add(`assets/weapon/${linkId(name)}`, name, `${subtitle} · ATK ${ATK} · CRIT ${CRIT}\n${effect}`, weaponArt(weapon) ? image(weaponArt(weapon)) : DEFAULT_IMAGE);
+  add(`assets/weapon/${linkId(name)}`, name, `${subtitle} · ATK ${ATK ?? "?"} · CRIT ${CRIT ?? "?"}\n${effect}`, weaponArt(weapon) ? image(weaponArt(weapon)) : DEFAULT_IMAGE);
 }
 
 const resonances = Object.entries(RESONANCE_EFFECTS);

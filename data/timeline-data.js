@@ -76,5 +76,5 @@ const TIMELINE = [
   {"name":"Adelyde: Anabasis","date":"2026-09-24","gl":"2026-09-24","patch":"Anchored in Faith","element":"Dark","role":"Overlinker","effect":"Ultima Slash","head":"assets/timeline/adelyde-anabasis.png","rank":"S"},
   {"name":"Kurumi Tokisaki","date":"2026-09-24","gl":"2026-09-24","patch":"Anchored in Faith","element":"Dark","role":"Attacker","effect":"","head":"assets/timeline/kurumi-tokisaki.png","rank":"S","collab":true},
   {"name":"Leia: Fortunaster","date":"2026-11-05","gl":"2026-11-05","patch":"A Comet's Afterglow","element":"Ice","role":"Breaker","effect":"Glaciation","head":"assets/timeline/leia-fortunaster.png","rank":"S"},
-  {"name":"Chaos","date":"2026-12-17","gl":"2026-12-17","patch":"Let There Be Tomorrow","element":"Nihil","role":"Originator","effect":"Disruption","head":"assets/classes/Originator.png","rank":"S"}
+  {"name":"Chaos","date":"2026-12-17","gl":"2026-12-17","patch":"Let There Be Tomorrow","element":"Nihil","role":"Originator","effect":"Disruption","head":"assets/timeline/chaos.png","rank":"S"}
 ];

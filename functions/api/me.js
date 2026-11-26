@@ -1,14 +1,14 @@
 // /api/me: the account of this browser.
 // GET answers { user, liked } (user is null when logged out); with ?teams=1 it adds the account's own teams, for /account.
 // DELETE erases the account and everything it made (LGPD art. 18 VI, GDPR art. 17): its teams, likes, reports, comments and sessions.
-import { isAdmin, isOwner, json, needUser, setCookie } from "../../server/session.js";
+import { isAdmin, isOwner, json, needUser, RENAME_COOLDOWN, setCookie } from "../../server/session.js";
 
 export async function onRequestGet({ request, env }) {
   const { user } = await needUser(request, env, { write: false });
   if (!user) return json({ user: null, liked: [] });
   const liked = await env.DB.prepare("SELECT team_id FROM likes WHERE user_id = ?").bind(user.id).all();
   const out = { user: { id: user.id, name: user.name, admin: isAdmin(env, user), owner: isOwner(env, user.id),
-    nameNext: user.name_changed ? user.name_changed + 60 * 60 * 1000 : 0 }, liked: liked.results.map(r => r.team_id) };
+    nameNext: user.name_changed ? user.name_changed + RENAME_COOLDOWN : 0 }, liked: liked.results.map(r => r.team_id) };
   if (new URL(request.url).searchParams.get("teams")) {
     const { results } = await env.DB.prepare(`SELECT t.id, t.page, t.team, t.status, t.created, (SELECT COUNT(*) FROM likes l WHERE l.team_id = t.id) AS likes
         FROM teams t WHERE t.user_id = ? ORDER BY t.created DESC`).bind(user.id).all();

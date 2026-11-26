@@ -3,6 +3,8 @@
 // Routes that change something call sameOrigin() first: with SameSite=Lax on the cookie, that closes cross-site requests (CSRF).
 
 export const HOUR = 3600e3, DAY = 24 * HOUR;
+// How long an account waits between two changes of its display name (/api/me/name, shown on /account by /api/me)
+export const RENAME_COOLDOWN = HOUR;
 export const SESSION_LIFE = 30 * DAY;
 const IP_LIFE = 2 * DAY; // how long the hashed address of a sender is kept
 

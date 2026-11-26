@@ -16,7 +16,7 @@ const DATA_END = "const $ = (s, r = document)";
 function loadData() {
   const app = read("app.js"), end = app.indexOf(DATA_END);
   if (end < 0) throw new Error(`não achei a linha "${DATA_END}" no app.js; atualize DATA_END em tools/check-assets.mjs`);
-  const names = "COMPS, PAGES, MEMORY_TABS, MEM_INDEX, MEMORY_EFFECTS, MEMORY_STATS, MEMORY_RELEASE, CONSTRUCTS, LEADER_SKILLS, WEAPONS, WEAPON_STATS, WEAPON_HARMONY, CHARACTER_SKILLS, ENERGY, EFFECT, SPECIAL_EFFECT, CHARS, memFile, memSet";
+  const names = "COMPS, PAGES, MEMORY_TABS, MEM_INDEX, MEMORY_EFFECTS, MEMORY_STATS, MEMORY_RELEASE, CONSTRUCTS, LEADER_SKILLS, WEAPONS, WEAPON_STATS, WEAPON_HARMONY, CHARACTER_SKILLS, ENERGY, EFFECT, SPECIAL_EFFECT, CHARS, memFile, memSet, COMBOS, COMBO_ICONS";
   return vm.runInNewContext(`${read("data/assets-data.js")}\n${read("data/skills-data.js")}\n${app.slice(0, end)}\n;({ ${names} })`);
 }
 
@@ -89,6 +89,16 @@ function check() {
     const file = type === "Leap Skill" || type === "Uniframe Skill" ? skill : type;
     use(SHARED.has(skill) ? `assets/icons/uniframe/${skill}.png`
       : `${d.CHARS}/${slug(name.replace(":", "")).replace(/[^a-z0-9-]/g, "")}/skills/${file}.png`, `skill de ${name}`);
+  }
+  // Combos (COMBOS): the same rule as comboIcon in app.js. Connectors and "::" notes have no icon
+  for (const [name, rows] of Object.entries(d.COMBOS)) {
+    if (!d.CONSTRUCTS[name]) errors.push(`COMBOS["${name}"] não existe em CONSTRUCTS`);
+    const folder = `${d.CHARS}/${slug(name.replace(":", "")).replace(/[^a-z0-9-]/g, "")}`;
+    for (const item of rows.flat()) {
+      if (item.startsWith("::") || /^(→|\+|=|or|\/|←|⇒|×\d+)(?: |$)/.test(item)) continue;
+      const icon = item.split(/[*|]/)[0];
+      use(d.COMBO_ICONS[icon] || (icon.startsWith("~") ? `${folder}/combo/${icon.slice(1)}.png` : `${folder}/skills/${icon}.png`), `combo de ${name}`);
+    }
   }
   for (const [weapon, [, , icon]] of Object.entries(d.WEAPON_HARMONY)) use(`${d.CHARS}/${icon}`, `Harmony da arma ${weapon}`);
   for (const [name, [title, text]] of Object.entries(d.LEADER_SKILLS)) {

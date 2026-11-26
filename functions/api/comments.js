@@ -14,8 +14,10 @@ export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ error: "off" }, 503);
   const id = Number(new URL(request.url).searchParams.get("team"));
   if (!Number.isInteger(id)) return json({ error: "bad" }, 400);
+  // Only the comments of a team that is on the site: a removed team takes its comments down with it
   const { results } = await env.DB.prepare(`SELECT c.id, c.user_id, c.body, c.created, COALESCE(u.name, 'Deleted account') AS author
-      FROM comments c LEFT JOIN users u ON u.id = c.user_id WHERE c.team_id = ? AND c.status = 'visible' ORDER BY c.created LIMIT ${MAX_LISTED}`).bind(id).all();
+      FROM comments c JOIN teams t ON t.id = c.team_id AND t.status = 'approved' LEFT JOIN users u ON u.id = c.user_id
+      WHERE c.team_id = ? AND c.status = 'visible' ORDER BY c.created LIMIT ${MAX_LISTED}`).bind(id).all();
   return json({ comments: results.map(r => ({ id: r.id, user: r.user_id, author: r.author, body: r.body, created: r.created })) }, 200, { "cache-control": "no-store" });
 }
 
