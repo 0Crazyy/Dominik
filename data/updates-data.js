@@ -7,7 +7,7 @@ const UPDATES = [
   {
     id: "cn-beta-chaos",
     date: "2026-11-26",
-    type: "Hot-fix",
+    type: "Hotfix",
     title: "CN Beta preview: Chaos and Ishmael: Parhelion's Leap Skills, plus every fix since the last update",
     summary: "Chaos and Ishmael: Parhelion's Leap Skills from the CN test server, with an unofficial translation, plus basic combos on construct pages, team comments and editing, and Planner improvements.",
     body: `## CN Beta: Chaos
