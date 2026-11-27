@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const STAGE = join(ROOT, ".deploy");
-const SITE_FILES = ["_headers", "_redirects", "404.html", "robots.txt", "sitemap.xml", "google634861644d6eea1e.html", "index.html", "style.css", "app.js", "i18n.js", "editor.js", "admin-panel.js", "data", "assets", "assets-web"];
+const SITE_FILES = ["_headers", "_redirects", "404.html", "robots.txt", "sitemap.xml", "google634861644d6eea1e.html", "BingSiteAuth.xml", "index.html", "style.css", "app.js", "i18n.js", "editor.js", "admin-panel.js", "data", "assets", "assets-web"];
 
 const run = (command, args) => {
   const { status } = spawnSync(command, args, { cwd: ROOT, stdio: "inherit", shell: true });
