@@ -35,3 +35,5 @@
 /effect/glaciation/glaciation /effect/glaciation 301
 /effect/ultima-slash/hanying-adelyde-rosetta /effect/ultima-slash 301
 /effect/darkflow/liv-vera-karenina /effect/darkflow 301
+# Chaos's weapon was renamed when the CN beta translation was updated
+/assets/weapon/judgement-of-atropos /assets/weapon/judgment-of-atropos 301

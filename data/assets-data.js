@@ -495,7 +495,7 @@ const WEAPONS = [
   ["Ayla: Brilliance", "Faded Color", "Scythe", "ayla-brilliance/Arma - Ayla Brilliance (5).png", "QTEs and 3-Pings grant 10% Extra DMG Bonus for 4s; further triggers refresh the duration."],
   ["Bianca: Crepuscule", "Aurora", "Lashblade", "bianca-crepuscule/Arma - Bianca Crepuscule.png", "ATK increases by 10%. Gains 1 Signal Orb for every 3 Commandment consumed, up to 12 per entry."],
   ["Bridget: Ardeo", "Everburning Ray", "Tactical Tonfas", "bridget-ardeo/Arma - Bridget (5).png", "Grants +10% Fire DMG."],
-  ["Chaos", "Judgement of Atropos", "Chrono Spindle", "chaos/Arma - Chaos.png", "ATK increases by 10%. Casting Butterfly Effect or Absolute Annihilation grants 12 extra Signature Energy. Fate's Threshold and I Among All Things deal 30% more DMG. The first I Among All Things of each entry grants 3 same-color Signal Orbs."], // CN beta, see BETA_PREVIEW
+  ["Chaos", "Judgment of Atropos", "Chrono Spindle", "chaos/Arma - Chaos.png", "ATK increases by 10%. Casting Butterfly Effect or Absolute Annihilation grants 12 extra Signature Energy. Arrival of Fate and I Among All Things deal 30% more DMG. The first I Among All Things of each entry grants 3 same-color Signal Orbs."], // CN beta, see BETA_PREVIEW
   ["Chrome: Glory", "Apollo", "Gunblade", "chrome-glory/Arma - Chrome Glory.png", "Ice DMG increases by 15%, QTE and any 3-Ping skill can trigger Frost Corrosion."],
   ["Dante", "Devil Sword Dante", "Devil Sword", "dante/Arma - Dante.png", "ATK increases by 10%. After casting SDT - Sin Inferno or SDT - Final Judgement, gains a Signal Orb and converts the remaining SDT into DT. For every 30 SDT converted, additionally gains a Signal Orb. When more than 60 SDT is converted, gains 6 Devil Arm Energy."],
   ["Discord: Secator", "Spinebreaker", "Scissors", "discord-secator/Arma - Discord (5).png", "Grants +10% Physical DMG."],
@@ -616,7 +616,7 @@ const WEAPON_STATS = {
   "Akasha Keyblade": [467, 241], "Mirage Halberd: Amalga": [436, 249], "Orpheus' Lullaby": [436, 249], "Neon Wayfarer": [436, 249],
   "Deathless Flame": [436, 249], "Yamato": [436, 249], "Empyrean Wrath": [436, 249], "Renewed Dawn": [436, 249],
   "Dark Falcon": [436, 249],
-  "Judgement of Atropos": [436, 249], // not shown in the CN beta (Lv.1: ATK 50, CRIT 25): the usual values of a 6-star signature weapon, see BETA_PREVIEW
+  "Judgment of Atropos": [436, 249], // not shown in the CN beta (Lv.1: ATK 50, CRIT 25): the usual values of a 6-star signature weapon, see BETA_PREVIEW
 // 5-star weapon stats: [ATK, CRIT]. Source: https://grayravens.com/wiki/Weapons/5%E2%98%85_Weapons
   "Abyss Forgefire": [354, 201], "Animus": [368, 203], "Base Fog": [354, 201], "Bipolar Star Rift": [386, 201],
   "Blooming Rose": [379, 201], "BX-02M Fellfrost": [354, 201], "Celestial Reflection": [354, 201], "Clock Hands": [365, 203],
@@ -1136,7 +1136,7 @@ const MEMORY_RESONANCE_EFFECTS = {
 const LEADER_SKILLS = {
   "Adelyde: Anabasis": ["Leader - Torch Guardian", "Increases all team members' ATK by 10% and Overlinkers' Drk DMG and Ultima Slash DMG by 5%."],
   "Bianca: Crepuscule": ["Leader - Twilight's Decree", "Increases Dark DMG and Raydiance DMG of all members by 10%. Increases ATK of all Attackers in the team by 10%."],
-  "Chaos": ["Leader - Unified Resonance", "Increases Nihil DMG of all members by 10%. Increases ATK of all Originators in the team by 20%."],
+  "Chaos": ["Leader - Harmony of All", "Increases Nihil DMG of all members by 10%. Increases ATK of all Originators in the team by 20%."],
   "Hanying: Solacetune": ["Leader - Awakened Strings", "Increases Physical DMG of all members by 10%. Increases DMG of all Tank Omniframes in the team by 5%."],
   "Helentine: Lacrimosa": ["Leader - Fading Fern", "All members' ATK increases by 10%. All Amplifiers' Lightning DMG and Glaciation DMG increase by 5%."],
   "Kamui: Aeternion": ["Leader - Solar Wind", "Increases Fire DMG and Plasma Beam DMG of all members by 10%. Increases DMG of all Breaker Omniframes in the team by 5%."],
@@ -1261,28 +1261,28 @@ const BETA_PREVIEW = {
     source: [["CN Beta Translation (community doc)", "https://docs.google.com/document/d/1l1KkKgN0LrVBU5uCPYtHtom4N0QBc6n7i7wBlRZoSDo/edit?tab=t.an6j4hd3uftp#heading=h.l6kcznu1n792"], ["CN test-server showcase by -阿呆蛙之神-", "https://b23.tv/yhSSgof"], ["Official info: @PGR_GLOBAL", "https://x.com/PGR_GLOBAL"]],
     note: "Names and skill values (Lv.18) follow the community CN Beta Translation doc.",
     cn: {
-      "Fate's Judgment": "命数裁落", "Silent Revelation": "齐响默示", "Woven Judgment": "织罗裁相", "Sacred Ritual": "圣秘行仪",
-      "Origin of All Things": "万数真源", "All Things Return to Void": "万象终归空无", "Fated Severance": "定命圣别",
-      "Leader - Unified Resonance": "诸声同律", "Originator": "源质", "Ultima Awaken": "终阶解放",
+      "Judgment Fall": "命数裁落", "Resonant Revelation": "齐响默示", "Woven Judgment": "织罗裁相", "Divine Rite": "圣秘行仪",
+      "Origin of All Things": "万数真源", "All Things Return to Void": "万象终归空无", "Fate Severance": "定命圣别",
+      "Leader - Harmony of All": "诸声同律", "Originator": "源质", "Ultima Awaken": "终阶解放",
       "Chaos of All Dreams": "混沌万梦", "Primordial Creation": "太初有为", "The I Once was in Sea": "海中故我"
     },
     // The kit seen on the test server: each item has its own page (WEAPONS, MEMORY_TABS, EXTRA_CUBS), with the warning above it
     items: {
-      weapon: ["Judgement of Atropos", "阿特洛波斯之裁"],
+      weapon: ["Judgment of Atropos", "阿特洛波斯之裁"],
       memory: ["Chaos", "卡俄斯"],
       cub: ["Tiamat", "提安马特", "Tags: Pull, Damage. Recommended element: Nihil. Transformable. Its skills were not shown in the video."]
     },
     // The recommended build screen of the test server
     gear: [
-      ["Recommended build · SSS", "Judgement of Atropos", "阿特洛波斯之裁", "Weapon: Judgement of Atropos.\nMemories: 4× Chaos (卡俄斯) and 2× Kuriko (库莉珂, a 6-star set).\nC.U.B.: Tiamat."],
+      ["Recommended build · SSS", "Judgment of Atropos", "阿特洛波斯之裁", "Weapon: Judgment of Atropos.\nMemories: 4× Chaos (卡俄斯) and 2× Kuriko (库莉珂, a 6-star set).\nC.U.B.: Tiamat."],
       ["Recommended build · SS3", "绯迹星梭", "", "Weapon: 绯迹星梭, a 5-star weapon whose English name and effect were not shown.\nMemories: 4× Chaos (卡俄斯) and 2× Kuriko (库莉珂).\nC.U.B.: Tiamat."]
     ]
   },
   "Ishmael: Parhelion": {
     groups: ["Leap"],
-    source: [["CN beta screenshots"]],
-    note: "Leap Skills shown at total level 18; values as in the screenshots.",
-    cn: { "Starshadow Returning Light": "星影洄光", "Hollow Realm Patrol": "虚界巡行", "Dead Star Extinction": "死星黯灭" }
+    source: [["CN Beta Translation (community doc)", "https://docs.google.com/document/d/1l1KkKgN0LrVBU5uCPYtHtom4N0QBc6n7i7wBlRZoSDo/edit?tab=t.an6j4hd3uftp#heading=h.l6kcznu1n792"], ["CN beta screenshots"]],
+    note: "Leap Skills shown at total level 18. Names and texts follow the community CN Beta Translation doc, with Stellar Reversal as changed in Beta V2.",
+    cn: { "Stellar Reversal": "星影洄光", "Voyage Across the Void": "虚界巡行", "Death of Dark Star": "死星黯灭" }
   }
 };
 

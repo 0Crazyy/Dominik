@@ -1336,7 +1336,8 @@ function charactersPage() {
 const CREDITS = [
   { name: "blacknovatech", text: "creator of Huaxu, for the assets", href: "https://huaxu.app/na/wiki", art: "assets/credits/blacknovatech.png", support: "https://ko-fi.com/blacknova" },
   { name: "sidewayz.", text: "for helping with the site's overall design", art: "assets/credits/sidewayz.png" },
-  { name: "GRAY RAVENS wiki", text: "for skills and the patch history", href: "https://grayravens.com/wiki", art: "assets/credits/grayravens.png" }
+  { name: "GRAY RAVENS wiki", text: "for skills and the patch history", href: "https://grayravens.com/wiki", art: "assets/credits/grayravens.png" },
+  { name: "Weisstersire", text: "for the CN Beta translation doc", href: "https://x.com/Weisstersire2", art: "assets/credits/weisstersire.png" }
 ];
 const KOFI = "https://ko-fi.com/ofcrazy";
 const DISCORD_INVITE = "https://discord.gg/cMmqgRaKGq";

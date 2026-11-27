@@ -1897,12 +1897,12 @@ const CATALOG = {
     "Blue Orb": "assets/characters/ishmael-parhelion/skills/Blue Orb.png",
     "Class": "assets/characters/ishmael-parhelion/skills/Class.png",
     "Core": "assets/characters/ishmael-parhelion/skills/Core.png",
-    "Dead Star Extinction": "assets/characters/ishmael-parhelion/skills/Dead Star Extinction.png",
-    "Hollow Realm Patrol": "assets/characters/ishmael-parhelion/skills/Hollow Realm Patrol.png",
+    "Death of Dark Star": "assets/characters/ishmael-parhelion/skills/Death of Dark Star.png",
     "QTE": "assets/characters/ishmael-parhelion/skills/QTE.png",
     "Red Orb": "assets/characters/ishmael-parhelion/skills/Red Orb.png",
     "Signature": "assets/characters/ishmael-parhelion/skills/Signature.png",
-    "Starshadow Returning Light": "assets/characters/ishmael-parhelion/skills/Starshadow Returning Light.png",
+    "Stellar Reversal": "assets/characters/ishmael-parhelion/skills/Stellar Reversal.png",
+    "Voyage Across the Void": "assets/characters/ishmael-parhelion/skills/Voyage Across the Void.png",
     "Yellow Orb": "assets/characters/ishmael-parhelion/skills/Yellow Orb.png"
    }
   },
@@ -2595,7 +2595,7 @@ const CATALOG = {
   },
   {
    "owner": "Chaos",
-   "name": "Judgement of Atropos",
+   "name": "Judgment of Atropos",
    "type": "Chrono Spindle",
    "ranks": [
     {

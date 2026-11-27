@@ -447,7 +447,7 @@ nav a.sr{justify-content:flex-start;align-items:center;gap:10px;padding:6px 8px;
 .sr-none{padding:6px 8px;font-size:13px;color:var(--mute)}
 #sideNav{display:flex;flex-direction:column;flex:1 0 auto}
 .nav-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--side-line)}
-.contact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;max-width:900px}
+.contact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start;gap:14px;max-width:900px}
 .contact-card{padding:20px 22px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--red)}
 .upd-list{display:grid;gap:16px;max-width:900px}
 .upd{padding:20px 22px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--red)}

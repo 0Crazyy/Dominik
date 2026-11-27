@@ -178,6 +178,7 @@ Object.assign(I18N_PT, {
   "creator of Huaxu, for the assets": "criador do Huaxu, pelos recursos",
   "for helping with the site's overall design": "pela ajuda com o design geral do site",
   "for skills and the patch history": "pelas skills e pelo histórico de patches",
+  "for the CN Beta translation doc": "pelo doc de tradução do beta CN",
   "for the guides behind several builds": "pelos guias por trás de várias builds",
   "AI coding assistant. It wrote code around the designs and organised existing data, like builds, skills and the patch history. The layout, the look and the art direction were made by hand.":
     "Assistente de programação com IA. Escreveu código em torno dos designs e organizou dados já existentes, como builds, skills e o histórico de patches. O layout, o visual e a direção de arte foram feitos à mão.",
