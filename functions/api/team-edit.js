@@ -33,5 +33,5 @@ export async function onRequestPost({ request, env }) {
     throw e;
   }
   if (!mine) await logAdmin(env, user.id, "edit", `team ${id}`, "from the Team Builder");
-  return json({ ok: true, id, page: team.page });
+  return json({ ok: true, id, page: team.page, name: team.name });
 }

@@ -156,6 +156,22 @@ const HOME_BELT = [...HERO_FIRST, "Selena: Pianissimo", "Helentine: Lacrimosa", 
   "Bianca: Crepuscule", "Adelyde: Anabasis", "Kurumi Tokisaki", "Hanying: Solacetune", "Karenina: Effulgence"];
 // Each page lists its available compositions (COMPS ids)
 const PAGES = {};
+// Colors of a team on each page (card glow, card back, panel), by energy: each effect takes its energy's.
+// edTheme() of editor.js reads them for the Team Builder and for the community teams
+const FIRE_THEME = { c1: "#f57f80", c2: "#170f0f", cp: "#3a2326" };
+const LIGHTNING_THEME = { c1: "#c3a14e", c2: "#13110b", cp: "#332c19" };
+const ICE_THEME = { c1: "#2fb4e0", c2: "#07131a", cp: "#0d2c3a" };
+const DARK_THEME = { c1: "#b38aff", c2: "#120f17", cp: "#2a2347" };
+const PHYSICAL_THEME = { c1: "#7ff0bc", c2: "#0f1515", cp: "#1e332c" };
+const NIHIL_THEME = { c1: "#ee77b2", c2: "#160f12", cp: "#361d2a" };
+/* exported PAGE_THEME */ // editor.js reads it
+const PAGE_THEME = {
+  "energy/fire": FIRE_THEME, "energy/lightning": LIGHTNING_THEME, "energy/ice": ICE_THEME,
+  "energy/dark": DARK_THEME, "energy/physical": PHYSICAL_THEME, "energy/nihil": NIHIL_THEME,
+  "effect/ignition": FIRE_THEME, "effect/plasma-beam": LIGHTNING_THEME, "effect/glaciation": ICE_THEME,
+  "effect/darkflow": DARK_THEME, "effect/ultima-slash": PHYSICAL_THEME, "effect/disruption": NIHIL_THEME,
+  "special/raydiance": LIGHTNING_THEME
+};
 
 const $ = (s, r = document) => r.querySelector(s);
 const slug = s => s.toLowerCase().replace(/\s+/g, "-");
@@ -239,10 +255,10 @@ const whOverlay = pic(WH_STARS_BAR, 'class="stars" alt="Weapon Harmony"');
 // A rank A C.U.B. has 5 stars, an S rank one 6 (EXTRA_CUBS lists the rank A ones)
 const CUB_RANK_A = new Set(EXTRA_CUBS.filter(c => c[2] === "A").map(([name, , , , dir]) => `${dir}/CUB - ${name}.png`));
 const cubStars = art => CUB_RANK_A.has(art) ? starOverlay(5) : STARS;
-// The weapon icon gets one blue down chevron per weapon resonance filled in (0-3), filled from the top down. Each entry is the chevron's start point, [x, y]; the same shape is drawn in the exported image
-const HARMONY_CHEVRONS = [[2, 2], [2, 10], [2, 18]];
-const harmonyChevrons = count => HARMONY_CHEVRONS.slice(0, count);
-const harmonyArrows = count => count > 0 ? `<svg class="wh-arrows" viewBox="0 0 24 30" aria-hidden="true"><path d="${harmonyChevrons(count).map(([x, y]) => `M${x} ${y}l10 8 10-8`).join("")}"/></svg>` : "";
+// The weapon icon gets one blue arrow (the game's own icon) per weapon resonance filled in (0-3), stacked in its top right corner; the exported image draws the same
+// The art has empty space below the arrow: like in the game, each arrow starts about half its width below the one above (style.css: .wh-arrows)
+const RESONANCE_ARROW = "assets/icons/weapon-resonance.png", RESONANCE_ARROW_RATIO = 26 / 33, RESONANCE_ARROW_STEP = .49;
+const harmonyArrows = count => count > 0 ? `<span class="wh-arrows" aria-hidden="true">${pic(RESONANCE_ARROW).repeat(count)}</span>` : "";
 const resonanceCount = c => (c.matrix || []).filter(Boolean).length;
 const numbered = (src, i, href = "", off = false) => `<div class="cell${off ? " off" : ""}">${slot(src, "", "", undefined, href)}<span>${i}</span></div>`;
 const n = (k, f) => Array.from({ length: k }, (_, i) => f(i));
@@ -391,7 +407,8 @@ const ROTATION_MOVES = [
   { name: "Yellow Orb", word: "Yellow", art: "Yellow Orb", press: true },
   { name: "Blue Orb", word: "Blue", art: "Blue Orb", press: true },
   { name: "QTE", word: "QTE", art: "QTE", press: true },
-  { name: "Dodge", word: "Dodge", icon: "assets/icons/rotation/dodge.png" },
+  // hold: the move alone is a tap, and "Hold X" holds it (no "Tap" word, so older "Dodge" steps stay as they were)
+  { name: "Dodge", word: "Dodge", icon: "assets/icons/rotation/dodge.png", hold: true },
   { name: "Ping", word: "Ping" },
   { name: "Swap in", word: "Swap in", icon: "assets/icons/rotation/swap-in.png" },
   { name: "Swap out", word: "Swap out", icon: "assets/icons/rotation/swap-out.png" }
@@ -711,8 +728,20 @@ $("#main").addEventListener("scroll", e => { if (e.target.matches?.(".comp")) sh
 // Every character with a build and all their builds, read from PAGES and COMPS, so a new team shows up by itself
 // on the conveyor and on the character pages. Energy pages come first, then Derivative Effect pages.
 let characterList = null;
-// A community team (id c-12) has no file of its own on the server, so it opens as its page plus ?team=
-const buildHref = (path, id) => /^c-\d+$/.test(id) ? `/${path}?team=${id}` : `/${path}/${id}`;
+// A community team (id c-12) has its number and name in the address: /energy/fire/12/lucia-burn-team. No file exists for it:
+// functions/energy (server/team-page.js) serves the page with the team's link preview, and only the number finds the team.
+// Keep teamSlug in step with the one in server/team.js, which sends any other name part on to this one
+const teamSlug = name => String(name || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "") || "team";
+// The team a page address picks: /energy/fire/12/name is community team c-12, and so is the older /energy/fire?team=c-12
+const teamPick = (kind, part) => TEAM_LISTS[kind] && /^\d+$/.test(part || "") ? `c-${part}` : part || new URLSearchParams(location.search).get("team");
+// name: the team's name as saved. Without it, the name comes from the team loaded on the page
+function buildHref(path, id, name) {
+  const number = /^c-(\d+)$/.exec(id)?.[1];
+  if (!number) return `/${path}/${id}`;
+  const part = name !== undefined ? teamSlug(name) : COMPS[`community-${path}`]?.variants.find(v => v.id === id)?.slug || "team";
+  return `/${path}/${number}/${part}`;
+}
 function characters() {
   if (characterList) return characterList;
   const found = new Map();
@@ -870,34 +899,48 @@ function home() {
 let shown = "", chosen = "";
 // Every build of a page, flat: a composition with variants gives one per variant
 const pageBuilds = path => PAGES[path].flatMap(id => (COMPS[id].variants || [{ id, name: COMPS[id].name, cards: COMPS[id].cards }])
-  .map(v => ({ comp: id, variant: COMPS[id].variants ? v.id : "", name: v.name, group: v.group, author: v.author, date: v.date, cards: v.cards, likes: v.likes })));
+  .map(v => ({ path, comp: id, variant: COMPS[id].variants ? v.id : "", name: v.name, group: v.group, author: v.author, user: v.user, date: v.date,
+    cards: v.cards, likes: v.likes, focus: v.focus, teamId: v.teamId })));
 // "2026-11-15" as "Nov 15, 2026"; empty for a build without a date
 const postedOn = date => /^\d{4}-\d\d-\d\d$/.test(date || "") ? new Date(date + "T12:00:00Z").toLocaleDateString(loc("en-US"), { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "";
-const byLine = (author, date) => [author && t("by {name}", { name: esc(author) }), postedOn(date) && `<time datetime="${esc(date)}">${postedOn(date)}</time>`].filter(Boolean).join(" · ");
+// The author opens their page (userPage) when the team has an account behind it. Inside a row, which is a link itself,
+// it can't be a link: a span with data-href, followed by the click handler at the end of this file
+const userHref = (id, name) => `/user/${id}/${teamSlug(name)}`;
+function byLine(author, date, user = "", inLink = false) {
+  const name = !author ? "" : !/^[\w-]{1,32}$/.test(user || "") ? esc(author)
+    : inLink ? `<span class="by-user" data-href="${esc(userHref(user, author))}">${esc(author)}</span>`
+    : `<a class="by-user" href="${esc(userHref(user, author))}">${esc(author)}</a>`;
+  return [name && t("by {name}", { name }), postedOn(date) && `<time datetime="${esc(date)}">${postedOn(date)}</time>`].filter(Boolean).join(" · ");
+}
 // The patch and the group, without repeating the patch when a build has no group of its own
-const buildTags = (comp, group, key) => `${key ? `<i class="new">${t("New")}</i>` : ""}${[COMPS[comp].name, group !== COMPS[comp].name && group].filter(Boolean).map(t => `<i>${esc(t)}</i>`).join("")}`;
-function listRow(path, b) {
+// Community teams all sit in one "Community" composition per page, so that name says nothing and is left out.
+// extra: more tags, like the page of a team on a user's page
+const buildTags = (comp, group, key, extra = []) => `${key ? `<i class="new">${t("New")}</i>` : ""}${[comp.startsWith("community-") ? "" : COMPS[comp].name,
+  group !== COMPS[comp].name && group, ...extra].filter(Boolean).map(t => `<i>${esc(t)}</i>`).join("")}`;
+// The character a build is shown by: its focus, or else its leader
+const focusCard = b => b.cards.find(c => c.name === b.focus) || b.cards.find(c => /\bcaptain\b/.test(c.role)) || b.cards[0];
+// The name of the page at a path ("energy/fire" gives "Fire")
+const pageName = path => { const [kind, key] = path.split("/"); return TEAM_LISTS[kind]?.items.find(e => slug(e) === key) || ""; };
+// extra: more tags for the row (the page, on a user's page)
+function listRow(path, b, extra = []) {
   const { name: patch } = COMPS[b.comp];
-  // The captain leads the row, as the build's main character
-  const main = b.cards.find(c => /\bcaptain\b/.test(c.role)) || b.cards[0], mates = b.cards.filter(c => c !== main);
+  const main = focusCard(b), mates = b.cards.filter(c => c !== main);
   const search = [b.name, patch, b.group, b.author, ...b.cards.map(c => c.name)].filter(Boolean).join(" ").toLowerCase();
   const key = isNewTeam(b.comp) && `row:${b.variant || b.comp}`, tag = key && !isSeen(key) ? key : "";
   return `<a class="brow" href="${buildHref(path, b.variant || b.comp)}" data-search="${esc(search)}"${tag ? ` data-new="${esc(tag)}"` : ""}>
     <span class="brow-art">${main.portrait ? pic(main.portrait) : ""}</span>
-    <span class="brow-tx"><b>${esc(b.name)}</b>${b.author || b.date ? `<span class="brow-by">${byLine(b.author, b.date)}${b.likes ? ` · <span class="brow-likes">♥ ${b.likes}</span>` : ""}</span>` : ""}
+    <span class="brow-tx"><b>${esc(b.name)}</b>${b.author || b.date ? `<span class="brow-by">${byLine(b.author, b.date, b.user, true)}${b.likes ? ` · <span class="brow-likes">♥ ${b.likes}</span>` : ""}</span>` : ""}
       <small>${t("{main} with {mates}", { main: `<em>${esc(main.name)}</em>`, mates: mates.map(c => esc(c.name.split(":")[0])).join(t(" and ")) })}</small>
-      <span class="brow-tags">${buildTags(b.comp, b.group, tag)}</span></span>
+      <span class="brow-tags">${buildTags(b.comp, b.group, tag, extra)}</span></span>
     <span class="b-mates brow-mates" aria-hidden="true">${mates.map(c => `<span class="slot">${c.portrait ? pic(c.portrait) : ""}</span>`).join("")}</span>
   </a>`;
 }
-function buildList(path) {
-  const builds = pageBuilds(path);
+// builds: the rows to list (a page's own by default); pageTags puts each build's page among its tags
+function buildList(path, builds = pageBuilds(path), pageTags = false) {
   return `<div class="picker"><label class="bsearch"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="${esc(tn(builds.length, "Search {n} build", "Search {n} builds"))}" aria-label="${t("Search builds by name, patch or character")}"></label>
-    <div class="blist">${builds.map(b => listRow(path, b)).join("")}</div>
+    <div class="blist">${builds.map(b => listRow(b.path, b, pageTags ? [pageName(b.path)] : [])).join("")}</div>
     <p class="empty" hidden>${t("No builds match this search.")}</p></div>`;
 }
-// The category of a page (Assets, Energy...), small above its title
-const eyebrow = text => `<p class="eyebrow">${text}</p>`;
 let shownTeam = null; // the build on screen, for the export button
 const pickedVariant = sel => COMPS[sel].variants?.find(x => x.id === chosen);
 const pickedCards = sel => sel && (COMPS[sel].variants ? pickedVariant(sel)?.cards : COMPS[sel].cards);
@@ -912,24 +955,123 @@ function compBody(sel) {
   shownTeam = { id: sel, title: [COMPS[sel].name, pickedVariant(sel)?.name].filter(Boolean).join(" · "), cards: shownCards };
   return `<div class="comp-tools"><button class="tool" data-export>${t("Export image")}</button>${teamActions(pickedVariant(sel))}</div>` + pager(shownCards) + comp(sel, shownCards);
 }
+// A path of pages, like a breadcrumb: [label, href] pairs, the label alone where there is no page to open
+// A div, not a nav: the side menu's "nav a" style would apply to its links
+const crumbs = items => `<div class="crumbs" role="navigation" aria-label="${t("You are here")}">${items.map(([label, href]) =>
+  href ? `<a href="${esc(href)}">${esc(label)}</a>` : `<span>${esc(label)}</span>`).join("")}</div>`;
+// /user/<Discord id>/<name>: every team one account has on the site, newest first. Read from the community teams,
+// so it waits for them to load (communityReady); server/user-page.js serves the address
+function userPage(id) {
+  const builds = Object.keys(PAGES).flatMap(path => pageBuilds(path)).filter(b => b.user && b.user === id).sort((a, b) => b.teamId - a.teamId);
+  const trail = [[t("Teams")], [t("Builders")]];
+  if (!builds.length) return `${crumbs(trail)}<p class="empty">${communityReady ? t("This account has no teams on the site.") : t("Loading...")}</p>`;
+  const name = builds[0].author || t("Unknown"), likes = builds.reduce((sum, b) => sum + (b.likes || 0), 0);
+  return `${crumbs([...trail, [name]])}<h1>${esc(name)}</h1>
+    <p class="sub">${tn(builds.length, "{n} team", "{n} teams")}${likes ? ` · ♥ ${likes}` : ""}</p>
+    ${buildList("", builds, true)}`;
+}
 function team(path, pick) {
   const [kind, key] = path.split("/");
   const list = TEAM_LISTS[kind]?.items.find(e => slug(e) === key);
   if (!list) return `<p class="empty">${t("Page not found.")}</p>`;
   const ids = PAGES[path] || [];
+  // Where the page sits: Teams › Energy › Fire, and on a build the character it is shown by
+  const trail = [[t("Teams")], [t(TEAM_LISTS[kind].label)], [list, `/${path}`]];
   if (pick) {
-    const back = `<div class="backs"><a class="back" href="/${path}">‹ ${esc(t("{name} builds", { name: list }))}</a></div>`;
-    if (!shown) return `${back}<p class="empty">${t("Build not found.")}</p>`;
-    const v = pickedVariant(shown), name = v?.name || COMPS[shown].name, by = byLine(v?.author, v?.date);
-    return `${back}<h1>${esc(name)}</h1>
-      <p class="sub">${esc(list)} · ${t(TEAM_LISTS[kind].label)}</p>${by ? `<p class="brow-by">${by}</p>` : ""}<p class="brow-tags build-tags">${buildTags(shown, v?.group, "")}</p>
-      <div id="compBox">${compBody(shown)}</div>${commentsSection(v?.teamId)}`;
+    if (!shown) return `${crumbs(trail)}<p class="empty">${t("Build not found.")}</p>`;
+    const v = pickedVariant(shown), name = v?.name || COMPS[shown].name, by = byLine(v?.author, v?.date, v?.user);
+    const main = focusCard({ cards: pickedCards(shown) || [], focus: v?.focus });
+    const tags = buildTags(shown, v?.group, "");
+    return `${crumbs(main ? [...trail, [main.name, characterHref(main.name)]] : trail)}<h1>${esc(name)}</h1>
+      ${by ? `<p class="brow-by">${by}</p>` : ""}${tags ? `<p class="brow-tags build-tags">${tags}</p>` : ""}
+      <div id="compBox">${compBody(shown)}</div>${teamGuide(v, name)}`;
   }
-  const head = `${eyebrow(t(TEAM_LISTS[kind].label))}<h1>${list}</h1>`;
+  const head = `${crumbs(trail)}<h1>${list}</h1>`;
   // The whole box opens the Team Builder
   if (!ids.length) return head + `<a class="empty empty-link" href="/editor">${t("No teams yet. Make your own in the {link} and publish it.", { link: `<u>${t("Team Builder")}</u>` })}</a>`;
   return head + buildList(path) + pageCharacters(path);
 }
+/* A community team's guide: the text written under "Team guide" in the Team Builder, at the bottom of the team's page,
+   in a box with two tabs, Guide and Comments. The text is escaped first, so it can never add HTML, and it has no links.
+   A "[video:id]" line is a YouTube video: a button until clicked, so nothing loads from YouTube for people who don't play it */
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+const GUIDE_VIDEOS = 3; // more video lines than this stay as plain text
+const guideInline = s => esc(s)
+  .replace(/`([^`]+)`/g, "<code>$1</code>")
+  .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+  .replace(/\*([^*]+)\*/g, "<i>$1</i>")
+  .replace(/~~([^~]+)~~/g, "<s>$1</s>");
+const videoBox = id => `<div class="yt-box"><button type="button" class="yt-facade" data-yt="${id}">
+    <svg class="yt-play" viewBox="0 0 68 48" aria-hidden="true"><path d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.2.3 34 .3 34 .3s-21.2 0-26.5 1.4a8.5 8.5 0 0 0-6 6C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.5 8.5 0 0 0 6 6C12.8 47.7 34 47.7 34 47.7s21.2 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3z"/><path class="yt-arrow" d="M27 34V14l18 10z"/></svg>
+    <b>${t("Play the video")}</b><small>${t("Loads the YouTube player (youtube-nocookie.com)")}</small></button></div>`;
+// Blocks: ## and ### headings, > quotes, - and 1. lists, --- lines, [video:id] lines and paragraphs (each line break kept)
+function guideHtml(src) {
+  let html = "", para = [], quote = [], list = null, videos = 0;
+  const flush = () => {
+    if (para.length) html += `<p>${para.map(guideInline).join("<br>")}</p>`;
+    if (quote.length) html += `<blockquote>${quote.map(guideInline).join("<br>")}</blockquote>`;
+    if (list) html += `<${list.tag}>${list.items.map(item => `<li>${guideInline(item)}</li>`).join("")}</${list.tag}>`;
+    para = []; quote = []; list = null;
+  };
+  for (const raw of String(src || "").split("\n")) {
+    const line = raw.trimEnd(), item = line.match(/^\s*(?:([-*])|\d+\.)\s+(.*)$/), video = line.trim().match(/^\[video:([A-Za-z0-9_-]{11})\]$/);
+    if (item) {
+      const tag = item[1] ? "ul" : "ol";
+      if (list?.tag !== tag) { flush(); list = { tag, items: [] }; }
+      list.items.push(item[2]);
+    } else if (/^>/.test(line)) {
+      if (!quote.length) flush();
+      quote.push(line.replace(/^>\s?/, ""));
+    } else if (line.trim() && !video && !/^(#{1,3}\s|---+$)/.test(line.trim())) {
+      if (!para.length) flush();
+      para.push(line.trim());
+    } else {
+      flush();
+      if (video && videos < GUIDE_VIDEOS) { videos++; html += videoBox(video[1]); }
+      else if (video) html += `<p>${guideInline(line.trim())}</p>`;
+      else if (/^###\s/.test(line)) html += `<h4>${guideInline(line.replace(/^###\s+/, ""))}</h4>`;
+      else if (/^##?\s/.test(line)) html += `<h3>${guideInline(line.replace(/^##?\s+/, ""))}</h3>`;
+      else if (/^---+$/.test(line.trim())) html += "<hr>";
+    }
+  }
+  flush();
+  return html;
+}
+// The tab open in the guide box of each team, kept while the page is drawn again (the account arriving, a like)
+const guideTabs = new Map();
+const commentsLabel = teamId => { const n = commentsCache.get(teamId)?.length; return `${t("Comments")}${n === undefined ? "" : ` (${n})`}`; };
+function teamGuide(v, name) {
+  const id = v?.teamId, body = v?.desc ? guideHtml(v.desc) : "";
+  if (!body) return commentsSection(id);
+  const tab = id && guideTabs.get(id) === "comments" ? "comments" : "guide";
+  const button = (key, label) => `<button type="button" role="tab" class="guide-tab${tab === key ? " on" : ""}" data-guide-tab="${key}"
+    aria-selected="${tab === key}" aria-controls="guide-${key}">${label}</button>`;
+  return `<section class="guide-box" data-guide="${id || ""}">
+    <div class="guide-tabs" role="tablist">${button("guide", t("Guide"))}${id ? button("comments", `<span data-guide-count="${id}">${commentsLabel(id)}</span>`) : ""}</div>
+    <div class="guide-panel" id="guide-guide" role="tabpanel"${tab === "guide" ? "" : " hidden"}><p class="guide-eyebrow">${t("Team guide")}</p><h2 class="guide-title">${esc(name)}</h2><div class="guide-body">${body}</div></div>
+    ${id ? `<div class="guide-panel guide-comments" id="guide-comments" role="tabpanel"${tab === "comments" ? "" : " hidden"}>${commentsSection(id)}</div>` : ""}
+  </section>`;
+}
+document.addEventListener("click", e => {
+  const tab = e.target.closest("[data-guide-tab]"), box = tab?.closest("[data-guide]");
+  if (!box) return;
+  const key = tab.dataset.guideTab;
+  if (box.dataset.guide) guideTabs.set(Number(box.dataset.guide), key);
+  box.querySelectorAll("[data-guide-tab]").forEach(b => { b.classList.toggle("on", b === tab); b.setAttribute("aria-selected", String(b === tab)); });
+  box.querySelectorAll(".guide-panel").forEach(panel => { panel.hidden = panel.id !== `guide-${key}`; });
+});
+document.addEventListener("click", e => {
+  const button = e.target.closest("[data-yt]");
+  if (!button || !YOUTUBE_ID.test(button.dataset.yt)) return;
+  const frame = document.createElement("iframe");
+  frame.className = "yt-frame";
+  frame.src = `https://www.youtube-nocookie.com/embed/${button.dataset.yt}?autoplay=1&rel=0`;
+  frame.title = t("YouTube video");
+  frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+  frame.allowFullscreen = true;
+  frame.referrerPolicy = "strict-origin-when-cross-origin";
+  button.replaceWith(frame);
+});
 // Below the list: every character in the builds of the page, each a link to its construct page
 function pageCharacters(path) {
   const seen = new Map();
@@ -1166,7 +1308,10 @@ function showFilters(focus) {
 const statRow = stats => `<dl class="stats">${Object.entries(stats).map(([label, value]) => `<div><dt>${label}</dt><dd>${statValue(value)}</dd></div>`).join("")}</dl>`;
 // Top of a detail page. Coming from a team, it also leads back to that exact build
 let buildReturn = "";
-const backLink = (href, label) => `<div class="backs">${buildReturn ? `<a class="back-build" href="${esc(buildReturn)}">‹ ${t("Back to build")}</a>` : ""}<a class="back" href="${href}">‹ ${label}</a></div>`;
+// The top of a page below another: where it sits (crumbs), and a way back to the build it was opened from
+const pageTrail = items => `<div class="backs">${crumbs(items)}${buildReturn ? `<a class="back-build" href="${esc(buildReturn)}">‹ ${t("Back to build")}</a>` : ""}</div>`;
+// Assets › Memories, and the tab when it is not All: the top of a list of Assets
+const assetsTrail = (label, href, tab) => crumbs([[t("Assets")], [label, href], ...(tab && tab !== "All" ? [[t(tab)]] : [])]);
 // Every build where a card passes the test, for the bottom of a detail page
 // The characters that use a piece of equipment, shown by portrait. Those are frame names from CONSTRUCTS
 function usedBy(names) {
@@ -1194,7 +1339,7 @@ function usedMemory(name) {
 function memoryPage([name, boost, ext]) {
   const { tab } = MEM_INDEX.get(name);
   const effects = MEMORY_EFFECTS[name].map((text, i) => `<h2>${t("{n} pcs", { n: (i + 1) * 2 })}</h2>${describe(t(text), "plain")}`).join("");
-  return `${backLink(`/assets/memories/${slug(tab)}`, t("{tab} memories", { tab: t(tab) }))}<h1>${esc(name)}</h1><p class="sub">${esc(boost)}</p>${betaItem("memory", name)}
+  return `${pageTrail([[t("Assets")], [t("Memories"), "/assets/memories"], [t(tab), `/assets/memories/${slug(tab)}`], [name]])}<h1>${esc(name)}</h1><p class="sub">${esc(boost)}</p>${betaItem("memory", name)}
     <div class="detail${memArts(name).length ? " solo" : ""}">${memArts(name).length ? "" : `<div class="mem">${memoryArt(name, ext)}</div>`}
       <div class="fx">${statRow(memoryStats(name))}<p class="note">${t("HP and CRIT are on slots 1, 2 and 3. ATK and DEF are on slots 4, 5 and 6.")}</p>${effects}</div></div>
     ${memArts(name).length ? `<section class="mem-arts"><h2>${t("Art")}</h2><div class="mem-arts-list">${memArts(name).map((src, i) => `<div class="mem-art-col"><p class="mem-art-head">${["1 / 4", "2 / 5", "3 / 6"][i]}</p>${ext ? `<div class="mt-art">${thumb(memSet(name)[i], starsOf(name))}</div>` : ""}${pic(src, `alt="${esc(t("{name} art", { name }))}"`)}</div>`).join("")}</div></section>` : ""}
@@ -1217,15 +1362,24 @@ function weaponPage([owner, name, type, file, effect, rank]) {
     : [type, t("{n}-star weapon", { n: rank || weaponRank(name, file) })].filter(Boolean).join(" · ");
   // A weapon belongs to one frame, except the types listed in WEAPON_USERS that are shared by several
   const users = listedOwner ? [listedOwner] : WEAPON_USERS[type] || [];
-  return `${backLink("/assets/weapons", t("Weapons"))}<h1>${esc(name)}</h1><p class="sub">${esc(subtitle)}</p>${betaItem("weapon", name)}
+  return `${pageTrail([[t("Assets")], [t("Weapons"), "/assets/weapons"], [name]])}<h1>${esc(name)}</h1><p class="sub">${esc(subtitle)}</p>${betaItem("weapon", name)}
     <div class="detail wpn-detail">${weaponThumb(file, name, rank)}<div class="fx">${statRow({ ATK, CRIT })}${effect ? `<h2 class="wtype-head">${typeIcon(type)}${t("Effect")}</h2>${describe(t(effect), "plain")}` : ""}${weaponHarmony(name)}</div></div>
-    ${usedBy(users)}`;
+    ${usedBy(users)}${weaponKin(name, type)}`;
+}
+// The other weapons of the same type, as icons with their stars: the highest rank first, then the site's order
+function weaponKin(name, type) {
+  if (!type) return "";
+  const kin = WEAPONS.filter(w => w[2] === type && w[1] !== name && w[3])
+    .map((w, i) => [w, i]).sort(([a, i], [b, j]) => weaponRank(b[1], b[3], b[5]) - weaponRank(a[1], a[3], a[5]) || i - j).map(([w]) => w);
+  if (!kin.length) return "";
+  const links = kin.map(([, other, , file, , rank]) => `<a class="mt-art wpn-art" href="${weaponHref(other)}"${tipAttr(other)} aria-label="${esc(other)}">${weaponThumb(file, other, rank)}</a>`).join("");
+  return `<section class="used"><h2>${t("Other {type} weapons", { type })}</h2><div class="wpn-kin">${links}</div></section>`;
 }
 const resonanceRow = ([name, effect]) => `<tr>
     <td><div class="mt-name"><div class="mt-art wpn-art">${thumb(WEAPON_RES(name))}</div>
       <div><a href="${resonanceHref(name)}">${esc(name)}</a><small>${esc(t(effect))}</small></div></div></td></tr>`;
 function resonancePage([name, effect]) {
-  return `${backLink("/assets/resonances", t("Weapon Resonance"))}<h1>${esc(name)}</h1><p class="sub">${t("Weapon Resonance")}</p>
+  return `${pageTrail([[t("Assets")], [t("Weapon Resonance"), "/assets/resonances"], [name]])}<h1>${esc(name)}</h1><p class="sub">${t("Weapon Resonance")}</p>
     <div class="detail wpn-detail">${thumb(WEAPON_RES(name))}<div class="fx"><h2>${t("Effect")}</h2>${describe(t(effect), "resonance")}</div></div>
     ${usedIn(c => (c.matrix || []).includes(WEAPON_RES(name)))}`;
 }
@@ -1244,7 +1398,7 @@ function cubPage(cub) {
   const folder = cub.art.split("/").at(-2), skills = CUB_SKILLS[folder] || [];
   // Some builds show their CUB skills in another order, so each icon is found by its file number
   const icon = i => cub.skills.find(src => src.includes(`${folder}/CUB - Skill ${i + 1}.`));
-  return `${backLink("/assets/cubs", "C.U.B.s")}<h1>${esc(cub.name)}</h1><p class="sub">${cub.owner ? ownerLink(cub.owner) : t("Rank {n} C.U.B.", { n: cub.rank })} · ${esc(cub.element)}</p>${betaItem("cub", cub.name)}
+  return `${pageTrail([[t("Assets")], ["C.U.B.s", "/assets/cubs"], [cub.name]])}<h1>${esc(cub.name)}</h1><p class="sub">${cub.owner ? ownerLink(cub.owner) : t("Rank {n} C.U.B.", { n: cub.rank })} · ${esc(cub.element)}</p>${betaItem("cub", cub.name)}
     <div class="detail wpn-detail">${thumb(cub.art)}<div class="fx">${skills.map(([name, effect], i) => i === 0 && CUB_ACTIVE.includes(folder) ? activeSkill(cub, folder, name, effect) :
       `<div class="cub-skill">${icon(i) ? thumb(icon(i)) : ""}<div><h2>${esc(name)}</h2>${describe(t(effect))}</div></div>`).join("") || `<p>${t("No skill text yet.")}</p>`}</div></div>
     ${cub.owner ? usedBy([cub.owner]) : usedIn(c => c.construct === cub.art)}`;
@@ -1276,7 +1430,7 @@ function skillList(ch) {
   return `<div class="skills">${skills.map(([type, name, effect]) =>
     `<section class="fx">${thumb(skillIcon(ch.name, type, name))}<div><p class="kind">${esc(type)}</p><h2>${esc(name)}</h2><p>${esc(unmark(t(effect)))}</p></div></section>`).join("")}</div>`;
 }
-const skillPage = ch => `${backLink("/constructs", t("Constructs"))}<h1>${esc(ch.name)}</h1><p class="sub"><a href="${characterHref(ch.name)}">${t("Construct page")}</a></p>${skillList(ch)}`;
+const skillPage = ch => `${pageTrail([[t("Constructs"), "/constructs"], [ch.name, characterHref(ch.name)], [t("Skills")]])}<h1>${esc(ch.name)}</h1><p class="sub"><a href="${characterHref(ch.name)}">${t("Construct page")}</a></p>${skillList(ch)}`;
 function assetsPage(key, pick = "all") {
   const notFound = `<p class="empty">${t("Page not found.")}</p>`;
   if (key === "memory") {
@@ -1299,12 +1453,12 @@ function assetsPage(key, pick = "all") {
     const ch = constructRoster().find(c => charId(c.name) === pick);
     return ch ? skillPage(ch) : notFound;
   }
-  if (key === "resonances") return `${eyebrow(t("Assets"))}<h1>${t("Weapon Resonance")}</h1>${openTable("resonances", Object.entries(RESONANCE_EFFECTS))}`;
+  if (key === "resonances") return `${assetsTrail(t("Weapon Resonance"), "/assets/resonances")}<h1>${t("Weapon Resonance")}</h1>${openTable("resonances", Object.entries(RESONANCE_EFFECTS))}`;
   if (key === "cubs") {
     const tabs = ["All", ...ENERGY], tab = tabs.find(t => slug(t) === pick);
     if (!tab) return notFound;
     shownRows.cubs = tab === "All" ? cubList() : cubList().filter(c => c.element === tab);
-    return `${eyebrow(t("Assets"))}<h1>C.U.B.s</h1>
+    return `${assetsTrail("C.U.B.s", "/assets/cubs", tab)}<h1>C.U.B.s</h1>
     <div class="assets">${assetTabs("cubs", tabs, tab, "C.U.B. element")}
       ${openTable("cubs", shownRows.cubs)}</div>`;
   }
@@ -1313,7 +1467,7 @@ function assetsPage(key, pick = "all") {
     if (!tab) return notFound;
     const stars = new URLSearchParams(location.search).get("stars");
     weaponStars = weaponStarList().map(String).includes(stars) ? stars : "";
-    return `${eyebrow(t("Assets"))}<h1>${t("Weapons")}</h1>
+    return `${assetsTrail(t("Weapons"), "/assets/weapons", tab)}<h1>${t("Weapons")}</h1>
     <div class="assets">${assetTabs("weapons", tabs, tab, "Weapon element")}
       <div>${weaponStarBar()}${openTable("weapons", weaponRows(tab))}</div></div>`;
   }
@@ -1322,7 +1476,7 @@ function assetsPage(key, pick = "all") {
   if (!tab) return notFound;
   const sets = tab === "All" ? Object.values(MEMORY_TABS).flat() : MEMORY_TABS[tab];
   shownRows.memories = sets;
-  return `${eyebrow(t("Assets"))}<h1>${t("Memories")}</h1>
+  return `${assetsTrail(t("Memories"), "/assets/memories", tab)}<h1>${t("Memories")}</h1>
     <div class="assets">${assetTabs("memories", tabs, tab, "Memory type")}
       ${openTable("memories", shownRows.memories)}</div>`;
 }
@@ -1508,7 +1662,7 @@ const CALC_SPENDING = [
   { key: "shards", name: "Frame shards", note: "804 Vouchers each" }
 ];
 // Codashop prices of the Android packs (BRL from its Brazilian page, USD from its US page): [RC, BRL, USD]. tools/update-prices.mjs rewrites these two lines
-const RC_PRICES_DATE = "26 Nov 2026";
+const RC_PRICES_DATE = "27 Nov 2026";
 const RC_PACKS = [[5, 4.99, 0.99], [28, 25.99, 4.99], [34, 31.99, 5.99], [59, 52.99, 9.99], [71, 62.99, 11.99], [119, 104.99, 19.99], [299, 264.99, 49.99], [600, 529.99, 99.99]];
 const RC_STORE = { USD: "https://www.codashop.com/en-us/punishing-gray-raven", BRL: "https://www.codashop.com/pt-br/punishing-gray-raven" };
 const COST = { S: 15000, A: 2500, weapon: 7500, cub: 5000, frameShard: 804, resonance: 150, shardVouchers: 120 };
@@ -2459,23 +2613,34 @@ function addCommunity(list) {
     const author = typeof item.author === "string" ? item.author.slice(0, 32) : "";
     const date = Number.isFinite(item.created) ? new Date(item.created).toISOString().slice(0, 10) : undefined;
     // teamId, user and likes are for the buttons of the build page: like, report, delete
-    COMPS[comp].variants.push({ id, name: team.name.trim() || t("Untitled team"), author: author || undefined, date, cards,
+    // focus: the character the team is shown by (chosen in the Team Builder, or else the most invested one)
+    COMPS[comp].variants.push({ id, name: team.name.trim() || t("Untitled team"), slug: teamSlug(team.name), author: author || undefined, date, cards,
+      focus: team.cards[edFocus(team)]?.char || "",
+      desc: team.desc.trim(),
       teamId: item.id, user: typeof item.user === "string" ? item.user : "", likes: Number(item.likes) || 0 });
     added++;
   }
   return added;
 }
+// Turns true once the community teams arrived (or failed to): a user's page says "Loading..." until then
+let communityReady = false;
 function loadCommunity() {
   const get = url => fetch(url).then(r => r.ok ? r.json() : []).catch(() => []);
   get(`/api/teams${freshQuery()}`).then(async list => {
-    if (!Array.isArray(list) || !list.length) return;
-    const before = pageSignatures();
-    try { await loadEditor(); } catch { return; /* the editor did not load: the pages stay empty */ }
-    if (!addCommunity(list)) return;
-    characterList = null;
-    searchItems = null;
-    redrawCommunity(before);
+    try { await addCommunityList(list); } finally {
+      communityReady = true;
+      if (location.pathname.startsWith("/user/")) route(true);
+    }
   });
+}
+async function addCommunityList(list) {
+  if (!Array.isArray(list) || !list.length) return;
+  const before = pageSignatures();
+  try { await loadEditor(); } catch { return; /* the editor did not load: the pages stay empty */ }
+  if (!addCommunity(list)) return;
+  characterList = null;
+  searchItems = null;
+  redrawCommunity(before);
 }
 // What each page lists, to tell which pages the community teams changed
 const pageSignatures = () => Object.fromEntries(Object.entries(PAGES).map(([path, ids]) =>
@@ -2495,7 +2660,7 @@ function redrawCommunity(before) {
   const path = `${kind}/${key}`;
   if (before[path] === pageSignatures()[path]) return;
   // A build open on its own page stays as it is while it still exists
-  const pick = part || new URLSearchParams(location.search).get("team");
+  const pick = teamPick(kind, part);
   if (pick && shown && COMPS[shown] && (!COMPS[shown].variants || COMPS[shown].variants.some(v => v.id === chosen))) return;
   route(true);
 }
@@ -2634,6 +2799,8 @@ async function loadComments(teamId) {
 }
 // Draws the section again without touching the box being typed in
 function paintComments(teamId) {
+  const count = $(`[data-guide-count="${teamId}"]`);
+  if (count) count.textContent = commentsLabel(teamId);
   const box = $(`[data-comments="${teamId}"]`);
   if (!box) return;
   const draft = $("textarea", box)?.value || "";
@@ -2727,7 +2894,7 @@ function accountPage() {
     account.teams.then(list => { account.teams = list; if (location.pathname === "/account") route(true); });
   }
   const teams = Array.isArray(account.teams) ? account.teams : null;
-  const row = team => `<li><a href="${esc(buildHref(team.page, `c-${team.id}`))}">${esc(team.name)}</a> <small>${esc(team.page)} · ${postedOn(new Date(team.created).toISOString().slice(0, 10))} · ♥ ${team.likes}${team.status === "approved" ? "" : ` · ${t("taken down by an admin")}`}</small></li>`;
+  const row = team => `<li><a href="${esc(buildHref(team.page, `c-${team.id}`, team.name))}">${esc(team.name)}</a> <small>${esc(team.page)} · ${postedOn(new Date(team.created).toISOString().slice(0, 10))} · ♥ ${team.likes}${team.status === "approved" ? "" : ` · ${t("taken down by an admin")}`}</small></li>`;
   return `${head}${notice}<section class="account-card">
       <div class="account-who"><span class="account-initial big" aria-hidden="true">${initial(user.name)}</span><div><strong>${esc(user.name)}</strong>
         <small>${user.admin ? t("Admin") : t("Member")} · Discord ${esc(user.id)}</small></div></div>
@@ -2805,7 +2972,8 @@ const PRIVACY = [
     "When you log in with Discord, the site receives your Discord user id and display name, and nothing else: no email, no password, no avatar, no list of servers. The id tells your account apart; the name is shown as the author of your teams.",
     "What you do with an account is kept with it: the teams you publish, the teams you like, the comments you write, and the reports you send.",
     "When you publish a team or create a short link in the Team Builder, the site keeps your internet address in hashed form (scrambled with a secret, so it can't be turned back into the address) to limit how many each address can send. It is erased after 2 days.",
-    "Publishing a team runs Cloudflare Turnstile, a check that tells people from bots without puzzles. Cloudflare Web Analytics counts page views without cookies and without identifying anyone."
+    "Publishing a team runs Cloudflare Turnstile, a check that tells people from bots without puzzles. Cloudflare Web Analytics counts page views without cookies and without identifying anyone.",
+    "A team can show a YouTube video. Nothing loads from YouTube until you press play; then the player comes from youtube-nocookie.com, and YouTube (Google) receives your visit under its own privacy policy."
   ]],
   ["Legal basis", [
     "Your account and what you publish: providing the service you asked for (LGPD art. 7, V; GDPR art. 6(1)(b)).",
@@ -3318,11 +3486,11 @@ function skillGroups(ch) {
 // Each skill that scales has its own level, kept while browsing
 const skillKey = (ch, type) => `${ch.name}|${type}`;
 const skillLevelOf = (ch, type) => skillLevels.get(skillKey(ch, type)) ?? SKILL_BASE;
-function skillCard(ch, [type, name, effect]) {
+function skillCard(ch, [type, name, effect], i) {
   const scales = SKILL_SCALES.has(type), level = skillLevelOf(ch, type);
   const slider = scales ? `<label class="cx-level">Lv <b>${level}</b><input type="range" min="1" max="${SKILL_MAX}" value="${level}" data-sk-level="${esc(type)}" aria-label="${esc(t("{name} level", { name }))}"></label>` : "";
   const cn = BETA_PREVIEW[ch.name]?.cn?.[name];
-  return `<section class="cx-skill" data-sk-type="${esc(type)}"><div class="cx-sk-top">${thumb(skillIcon(ch.name, type, name))}<div><p class="kind">${esc(type)}</p><h3>${esc(name)}${cn ? ` <small class="cn" lang="zh">${esc(cn)}</small>` : ""}</h3></div>${slider}</div><div class="cx-sk-body">${skillBody(t(effect), scales && scaleRule(ch, type), level)}</div></section>`;
+  return `<section class="cx-skill" id="cxSk-${i}" data-sk-type="${esc(type)}"><div class="cx-sk-top">${thumb(skillIcon(ch.name, type, name))}<div><p class="kind">${esc(type)}</p><h3>${esc(name)}${cn ? ` <small class="cn" lang="zh">${esc(cn)}</small>` : ""}</h3></div>${slider}</div><div class="cx-sk-body">${skillBody(t(effect), scales && scaleRule(ch, type), level)}</div></section>`;
 }
 // Skills from a CN test server (BETA_PREVIEW): a warning that they may change and that the translation is unofficial
 function betaNote(ch) {
@@ -3345,7 +3513,27 @@ function betaItem(kind, name) {
 }
 // A beta limited to some tabs shows its warning inside them, so it also comes back when the tab is picked again
 const betaTab = ch => Array.isArray(BETA_PREVIEW[ch.name]?.groups) && BETA_PREVIEW[ch.name].groups.includes(skillTab) ? betaNote(ch) : "";
-const skillCards = ch => betaTab(ch) + (skillGroups(ch).find(([name]) => name === skillTab) || ["", []])[1].map(skill => skillCard(ch, skill)).join("");
+// Like the game's skill screen: the icons of the tab in a column on the left, every skill of the tab open on the right.
+// An icon scrolls to its skill (the data-jump handler below), and the one on screen is marked
+function skillCards(ch) {
+  const skills = (skillGroups(ch).find(([name]) => name === skillTab) || ["", []])[1];
+  const rail = skills.map(([type, name], i) => `<button type="button" class="${i ? "" : "on"}" data-jump="cxSk-${i}" aria-label="${esc(name)}"><span class="ic">${pic(skillIcon(ch.name, type, name))}</span><small>${esc(type)}</small></button>`).join("");
+  return `<nav class="cx-sk-rail" aria-label="${t("Skills in this tab")}">${rail}</nav><div class="cx-sk-list">${betaTab(ch)}${skills.map((skill, i) => skillCard(ch, skill, i)).join("")}</div>`;
+}
+// The marked icon follows the scroll: the last skill whose top has passed a line a little below the top of the window
+let railFrame = 0;
+function markSkillRail() {
+  railFrame = 0;
+  const cards = document.querySelectorAll("#cxSkillBody .cx-skill");
+  if (!cards.length) return;
+  const line = innerHeight * 0.3;
+  let on = cards[0].id;
+  for (const card of cards) if (card.getBoundingClientRect().top <= line) on = card.id;
+  // At the bottom of the page the last skills can never reach the line
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2 && cards[cards.length - 1].getBoundingClientRect().top < innerHeight) on = cards[cards.length - 1].id;
+  document.querySelectorAll(".cx-sk-rail [data-jump]").forEach(b => b.classList.toggle("on", b.dataset.jump === on));
+}
+addEventListener("scroll", () => { if (!railFrame) railFrame = requestAnimationFrame(markSkillRail); }, { passive: true });
 // The weapon, memories and C.U.B. seen on the test server, as text: they have no art on the site yet
 function betaGear(ch) {
   const gear = BETA_PREVIEW[ch.name]?.gear;
@@ -3384,6 +3572,7 @@ $("#main").addEventListener("input", e => {
 // The "N builds" button of a construct page. A #link would follow <base href="/"> to the home page, so it scrolls instead
 $("#main").addEventListener("click", e => {
   const to = e.target.closest("[data-jump]")?.dataset.jump;
+  if (to && e.target.closest(".cx-sk-rail")) document.querySelectorAll(".cx-sk-rail [data-jump]").forEach(b => b.classList.toggle("on", b.dataset.jump === to));
   if (to) document.getElementById(to)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" });
 });
 // Up to three builds of one kind, newest first (the order of PAGES), with a link to the page that has them all
@@ -3410,6 +3599,22 @@ function comboSection(ch) {
     return `<div class="cb-row">${row.filter(item => !item.startsWith("::")).map(item => comboItem(ch, item)).join("")}</div>${note ? `<p class="cb-note">${esc(t(note.slice(2)))}</p>` : ""}`;
   }).join("")}</div>`;
 }
+// The other frames of the same character ("Lucia: Lotus" and "Lucia: Dawn"), oldest first, as portrait links
+function relatedFrames(ch) {
+  const who = name => name.split(":")[0].trim();
+  const roster = new Map(constructRoster().map(c => [c.name, c]));
+  const links = Object.keys(CONSTRUCTS).filter(name => name !== ch.name && who(name) === who(ch.name) && roster.has(name))
+    .sort((a, b) => CONSTRUCTS[a][0] - CONSTRUCTS[b][0])
+    .map(name => `<a class="slot" href="${characterHref(name)}"${tipAttr(name)} aria-label="${esc(name)}">${pic(roster.get(name).portrait)}</a>`).join("");
+  return links ? `<div class="cx-related"><small>${t("Related Frames")}</small><div>${links}</div></div>` : "";
+}
+// A frame's memory: its signature one, else the element's own set (the "<Element> Boost" set that is no frame's signature)
+function frameMemory(frame) {
+  if (SIGNATURE_MEMORY[frame] && MEM_INDEX.has(SIGNATURE_MEMORY[frame])) return { name: SIGNATURE_MEMORY[frame], signature: true };
+  const element = CONSTRUCTS[frame]?.[1];
+  const set = (MEMORY_TABS[element] || []).find(([name, boost]) => boost === `${element} Boost` && !SIGNATURE_OWNER[name]);
+  return set ? { name: set[0], signature: false } : null;
+}
 function characterPage(ch) {
   skillChar = ch;
   const [, element, type, rank, effect] = CONSTRUCTS[ch.name];
@@ -3417,10 +3622,13 @@ function characterPage(ch) {
   const attr = (group, value) => value ? `<div class="cx-attr"><span class="chip-icon">${filterIcon(group, value)}</span><div><small>${t(group)}</small><span>${esc(group === "Rank" ? t("Rank {n}", { n: value }) : value)}</span></div></div>` : "";
   // The frame's own weapon, else its 6-star signature, else the 5-star one the site recommends. With none, the card shows only the type
   const weapon = frameWeapon(ch.name);
+  const memory = frameMemory(ch.name), memorySet = memory && MEMORY_TABS[MEM_INDEX.get(memory.name).tab].find(([name]) => name === memory.name);
   const gear = [
     weapon ? `<a class="acard wpn" href="${weaponHref(weapon[1])}">${thumb(weaponFile(weapon[3]))}<div><h3>${esc(weapon[1])}</h3><p class="cx-wtype">${weaponType ? `${typeIcon(weaponType)}${esc(weaponType)}` : t("Weapon")}</p></div></a>`
       : weaponType && `<div class="acard wpn wtype-card"><div class="slot">${typeIcon(weaponType)}</div><div><h3>${esc(weaponType)}</h3><p>${t("Weapon type")}</p></div></div>`,
-    cub && `<a class="acard wpn" href="${cubHref(cub.name)}">${thumb(cub.art)}<div><h3>${esc(cub.name)}</h3><p>CUB</p></div></a>`
+    cub && `<a class="acard wpn" href="${cubHref(cub.name)}">${thumb(cub.art)}<div><h3>${esc(cub.name)}</h3><p>CUB</p></div></a>`,
+    // The memory goes last: below the CUB, or below the weapon when the frame has no CUB
+    memorySet && `<a class="acard wpn cx-mem" href="${memoryHref(memory.name)}">${thumb(memorySet[2] && memFile(memory.name, "1-4"))}<div><h3>${esc(memory.name)}</h3><p>${t(memory.signature ? "Signature Memory" : "Recommended Memory")}</p></div></a>`
   ].filter(Boolean).join("");
   const pagePath = href => href.split("?")[0].split("/").filter(Boolean).slice(0, 2).join("/");
   const ofKind = kind => ch.builds.filter(b => b.href.startsWith(`/${kind}/`));
@@ -3432,11 +3640,11 @@ function characterPage(ch) {
     ? `<h2 class="grp" id="cxBuilds">${t("Builds")}</h2><div class="cx-builds">${buildGroup(esc(t("{name} builds", { name: element })), elementBuilds, listPage("energy", element, elementBuilds))}${buildGroup(esc(t("{name} builds", { name: effect })), effectBuilds, listPage("effect", effect, effectBuilds))}</div>`
     : `<section class="used"><h2>${t("Builds")}</h2><p>${t("No builds available yet.")}</p></section>`;
   // Wide screens: the portrait and the details stay on the left while the skills and builds use the rest of the width
-  return `${backLink("/constructs", t("Constructs"))}<h1>${esc(ch.name)}</h1>
+  return `${pageTrail([[t("Constructs"), "/constructs"], [ch.name]])}<h1>${esc(ch.name)}</h1>
     <div class="cx-page">
       <aside class="cx-side"><div class="slot">${pic(ch.portrait, `alt="${esc(ch.name)}"`)}</div>
         <div class="cx-attrs">${attr("Rank", rank)}${attr("Class", type)}${attr("Element", element)}${attr("Effect", effect)}</div>
-        <div class="cx-gear">${gear}${jump}</div></aside>
+        <div class="cx-gear">${gear}${jump}</div>${relatedFrames(ch)}</aside>
       <div class="cx-main">${BETA_PREVIEW[ch.name]?.groups === "all" ? betaNote(ch) : ""}${comboSection(ch)}<h2 class="grp">${t("Skills")}</h2>${skillsPanel(ch)}${damageSection(ch)}${betaGear(ch)}${builds}</div>
     </div>`;
 }
@@ -3927,20 +4135,11 @@ function drawCard(g, c, art, cardColor, x, y, flare) {
   const weaponBar = c.wh ? art.get(WH_STARS_BAR) : art.get(STAR_BARS[weaponRank(WEAPONS.find(w => w[0] === c.name)?.[1], c.weapon, c.weaponRank)]);
   if (weaponBar) drawArt(g, weaponBar, wpX, boxY + pad + weaponH - barH, wpW, barH, { fit: "contain" });
   if (c.weapon && resonanceCount(c)) {
-    const s = 12 / 30, ax = wpX + wpW - 18, ay = boxY + pad + 6;
+    const w = 13, h = w * RESONANCE_ARROW_RATIO, ax = wpX + wpW - w - 5, ay = boxY + pad + 5;
     g.save();
-    g.strokeStyle = "#2f86ff";
-    g.lineWidth = 2;
-    g.lineJoin = g.lineCap = "round";
     g.shadowColor = "#000000b3";
     g.shadowBlur = 3;
-    g.beginPath();
-    harmonyChevrons(resonanceCount(c)).forEach(([x, y]) => {
-      g.moveTo(ax + x * s, ay + y * s);
-      g.lineTo(ax + (x + 10) * s, ay + (y + 8) * s);
-      g.lineTo(ax + (x + 20) * s, ay + y * s);
-    });
-    g.stroke();
+    for (let i = 0; i < resonanceCount(c); i++) drawArt(g, art.get(RESONANCE_ARROW), ax, ay + i * w * RESONANCE_ARROW_STEP, w, h, { fit: "contain" });
     g.restore();
   }
   const whY = boxY + pad + weaponH + gap, whH = boxH - pad * 2 - weaponH - gap;
@@ -3994,7 +4193,7 @@ function drawCard(g, c, art, cardColor, x, y, flare) {
 }
 async function renderBuild(cards, { id, title, theme = COMPS[id] }) {
   await Promise.all([document.fonts.load(exportFont(16)), document.fonts.load(exportFont(13, 400))]);
-  const sources = [...new Set([...cards.flatMap(cardArt), ...Object.values(STAR_BARS), WH_BAR, WH_STARS_BAR])];
+  const sources = [...new Set([...cards.flatMap(cardArt), ...Object.values(STAR_BARS), WH_BAR, WH_STARS_BAR, RESONANCE_ARROW])];
   const art = new Map(await Promise.all(sources.map(async src => [src, await loadImage(src)])));
   const width = EXPORT_PAD * 2 + cards.length * EXPORT_W;
   const height = EXPORT_HEAD + EXPORT_H + EXPORT_FOOT + 16;
@@ -4368,17 +4567,26 @@ function route(patch = false) {
     history.replaceState(null, "", `${character ? characterHref(character.name) : `/constructs/${id}`}${location.search}`);
     pageUrl = location.href;
   }
-  // A link can name a team as a third part: /energy/dark/kurumi-adelyde-rosetta
-  // A community team is named in the query instead: /energy/dark?team=c-12
+  // A community team is named by its number: /energy/dark/12/its-name (older links: /energy/dark?team=c-12)
   // A malformed address (/energy/%E0) can't be decoded: it shows as a page that does not exist
   const decode = s => { try { return decodeURIComponent(s); } catch { return "\u0000"; } };
   const [kind, key, part] = location.pathname.split("/").filter(Boolean).map(decode);
-  const pick = part || (key && TEAM_LISTS[kind] && new URLSearchParams(location.search).get("team")) || undefined;
+  const pick = (key && TEAM_LISTS[kind] ? teamPick(kind, part) : part) || undefined;
   const path = key ? `${kind}/${key}` : kind;
   const ids = (key && PAGES[path]) || [];
   const owner = ids.find(id => (COMPS[id].variants || []).some(v => v.id === pick));
   shown = owner || (ids.includes(pick) ? pick : "");
   chosen = owner ? pick : COMPS[shown]?.variants?.[0].id || "";
+  // An older ?team= link, or a team renamed since the link was made: the address bar shows the team's address of today
+  if (owner && /^c-\d+$/.test(chosen)) {
+    const query = new URLSearchParams(location.search);
+    query.delete("team");
+    const href = buildHref(path, chosen), search = query.size ? `?${query}` : "";
+    if (location.pathname + location.search !== href + search) {
+      history.replaceState(history.state, "", href + search + location.hash);
+      pageUrl = location.href;
+    }
+  }
   const main = $("#main");
   const character = kind === "constructs" && key && !part && constructRoster().find(c => constructId(c.name) === key || charId(c.name) === key);
   if (character && key !== constructId(character.name)) {
@@ -4386,7 +4594,7 @@ function route(patch = false) {
     pageUrl = location.href;
   }
   const html = kind === "assets" ? assetsPage(key, pick) : kind === "constructs" ? (key || part ? (character ? characterPage(character) : `<p class="empty">${t("Page not found.")}</p>`) : charactersPage()) : kind === "credits" ? creditsPage() : kind === "account" ? accountPage() : kind === "admin" ? adminPage() : kind === "privacy" ? privacyPage() : kind === "updates" ? updatesPage() : kind === "calculator" ? calculatorPage() : kind === "timeline" ? timelinePage() : kind === "editor" ? editorPage()
-    : path ? team(path, pick) : home();
+    : kind === "user" ? userPage(key || "") : path ? team(path, pick) : home();
   // One box around the page, centered on wide screens; each kind of page sets its width in style.css (.page[data-page])
   const page = `${siteNotice()}<div class="page" data-page="${esc(TEAM_LISTS[kind] && key ? "team" : kind || "home")}">${html}</div>`;
   if (patch) {
@@ -4485,7 +4693,7 @@ addEventListener("error", e => {
   if (full && img.getAttribute("src") !== full) img.src = full;
 }, true);
 // Every page opens at the top, except when coming back from a detail page to where you were.
-// A new detail page only needs to be listed here and to use backLink
+// A new detail page only needs to be listed here and to use pageTrail
 const DETAIL_PAGE = /\/(assets\/(memory|weapon|skill|resonance|cub)|constructs)\//;
 const scrollSaved = new Map();
 history.scrollRestoration = "manual";
@@ -4522,6 +4730,15 @@ addEventListener("click", e => {
     void mark.offsetWidth; // restart the animation on rapid clicks
     mark.classList.add("pop");
     mark.nextElementSibling.innerHTML = splashMarkup(phrase);
+    return;
+  }
+  // The author's name inside a build row opens their page instead of the build (byLine)
+  const author = e.target.closest?.(".by-user[data-href]");
+  if (author && !e.defaultPrevented && !e.button) {
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey || e.shiftKey) { open(author.dataset.href, "_blank", "noopener"); return; }
+    history.pushState(null, "", author.dataset.href);
+    pageChanged();
     return;
   }
   const link = e.target.closest?.('a[href^="/"]:not([href^="/api/"]):not([download])');

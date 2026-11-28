@@ -46,7 +46,9 @@ export function cleanTeam(raw) {
     order: text(r.order, LIMITS.order),
     captain: pick(r.captain, [0, 1, 2], 1),
     starter: pick(r.starter, [0, 1, 2], 0),
+    focus: pick(r.focus, [0, 1, 2], -1),
     tags: TAGS.filter(tag => Array.isArray(r.tags) && r.tags.includes(tag)),
+    desc: text(r.desc, LIMITS.desc),
     cards: [0, 1, 2].map(i => {
       const c = cards[i] && typeof cards[i] === "object" ? cards[i] : {};
       const ch = CATALOG.characters.find(x => x.name === c.char);
@@ -85,6 +87,10 @@ export function cleanTeam(raw) {
     })
   };
 }
+// The name part of a team's address (/energy/fire/5/lucia-burn-team). Only the number finds the team; this part just reads well,
+// and server/team-page.js sends an old or wrong one on to the current one. Keep in step with teamSlug in app.js
+export const teamSlug = name => String(name || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "") || "team";
 export const cleanAuthor = raw => typeof raw === "string" ? raw.replace(/\s+/g, " ").trim().slice(0, LIMITS.author) : "";
 
 // Links are what spam is sent for, and nothing in a build needs one
@@ -93,7 +99,7 @@ const LINK = /https?:|www\.|discord\.gg|t\.me\/|\b[\w-]+\.(com|net|org|gg|io|ru|
 export const textLinks = text => LINK.test(text);
 // Whether any text of a clean team holds a link
 export const teamLinks = (team, author = "") =>
-  [team.name, team.order, author, ...team.cards.flatMap(c => [c.desc, c.rotation])].some(t => LINK.test(t));
+  [team.name, team.order, team.desc, author, ...team.cards.flatMap(c => [c.desc, c.rotation])].some(t => LINK.test(t));
 // Why a clean team can't be sent: a code the Team Builder turns into a message, or "" when it can
 export function teamProblem(team, author = "") {
   if (!team.page) return "page";

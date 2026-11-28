@@ -2,7 +2,7 @@
 // A team is kept as names from CATALOG, never as image paths: edCards() turns it into the cards the site draws.
 // Submitted teams have this same shape, and the server checks them against the same catalog (server/team.js).
 // The cards are the editor: equipment slots open searchable icon pickers directly on the card.
-/* exported teamBuilder, edPaint, edClean, edCards, edTheme */ // app.js calls these
+/* exported teamBuilder, edPaint, edClean, edCards, edTheme, edFocus */ // app.js calls these
 const EDITOR_KEY = "dominik-editor";
 const ED_BARS = ["blue", "red", "gold"];
 const ED_SLOTS = ["Blue", "Red", "Yellow"];
@@ -136,7 +136,28 @@ const edBlankCard = () => ({
   wh: "", matrix: ["", "", ""], cubSkills: ED_CUB_SKILL_ORDER.slice(), cubOff: ED_CUB_SKILL_ORDER.map(() => false),
   res: "Any ATK", core: "Signature Move", desc: "", rotation: ""
 });
-const edBlank = () => ({ v: 1, page: "", name: "", order: "", captain: 1, starter: 0, tags: [], cards: ED_BARS.map(edBlankCard) });
+const edBlank = () => ({ v: 1, page: "", name: "", order: "", captain: 1, starter: 0, focus: -1, tags: [], desc: "", cards: ED_BARS.map(edBlankCard) });
+
+// A YouTube video as its 11-character id, from the id itself or a link to a video on YouTube; anything else gives "".
+// Only the id is kept, so nothing typed goes into an address. youtubeId() of server/team.js does the same: keep the two alike
+const ED_YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+const ED_YOUTUBE_HOSTS = ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"];
+function edYoutubeId(value) {
+  if (typeof value !== "string") return "";
+  const text = value.trim();
+  if (ED_YOUTUBE_ID.test(text)) return text;
+  let url;
+  try { url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`); } catch { return ""; }
+  if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.port) return "";
+  const host = url.hostname.toLowerCase(), parts = url.pathname.split("/").filter(Boolean);
+  let id = "";
+  if (host === "youtu.be" || host === "www.youtu.be") id = parts.length === 1 ? parts[0] : "";
+  else if (ED_YOUTUBE_HOSTS.includes(host)) {
+    if (parts.length === 1 && parts[0] === "watch") id = url.searchParams.get("v") || "";
+    else if (parts.length === 2 && ["shorts", "embed", "live"].includes(parts[0])) id = parts[1];
+  }
+  return ED_YOUTUBE_ID.test(id) ? id : "";
+}
 
 // Whatever comes from a link, from storage or from the API passes through here: unknown names are dropped and text is
 // cut to size. cleanTeam() of server/team.js does the same to teams sent for review: keep the two alike
@@ -154,7 +175,10 @@ function edClean(raw) {
     order: text(r.order, ED_LIMITS.order),
     captain: pick(r.captain, [0, 1, 2], team.captain),
     starter: pick(r.starter, [0, 1, 2], team.starter),
+    // The character the team is shown by on the site: a slot, or -1 to pick the most invested one (edFocus)
+    focus: pick(r.focus, [0, 1, 2], -1),
     tags: ED_TAGS.filter(tag => Array.isArray(r.tags) && r.tags.includes(tag)),
+    desc: text(r.desc, ED_LIMITS.desc),
     cards: team.cards.map((blank, i) => {
       const c = cards[i] && typeof cards[i] === "object" ? cards[i] : {};
       let ch = edChar(c.char);
@@ -312,11 +336,31 @@ function edResonanceArt(ch, name) {
   const skill = { "Signature Move": "Signature", "Core Passive": "Core", "Class Skill": "Class" }[name] || name;
   return name === "Any ATK" ? CATALOG.allAtk : ch.skillArt[skill] || CATALOG.memoryResonances[name] || "";
 }
+// How much was put into a card: its rank first, then memories and weapon resonances, C.U.B. skills, weapon and harmony.
+// -1 for an empty slot
+function edInvestment(c) {
+  if (!c || !edChar(c.char)) return -1;
+  const filled = list => list.filter(Boolean).length;
+  return CATALOG.ranks.indexOf(c.rank) * 1000 + (filled(c.mem) + filled(c.matrix)) * 20
+    + (c.cub ? c.cubOff.filter(off => !off).length : 0) * 10 + (Number(c.weaponRank) || 0) * 2 + (c.wh ? 1 : 0);
+}
+// The slot the team is shown by (portrait of its row, end of the page path): the one chosen in the Team Builder, or else
+// the most invested character, the leader winning a tie. -1 when the team has no character
+function edFocus(team) {
+  if (edChar(team.cards[team.focus]?.char)) return team.focus;
+  let best = -1, top = -1;
+  for (const i of [team.captain, 0, 1, 2]) {
+    const score = edInvestment(team.cards[i]);
+    if (score > top) { top = score; best = i; }
+  }
+  return best;
+}
 // The team as the cards the rest of the site draws. Slots without a character are left out
 function edCards(team) {
   return team.cards.flatMap((c, i) => edChar(c.char) ? [edCardView(c, i, team)] : []);
 }
-const edTheme = team => COMPS[(PAGES[team.page] || [])[0]] || ED_NEUTRAL;
+// The page's colors (PAGE_THEME in app.js); gray while no page is picked
+const edTheme = team => PAGE_THEME[team.page] || ED_NEUTRAL;
 
 /* form pieces, used by the Team box and by the panel a card opens */
 const edOptions = (list, value, blank) => (blank === undefined ? "" : `<option value="">${esc(blank)}</option>`) + list.map(item => {
@@ -363,8 +407,93 @@ function edRolesBody(team) {
   const picks = [0, 1, 2].map(i => [String(i), edShortName(team.cards[i]) || t("{slot} slot", { slot: ED_SLOTS[i] })]);
   return `<h2 class="ed-team-heading">${t("Battle positions")}</h2>
       ${edField("Leader", edSelect("captain", edOptions(picks, String(team.captain))))}
-      ${edField("Starter", edSelect("starter", edOptions(picks, String(team.starter))))}`;
+      ${edField("Starter", edSelect("starter", edOptions(picks, String(team.starter))))}
+      ${edField("Focus", edSelect("focus", edOptions([["-1", t("Automatic: most invested")], ...picks], String(team.focus))))}`;
 }
+/* The guide: the team's own text, written in a small Markdown editor below the cards and shown at the bottom of the team's page
+   (guideHtml() in app.js draws it, here for Preview too). Links stay out, as in every text of a team; videos go in with the
+   YouTube button, as a [video:id] line, so only YouTube videos can be shown */
+const ED_GUIDE_TOOLS = [
+  ["h", "Heading", `<b class="md-glyph">H</b>`],
+  ["b", "Bold", `<b class="md-glyph">B</b>`],
+  ["i", "Italic", `<i class="md-glyph">I</i>`],
+  ["s", "Strikethrough", `<s class="md-glyph">S</s>`],
+  "|",
+  ["quote", "Quote", `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 9.5C2 6.5 3.6 4.4 6.3 3.5l.5 1.1C5.3 5.3 4.6 6.3 4.5 7.5H7V13H2zm7 0c0-3 1.6-5.1 4.3-6l.5 1.1c-1.5.7-2.2 1.7-2.3 2.9H14V13H9z"/></svg>`],
+  ["code", "Code", `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.3 4.3 1.6 8l3.7 3.7-1 1L-.1 8l4.4-4.7zm5.4 0 1-1L16.1 8l-4.4 4.7-1-1L14.4 8z"/></svg>`],
+  "|",
+  ["ul", "Bulleted list", `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="2.5" cy="3.5" r="1.5"/><circle cx="2.5" cy="8" r="1.5"/><circle cx="2.5" cy="12.5" r="1.5"/><path d="M6 2.7h9v1.6H6zm0 4.5h9v1.6H6zm0 4.5h9v1.6H6z"/></svg>`],
+  ["ol", "Numbered list", `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.2 1.5h1.9v4H2V2.6h-.8zM1 8.6c0-.9.6-1.4 1.4-1.4s1.4.5 1.4 1.2c0 .6-.4 1-1 1.5l-.5.4h1.5v1H1v-.9l1.3-1.1c.3-.3.4-.5.4-.7s-.1-.4-.3-.4-.4.2-.4.5zM6 2.7h9v1.6H6zm0 4.5h9v1.6H6zm0 4.5h9v1.6H6z"/></svg>`],
+  "|",
+  ["yt", "YouTube video", `<svg class="md-yt" viewBox="0 0 24 17" aria-hidden="true"><path d="M23.5 2.7A3 3 0 0 0 21.4.5C19.5 0 12 0 12 0S4.5 0 2.6.5A3 3 0 0 0 .5 2.7C0 4.6 0 8.5 0 8.5s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8z"/><path fill="#fff" d="m9.6 12.1 6.2-3.6-6.2-3.6z"/></svg>`]
+];
+function edGuideBody(team) {
+  const tools = ED_GUIDE_TOOLS.map(tool => tool === "|" ? `<span class="md-sep" aria-hidden="true"></span>`
+    : `<button type="button" class="md-tool" data-md="${tool[0]}" aria-label="${t(tool[1])}"${tipAttr(t(tool[1]))}>${tool[2]}</button>`).join("");
+  return `<section class="ed-guide" aria-labelledby="edGuideTitle">
+    <div class="ed-guide-head"><h2 id="edGuideTitle" class="ed-guide-title">${t("Team guide")}</h2>
+      <p>${t("How the team works, step by step. It shows below the cards on the team's page.")}</p></div>
+    <div class="md-editor">
+      <div class="md-bar" role="toolbar" aria-label="${t("Formatting")}">
+        <button type="button" class="md-mode on" data-md-mode="write" aria-pressed="true">${t("Write")}</button>
+        <button type="button" class="md-mode" data-md-mode="preview" aria-pressed="false">${t("Preview")}</button>
+        <span class="md-tools">${tools}</span>
+      </div>
+      <textarea name="desc" class="md-text" maxlength="${ED_LIMITS.desc}" aria-labelledby="edGuideTitle"
+        placeholder="${t("How the team plays, where it shines, and what to swap in")}">${esc(team.desc)}</textarea>
+      <div class="md-preview guide-body" hidden></div>
+    </div>
+    <p class="ed-hint">${t("Optional. ## for a heading, **bold**, *italic*, - for a list. Links are not allowed; add videos with the YouTube button.")}</p>
+  </section>`;
+}
+// A toolbar button applied to the guide's text: around the selection, or at the start of each selected line
+function edGuideTool(kind, area) {
+  const { value, selectionStart: from, selectionEnd: to } = area;
+  const wrap = { b: "**", i: "*", s: "~~", code: "`" }[kind];
+  const prefix = { h: "## ", quote: "> ", ul: "- " }[kind];
+  let text, caret;
+  if (wrap) {
+    const picked = value.slice(from, to) || t("text");
+    text = value.slice(0, from) + wrap + picked + wrap + value.slice(to);
+    caret = [from + wrap.length, from + wrap.length + picked.length];
+  } else if (prefix || kind === "ol") {
+    const start = value.lastIndexOf("\n", from - 1) + 1, lines = value.slice(start, to).split("\n");
+    const block = lines.map((line, n) => (prefix || `${n + 1}. `) + line).join("\n");
+    text = value.slice(0, start) + block + value.slice(to);
+    caret = [start + block.length, start + block.length];
+  } else if (kind === "yt") {
+    const link = prompt(t("Paste the link of a YouTube video"));
+    if (link === null || !link.trim()) return;
+    const id = edYoutubeId(link);
+    if (!id || ED_YOUTUBE_ID.test(link.trim())) return edStatus("That is not a link to a YouTube video.");
+    // The video goes on a line of its own, after the line the cursor is on, which stays as it was
+    const end = value.indexOf("\n", to) < 0 ? value.length : value.indexOf("\n", to);
+    const before = value.slice(0, end), block = (before ? "\n" : "") + `[video:${id}]` + (value.slice(end) ? "" : "\n");
+    text = before + block + value.slice(end);
+    caret = [end + block.length, end + block.length];
+  } else return;
+  if (text.length > ED_LIMITS.desc) return edStatus("The guide is too long for that.");
+  area.value = text;
+  area.focus();
+  area.setSelectionRange(...caret);
+  area.dispatchEvent(new Event("input", { bubbles: true }));
+}
+addEventListener("click", e => {
+  const mode = e.target.closest?.("[data-md-mode]"), tool = e.target.closest?.("[data-md]");
+  const box = (mode || tool)?.closest(".md-editor");
+  if (!box) return;
+  const area = $(".md-text", box), preview = $(".md-preview", box);
+  if (mode) {
+    const show = mode.dataset.mdMode === "preview";
+    box.querySelectorAll("[data-md-mode]").forEach(b => { b.classList.toggle("on", b === mode); b.setAttribute("aria-pressed", String(b === mode)); });
+    if (show) preview.innerHTML = guideHtml(area.value) || `<p class="empty">${t("Nothing to preview yet.")}</p>`;
+    area.hidden = show;
+    preview.hidden = !show;
+    $(".md-tools", box).classList.toggle("off", show);
+    return;
+  }
+  if (!area.hidden) edGuideTool(tool.dataset.md, area);
+});
 function edTeamBody(team) {
   return `<legend>${t("Team")}</legend><div class="ed-team-layout">
     <section class="ed-team-info" aria-label="${t("Team details")}">
@@ -421,10 +550,12 @@ function edRead(form) {
   const radio = (key, old) => form.elements[key]?.value === "" ? old : Number(form.elements[key]?.value ?? old);
   return edClean({
     page: value("page", edDraft.page), name: value("name", edDraft.name), order: value("order", edDraft.order),
-    captain: radio("captain", edDraft.captain), starter: radio("starter", edDraft.starter), tags: edDraft.tags,
+    captain: radio("captain", edDraft.captain), starter: radio("starter", edDraft.starter), focus: radio("focus", edDraft.focus), tags: edDraft.tags,
+    desc: value("desc", edDraft.desc),
     cards: edDraft.cards.map((c, i) => {
       const v = (key, old) => value(`c${i}.${key}`, old);
-      return { char: c.char, cub: c.cub, rank: v("rank", c.rank), wh: v("wh", c.wh), res: c.res, core: c.core,
+      return { char: c.char, cub: c.cub, rank: v("rank", c.rank), weapon: c.weapon, weaponRank: c.weaponRank,
+        wh: v("wh", c.wh), res: c.res, core: c.core,
         desc: v("desc", c.desc), rotation: v("rotation", c.rotation),
         mem: c.mem.slice(), memRes: c.memRes.map(pair => pair.slice()), matrix: c.matrix.slice(),
         cubSkills: c.cubSkills.slice(), cubOff: c.cubOff.slice() };
@@ -816,7 +947,7 @@ function edRender(follow) {
 function edMoveCard(from, to) {
   if (from === to || !edDraft.cards[from] || !edDraft.cards[to]) return;
   [edDraft.cards[from], edDraft.cards[to]] = [edDraft.cards[to], edDraft.cards[from]];
-  for (const field of ["captain", "starter"]) {
+  for (const field of ["captain", "starter", "focus"]) {
     if (edDraft[field] === from) edDraft[field] = to;
     else if (edDraft[field] === to) edDraft[field] = from;
   }
@@ -872,12 +1003,13 @@ function edRotParse(text) {
 // A step written the standard way, or null for a free step
 function edStepParse(text) {
   for (const move of ROTATION_MOVES) {
-    const hit = text.match(new RegExp(`^${move.press ? "(Tap|Hold) " : "()"}${move.name}(?: (\\d+)x)?$`));
+    const hit = text.match(new RegExp(`^${move.press ? "(Tap|Hold) " : move.hold ? "(?:(Hold) )?" : "()"}${move.name}(?: (\\d+)x)?$`));
     if (hit) return { move, hold: hit[1] === "Hold", count: Number(hit[2]) || 1 };
   }
   return null;
 }
-const edStepText = ({ move, hold, count }) => `${move.press ? (hold ? "Hold " : "Tap ") : ""}${move.name}${count > 1 ? ` ${count}x` : ""}`;
+const edStepText = ({ move, hold, count }) =>
+  `${move.press ? (hold ? "Hold " : "Tap ") : move.hold && hold ? "Hold " : ""}${move.name}${count > 1 ? ` ${count}x` : ""}`;
 const ED_ROT_GROUPS = [["Attacks", ["Basic Attack", "Signature", "QTE"]], ["Orbs", ["1st Orb", "Red Orb", "Yellow Orb", "Blue Orb"]],
   ["Actions", ["Swap in", "Swap out", "Dodge"]]];
 let edRotActive = [null, null, null]; // the turn each position adds its next step to
@@ -905,7 +1037,7 @@ function edRotTurnsBody(i) {
       return `<li class="ed-rot-step"><b>${s + 1}</b>${edRotIcon(ch, text)}
         ${step ? `<span class="ed-rot-text">${esc(tRot(text))}</span>` : `<input class="ed-rot-text" data-rot-text data-rot-i="${i}" data-rot-t="${ti}" data-rot-s="${s}" value="${esc(text)}" maxlength="120" aria-label="${t("Step {n}", { n: s + 1 })}" autocomplete="off">`}
         <span class="ed-rot-tools">
-        ${step?.move.press ? btn("hold", ti, s, t(step.hold ? "Hold: on" : "Hold: off"), t("Hold"), ` aria-pressed="${step.hold}"`) : ""}
+        ${step?.move.press || step?.move.hold ? btn("hold", ti, s, t(step.hold ? "Hold: on" : "Hold: off"), t("Hold"), ` aria-pressed="${step.hold}"`) : ""}
         ${step ? btn("less", ti, s, t("Fewer times"), "−", step.count > 1 ? "" : " disabled") + btn("more", ti, s, t("More times"), "+") : ""}
         ${btn("up", ti, s, t("Move up"), "↑", s ? "" : " disabled")}${btn("down", ti, s, t("Move down"), "↓", s < last ? "" : " disabled")}${btn("del", ti, s, t("Remove step"), "✕")}</span></li>`;
     }).join("")}</ol></section>`).join("");
@@ -970,7 +1102,7 @@ function edApply(kind, name, i, slot, rank = "", side = "") {
     const from = edDraft.cards.findIndex((other, index) => index !== i && other.char === name);
     if (from >= 0) {
       [edDraft.cards[i], edDraft.cards[from]] = [edDraft.cards[from], edDraft.cards[i]];
-      for (const field of ["captain", "starter"]) {
+      for (const field of ["captain", "starter", "focus"]) {
         if (edDraft[field] === from) edDraft[field] = i;
         else if (edDraft[field] === i) edDraft[field] = from;
       }
@@ -1118,7 +1250,7 @@ async function edSend() {
   // Published: open the team's own page, asking for the list again so it is there
   if (result.ok) {
     markFresh();
-    location.href = buildHref(result.page, `c-${result.id}`);
+    location.href = buildHref(result.page, `c-${result.id}`, result.name);
     return;
   }
   if (result.error === "login") { location.href = signInHref("/editor"); return; }
@@ -1136,7 +1268,7 @@ async function edSaveEdit() {
   if (result.ok) {
     markFresh();
     edEditing = 0;
-    location.href = buildHref(result.page, `c-${result.id}`);
+    location.href = buildHref(result.page, `c-${result.id}`, result.name);
     return;
   }
   if (result.error === "login") { location.href = signInHref("/editor"); return; }
@@ -1188,6 +1320,7 @@ function teamBuilder() {
           <div id="edDetail">${edDetailBody()}</div>
         </div>
       </div>
+      ${edGuideBody(edDraft)}
     </form>`;
 }
 

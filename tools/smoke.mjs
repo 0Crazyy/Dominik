@@ -158,7 +158,7 @@ const FLOWS = {
     await page.waitForSelector("#main h1");
   },
   // The smoke has no API, so a team page has no teams: it points to the Team Builder instead. The old build links open their page
-  // only on the published site (_redirects), so they are not tried here
+  // only on the published site (server/team-page.js), so they are not tried here
   "página sem times": async page => {
     await page.goto("/energy/ice");
     await page.click('#main a.empty-link[href="/editor"]');

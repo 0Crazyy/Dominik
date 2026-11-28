@@ -30,7 +30,7 @@ export default [
   { files: [...DATA, "i18n.js"], rules: { "no-unused-vars": ["error", { vars: "local" }] } },
   { files: ["tools/**/*.mjs", "eslint.config.mjs"], languageOptions: { globals: globals.node } },
   // The API runs on Cloudflare, as modules
-  { files: ["functions/**/*.js", "server/**/*.js"], languageOptions: { sourceType: "module", globals: globals.serviceworker } },
+  { files: ["functions/**/*.js", "server/**/*.js"], languageOptions: { sourceType: "module", globals: { ...globals.serviceworker, HTMLRewriter: "readonly" } } },
   // Its page.evaluate() callbacks run inside the browser
   { files: ["tools/smoke.mjs"], languageOptions: { globals: globals.browser } }
 ];

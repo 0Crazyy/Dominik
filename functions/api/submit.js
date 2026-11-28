@@ -73,5 +73,5 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare("DELETE FROM teams WHERE id = ?").bind(id).run();
     return json({ error: "limit" }, 429);
   }
-  return json({ ok: true, id, page: team.page });
+  return json({ ok: true, id, page: team.page, name: team.name });
 }
