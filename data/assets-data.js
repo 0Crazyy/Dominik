@@ -1362,6 +1362,8 @@ const COMBOS = {
   "Bridget: Ardeo": [["Core|Block Attack", "→ Recover Fortification Points", "Red Orb|Block Counter", "→ Charge Up", "Signature|Signature"]],
   "Camu: Crocotta": [["Ping*3|Any 3-Ping"]],
   "Changyu: Qilin": [["Ping*3|Any 3-Ping", "+", "~fightskilliconr2changyu41|Follow-Up Orb"]],
+  // CN beta card, captions translated from Chinese: 消球, 积蓄核心值, 长按普攻, 大招, 大招追伤 (持续按住或者短按)
+  "Chaos": [["Ping|Ping Orbs", "→ Accumulate Core Points", "Core|Press and hold Basic Attack", "→", "Blue Orb|Signature", "→", "Basic Attack|Signature", "→ Signature follow-up: hold or tap", "Signature|Signature"]],
   "Chrome: Arclight": [["Ping*3|Any 3-Ping", "+", "Blue Orb|Blue Orb"]],
   "Chrome: Glory": [["Ping*3|Any 3-Ping +50% Shield", "or", "Core|Core Passive", "+", "Basic Attack|Basic Attack"]],
   "Dante": [["Ping", "→ Press and hold Basic Attack", "~fightskilliconr3dante51a", "→", "Ping|Press and hold"]],

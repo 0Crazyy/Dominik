@@ -35,6 +35,7 @@ Outras pastas do huaxu conferidas sem achar os ícones marcados como FALTA: `uif
 | bridget-ardeo | r2bulijite02 | Core → Red → Signature | |
 | camu-crocotta | r2kamu01 | Ping ×3 | |
 | changyu-qilin | r2changyu01 | Ping ×3 + `fsi.r2changyu41` (Follow-Up Orb) | |
+| chaos | (beta CN, print do usuário) | Ping ("消球") → Core ("长按普攻") → Blue ("大招") → Basic ("大招") → Signature ("大招") | Legendas traduzidas do chinês; os ícones do cartão são os das skills da Chaos (o primeiro tem a forma da Red Orb, em branco) |
 | chrome-arclight | r2kuluomu01 | Ping ×3 + Blue | |
 | chrome-glory | r3kuluomu01 | Ping ×3 ou Core + Basic | |
 | dante | r3dante | Ping → `fsi.r3dante51a` → Ping | |
