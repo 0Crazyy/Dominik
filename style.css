@@ -28,6 +28,9 @@
 :root{--prose:"Barlow",system-ui,sans-serif;--side-line:#cf142447;--side-hover:#cf142426;--side-on:#cf142438;--u:min(1px,100cqi/360);--bg:#0b0b0c;--panel:#161617;--line:#2e2e31;--txt:#ececee;--mute:#9a9aa0;--acc:#7c7c84;--red:#cf1424;
 --bar-blue:linear-gradient(90deg,#08367a,#19c4ff,#08367a);--bar-red:linear-gradient(90deg,#7d0e0e,#ff5a5a,#7d0e0e);--bar-gold:linear-gradient(90deg,#7a4a08,#ffc400,#7a4a08);--edge-blue:linear-gradient(90deg,#1368ff,#45e6ff,#1368ff);--edge-red:linear-gradient(90deg,#ff2020,#ffb0a8,#ff2020);--edge-gold:linear-gradient(90deg,#ff9d00,#fff06a,#ff9d00)}
 *{box-sizing:border-box;margin:0}
+/* Text that make-embeds writes for crawlers; app.js replaces it. Shown only if JS has not run after 4 s */
+.prerender{visibility:hidden;animation:prerender-show 0s 4s forwards}
+@keyframes prerender-show{to{visibility:visible}}
 html{scrollbar-gutter:stable}
 /* Scrollbars: square red thumb on the dark background, thinner inside panels */
 ::-webkit-scrollbar{width:12px;height:12px}
@@ -1418,7 +1421,7 @@ a.empty-link:hover{border-color:var(--red);background:#ffffff08;color:var(--txt)
 /* Next to the portrait on tablets a tile is about 120px wide: smaller icon and padding so "Glaciation" stays inside */
 .cx-attr>div{min-width:0;overflow-wrap:anywhere}
 .cx-attrs{container-type:inline-size}
-@container (max-width:280px){.cx-attr{gap:7px;padding:8px}.cx-attr .chip-icon,.cx-attr .chip-icon img{width:24px;height:24px}.cx-attr .chip-icon b{font-size:20px}.cx-attr span{font-size:14px}}
+@container (max-width:340px){.cx-attr{gap:7px;padding:8px}.cx-attr .chip-icon,.cx-attr .chip-icon img{width:24px;height:24px}.cx-attr .chip-icon b{font-size:20px}.cx-attr span{font-size:14px}}
 .cx-gear{display:grid;gap:10px}
 /* The C.U.B. card is a link (a.wpn, with the 96px column of the weapon list): same 56px icon column as the weapon type card */
 .cx-gear a.wpn{grid-template-columns:56px minmax(0,1fr);gap:0 14px}

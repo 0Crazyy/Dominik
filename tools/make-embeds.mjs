@@ -231,7 +231,7 @@ const html = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 function body(title, description, links) {
   const lines = description.split("\n").map(line => `<p>${html(line)}</p>`).join("");
   const list = links.length ? `<ul>${links.map(([text, path]) => `<li><a href="/${encodeURI(path)}">${html(text)}</a></li>`).join("")}</ul>` : "";
-  return [/<main id="main"><\/main>/, `<main id="main"><div class="page"><h1>${html(title)}</h1>${lines}${list}</div></main>`];
+  return [/<main id="main"><\/main>/, `<main id="main"><div class="page prerender"><h1>${html(title)}</h1>${lines}${list}</div></main>`];
 }
 const fingerprints = new Map();
 const fingerprint = file => fingerprints.get(file) ?? fingerprints.set(file, createHash("sha1").update(readFileSync(join(ROOT, file))).digest("hex").slice(0, 8)).get(file);
