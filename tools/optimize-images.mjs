@@ -31,7 +31,11 @@ const SIZES = [
   // Full memory portraits (about 1141x1440 originals), shown wide on the memory page
   [/\/Art - /, "900x1200"],
   // Weapon Harmony art is zoomed up to 6x by WH_FRAME, so it needs far more pixels than its slot suggests
-  [/ WH\.\w+$/, "1200x1800"]
+  [/ WH\.\w+$/, "1200x1800"],
+  // Faded art across the top of the game mode pages (modePage in app.js)
+  [/^modes\/.*\/Banner\./, "1400x700"],
+  // Full-Realm Support art of the Warzone page, shown at 44px (wzSupports in app.js)
+  [/^modes\/warzone\/support\//, "128x128"]
 ];
 const sizeFor = path => SIZES.find(([rule]) => rule.test(path))?.[1] ?? DEFAULT_SIZE;
 

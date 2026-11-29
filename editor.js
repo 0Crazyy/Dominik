@@ -134,7 +134,7 @@ const edBlankCard = () => ({
   char: "", cub: "", rank: "SS", mem: ["", "", "", "", "", ""],
   memRes: Array.from({ length: 6 }, () => ["Any ATK", "Signature Move"]),
   wh: "", matrix: ["", "", ""], cubSkills: ED_CUB_SKILL_ORDER.slice(), cubOff: ED_CUB_SKILL_ORDER.map(() => false),
-  res: "Any ATK", core: "Signature Move", desc: "", rotation: ""
+  res: "Any ATK", core: "Signature Move", leap: false, desc: "", rotation: ""
 });
 const edBlank = () => ({ v: 1, page: "", name: "", order: "", captain: 1, starter: 0, focus: -1, tags: [], desc: "", cards: ED_BARS.map(edBlankCard) });
 
@@ -212,6 +212,8 @@ function edClean(raw) {
         cubOff: ED_CUB_SKILL_ORDER.map(k => Array.isArray(c.cubOff) && c.cubOff[k] === true),
         res: memRes[0][0],
         core: memRes[0][1],
+        // Whether the character plays with their Leap Skills. Only a frame that has a Leap (catalog) keeps it
+        leap: Boolean(ch?.leap) && c.leap === true,
         desc: text(c.desc, ED_LIMITS.desc),
         rotation: text(c.rotation, ED_LIMITS.rotation)
       };
@@ -313,7 +315,7 @@ function edTurns(text) {
 function edCardView(c, i, team) {
   const ch = edChar(c.char);
   const cub = CATALOG.characters.find(candidate => candidate.construct === c.cub);
-  const kit = ch ? (({ skillArt, element, class: cls, signature, ...rest }) => rest)(ch)
+  const kit = ch ? (({ skillArt, element, class: cls, signature, leap, ...rest }) => rest)(ch)
     : { name: "", symbol: "", portrait: "", weapon: "", construct: "", skills: [] };
   const role = [i === team.captain && "captain", i === team.starter && "starter"].filter(Boolean).join(" ");
   const turns = edTurns(c.rotation);
@@ -321,7 +323,7 @@ function edCardView(c, i, team) {
     ...kit, construct: cub?.construct || "", skills: cub ? c.cubSkills.map(index => cub.skills[index] || "") : [],
     skillsOff: cub ? c.cubSkills.map(index => c.cubOff[index]) : [],
     weapon: ch ? edWeaponOptions(ch.name).find(w => w.name === c.weapon && w.rank === c.weaponRank)?.art || "" : "",
-    weaponRank: c.weaponRank, bar: ED_BARS[i], role, rank: ch ? `assets/rank/${c.rank}.png` : "",
+    weaponRank: c.weaponRank, bar: ED_BARS[i], role, rank: ch ? `assets/rank/${c.rank}.png` : "", leap: Boolean(ch?.leap && c.leap),
     memories: c.mem.map((name, slot) => name ? memSet(name)[slot % 3] : ""),
     wh: c.wh, matrix: c.matrix.map(name => name ? WEAPON_RES(name) : ""),
     memoryResonances: c.memRes,
@@ -533,7 +535,7 @@ function edTopBar(team) {
         <button type="button" class="ed-pill" data-ed="stop-edit">${t("Stop editing")}</button>`
           : `<button type="button" class="ed-pill ed-pill-main" data-ed="send">${t("Publish")}</button>`}
         <button type="button" class="ed-pill" data-ed="link">${t("Copy link")}</button>
-        <button type="button" class="ed-pill" data-export>${t("Export image")}</button>
+        <button type="button" class="ed-pill ed-pill-icon" data-export>${pic("assets/icons/export.png")}${t("Export image")}</button>
         <button type="button" class="ed-pill ed-pill-danger" data-ed="reset">${t("Start over")}</button>
       </div>
     </div>
@@ -555,7 +557,7 @@ function edRead(form) {
     cards: edDraft.cards.map((c, i) => {
       const v = (key, old) => value(`c${i}.${key}`, old);
       return { char: c.char, cub: c.cub, rank: v("rank", c.rank), weapon: c.weapon, weaponRank: c.weaponRank,
-        wh: v("wh", c.wh), res: c.res, core: c.core,
+        wh: v("wh", c.wh), res: c.res, core: c.core, leap: c.leap,
         desc: v("desc", c.desc), rotation: v("rotation", c.rotation),
         mem: c.mem.slice(), memRes: c.memRes.map(pair => pair.slice()), matrix: c.matrix.slice(),
         cubSkills: c.cubSkills.slice(), cubOff: c.cubOff.slice() };
@@ -699,8 +701,8 @@ function edShowPicker(kind, i, slot, side, anchor) {
     <button type="button" class="ed-picker-close" data-ed-picker-close aria-label="${t("Close")}">×</button>
     <input id="edPickerSearch" type="search" placeholder="${esc(t("Search {name}", { name: t(ED_PICKER_LABELS[kind]) }))}" aria-label="${esc(t("Search {name}", { name: t(ED_PICKER_LABELS[kind]) }))}" autocomplete="off">
     <div id="edPickerOptions" class="ed-picker-options" role="group" aria-label="${esc(t("{name} options", { name: title }))}">
-      ${split.ordered.map(option => `<button type="button" class="ed-picker-option${option.value === current ? " on" : ""}${option.badge ? " hot" : option.fit ? " fit" : ""}${option.more ? " more" : ""}"${option.more && !split.open ? " hidden" : ""}
-        data-ed-picker-value="${esc(option.value)}" data-ed-picker-search="${esc(`${option.label} ${option.info || ""}`.toLowerCase())}"
+      ${split.ordered.map((option, at) => `<button type="button" class="ed-picker-option${option.value === current ? " on" : ""}${option.badge ? " hot" : option.fit ? " fit" : ""}${option.more ? " more" : ""}"${option.more && !split.open ? " hidden" : ""}
+        data-ed-picker-value="${esc(option.value)}" data-ed-picker-name="${esc(option.label)}" data-ed-picker-at="${at}" data-ed-picker-search="${esc(plain(`${option.label} ${option.info || ""}`))}"
         aria-pressed="${option.value === current}"${tipAttr(option.label, option.info || "")}>
         ${option.badge || option.fit ? `<em class="ed-badge">${esc(option.badge || option.fit)}</em>` : ""}
         ${option.art ? pic(option.art) : `<span class="ed-picker-noart" aria-hidden="true">×</span>`}${option.stars ? starOverlay(Number(option.stars)) : ""}<span>${esc(option.label)}</span></button>`).join("")}
@@ -758,14 +760,24 @@ function edShowResonanceMenu(i, anchor, selectedSlot = -1, side = "") {
   edPositionPicker(picker, stage, anchor);
 }
 function edFilterPicker(query) {
-  const term = query.trim().toLowerCase();
+  const term = plain(query.trim()), box = $("#edPickerOptions");
+  if (!box) return;
   let visible = 0;
-  const more = $("#edPickerOptions [data-ed-more]"), expanded = more?.getAttribute("aria-expanded") === "true";
-  // Searching looks through every option; with no search, the "Others" ones follow the button
-  $("#edPickerOptions")?.querySelectorAll(".ed-picker-option").forEach(option => {
-    const matches = option.dataset.edPickerSearch.includes(term);
-    option.hidden = term ? !matches : option.classList.contains("more") && !expanded;
-    if (matches) visible++;
+  const more = $("[data-ed-more]", box), expanded = more?.getAttribute("aria-expanded") === "true";
+  // Searching looks through every option, the closest names first (nameCloseness), then the ones that
+  // match only in their info (a memory's boost); with no search, the first order comes back and the
+  // "Others" ones follow the button
+  const tier = option => {
+    if (!term) return 0;
+    const close = nameCloseness(option.dataset.edPickerName, term);
+    return close >= 0 ? close : option.dataset.edPickerSearch.includes(term) ? 4 : -1;
+  };
+  const ranked = [...box.querySelectorAll(".ed-picker-option")].map(option => ({ option, tier: tier(option), at: Number(option.dataset.edPickerAt) }));
+  ranked.sort((a, b) => (a.tier < 0) - (b.tier < 0) || a.tier - b.tier || a.at - b.at);
+  ranked.forEach(({ option, tier: rank }) => {
+    box.insertBefore(option, more || null);
+    option.hidden = term ? rank < 0 : option.classList.contains("more") && !expanded;
+    if (rank >= 0) visible++;
   });
   if (more) more.hidden = !!term;
   const empty = $(".ed-picker-empty");
@@ -872,7 +884,7 @@ function edWire() {
       node.title = t("Choose {name}", { name: labels[drop] });
       if (drop === "mem" || drop === "mx") node.title += t(". Drag it onto another slot of this card to swap them");
     };
-    const c = edDraft.cards[i], cardMemories = $(".mem", el);
+    const c = edDraft.cards[i], ch = edChar(c.char), cardMemories = $(".mem", el);
     const memoryGroup = document.createElement("div");
     memoryGroup.className = "ed-memory-group";
     cardMemories.before(memoryGroup);
@@ -882,7 +894,11 @@ function edWire() {
     mark($(".portrait", el), "char");
     if (c.char) $(".portrait", el).title = t("Choose character, or drag it onto another card to swap positions");
     mark($(".rank", el), "rank");
-    const wp = el.querySelectorAll(".wp > .slot"), ch = edChar(c.char);
+    // Leap switch under the portrait, for a frame that has a Leap. It stands in for the badge the card shows once published
+    $(".portrait .leap", el)?.remove();
+    if (ch?.leap) $(".top", el).insertAdjacentHTML("beforeend", `<button type="button" class="ed-leap leap${c.leap ? "" : " off"}" data-ed-leap="${i}"
+      aria-pressed="${c.leap}" title="${t(c.leap ? "Uses the Leap Skills. Click to turn off" : "Click if this character uses the Leap Skills")}">Leap</button>`);
+    const wp = el.querySelectorAll(".wp > .slot");
     if (ch && edWeaponOptions(ch.name).length) mark(wp[0], "weapon");
     else if (!ch) mark(wp[0], "char");
     mark(wp[1], "wh");
@@ -919,7 +935,7 @@ function edWire() {
     });
     // Swapping two positions: one button on each edge two cards share, or on phones, where one card shows at a time, arrows inside it
     if (i < ED_BARS.length - 1) el.insertAdjacentHTML("beforeend", `<button type="button" class="ed-swap" data-ed-move="${i}" data-ed-to="${i + 1}"
-      aria-label="${t("Swap {a} and {b}", { a: ED_SLOTS[i], b: ED_SLOTS[i + 1] })}" title="${t("Swap {a} and {b}, with their equipment", { a: ED_SLOTS[i], b: ED_SLOTS[i + 1] })}">⇄</button>`);
+      aria-label="${t("Swap {a} and {b}", { a: ED_SLOTS[i], b: ED_SLOTS[i + 1] })}" title="${t("Swap {a} and {b}, with their equipment", { a: ED_SLOTS[i], b: ED_SLOTS[i + 1] })}">${gameIcon("shuffle")}</button>`);
     el.insertAdjacentHTML("beforeend", `<div class="ed-move">${[i - 1, i + 1].filter(to => ED_BARS[to]).map(to => `<button type="button"
       class="ed-move-${to < i ? "left" : "right"}" data-ed-move="${i}" data-ed-to="${to}" aria-label="${t("Move to {slot}", { slot: ED_SLOTS[to] })}"
       title="${t("Move to {slot}, with the equipment", { slot: ED_SLOTS[to] })}">${to < i ? "‹" : "›"}</button>`).join("")}</div>`);
@@ -1031,7 +1047,7 @@ function edRotTurnsBody(i) {
   const body = turns.map((turn, ti) => `<section class="ed-rot-turn${ti === active ? " on" : ""}">
     <div class="ed-rot-turn-head">${turn.name === null ? `<span>${t("Steps")}</span>` : `<input class="ed-rot-name" data-rot-name data-rot-i="${i}" data-rot-t="${ti}" value="${esc(turn.name)}" maxlength="60" aria-label="${t("Turn name")}" autocomplete="off">`}
       ${btn("pick", ti, 0, t("Add the next steps to this turn"), t(ti === active ? "Adding here" : "Add here"), ` aria-pressed="${ti === active}"`)}
-      ${btn("drop", ti, 0, t("Remove this turn"), "✕")}</div>
+      ${btn("copy", ti, 0, t("Duplicate this turn"), t("Duplicate"))}${btn("drop", ti, 0, t("Remove this turn"), "✕")}</div>
     <ol>${turn.steps.map((text, s) => {
       const step = edStepParse(text), last = turn.steps.length - 1;
       return `<li class="ed-rot-step"><b>${s + 1}</b>${edRotIcon(ch, text)}
@@ -1044,7 +1060,8 @@ function edRotTurnsBody(i) {
   const steps = turns.flatMap(turn => turn.steps).length;
   const preview = ch && steps ? `<div class="rotation ed-rot-preview"><h3>${t("On the card")}</h3>${rotationBox({ name: ch.name, rotation: { order: edDraft.order, turns: edTurns(c.rotation), source: null } })}</div>` : "";
   return `${body || `<p class="ed-hint">${t("Tap a move above to start the rotation.")}</p>`}
-    <button type="button" class="tool ed-rot-addturn" data-rot-act="turn" data-rot-i="${i}">+ ${t("Turn")}</button>${preview}`;
+    <div class="ed-rot-actions"><button type="button" class="tool" data-rot-act="turn" data-rot-i="${i}">+ ${t("Turn")}</button>
+      ${turns.length ? `<button type="button" class="tool ed-rot-clear" data-rot-act="clear" data-rot-i="${i}">${t("Clear rotation")}</button>` : ""}</div>${preview}`;
 }
 function edRotBody(i) {
   const c = edDraft.cards[i];
@@ -1110,6 +1127,7 @@ function edApply(kind, name, i, slot, rank = "", side = "") {
     } else {
       const ch = edChar(name), old = edChar(c.char);
       c.char = name;
+      c.leap = false;
       // What the previous character brought (its signature C.U.B., memory and resonances) is replaced by the new one's;
       // anything the person picked themselves stays
       const oldMatrix = ED_MATRIX_DEFAULT[old?.class] || [];
@@ -1185,7 +1203,8 @@ const ED_ERRORS = {
   early: "That was fast. Wait a few seconds and send again.",
   stale: "This page was open for too long. Send again.",
   duplicate: "This exact team is already on the site.",
-  limit: "You published several teams in a short time. Try again later.",
+  limit: "You published 5 teams on this page in the last 24 hours. Try another page or come back later.",
+  "hour-limit": "You published 10 teams in the last hour. Wait a little and try again.",
   login: "Log in with Discord to publish.",
   origin: "The site could not read this team. Reload the page and send again.",
   off: "Publishing teams is not available right now.",
@@ -1211,6 +1230,9 @@ const edLoadConfig = () => fetch("/api/submit").then(r => r.json()).catch(() => 
 const edSendButton = on => { const b = $('[data-ed="confirm"]'); if (b) b.disabled = !on; };
 async function edOpenSend() {
   // The draft stays saved in this browser, so the login can take the visitor away and bring them back to it
+  // The account known when the page loaded can be out of date: ask again before sending the visitor to Sign in,
+  // which shows their own account page when they are in fact logged in
+  if (!account.user && account.ready) await loadAccount();
   if (!account.user) {
     if (account.ready) location.href = signInHref("/editor");
     return edStatus(ED_ERRORS.login);
@@ -1587,6 +1609,16 @@ addEventListener("click", e => {
     }
     return edShowResonanceMenu(card, resonanceMenuButton);
   }
+  const leap = e.target.closest?.("#edStage [data-ed-leap]");
+  if (leap) {
+    const c = edDraft.cards[Number(leap.dataset.edLeap)];
+    if (!c) return;
+    c.leap = !c.leap;
+    edSave();
+    edRender();
+    $(`#edStage [data-ed-leap="${leap.dataset.edLeap}"]`)?.focus();
+    return edStatus(c.leap ? "Leap on: the card shows that this character uses the Leap Skills." : "Leap off.");
+  }
   const cubAction = e.target.closest?.("#edStage [data-ed-cub-action]");
   if (cubAction && edCubSkillPick) {
     if (cubAction.dataset.edCubAction === "off") return edToggleCubSkill(edCubSkillPick.card, edCubSkillPick.index);
@@ -1762,6 +1794,20 @@ addEventListener("click", e => {
   if (act === "pick") { edRotActive[i] = ti; redraw(); return $(`#edRotTurns${i} .ed-rot-turn.on [data-rot-act="pick"]`)?.focus(); }
   if (act === "drop") {
     return edRotEdit(i, turns => { turns.splice(ti, 1); edRotActive[i] = null; }, "Turn removed");
+  }
+  // A copy of the turn right after it, where the next steps go. An unnamed turn needs a name, or the copy would merge into it
+  if (act === "copy") {
+    return edRotEdit(i, turns => {
+      const turn = turns[ti];
+      if (!turn) return;
+      turns.splice(ti + 1, 0, { name: turn.name ?? `Turn ${ti + 2}`, steps: turn.steps.slice() });
+      edRotActive[i] = ti + 1;
+    }, "Turn duplicated", `.ed-rot-turn.on [data-rot-act="copy"]`);
+  }
+  // Every turn and step of this position, e.g. after the character changed and the old rotation no longer fits
+  if (act === "clear") {
+    if (!confirm(t("Remove every step of this rotation?"))) return;
+    return edRotEdit(i, turns => { turns.length = 0; edRotActive[i] = null; }, "Rotation cleared");
   }
   const withStep = change => edit((turns, steps) => { const step = edStepParse(steps[s]); if (step) steps[s] = edStepText(change(step)); }, "", at);
   if (act === "hold") return withStep(step => ({ ...step, hold: !step.hold }));

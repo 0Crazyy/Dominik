@@ -23,7 +23,7 @@ const SIZES = {
   mobile: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
 };
 // Default run: one page of each kind gets a screenshot, since all of them together would be too many to look at
-const SHOT_PAGES = ["/", "/constructs", "/energy/fire", "/constructs/fortunaster", "/calculator", "/timeline", "/assets/memories", "/privacy", "/account"];
+const SHOT_PAGES = ["/", "/constructs", "/energy/fire", "/constructs/fortunaster", "/calculator", "/timeline", "/assets/memories", "/privacy", "/account", "/modes/warzone", "/modes/phantom-pain-cage", "/one-time"];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".xml": "application/xml", ".txt": "text/plain" };
 
 // The rules _headers gives every page. The strict Content-Security-Policy there blocks things only on the published site, so it has to apply here too
@@ -560,6 +560,13 @@ const FLOWS = {
     step = "searching and clearing a memory";
     await cards.nth(0).locator(".mem .slot").nth(1).click();
     if (await page.locator("#edPickerSearch").count() !== 1) throw new Error("o seletor de memória não mostrou a busca");
+    // The closest names come first: "co" starts Cottie, ahead of memories that only have "co" in their boost
+    await page.fill("#edPickerSearch", "co");
+    if (await page.locator(".ed-picker-option:not([hidden])").first().getAttribute("data-ed-picker-value") !== "Cottie")
+      throw new Error("a busca de memória não pôs primeiro o nome que começa com o texto digitado");
+    await page.fill("#edPickerSearch", "");
+    if (await page.locator(".ed-picker-option").first().getAttribute("data-ed-picker-value") !== "")
+      throw new Error("limpar a busca de memória não devolveu a ordem original");
     await page.fill("#edPickerSearch", "Darwin");
     if (await page.locator('.ed-picker-option:not([hidden])').count() !== 1)
       throw new Error("a busca de memória não filtrou as opções");
@@ -601,6 +608,72 @@ const FLOWS = {
     } catch (error) {
       throw new Error(`${step}: ${error.message}`, { cause: error });
     }
+  },
+  // One-Time Rewards: a ticked item comes off the "still to claim" total, and stays ticked after a reload
+  "one-time: checklist": async page => {
+    await page.goto("/one-time");
+    await page.waitForSelector("[data-ot-set]");
+    await page.evaluate(() => localStorage.removeItem("dominik-one-time"));
+    await page.reload();
+    await page.waitForSelector("[data-ot-set]");
+    const total = () => page.locator("#otTotals").innerText();
+    const before = await total();
+    await page.click('[data-ot-set="main"] > summary');
+    const box = page.locator('[data-ot-item="main-ch01"]');
+    await box.check();
+    if (await total() === before) throw new Error("marcar um capítulo não mudou o total que falta");
+    if (!(await page.locator('[data-ot-prog="main"]').innerText()).startsWith("1/")) throw new Error("a contagem do grupo não subiu");
+    await page.reload();
+    await page.waitForSelector("[data-ot-set]");
+    await page.click('[data-ot-set="main"] > summary');
+    if (!(await box.isChecked())) throw new Error("o item marcado não ficou salvo");
+    if (await total() === before) throw new Error("o total voltou ao início depois de recarregar");
+    await page.click('[data-ot-mark="main"]');
+    await page.click('[data-ot-mark="main"]');
+    if (await total() !== before) throw new Error("marcar e desmarcar o grupo não devolveu o total");
+  },
+  // Warzone's element filter and the Phantom Pain Cage score field redraw their part of the page
+  "modos: filtro e pontos": async page => {
+    await page.goto("/modes/warzone");
+    await page.waitForSelector(".wz-sup");
+    const all = await page.locator(".wz-sup").count();
+    await page.click('[data-wz-el="Fire"]');
+    const fire = await page.locator(".wz-sup").count();
+    if (!fire || fire >= all) throw new Error(`o filtro Fire deixou ${fire} de ${all} suportes`);
+    await page.goto("/modes/phantom-pain-cage");
+    await page.fill("[data-ppc-time]", "30");
+    if (!/336,722/.test(await page.locator("#ppcResult").innerText())) throw new Error("30s em Hell não deu 336,722 pontos");
+    await page.click('[data-ppc-diff="Knight"]');
+    if (!/84,180/.test(await page.locator("#ppcResult").innerText())) throw new Error("trocar para Knight não refez a conta");
+  },
+  // The modes as tools/deploy.mjs publishes them: app.js with MODES_DRAFT switched off, and the page without the menu links
+  // marked data-draft (tools/make-embeds.mjs). Only Warzone is left; the other modes and /one-time answer "Page not found"
+  "modos: como no site publicado": async page => {
+    await page.route(/\/app\.js(\?|$)/, async route => {
+      const body = await (await route.fetch()).text();
+      if (!body.includes("const MODES_DRAFT = true;")) throw new Error('app.js sem a linha "const MODES_DRAFT = true;" (o deploy depende dela)');
+      await route.fulfill({ body: body.replace("const MODES_DRAFT = true;", "const MODES_DRAFT = false;"), contentType: "text/javascript" });
+    });
+    await page.route(url => !url.pathname.startsWith("/api/") && !/\.\w+$/.test(url.pathname), async route => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replace(/^.*\sdata-draft[\s>].*\r?\n/gm, "") });
+    });
+    const draftLinks = 'a[href="/one-time"], a[href^="/modes/"]:not([href="/modes/warzone"])';
+    await page.goto("/modes");
+    await page.waitForSelector(".mode-tile");
+    const tiles = await page.locator(".mode-tile").evaluateAll(links => links.map(a => a.getAttribute("href")));
+    if (tiles.join() !== "/modes/warzone") throw new Error(`o índice /modes publicado mostra ${tiles.join(", ")}, não só o Warzone`);
+    if (await page.locator(draftLinks).count()) throw new Error("o menu publicado ainda tem links de modos em construção");
+    for (const path of ["/modes/phantom-pain-cage", "/modes/clash-reflection", "/modes/norman-revival-plan", "/one-time"]) {
+      await page.goto(path);
+      await page.waitForSelector("#main .empty");
+      if (!/Page not found/.test(await page.locator("#main").innerText())) throw new Error(`${path} abre no site publicado`);
+    }
+    await page.goto("/");
+    await page.waitForSelector(".home-dir");
+    if (await page.locator(`#main :is(${draftLinks})`).count()) throw new Error("a home publicada tem link para um modo em construção");
+    await page.goto("/modes/warzone");
+    await page.waitForSelector(".wz-sup");
   },
   "menu do celular": async (page, size) => {
     if (size !== "mobile") return;

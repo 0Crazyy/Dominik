@@ -54,7 +54,7 @@ function admTeam(row) {
     .map(([action, label]) => `<button class="tool${action === "remove" ? " ed-danger" : ""}" data-adm-team="${row.id}" data-adm-action="${action}">${t(label)}</button>`);
   if (row.user_id && !row.banned) actions.push(`<button class="tool ed-danger" data-adm-user="${esc(row.user_id)}" data-adm-action="ban">${t("Ban the author")}</button>`);
   return `<li class="adm-item"><div class="adm-head"><strong>#${row.id} ${name}</strong>
-      <small>${esc(row.page)} · ${t("by {name}", { name: esc(row.author || "?") })}${row.banned ? ` · <i class="adm-tag">${t("banned")}</i>` : ""} · ${admDate(row.created)} · ♥ ${row.likes}</small></div>
+      <small>${esc(row.page)} · ${t("by {name}", { name: esc(row.author || "?") })}${row.banned ? ` · <i class="adm-tag">${t("banned")}</i>` : ""} · ${admDate(row.created)} · <span class="gi gi-like" aria-hidden="true"></span>${row.likes}</small></div>
     <p class="adm-chars">${team.cards.map(c => esc(c.char)).join(" · ")}${team.order ? ` · ${esc(team.order)}` : ""}</p>
     ${row.reports.length ? `<ul class="adm-reports">${row.reports.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}
     ${texts.length ? `<details><summary>${t("Texts of the team")}</summary>${texts.join("")}</details>` : ""}

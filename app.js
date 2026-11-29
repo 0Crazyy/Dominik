@@ -38,7 +38,7 @@ const MEMORY_TABS = {
   Dark: [["Pesanteur", "Dark Boost", "webp"], ["Nimue", "Dark Boost", "png"], ["Jeanne", "Dark Boost", "png"],
     ["Barcelo", "Dark Boost", "png"], ["Derketo", "Dark Boost", "webp"], ["Boone", "Dark Boost", "png"],
     ["Seraphine", "Dark Boost", "png"], ["Flamel", "ATK Boost", "png"], ["Bathlon", "Dark Boost", "png"]],
-  Nihil: [["Bulgakov", "Nihil Boost", "webp"], ["Sothoth", "Nihil Boost", "png"], ["Cleopatra", "Nihil Boost", "png"], ["Chaos", "Nihil Boost", "png"]],
+  Nihil: [["Bulgakov", "Nihil Boost", "webp"], ["Sothoth", "Nihil Boost", "png"], ["Cleopatra", "Nihil Boost", "png"], ["Chaos", "Nihil Boost", "webp"]],
   Uniframe: [["Liliana", "ATK Boost", "png"], ["Shelley", "Lightning Boost", "png"], ["Isabel", "Ice Boost", "png"], ["Marco", "Physical Boost", "png"],
     ["Jack", "Fire Boost", "png"], ["Lucrezia", "Lightning Boost", "png"], ["Wu'an", "ATK Boost", "png"], ["Koya", "ATK Boost", "png"], ["Boudica", "Event Set", "png"]],
   Event: [["Lucia - Summer Daze", "Event Set", "png"], ["Lee - Celebration under the Moon", "Event Set", "png"], ["Liv - United", "Event Set", "png"], ["Chrome - Banquet", "Event Set", "png"], ["Luna - Fullmoon Laurel", "Event Set", "png"], ["Bianca - Tipsy Night", "Event Set", "png"], ["Cerberus - Rave Party", "Event Set", "png"], ["Liv - Reindeer", "Event Set", "png"], ["Vera - Scarlet Summers", "Event Set", "png"], ["New Year Fireworks", "Event Set", "png"], ["Lantern Festival - Reunion", "Event Set", "png"], ["Liv - Ceremony", "Event Set", "png"], ["Kuriko - Eternal", "Event Set", "png"]]
@@ -180,6 +180,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 // data-full: the error handler falls back to it, and style.css reads its extension to scale the memory art
 // ?v=4: browsers kept the old rank badges for 7 days under these same names, and a new address is the only way past that copy
 const web = src => src.replace("assets/", "assets-web/").replace(/\.[^./]+$/, ".webp") +(src.startsWith("assets/rank/") ? "?v=6" : "");
+// A white icon of the game as a mask, so it takes the colour of the text around it (art in assets/icons/game, classes in style.css)
+const gameIcon = name => `<span class="gi gi-${name}" aria-hidden="true"></span>`;
 const pic = (src, attrs = 'alt=""') => `<img src="${esc(web(src))}" data-full="${esc(src)}" ${attrs} loading="lazy" decoding="async">`;
 // Name shown when hovering an icon, read from its file name ("Memoria - Cottie 1-4.png" is "Cottie")
 function iconName(src = "") {
@@ -264,7 +266,7 @@ const numbered = (src, i, href = "", off = false) => `<div class="cell${off ? " 
 const n = (k, f) => Array.from({ length: k }, (_, i) => f(i));
 
 /* ---------- sidebar ---------- */
-const menu = $("#teamsMenu"), btn = $("#teamsBtn"), assetsMenu = $("#assetsMenu"), assetsBtn = $("#assetsBtn");
+const menu = $("#teamsMenu"), btn = $("#teamsBtn"), assetsMenu = $("#assetsMenu"), assetsBtn = $("#assetsBtn"), modesMenu = $("#modesMenu"), modesBtn = $("#modesBtn");
 // Effect icons have transparent padding (Energy Type icons fill their file): enlarge and center each art to match
 const ICON_FIT = {
   "Ignition": "scale(1.26) translate(-1.4%,1.8%)",
@@ -308,9 +310,11 @@ function toggle(open, b = btn, m = menu, animate = true) {
   b.setAttribute("aria-expanded", open);
   slideMenu(m, open, animate);
   if (!open) return;
-  const [otherBtn, otherMenu] = b === btn ? [assetsBtn, assetsMenu] : [btn, menu];
-  otherBtn.setAttribute("aria-expanded", false);
-  slideMenu(otherMenu, false, animate);
+  for (const [otherBtn, otherMenu] of [[btn, menu], [assetsBtn, assetsMenu], [modesBtn, modesMenu]]) {
+    if (otherBtn === b) continue;
+    otherBtn.setAttribute("aria-expanded", false);
+    slideMenu(otherMenu, false, animate);
+  }
 }
 function openGroup(key, open, animate = true) {
   const b = $(`[data-grp="${key}"]`);
@@ -332,6 +336,7 @@ $("#sideNav").addEventListener("click", e => {
 });
 btn.onclick = () => toggle(btn.getAttribute("aria-expanded") !== "true");
 assetsBtn.onclick = () => toggle(assetsBtn.getAttribute("aria-expanded") !== "true", assetsBtn, assetsMenu);
+modesBtn.onclick = () => toggle(modesBtn.getAttribute("aria-expanded") !== "true", modesBtn, modesMenu);
 // Desktop: the side menu is a rail of icons that opens over the page while in use, so the page never moves.
 // Open groups stay open in the rail, showing their icons: every link keeps its height, so nothing moves under the mouse
 const side = $("#side"), pinBtn = $("#pinBtn"), railScreen = matchMedia("(min-width:761px) and (hover:hover)"), PIN_KEY = "dominik-menu-pinned";
@@ -340,7 +345,8 @@ const isRail = () => railScreen.matches && !side.classList.contains("pinned");
 function showGroups() {
   const kind = location.pathname.split("/")[1];
   toggle(kind === "assets", assetsBtn, assetsMenu, false);
-  toggle(!!TEAM_LISTS[kind], btn, menu, false);
+  toggle(kind === "modes" || kind === "one-time", modesBtn, modesMenu, false);
+  toggle(!!TEAM_LISTS[kind] || kind === "teams", btn, menu, false);
   Object.keys(TEAM_LISTS).forEach(k => openGroup(k, k === kind, false));
 }
 let sideTimer, changingPage = false, pointer = null;
@@ -466,7 +472,7 @@ function card(c) {
   return `<article class="card c-${c.bar}" tabindex="0" role="button" aria-label="${esc(t("Expand {name}", { name: c.name }))}"><div class="cin">
     <h3><a href="${characterHref(c.name)}">${esc(c.name)}</a></h3>
     <div class="top"><div class="sym slot"${tipAttr(c.symbol && iconName(c.symbol))}>${c.symbol ? pic(c.symbol) : t("Class")}</div>
-      <div class="portrait slot"${tipAttr(c.portrait && c.name)}>${c.portrait ? pic(c.portrait, `alt="${esc(c.name)}"`) : t("Construct")}</div>
+      <div class="portrait slot"${tipAttr(c.portrait && c.name)}>${c.portrait ? pic(c.portrait, `alt="${esc(c.name)}"`) : t("Construct")}${c.leap ? `<span class="leap"${tipAttr("Leap", t("This character uses the Leap Skills."))}>Leap</span>` : ""}</div>
       <div class="rank"${tipAttr(c.name && iconName(rankArt(c)))}>${c.name ? pic(rankArt(c), 'alt="rank"') : ""}</div></div>
     <div class="box">
       <div class="mem">${n(6, i => memory((c.memories || [])[i], i)).join("")}</div>
@@ -662,13 +668,15 @@ $("#main").addEventListener("click", e => {
   }
   const stars = e.target.closest("[data-stars]");
   if (stars) {
-    weaponStars = stars.dataset.stars;
+    const { table } = $("#starFilter").dataset;
+    tableStars[table] = stars.dataset.stars;
     const tab = location.pathname.split("/").filter(Boolean).at(2) || "all";
-    shownRows.weapons = weaponRows(["All", ...ENERGY].find(t => slug(t) === tab) || "All");
-    $("#starFilter").outerHTML = weaponStarBar();
-    $("#sortTable").innerHTML = sortTable("weapons");
-    setQuery(sortQuery("weapons"));
-    $(`[data-stars="${weaponStars}"]`).focus();
+    shownRows[table] = table === "weapons" ? weaponRows(["All", ...ENERGY].find(t => slug(t) === tab) || "All")
+      : memoryRows(["All", ...Object.keys(MEMORY_TABS)].find(t => slug(t) === tab) || "All");
+    $("#starFilter").outerHTML = starBar(table);
+    $("#sortTable").innerHTML = sortTable(table);
+    setQuery(sortQuery(table));
+    $(`[data-stars="${tableStars[table]}"]`).focus();
     return;
   }
   const column = e.target.closest("[data-sort]")?.dataset.sort;
@@ -789,31 +797,44 @@ function heroBelt() {
   const start = (Math.random() * chars.length * 5).toFixed(1);
   return `<div class="hero-art" role="navigation" aria-label="${t("Constructs")}"><div class="hero-track" style="--n:${chars.length}" data-start="${start}">${chars.map(c => link(c)).join("")}${chars.map(c => link(c, true)).join("")}</div></div>`;
 }
-// Below the team grid, and quieter than it: the tools, then the game data with live counts
-function homeLinks() {
-  // Constructs, Memories, Weapons, Weapon Resonance and C.U.B.s use the drawn art, like the side menu; the rest are the symbols in index.html
-  const artIcons = new Set(["constructs", "memories", "weapons", "resonance", "cubs"]);
-  const link = ([name, href, icon, text]) => `<a class="home-link" href="${href}"><span class="hl-art">${
-    artIcons.has(icon)
+// A link tile of the home and of the Assets page. Constructs, Memories, Weapons, Weapon Resonance and C.U.B.s use the drawn art, like the side menu; the rest are the symbols in index.html
+const HOME_ART_ICONS = new Set(["constructs", "memories", "weapons", "resonance", "cubs"]);
+const homeLink = ([name, href, icon, text]) => `<a class="home-link" href="${href}"><span class="hl-art">${
+    HOME_ART_ICONS.has(icon)
       ? `<span class="ico ico-art ico-${icon}" aria-hidden="true"></span>`
       : `<svg class="ico" aria-hidden="true"><use href="#i-${icon}"/></svg>`
   }</span><span class="hl-tx"><b>${t(name)}</b><small>${text}</small></span></a>`;
+// The game data, with live counts: the home lists it, and the Assets page (/assets) too
+function dataLinks() {
   const count = (list, one) => tn(list.length, one);
   const cubs = cubList(), memories = Object.values(MEMORY_TABS).flat(), resonances = Object.keys(RESONANCE_EFFECTS);
-  const tools = [
-    ["Planner", "/calculator", "calculator", t("Plan your Black Cards across patches and check your pull odds.")],
-    ["Meta Timeline", "/timeline", "timeline", t("See how long each frame held its place and who may be replaced next.")],
-    ["Team Builder", "/editor", "editor", t("Put a team together, see its cards and share it as a link or an image.")]
-  ];
-  const data = [
+  return [
     ["Constructs", "/constructs", "constructs", count(Object.keys(CONSTRUCTS), "{n} construct")],
     ["Memories", "/assets/memories", "memories", count(memories, "{n} set")],
     ["Weapons", "/assets/weapons", "weapons", count(WEAPONS, "{n} weapon")],
     ["Weapon Resonance", "/assets/resonances", "resonance", count(resonances, "{n} resonance")],
     ["C.U.B.s", "/assets/cubs", "cubs", count(cubs, "{n} C.U.B.")]
   ];
-  return `<h2 class="grp">${t("Tools")}</h2><div class="home-links tools">${tools.map(link).join("")}</div>
-    <h2 class="grp">${t("Game data")}</h2><div class="home-links data">${data.map(link).join("")}</div>`;
+}
+// Below the team grid, and quieter than it: the tools, then the game data
+function homeLinks() {
+  const tools = [
+    ["Planner", "/calculator", "calculator", t("Plan your Black Cards across patches and check your pull odds.")],
+    ["Meta Timeline", "/timeline", "timeline", t("See how long each frame held its place and who may be replaced next.")],
+    ["Team Builder", "/editor", "editor", t("Put a team together, see its cards and share it as a link or an image.")]
+  ];
+  // Game modes use their art from the game, like the Planner does
+  const modeLink = ([name, href, art, text]) => `<a class="home-link" href="${href}"><span class="hl-art hl-img">${pic(art)}</span><span class="hl-tx"><b>${t(name)}</b><small>${text}</small></span></a>`;
+  const modes = [
+    ...ROUND_MODES.filter(mode => modeLive(mode.key)).map(mode => [mode.name, modeHref(mode.key), mode.art, t(mode.weekly ? "Weekly" : "Every 14 days")]),
+    ...MODES_DRAFT ? [["One-Time Rewards", "/one-time", `${CALC_ART}/black-card.png`, t("Checklist of rewards paid once")]] : []
+  ];
+  // On wide screens the three groups sit side by side as columns; narrower screens stack them
+  return `<div class="home-dir">
+    <section class="home-col"><h2 class="grp">${t("Tools")}</h2><div class="home-links tools">${tools.map(homeLink).join("")}</div></section>
+    <section class="home-col"><h2 class="grp"><a href="/assets">${t("Game data")}</a></h2><div class="home-links data">${dataLinks().map(homeLink).join("")}</div></section>
+    <section class="home-col"><h2 class="grp"><a href="/modes">${t("Game Modes")}</a></h2><div class="home-links data modes">${modes.map(modeLink).join("")}</div></section>
+  </div>`;
 }
 // Teams are named after the patch of their newest character, so a team named after the patch running today is new. The tag leaves by itself when that patch ends
 const isNewTeam = id => CALC_PATCHES.some(p => patchTime(p, calcToday()) && p.patch.toLowerCase() === COMPS[id].name.toLowerCase());
@@ -881,6 +902,8 @@ function homeGrid() {
   const columns = ENERGY.map(e => tile(e, "energy", "energy-type") + tile(ENERGY_EFFECT[e], "effect", "effects", TILE_COLOR[e]) + tile(ENERGY_SPECIAL[e], "special", "effects", TILE_COLOR[e])).join("");
   return `<div class="home-grid">${labels}${columns}</div>`;
 }
+// /teams: the same grid as the home, every Energy and Effect page with its count of teams
+const teamsPage = () => `<h1>${t("Teams")}</h1><p class="sub">${t("Community teams for every Energy, Derivative Effect and Special Derivative Effect.")}</p>${homeGrid()}`;
 function home() {
   const splash = nextSplash();
   return `<section class="hero">
@@ -901,6 +924,23 @@ let shown = "", chosen = "";
 const pageBuilds = path => PAGES[path].flatMap(id => (COMPS[id].variants || [{ id, name: COMPS[id].name, cards: COMPS[id].cards }])
   .map(v => ({ path, comp: id, variant: COMPS[id].variants ? v.id : "", name: v.name, group: v.group, author: v.author, user: v.user, date: v.date,
     cards: v.cards, likes: v.likes, focus: v.focus, teamId: v.teamId })));
+// A moment (ms) as the day it is where the visitor is, "2026-11-15": a team posted late at night counts on the visitor's own day
+const localDay = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+// A moment (ms) with its date and time in the visitor's time zone
+const localDateTime = ms => new Date(ms).toLocaleString(loc("en-US"), { dateStyle: "medium", timeStyle: "short" });
+// The game's times are written in UTC in the data and texts ("Monday 7:00 UTC", "05:00 UTC"). The site shows them in the
+// visitor's own time zone, with its short name ("Monday 4:00 AM GMT-3"), and the UTC time on hover. The hour is taken in the
+// current week, so daylight saving time follows the visitor's clock. html = false gives plain text, for a title attribute
+const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const CLOCK = { hour: "numeric", minute: "2-digit", timeZoneName: "short" };
+function localTimes(text, html = true) {
+  const today = Math.floor(Date.now() / 864e5), monday = today - (today + 3) % 7;
+  return String(text).replace(/(?:\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) )?\b(\d{1,2}):(\d\d) UTC\b/g, (all, weekday, h, m) => {
+    const day = weekday ? monday + WEEKDAYS.indexOf(weekday) : today, at = new Date(day * 864e5 + h * 36e5 + m * 6e4);
+    const shown = at.toLocaleString(loc("en-US"), weekday ? { weekday: "long", ...CLOCK } : CLOCK);
+    return html ? `<time datetime="${at.toISOString()}" title="${esc(all)}">${esc(shown)}</time>` : shown;
+  });
+}
 // "2026-11-15" as "Nov 15, 2026"; empty for a build without a date
 const postedOn = date => /^\d{4}-\d\d-\d\d$/.test(date || "") ? new Date(date + "T12:00:00Z").toLocaleDateString(loc("en-US"), { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "";
 // The author opens their page (userPage) when the team has an account behind it. Inside a row, which is a link itself,
@@ -927,19 +967,68 @@ function listRow(path, b, extra = []) {
   const main = focusCard(b), mates = b.cards.filter(c => c !== main);
   const search = [b.name, patch, b.group, b.author, ...b.cards.map(c => c.name)].filter(Boolean).join(" ").toLowerCase();
   const key = isNewTeam(b.comp) && `row:${b.variant || b.comp}`, tag = key && !isSeen(key) ? key : "";
-  return `<a class="brow" href="${buildHref(path, b.variant || b.comp)}" data-search="${esc(search)}"${tag ? ` data-new="${esc(tag)}"` : ""}>
+  // data-likes, data-date and data-name feed the Sort and Posted since filters above the list (applyListFilters)
+  return `<a class="brow" href="${buildHref(path, b.variant || b.comp)}" data-search="${esc(search)}" data-likes="${b.likes || 0}" data-date="${esc(b.date || "")}" data-name="${esc(b.name.toLowerCase())}" data-page="${esc(path)}"${tag ? ` data-new="${esc(tag)}"` : ""}>
     <span class="brow-art">${main.portrait ? pic(main.portrait) : ""}</span>
-    <span class="brow-tx"><b>${esc(b.name)}</b>${b.author || b.date ? `<span class="brow-by">${byLine(b.author, b.date, b.user, true)}${b.likes ? ` · <span class="brow-likes">♥ ${b.likes}</span>` : ""}</span>` : ""}
+    <span class="brow-tx"><b>${esc(b.name)}</b>${b.author || b.date ? `<span class="brow-by">${byLine(b.author, b.date, b.user, true)}</span>` : ""}
       <small>${t("{main} with {mates}", { main: `<em>${esc(main.name)}</em>`, mates: mates.map(c => esc(c.name.split(":")[0])).join(t(" and ")) })}</small>
       <span class="brow-tags">${buildTags(b.comp, b.group, tag, extra)}</span></span>
     <span class="b-mates brow-mates" aria-hidden="true">${mates.map(c => `<span class="slot">${c.portrait ? pic(c.portrait) : ""}</span>`).join("")}</span>
+    ${b.teamId ? `<span class="brow-votes" title="${esc(tn(b.likes || 0, "{n} like", "{n} likes"))}"><small>${t("Likes")}</small><b>${gameIcon("like")}${b.likes || 0}</b></span>` : ""}
   </a>`;
 }
+// The filters above a list of builds, kept while the page is drawn again (the account arriving, a like)
+const LIST_SORTS = [["likes", "Most liked"], ["new", "Newest"], ["old", "Oldest"], ["name", "Name"]];
+const listFilter = { sort: "likes", since: "" };
+// The patches a "Posted since" can start from: those already out, newest first, back to the one the oldest build was posted in
+function sincePatches(builds) {
+  const today = localDay(Date.now()), dates = builds.map(b => b.date).filter(Boolean).sort();
+  if (!dates.length) return [];
+  const out = CALC_PATCHES.filter(p => p.patch && p.start && p.start <= today).sort((a, b) => b.start.localeCompare(a.start));
+  const oldest = out.findIndex(p => p.start <= dates[0]);
+  return oldest < 0 ? out : out.slice(0, oldest + 1);
+}
 // builds: the rows to list (a page's own by default); pageTags puts each build's page among its tags
-function buildList(path, builds = pageBuilds(path), pageTags = false) {
-  return `<div class="picker"><label class="bsearch"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="${esc(tn(builds.length, "Search {n} build", "Search {n} builds"))}" aria-label="${t("Search builds by name, patch or character")}"></label>
+// tabs: team pages (like "energy/fire") to split the list by, under the filters (userPage)
+function buildList(path, builds = pageBuilds(path), pageTags = false, tabs = []) {
+  const patches = sincePatches(builds);
+  if (!patches.some(p => p.start === listFilter.since)) listFilter.since = "";
+  const option = (value, label, on) => `<option value="${esc(value)}"${on ? " selected" : ""}>${esc(label)}</option>`;
+  const sort = `<label class="bfilter"><span>${t("Sort")}</span><select data-list-sort>${LIST_SORTS.map(([key, label]) => option(key, t(label), key === listFilter.sort)).join("")}</select></label>`;
+  const since = patches.length ? `<label class="bfilter"><span>${t("Posted since")}</span><select data-list-since>${option("", t("Any time"), !listFilter.since)}${patches.map((p, i) =>
+    option(p.start, i ? p.patch : t("{patch} (current)", { patch: p.patch }), p.start === listFilter.since)).join("")}</select></label>` : "";
+  return `<div class="picker"><div class="bfilters">${sort}${since}<label class="bfilter bfilter-search"><span>${t("Build name")}</span><span class="bsearch"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="${esc(tn(builds.length, "Search {n} build", "Search {n} builds"))}" aria-label="${t("Search builds by name, patch or character")}"></span></label></div>
+    ${tabs.length ? listTabs(tabs) : ""}
     <div class="blist">${builds.map(b => listRow(b.path, b, pageTags ? [pageName(b.path)] : [])).join("")}</div>
     <p class="empty" hidden>${t("No builds match this search.")}</p></div>`;
+}
+// The tabs of a list split by team page; "" is All. Buttons, not links: they only hide rows (applyListFilters)
+// When the names don't fit in one row, the tabs keep only their icons (fitListTabs), and the name shows on hover
+const listTabs = tabs => `<div class="ltabs" role="group" aria-label="${t("Element or Effect")}">${["", ...tabs].map(path =>
+  `<button type="button" data-list-tab="${path}" aria-pressed="${path === listFilter.tab}"${path === listFilter.tab ? ` class="on"` : ""}${path ? `${tipAttr(t(pageName(path)))} aria-label="${esc(t(pageName(path)))}"` : ""}>${path ? `<span class="chip-icon">${pageIcon(path)}</span><span class="ltab-name">${t(pageName(path))}</span>` : t("All")}</button>`).join("")}</div>`;
+// Measured with the names shown, so the tabs go back to names when the window grows
+function fitListTabs() {
+  const row = $(".ltabs");
+  if (!row) return;
+  row.classList.remove("icons");
+  row.classList.toggle("icons", row.scrollWidth > row.clientWidth + 1);
+}
+addEventListener("resize", fitListTabs);
+// Sorts and hides the rows of a list; the search words, the patch, the tab and the order all apply together.
+// Ties keep the order the rows came in (newest first)
+function applyListFilters(picker, rows) {
+  const words = $(".bsearch input", picker).value.toLowerCase().split(/\s+/).filter(Boolean), since = listFilter.since;
+  const tab = $(".ltabs", picker) && listFilter.tab;
+  for (const row of rows) row.hidden = !words.every(w => row.dataset.search.includes(w)) || Boolean(since && row.dataset.date < since) || Boolean(tab && row.dataset.page !== tab);
+  const by = {
+    likes: (a, b) => b.dataset.likes - a.dataset.likes,
+    new: (a, b) => b.dataset.date.localeCompare(a.dataset.date),
+    old: (a, b) => a.dataset.date.localeCompare(b.dataset.date),
+    name: (a, b) => a.dataset.name.localeCompare(b.dataset.name)
+  }[listFilter.sort];
+  const list = $(".blist", picker), sorted = by ? [...rows].sort(by) : rows;
+  if (sorted.some((row, i) => list.children[i] !== row)) list.append(...sorted);
+  $(".empty", picker).hidden = rows.some(row => !row.hidden);
 }
 let shownTeam = null; // the build on screen, for the export button
 const pickedVariant = sel => COMPS[sel].variants?.find(x => x.id === chosen);
@@ -963,27 +1052,38 @@ const crumbs = items => `<div class="crumbs" role="navigation" aria-label="${t("
 // so it waits for them to load (communityReady); server/user-page.js serves the address
 function userPage(id) {
   const builds = Object.keys(PAGES).flatMap(path => pageBuilds(path)).filter(b => b.user && b.user === id).sort((a, b) => b.teamId - a.teamId);
-  const trail = [[t("Teams")], [t("Builders")]];
+  const trail = [[t("Teams"), "/teams"], [t("Builders")]];
   if (!builds.length) return `${crumbs(trail)}<p class="empty">${communityReady ? t("This account has no teams on the site.") : t("Loading...")}</p>`;
-  const name = builds[0].author || t("Unknown"), likes = builds.reduce((sum, b) => sum + (b.likes || 0), 0);
-  return `${crumbs([...trail, [name]])}<h1>${esc(name)}</h1>
-    <p class="sub">${tn(builds.length, "{n} team", "{n} teams")}${likes ? ` · ♥ ${likes}` : ""}</p>
-    ${buildList("", builds, true)}`;
+  const name = builds[0].author || t("Unknown");
+  // One tab per page the author has teams on, in menu order (Energy, Derivative Effect, Special), after "All", as on overframe.gg
+  if (listFilter.user !== id) Object.assign(listFilter, { user: id, tab: "" });
+  const tabs = Object.entries(TEAM_LISTS).flatMap(([kind, { items }]) => items.map(e => `${kind}/${slug(e)}`)).filter(path => builds.some(b => b.path === path));
+  if (!tabs.includes(listFilter.tab)) listFilter.tab = "";
+  // The author's totals sit at the right of the title, like the like button of a build page
+  const likes = builds.reduce((sum, b) => sum + (b.likes || 0), 0);
+  const stat = (label, value, icon = "") => `<span class="brow-votes user-stat"><small>${label}</small><b>${icon}${value}</b></span>`;
+  return `${crumbs([...trail, [name]])}<div class="build-head user-head"><div class="build-head-tx"><h1>${t("Teams by {name}", { name: esc(name) })}</h1></div>
+    <div class="build-head-acts user-stats">${stat(t("Teams"), builds.length)}${stat(t("Likes"), likes, gameIcon("like"))}</div></div>
+    ${buildList("", builds, true, tabs)}`;
 }
+// The icon of a team page: energy types and effects keep theirs in different folders
+const pageIcon = path => menuIcon(path.startsWith("energy/") ? "energy-type" : "effects", pageName(path));
 function team(path, pick) {
   const [kind, key] = path.split("/");
   const list = TEAM_LISTS[kind]?.items.find(e => slug(e) === key);
   if (!list) return `<p class="empty">${t("Page not found.")}</p>`;
   const ids = PAGES[path] || [];
   // Where the page sits: Teams › Energy › Fire, and on a build the character it is shown by
-  const trail = [[t("Teams")], [t(TEAM_LISTS[kind].label)], [list, `/${path}`]];
+  const trail = [[t("Teams"), "/teams"], [t(TEAM_LISTS[kind].label)], [list, `/${path}`]];
   if (pick) {
     if (!shown) return `${crumbs(trail)}<p class="empty">${t("Build not found.")}</p>`;
     const v = pickedVariant(shown), name = v?.name || COMPS[shown].name, by = byLine(v?.author, v?.date, v?.user);
     const main = focusCard({ cards: pickedCards(shown) || [], focus: v?.focus });
     const tags = buildTags(shown, v?.group, "");
-    return `${crumbs(main ? [...trail, [main.name, characterHref(main.name)]] : trail)}<h1>${esc(name)}</h1>
-      ${by ? `<p class="brow-by">${by}</p>` : ""}${tags ? `<p class="brow-tags build-tags">${tags}</p>` : ""}
+    // The like button sits at the right of the title, as on build sites like overframe.gg
+    const like = likeButton(v);
+    return `${crumbs(main ? [...trail, [main.name, characterHref(main.name)]] : trail)}<div class="build-head"><div class="build-head-tx"><h1>${esc(name)}</h1>
+      ${by ? `<p class="brow-by">${by}</p>` : ""}${tags ? `<p class="brow-tags build-tags">${tags}</p>` : ""}</div>${like ? `<div class="build-head-acts">${like}</div>` : ""}</div>
       <div id="compBox">${compBody(shown)}</div>${teamGuide(v, name)}`;
   }
   const head = `${crumbs(trail)}<h1>${list}</h1>`;
@@ -1047,7 +1147,7 @@ function teamGuide(v, name) {
   const button = (key, label) => `<button type="button" role="tab" class="guide-tab${tab === key ? " on" : ""}" data-guide-tab="${key}"
     aria-selected="${tab === key}" aria-controls="guide-${key}">${label}</button>`;
   return `<section class="guide-box" data-guide="${id || ""}">
-    <div class="guide-tabs" role="tablist">${button("guide", t("Guide"))}${id ? button("comments", `<span data-guide-count="${id}">${commentsLabel(id)}</span>`) : ""}</div>
+    <div class="guide-tabs" role="tablist">${button("guide", gameIcon("book") + t("Guide"))}${id ? button("comments", `${gameIcon("chat")}<span data-guide-count="${id}">${commentsLabel(id)}</span>`) : ""}</div>
     <div class="guide-panel" id="guide-guide" role="tabpanel"${tab === "guide" ? "" : " hidden"}><p class="guide-eyebrow">${t("Team guide")}</p><h2 class="guide-title">${esc(name)}</h2><div class="guide-body">${body}</div></div>
     ${id ? `<div class="guide-panel guide-comments" id="guide-comments" role="tabpanel"${tab === "comments" ? "" : " hidden"}>${commentsSection(id)}</div>` : ""}
   </section>`;
@@ -1094,10 +1194,19 @@ const SORT_DEFAULT = { memories: "Release-high", weapons: "Release-high", cubs: 
 const tableSearch = { memories: "", weapons: "", cubs: "", resonances: "" }; // what the search box above each table looks for
 const tableSort = { ...SORT_DEFAULT }, shownRows = { memories: [], weapons: [], cubs: [], resonances: [] };
 // The default order stays out of the address
-const sortQuery = table => ({ sort: tableSort[table] === SORT_DEFAULT[table] ? "" : tableSort[table], ...(table === "weapons" && { stars: weaponStars }) });
+const sortQuery = table => ({ sort: tableSort[table] === SORT_DEFAULT[table] ? "" : tableSort[table], ...(table in tableStars && { stars: tableStars[table] }) });
 // Weapons page: filter by rank (4, 5 or 6 stars). It goes in the address (?stars=6) next to the element tab and the sort
-let weaponStars = "";
-const weaponStarList = () => [...new Set(WEAPONS.map(w => weaponRank(w[1], w[3], w[5])))].sort((a, b) => b - a);
+// The Memories page has the same filter (5 or 6 stars)
+const tableStars = { weapons: "", memories: "" };
+const allMemories = () => Object.values(MEMORY_TABS).flat();
+const starList = table => [...new Set(table === "weapons" ? WEAPONS.map(w => weaponRank(w[1], w[3], w[5])) : allMemories().map(([name]) => weaponRank(name)))]
+  .sort((a, b) => b - a);
+// The ?stars= of the address, when the table has that rank. Without one, the rank picked before stays (like the order), so
+// switching the element or type tab keeps it; openTable writes it back in the address
+const starsFromQuery = table => {
+  const stars = new URLSearchParams(location.search).get("stars");
+  return starList(table).map(String).includes(stars) ? stars : tableStars[table];
+};
 // A weapon's frame: the owner in its row, or the one the site lists for it
 const weaponOwner = ([owner, name]) => owner || FIVE_STAR_WEAPON_OWNERS[name];
 // The three versions of a weapon (4, 5 and 6 stars) share a model in the file name (e2halberdmd01..., e2halberdmd02..., e3halberdmd01...:
@@ -1105,7 +1214,7 @@ const weaponOwner = ([owner, name]) => owner || FIVE_STAR_WEAPON_OWNERS[name];
 const weaponModel = file => { const m = /\/e\d([a-z0-9]+?)md\d\d(\d+)\.\w+$/i.exec(file || ""); return m ? `${m[1]}|${m[2]}` : ""; };
 let modelFrames;
 function weaponFrame(weapon) {
-  const owner = weaponOwner(weapon);
+  const owner = weaponOwner(weapon) || WEAPON_RELEASE_FRAME[weapon[1]];
   if (owner) return owner;
   if (!modelFrames) {
     modelFrames = new Map();
@@ -1133,10 +1242,18 @@ const typeIcon = type => {
   const art = weaponTypeArt(type);
   return art ? `<span class="wtype" role="img" aria-label="${esc(type)}" style="-webkit-mask-image:url('/${esc(encodeURI(web(art)))}');mask-image:url('/${esc(encodeURI(web(art)))}')"></span>` : "";
 };
-const weaponRows = tab => WEAPONS.filter(w => (tab === "All" || CONSTRUCTS[weaponOwner(w)]?.[1] === tab)
-  && (!weaponStars || weaponRank(w[1], w[3], w[5]) === Number(weaponStars)));
-const weaponStarBar = () => `<div class="sortbar star-filter" id="starFilter" role="group" aria-label="${t("Weapon rank")}"><span>${t("Rank")}</span>${["", ...weaponStarList()].map(n =>
-  `<button class="tool${String(n) === weaponStars ? " on" : ""}" data-stars="${n}" aria-pressed="${String(n) === weaponStars}">${n ? `${n}<b class="star s${n}">★︎</b>` : t("All")}</button>`).join("")}</div>`;
+// An element tab lists the weapons of its frames, and also the ones with no frame (4-star and lower, old 6-star) whose type
+// a frame of that element uses
+const elementTypes = tab => new Set(Object.keys(CONSTRUCTS).filter(frame => CONSTRUCTS[frame][1] === tab).map(weaponTypeOf).filter(Boolean));
+const weaponRows = tab => {
+  const types = tab === "All" ? null : elementTypes(tab);
+  return WEAPONS.filter(w => (!types || (weaponOwner(w) ? CONSTRUCTS[weaponOwner(w)]?.[1] === tab : types.has(w[2])))
+    && (!tableStars.weapons || weaponRank(w[1], w[3], w[5]) === Number(tableStars.weapons)));
+};
+const memoryRows = tab => (tab === "All" ? allMemories() : MEMORY_TABS[tab])
+  .filter(([name]) => !tableStars.memories || weaponRank(name) === Number(tableStars.memories));
+const starBar = table => `<div class="sortbar star-filter" id="starFilter" data-table="${table}" role="group" aria-label="${t(table === "weapons" ? "Weapon rank" : "Memory rank")}"><span>${t("Rank")}</span>${["", ...starList(table)].map(n =>
+  `<button class="tool${String(n) === tableStars[table] ? " on" : ""}" data-stars="${n}" aria-pressed="${String(n) === tableStars[table]}">${n ? `${n}<b class="star s${n}">★︎</b>` : t("All")}</button>`).join("")}</div>`;
 // The two orders of a column: Name goes A to Z first, the others start from the highest value
 const columnSorts = column => column === "Name" ? ["az", "za"] : [`${column}-high`, `${column}-low`];
 function nextSort(table, column) {
@@ -1145,15 +1262,25 @@ function nextSort(table, column) {
 }
 function sortedRows(table) {
   const sort = tableSort[table], { name, value, text } = SORT_TABLES[table];
-  const term = tableSearch[table].trim().toLowerCase(), rows = term ? shownRows[table].filter(row => text(row).toLowerCase().includes(term)) : shownRows[table];
-  if (!sort) return rows;
+  // A search puts the rows whose name is closest first (nameCloseness), then the ones that match only
+  // in the rest of the text (a memory's boost, a weapon's owner); the chosen order applies within each group
+  const term = plain(tableSearch[table].trim()), tier = new Map();
+  if (term) for (const row of shownRows[table]) {
+    const close = nameCloseness(name(row), term);
+    tier.set(row, close >= 0 ? close : plain(text(row)).includes(term) ? 4 : -1);
+  }
+  const rows = term ? shownRows[table].filter(row => tier.get(row) >= 0) : shownRows[table];
+  const closer = (a, b) => term ? tier.get(a) - tier.get(b) : 0;
+  if (!sort) return term ? [...rows].sort(closer) : rows;
   const byName = (a, b) => name(a).localeCompare(name(b));
-  if (sort === "az") return [...rows].sort(byName);
-  if (sort === "za") return [...rows].sort((a, b) => byName(b, a));
+  if (sort === "az") return [...rows].sort((a, b) => closer(a, b) || byName(a, b));
+  if (sort === "za") return [...rows].sort((a, b) => closer(a, b) || byName(b, a));
   const [column, order] = sort.split("-"), sign = order === "high" ? -1 : 1;
   // A stat not known yet (null, a beta item) goes last in both orders
   const known = row => value(row, column) != null;
-  return [...rows].sort((a, b) => known(b) - known(a) || sign * (value(a, column) - value(b, column)) || byName(a, b));
+  // A tie (weapons of one release) puts the rarer one first, in both orders
+  const tie = SORT_TABLES[table].tie || (() => 0);
+  return [...rows].sort((a, b) => closer(a, b) || known(b) - known(a) || sign * (value(a, column) - value(b, column)) || tie(a, b) || byName(a, b));
 }
 // A stat the game has not shown yet (null in MEMORY_STATS or WEAPON_STATS, beta items) shows as "?"
 const statValue = value => value ?? "?";
@@ -1170,6 +1297,19 @@ const ownerLink = name => CONSTRUCTS[name] ? `<a href="${characterHref(name)}">$
 const patchOf = frame => FRAME_PATCH[frame] || TIMELINE.find(c => c.name === frame)?.patch || "";
 // The frame each signature memory belongs to. Memories with no frame (Liliana, Wilde, Klenova, Poincare and the early generic ones) show a dash
 const SIGNATURE_OWNER = Object.fromEntries(Object.entries(SIGNATURE_MEMORY).map(([frame, memory]) => [memory, frame]));
+// A patch's place in release order: the earliest release (CONSTRUCTS) of its frames, from the Meta Timeline and FRAME_PATCH
+let patchRelease;
+const patchIndex = patch => {
+  if (!patchRelease) {
+    patchRelease = {};
+    for (const frame of Object.keys(CONSTRUCTS)) {
+      const own = patchOf(frame), release = CONSTRUCTS[frame][0];
+      if (own && !(patchRelease[own] <= release)) patchRelease[own] = release;
+    }
+  }
+  return patchRelease[patch] ?? null;
+};
+const memoryPatch = name => MEMORY_PATCH[name] || patchOf(SIGNATURE_OWNER[name]);
 const patchCell = frame => `<td class="txt rel" data-label="${t("Release")}">${esc(patchOf(frame)) || "—"}</td>`;
 const weaponRow = ([owner, name, type, file, , rank]) => {
   const listedOwner = owner || FIVE_STAR_WEAPON_OWNERS[name];
@@ -1179,15 +1319,18 @@ const weaponRow = ([owner, name, type, file, , rank]) => {
   return `<tr>
     <td><div class="mt-name"><div class="mt-art wpn-art">${weaponThumb(file, name, rank)}</div>
       <div><a href="${weaponHref(name)}">${esc(name)}</a><small>${subtitle}</small></div></div></td>
-    ${WEAPON_STATS[name].map((value, i) => `<td data-label="${["ATK", "CRIT"][i]}">${statValue(value)}</td>`).join("")}${patchCell(weaponFrame([owner, name, type, file]))}</tr>`;
+    ${WEAPON_STATS[name].map((value, i) => `<td data-label="${["ATK", "CRIT"][i]}">${statValue(value)}</td>`).join("")}${WEAPON_PATCH[name] ? `<td class="txt rel" data-label="${t("Release")}">${esc(WEAPON_PATCH[name])}</td>` : patchCell(weaponFrame([owner, name, type, file]))}</tr>`;
 };
 const SORT_TABLES = {
   memories: { columns: STAT_NAMES, release: true, row: set => memoryRow(set), name: ([name]) => name, text: ([name, boost]) => `${name} ${boost}`,
-    value: ([name], column) => column === "Release" ? MEMORY_RELEASE[name] : MEMORY_STATS[name][STAT_NAMES.indexOf(column)] },
+    // By patch; in one patch the rarer set first, then the newer one (MEMORY_RELEASE). A set with no patch goes last
+    tie: ([a], [b]) => weaponRank(b) - weaponRank(a) || (MEMORY_RELEASE[b] ?? 0) - (MEMORY_RELEASE[a] ?? 0),
+    value: ([name], column) => column === "Release" ? patchIndex(memoryPatch(name)) : MEMORY_STATS[name][STAT_NAMES.indexOf(column)] },
   // Character-bound weapons follow their frame's release; standalone weapons sort after them
   weapons: { columns: ["ATK", "CRIT"], release: true, row: weapon => weaponRow(weapon), name: ([, name]) => name,
     text: ([owner, name, type]) => `${name} ${weaponOwner([owner, name]) || ""} ${type}`,
     // A weapon with no frame comes after them, the higher stars first
+    tie: ([, a, , fileA, , rankA], [, b, , fileB, , rankB]) => weaponRank(b, fileB, rankB) - weaponRank(a, fileA, rankA),
     value: ([owner, name, , file, , rank], column) => column === "Release" ? CONSTRUCTS[weaponFrame([owner, name, "", file])]?.[0] ?? weaponRank(name, file, rank) / 100 : WEAPON_STATS[name][column === "ATK" ? 0 : 1] },
   // Same for a CUB. They all have the same ATK, so no stat column
   cubs: { columns: [], plain: ["Recommended user", "Element"], release: true, row: cub => cubRow(cub), name: cub => cub.name, text: cub => `${cub.name} ${cub.owner || ""}`, value: cub => CONSTRUCTS[cub.owner]?.[0] ?? 0 },
@@ -1271,9 +1414,10 @@ function constructFilters() {
 // top left and the Effect on the top right, all tinted by the element. Newest first
 let constructSearch = "";
 function constructCards() {
-  const term = constructSearch.trim().toLowerCase();
-  const list = constructRoster().filter(c => CONSTRUCT_FILTERS.every(group => !constructFilter[group] || constructValue(c, group) === constructFilter[group]) && (!term || c.name.toLowerCase().includes(term)))
-    .sort((a, b) => CONSTRUCTS[b.name][0] - CONSTRUCTS[a.name][0]);
+  // A search puts the closest names first (nameCloseness), the newest first within each group
+  const term = plain(constructSearch.trim()), close = c => term ? nameCloseness(c.name, term) : 0;
+  const list = constructRoster().filter(c => CONSTRUCT_FILTERS.every(group => !constructFilter[group] || constructValue(c, group) === constructFilter[group]) && close(c) >= 0)
+    .sort((a, b) => close(a) - close(b) || CONSTRUCTS[b.name][0] - CONSTRUCTS[a.name][0]);
   const count = `<p class="cx-count">${tn(list.length, "{n} construct, newest first", "{n} constructs, newest first")}</p>`;
   if (!list.length) return `${count}<p class="sub">${t("No constructs match these filters.")}</p>`;
   const badge = (group, value) => value ? `<span class="ct-b" title="${esc(value)}"><span class="chip-icon">${filterIcon(group, value)}</span></span>` : "";
@@ -1311,7 +1455,7 @@ let buildReturn = "";
 // The top of a page below another: where it sits (crumbs), and a way back to the build it was opened from
 const pageTrail = items => `<div class="backs">${crumbs(items)}${buildReturn ? `<a class="back-build" href="${esc(buildReturn)}">‹ ${t("Back to build")}</a>` : ""}</div>`;
 // Assets › Memories, and the tab when it is not All: the top of a list of Assets
-const assetsTrail = (label, href, tab) => crumbs([[t("Assets")], [label, href], ...(tab && tab !== "All" ? [[t(tab)]] : [])]);
+const assetsTrail = (label, href, tab) => crumbs([[t("Assets"), "/assets"], [label, href], ...(tab && tab !== "All" ? [[t(tab)]] : [])]);
 // Every build where a card passes the test, for the bottom of a detail page
 // The characters that use a piece of equipment, shown by portrait. Those are frame names from CONSTRUCTS
 function usedBy(names) {
@@ -1338,8 +1482,8 @@ function usedMemory(name) {
 }
 function memoryPage([name, boost, ext]) {
   const { tab } = MEM_INDEX.get(name);
-  const effects = MEMORY_EFFECTS[name].map((text, i) => `<h2>${t("{n} pcs", { n: (i + 1) * 2 })}</h2>${describe(t(text), "plain")}`).join("");
-  return `${pageTrail([[t("Assets")], [t("Memories"), "/assets/memories"], [t(tab), `/assets/memories/${slug(tab)}`], [name]])}<h1>${esc(name)}</h1><p class="sub">${esc(boost)}</p>${betaItem("memory", name)}
+  const effects = MEMORY_EFFECTS[name].map((text, i) => `<h2>${t("{n} pcs", { n: (i + 1) * 2 })}</h2>${describe(t(text), hasMarks(text) ? "" : "plain")}`).join("");
+  return `${pageTrail([[t("Assets"), "/assets"], [t("Memories"), "/assets/memories"], [t(tab), `/assets/memories/${slug(tab)}`], [name]])}<h1>${esc(name)}</h1><p class="sub">${esc(boost)}</p>${betaItem("memory", name)}
     <div class="detail${memArts(name).length ? " solo" : ""}">${memArts(name).length ? "" : `<div class="mem">${memoryArt(name, ext)}</div>`}
       <div class="fx">${statRow(memoryStats(name))}<p class="note">${t("HP and CRIT are on slots 1, 2 and 3. ATK and DEF are on slots 4, 5 and 6.")}</p>${effects}</div></div>
     ${memArts(name).length ? `<section class="mem-arts"><h2>${t("Art")}</h2><div class="mem-arts-list">${memArts(name).map((src, i) => `<div class="mem-art-col"><p class="mem-art-head">${["1 / 4", "2 / 5", "3 / 6"][i]}</p>${ext ? `<div class="mt-art">${thumb(memSet(name)[i], starsOf(name))}</div>` : ""}${pic(src, `alt="${esc(t("{name} art", { name }))}"`)}</div>`).join("")}</div></section>` : ""}
@@ -1362,8 +1506,8 @@ function weaponPage([owner, name, type, file, effect, rank]) {
     : [type, t("{n}-star weapon", { n: rank || weaponRank(name, file) })].filter(Boolean).join(" · ");
   // A weapon belongs to one frame, except the types listed in WEAPON_USERS that are shared by several
   const users = listedOwner ? [listedOwner] : WEAPON_USERS[type] || [];
-  return `${pageTrail([[t("Assets")], [t("Weapons"), "/assets/weapons"], [name]])}<h1>${esc(name)}</h1><p class="sub">${esc(subtitle)}</p>${betaItem("weapon", name)}
-    <div class="detail wpn-detail">${weaponThumb(file, name, rank)}<div class="fx">${statRow({ ATK, CRIT })}${effect ? `<h2 class="wtype-head">${typeIcon(type)}${t("Effect")}</h2>${describe(t(effect), "plain")}` : ""}${weaponHarmony(name)}</div></div>
+  return `${pageTrail([[t("Assets"), "/assets"], [t("Weapons"), "/assets/weapons"], [name]])}<h1>${esc(name)}</h1><p class="sub">${esc(subtitle)}</p>${betaItem("weapon", name)}
+    <div class="detail wpn-detail">${weaponThumb(file, name, rank)}<div class="fx">${statRow({ ATK, CRIT })}${effect ? `<h2 class="wtype-head">${typeIcon(type)}${WEAPON_SKILL_NAMES[name] ? esc(WEAPON_SKILL_NAMES[name]) : t("Effect")}</h2>${describe(t(effect), hasMarks(effect) ? "" : "plain")}` : ""}${weaponHarmony(name)}</div></div>
     ${usedBy(users)}${weaponKin(name, type)}`;
 }
 // The other weapons of the same type, as icons with their stars: the highest rank first, then the site's order
@@ -1379,7 +1523,7 @@ const resonanceRow = ([name, effect]) => `<tr>
     <td><div class="mt-name"><div class="mt-art wpn-art">${thumb(WEAPON_RES(name))}</div>
       <div><a href="${resonanceHref(name)}">${esc(name)}</a><small>${esc(t(effect))}</small></div></div></td></tr>`;
 function resonancePage([name, effect]) {
-  return `${pageTrail([[t("Assets")], [t("Weapon Resonance"), "/assets/resonances"], [name]])}<h1>${esc(name)}</h1><p class="sub">${t("Weapon Resonance")}</p>
+  return `${pageTrail([[t("Assets"), "/assets"], [t("Weapon Resonance"), "/assets/resonances"], [name]])}<h1>${esc(name)}</h1><p class="sub">${t("Weapon Resonance")}</p>
     <div class="detail wpn-detail">${thumb(WEAPON_RES(name))}<div class="fx"><h2>${t("Effect")}</h2>${describe(t(effect), "resonance")}</div></div>
     ${usedIn(c => (c.matrix || []).includes(WEAPON_RES(name)))}`;
 }
@@ -1398,7 +1542,7 @@ function cubPage(cub) {
   const folder = cub.art.split("/").at(-2), skills = CUB_SKILLS[folder] || [];
   // Some builds show their CUB skills in another order, so each icon is found by its file number
   const icon = i => cub.skills.find(src => src.includes(`${folder}/CUB - Skill ${i + 1}.`));
-  return `${pageTrail([[t("Assets")], ["C.U.B.s", "/assets/cubs"], [cub.name]])}<h1>${esc(cub.name)}</h1><p class="sub">${cub.owner ? ownerLink(cub.owner) : t("Rank {n} C.U.B.", { n: cub.rank })} · ${esc(cub.element)}</p>${betaItem("cub", cub.name)}
+  return `${pageTrail([[t("Assets"), "/assets"], ["C.U.B.s", "/assets/cubs"], [cub.name]])}<h1>${esc(cub.name)}</h1><p class="sub">${cub.owner ? ownerLink(cub.owner) : t("Rank {n} C.U.B.", { n: cub.rank })} · ${esc(cub.element)}</p>${betaItem("cub", cub.name)}
     <div class="detail wpn-detail">${thumb(cub.art)}<div class="fx">${skills.map(([name, effect], i) => i === 0 && CUB_ACTIVE.includes(folder) ? activeSkill(cub, folder, name, effect) :
       `<div class="cub-skill">${icon(i) ? thumb(icon(i)) : ""}<div><h2>${esc(name)}</h2>${describe(t(effect))}</div></div>`).join("") || `<p>${t("No skill text yet.")}</p>`}</div></div>
     ${cub.owner ? usedBy([cub.owner]) : usedIn(c => c.construct === cub.art)}`;
@@ -1433,6 +1577,9 @@ function skillList(ch) {
 const skillPage = ch => `${pageTrail([[t("Constructs"), "/constructs"], [ch.name, characterHref(ch.name)], [t("Skills")]])}<h1>${esc(ch.name)}</h1><p class="sub"><a href="${characterHref(ch.name)}">${t("Construct page")}</a></p>${skillList(ch)}`;
 function assetsPage(key, pick = "all") {
   const notFound = `<p class="empty">${t("Page not found.")}</p>`;
+  // /assets: every list of game data, the same links as on the home
+  if (!key) return `<h1>${t("Assets")}</h1><p class="sub">${t("Constructs, memories, weapons, weapon resonances and C.U.B.s, with what each one does.")}</p>
+    <div class="home-links data">${dataLinks().map(homeLink).join("")}</div>`;
   if (key === "memory") {
     const set = Object.values(MEMORY_TABS).flat().find(([name]) => linkId(name) === pick);
     return set ? memoryPage(set) : notFound;
@@ -1465,20 +1612,19 @@ function assetsPage(key, pick = "all") {
   if (key === "weapons") {
     const tabs = ["All", ...ENERGY], tab = tabs.find(t => slug(t) === pick);
     if (!tab) return notFound;
-    const stars = new URLSearchParams(location.search).get("stars");
-    weaponStars = weaponStarList().map(String).includes(stars) ? stars : "";
+    tableStars.weapons = starsFromQuery("weapons");
     return `${assetsTrail(t("Weapons"), "/assets/weapons", tab)}<h1>${t("Weapons")}</h1>
     <div class="assets">${assetTabs("weapons", tabs, tab, "Weapon element")}
-      <div>${weaponStarBar()}${openTable("weapons", weaponRows(tab))}</div></div>`;
+      <div>${starBar("weapons")}${openTable("weapons", weaponRows(tab))}</div></div>`;
   }
   if (key !== "memories") return notFound;
   const tabs = ["All", ...Object.keys(MEMORY_TABS)], tab = tabs.find(t => slug(t) === pick);
   if (!tab) return notFound;
-  const sets = tab === "All" ? Object.values(MEMORY_TABS).flat() : MEMORY_TABS[tab];
-  shownRows.memories = sets;
+  tableStars.memories = starsFromQuery("memories");
+  shownRows.memories = memoryRows(tab);
   return `${assetsTrail(t("Memories"), "/assets/memories", tab)}<h1>${t("Memories")}</h1>
     <div class="assets">${assetTabs("memories", tabs, tab, "Memory type")}
-      ${openTable("memories", shownRows.memories)}</div>`;
+      <div>${starBar("memories")}${openTable("memories", shownRows.memories)}</div></div>`;
 }
 
 /* ---------- character pages ---------- */
@@ -1662,7 +1808,7 @@ const CALC_SPENDING = [
   { key: "shards", name: "Frame shards", note: "804 Vouchers each" }
 ];
 // Codashop prices of the Android packs (BRL from its Brazilian page, USD from its US page): [RC, BRL, USD]. tools/update-prices.mjs rewrites these two lines
-const RC_PRICES_DATE = "28 Nov 2026";
+const RC_PRICES_DATE = "29 Nov 2026";
 const RC_PACKS = [[5, 4.99, 0.99], [28, 25.99, 4.99], [34, 31.99, 5.99], [59, 52.99, 9.99], [71, 62.99, 11.99], [119, 104.99, 19.99], [299, 264.99, 49.99], [600, 529.99, 99.99]];
 const RC_STORE = { USD: "https://www.codashop.com/en-us/punishing-gray-raven", BRL: "https://www.codashop.com/pt-br/punishing-gray-raven" };
 const COST = { S: 15000, A: 2500, weapon: 7500, cub: 5000, frameShard: 804, resonance: 150, shardVouchers: 120 };
@@ -2025,7 +2171,7 @@ function patchCard(patch, today, picked) {
     : `<h3>${esc(patch.patch)}${time ? `<span class="calc-tag">${t("Day {day} of {days}", time)}</span>` : ""}${patch.predicted ? `<span class="calc-tag guess">${t("Predicted")}</span>` : ""}</h3>
       <p class="calc-meta"><span>${t("{from} to {to}", { from: shortDate(patch.start), to: shortDate(patch.end) })}</span><span>${tn(time?.days ?? planDays(patch, today), "{n} day")}</span><span>${patch.patch === patch.frame ? "" : frameLink(patch.frame)}</span></p>`;
   const income = time && patch.daily
-    ? `<div class="calc-incleft"><p class="calc-label">${t("Income left")}</p><ul class="calc-hint calc-left"><li>${calcIcon(`${CALC_ART}/mode-daily.png`)}${t("{left} of {total} days of dailies", { left: time.daysLeft, total: time.days })}</li>${WEEKLY_MODES.map(({ name, art }) => `<li>${calcIcon(art)}${t("{left} of {total} {name} resets", { left: time.weeksLeft, total: time.weeks, name })}</li>`).join("")}${time.cycles.map(cycle => `<li>${calcIcon(cycle.art)}${t("{left} of {total} {name} resets", cycle)}</li>`).join("")}<li>${calcIcon(`${CALC_ART}/mode-event.png`)}${t("{left} of {total} limited events", { left: patch.events.filter(event => event.end >= today).length, total: patch.events.length })}</li></ul><button class="tool calc-events-open" type="button" data-events-open="${esc(calcId(patch))}">${t("Events List")}<span data-events-count></span></button></div>`
+    ? `<div class="calc-incleft"><p class="calc-label has-icon">${calcIcon(`${CALC_ART}/income-left.png`)}${t("Income left")}</p><ul class="calc-hint calc-left"><li>${calcIcon(`${CALC_ART}/mode-daily.png`)}${t("{left} of {total} days of dailies", { left: time.daysLeft, total: time.days })}</li>${WEEKLY_MODES.map(({ name, art }) => `<li>${calcIcon(art)}${t("{left} of {total} {name} resets", { left: time.weeksLeft, total: time.weeks, name })}</li>`).join("")}${time.cycles.map(cycle => `<li>${calcIcon(cycle.art)}${t("{left} of {total} {name} resets", cycle)}</li>`).join("")}<li>${calcIcon("assets/icons/events.png")}${t("{left} of {total} limited events", { left: patch.events.filter(event => event.end >= today).length, total: patch.events.length })}</li></ul><button class="tool calc-events-open" type="button" data-events-open="${esc(calcId(patch))}">${t("Events List")}<span data-events-count></span></button></div>`
     : "";
   return `<section class="calc-patch${patch.collab ? " collab" : ""}" role="tabpanel" data-id="${esc(calcId(patch))}"${picked ? "" : " hidden"}>
     ${patch.collab ? "" : `<div class="calc-income" role="group" aria-label="${t(time ? "Income left" : "Patch income")}" title="${t("Includes the passes picked in this card")}"><small>${t(time ? "Left" : "Income")}</small>${CURRENCIES.map(c => `<div class="calc-gain" title="${esc(coinTip(c))}">${calcIcon(c.art)}<output data-gain="${c.key}" aria-label="${esc(coinTip(c))}"></output></div>`).join("")}</div>`}
@@ -2034,11 +2180,11 @@ function patchCard(patch, today, picked) {
       ${income}
       <div class="calc-side">
         <p class="calc-label">${t("Research type")}<span class="calc-label-hint">${t("Insert the research type")}</span></p><div class="calc-fields">${CALC_SPENDING.map(field).join("")}</div>
-        <div class="calc-patch-actions">${patch.collab ? "" : `<button class="tool calc-copy" type="button" data-calc-copy>${t("Repeat this plan in later patches")}</button>`}<button class="tool calc-clear-patch" type="button" data-calc-clear-patch>${t("Clear this patch")}</button></div>
+        <div class="calc-patch-actions">${patch.collab ? "" : `<button class="tool calc-copy" type="button" data-calc-copy>${gameIcon("refresh")}${t("Repeat this plan in later patches")}</button>`}<button class="tool calc-clear-patch" type="button" data-calc-clear-patch>${t("Clear this patch")}</button></div>
       </div>
     </div>
-        ${patch.collab ? "" : `<button class="calc-label calc-fold" type="button" data-calc-passes aria-expanded="${!calc.hidePasses}" title="${t(calc.hidePasses ? "Show passes" : "Hide passes")}">${t("Passes")}<small data-pass-count>${passCount(plan)}</small><span aria-hidden="true">▾</span></button><div class="calc-passes"${calc.hidePasses ? " hidden" : ""}>${passes}</div><div class="calc-lvl-row"><label class="calc-own level calc-level"><span>${t("Tactical Assessment level")}<small>${t(time ? "Where you are now" : "Where you expect to be when this patch starts")}</small></span>${numberBox(`data-plan="level" max="${INTEL_TOP}"`, plan.level, t("Tactical Assessment level"))}</label>
-        <div class="calc-rc-row"><span class="calc-rc">${calcIcon(RC_ART)}<output data-rc></output></span><b data-rc-price></b><small data-monthly></small></div></div>`}
+        ${patch.collab ? "" : `<button class="calc-label calc-fold" type="button" data-calc-passes aria-expanded="${!calc.hidePasses}" title="${t(calc.hidePasses ? "Show passes" : "Hide passes")}">${calcIcon(`${CALC_ART}/passes.png`)}${t("Passes")}<small data-pass-count>${passCount(plan)}</small><span aria-hidden="true">▾</span></button><div class="calc-passes"${calc.hidePasses ? " hidden" : ""}>${passes}</div><div class="calc-lvl-row"><label class="calc-own level calc-level"><span>${t("Tactical Assessment level")}<small>${t(time ? "Where you are now" : "Where you expect to be when this patch starts")}</small></span>${numberBox(`data-plan="level" max="${INTEL_TOP}"`, plan.level, t("Tactical Assessment level"))}</label>
+        <div class="calc-rc-row"><span class="calc-rc">${calcIcon(RC_ART)}<output data-rc></output></span><b class="calc-rc-price">${gameIcon("cart")}<span data-rc-price></span></b><small data-monthly></small></div></div>`}
   </section>`;
 }
 // One row of the final balance column: what each patch leaves. Picking a row picks that patch
@@ -2132,8 +2278,8 @@ function syncRail() {
 }
 // Phones keep the explanations closed, and only one patch open, so the page stays short
 const calcPhone = matchMedia("(max-width:760px)");
-const calcMore = (title, content) => `<details class="calc-more"${calcPhone.matches ? "" : " open"}><summary>${t(title)}</summary>${content}</details>`;
-const calcNotes = notes => `<dl class="calc-info">${notes.map(([title, text]) => `<div><dt>${t(title)}</dt><dd>${text}</dd></div>`).join("")}</dl>`;
+const calcMore = (title, content) => `<details class="calc-more"${calcPhone.matches ? "" : " open"}><summary>${gameIcon("help")}${t(title)}</summary>${content}</details>`;
+const calcNotes = notes => `<dl class="calc-info">${notes.map(([title, text]) => `<div><dt>${t(title)}</dt><dd>${localTimes(text)}</dd></div>`).join("")}</dl>`;
 function ownedBox(now) {
   if (!now) return "";
   const today = calcToday(), day = dayNumber(today);
@@ -2141,7 +2287,7 @@ function ownedBox(now) {
   const short = n => new Date(n * 864e5).toLocaleDateString(loc("en-GB"), { day: "numeric", month: "short", timeZone: "UTC" });
   const round = ({ key, name, weekly }) => {
     const from = roundDay(key, day), dates = t("Round: {from} – {to}", { from: short(from), to: short(from + (weekly ? 6 : 13)) });
-    return `<label class="calc-check" title="${esc(dates)} · ${t("resets at 05:00 UTC")}"><input type="checkbox" data-round="${key}"${calc.owned.done?.[key] === from ? " checked" : ""}><span>${esc(name)}<small>${esc(dates)}</small></span></label>`;
+    return `<label class="calc-check" title="${esc(dates)} · ${esc(localTimes(t("resets at 05:00 UTC"), false))}"><input type="checkbox" data-round="${key}"${calc.owned.done?.[key] === from ? " checked" : ""}><span>${esc(name)}<small>${esc(dates)}</small></span></label>`;
   };
   const modes = ROUND_MODES.filter(mode => roundPay(now, mode, patchTime(now, today)));
   return `<p class="calc-label">${t("Already bought")}</p><p class="calc-hint">${t("Only what these still pay from today on is added, in {patch}. Set the Tactical Assessment level, the passes and the day each was bought in the patch card.", { patch: esc(now.patch) })}</p>
@@ -2479,6 +2625,289 @@ addEventListener("pointerup", () => {
   // Nothing was under the pointer to click (it left the belt): the flag must not eat the next real click
   setTimeout(() => { beltDragged = false; }, 0);
 });
+/* ---------- modes: pages of the recurring game modes (/modes) and the One-Time Rewards checklist (/one-time), from data/modes-data.js ---------- */
+// Address of each mode page, by its key in ROUND_MODES. Known before the data loads, for the side menu and the search
+const MODE_PAGES = [["warzone", "warzone"], ["ppc", "phantom-pain-cage"], ["clash", "clash-reflection"], ["nrp", "norman-revival-plan"]];
+const modeHref = key => `/modes/${MODE_PAGES.find(([k]) => k === key)[1]}`;
+// Still being built: only Warzone goes live. tools/deploy.mjs publishes this switched off, and the published site then lists
+// only Warzone on the /modes index, answers the other modes and /one-time with "Page not found" and leaves them out of the menu, home and search.
+// The local site shows them all. Their menu links carry data-draft in index.html, and tools/make-embeds.mjs takes those out
+const MODES_DRAFT = true;
+const modeLive = key => MODES_DRAFT || key === "warzone";
+// Wide art behind the title of a mode page, from the game files (assets.huaxu.app). Phantom Pain Cage has none that fits
+const MODE_BANNERS = { warzone: "assets/modes/warzone/Banner.png", clash: "assets/modes/clash-reflection/Banner.png", nrp: "assets/modes/norman-revival-plan/Banner.png" };
+let modesState = "";
+function loadModes() {
+  if (modesState) return;
+  modesState = "loading";
+  loadScript("data/modes-data.js").then(() => { modesState = "ready"; }, () => { modesState = "failed"; }).then(() => route());
+}
+// Filters and fields of these pages live here, so they outlive the redraws of route()
+let wzElement = "", ppcDiff = "Hell", ppcTime = "";
+const modeDate = day => new Date(day * 864e5).toLocaleDateString(loc("en-US"), { month: "short", day: "numeric", timeZone: "UTC" });
+// The round running today and the next reset, by the same count of days as the Planner (roundDay)
+function modeRound(key) {
+  const mode = ROUND_MODES.find(m => m.key === key), today = dayNumber(calcToday()), start = roundDay(key, today), next = start + (mode.weekly ? 7 : 14);
+  return { start, end: next - 1, left: next - today };
+}
+const modeRoundText = key => {
+  const round = modeRound(key);
+  // The next reset at 05:00 UTC, shown at the visitor's own date and hour
+  const reset = new Date((round.end + 1) * 864e5 + 5 * 36e5);
+  const when = `<time datetime="${reset.toISOString()}">${esc(reset.toLocaleString(loc("en-US"), { weekday: "short", month: "short", day: "numeric", ...CLOCK }))}</time>`;
+  return t("{from} to {to} · next reset {date} (in {n})", { from: modeDate(round.start), to: modeDate(round.end), date: when, n: tn(round.left, "{n} day") });
+};
+const modesHead = (title, sub) => `<h1>${t(title)}</h1><p class="sub">${sub}</p>`;
+// While data/modes-data.js loads (or if it fails), the page shows only its title and a line saying so
+function modesWait(title) {
+  loadModes();
+  if (modesState === "ready") return "";
+  return `${modesHead(title, "")}<p class="empty">${t(modesState === "failed" ? "Could not load this page. Reload the page to try again." : "Loading...")}</p>`;
+}
+function modesPage(slugPart, part) {
+  const key = slugPart && MODE_PAGES.find(([, s]) => s === slugPart)?.[0];
+  if ((slugPart && !key) || part || (key && !modeLive(key))) return `<p class="empty">${t("Page not found.")}</p>`;
+  const waiting = modesWait(key ? ROUND_MODES.find(m => m.key === key).name : "Game Modes");
+  if (waiting) return waiting;
+  return key ? modePage(key) : modesIndex();
+}
+function modesIndex() {
+  const card = key => {
+    const mode = ROUND_MODES.find(m => m.key === key), info = MODES_INFO[key];
+    return `<a class="mode-tile" href="${modeHref(key)}">
+      <span class="mode-tile-art">${pic(mode.art)}</span>
+      <span class="mode-tile-tx"><b>${t(mode.name)}</b><small>${esc(t(info.summary))}</small>
+      <span class="mode-tile-round">${t(mode.weekly ? "Weekly" : "Every 14 days")} · ${modeRoundText(key)}</span></span></a>`;
+  };
+  // Published with the modes already live; the others and One-Time Rewards show only on the local site (MODES_DRAFT)
+  const oneTime = MODES_DRAFT ? `<a class="mode-tile" href="/one-time"><span class="mode-tile-art">${pic(`${CALC_ART}/black-card.png`)}</span>
+      <span class="mode-tile-tx"><b>${t("One-Time Rewards")}</b><small>${t("Black Cards and tickets from the story and challenges, each paid only once, with a checklist of what you already claimed.")}</small></span></a>` : "";
+  return `${modesHead("Game Modes", MODES_DRAFT ? t("Rules, effects and rewards of the modes that come back every week or two, and a checklist of the rewards you only get once.") : t("Rules, effects and rewards of the modes that come back every week or two."))}
+    <div class="mode-tiles">${MODE_PAGES.filter(([key]) => modeLive(key)).map(([key]) => card(key)).join("")}${oneTime}</div>`;
+}
+function modePage(key) {
+  const mode = ROUND_MODES.find(m => m.key === key), info = MODES_INFO[key], banner = MODE_BANNERS[key];
+  const fact = (label, value) => `<div><dt>${t(label)}</dt><dd>${value}</dd></div>`;
+  const head = `<header class="mode-head">${banner ? `<span class="mode-banner" aria-hidden="true">${pic(banner)}</span>` : ""}
+    <span class="mode-head-art">${pic(mode.art)}</span>
+    <div class="mode-head-tx"><a class="mode-back" href="/modes">${t("Game Modes")}</a><h1>${t(mode.name)}</h1><p>${esc(t(info.summary))}</p></div></header>
+    <dl class="mode-facts">${fact("Unlock", esc(t(info.unlock)))}${fact("Schedule", localTimes(esc(t(info.schedule))))}${fact("This round", modeRoundText(key))}</dl>`;
+  const extra = key === "warzone" ? `<section class="mode-block"><h2 class="grp">${t("Waves, zones and Full-Realm Support")}</h2><div id="wzSupports">${wzSupports()}</div></section>`
+    : key === "ppc" ? `<section class="mode-block"><h2 class="grp">${t("Ultimate bosses")}</h2>${ppcBosses()}</section>
+      <section class="mode-block"><h2 class="grp">${t("Score by clear time")}</h2><div id="ppcScore">${ppcScore()}</div></section>` : "";
+  const sections = info.sections.map(s => `<section class="mode-card"><h2>${esc(t(s.title))}</h2>${mdBlocks(t(s.body))}</section>`).join("");
+  return `${head}${extra}<h2 class="grp">${t("Rules and rewards")}</h2><div class="mode-cards">${sections}</div>
+    <p class="mode-src">${t("Source")}: <a href="${esc(info.source)}" target="_blank" rel="noopener noreferrer">${t("GRAY RAVENS wiki")}</a></p>`;
+}
+// "Last checked" line under the tables that come from a spreadsheet
+const modeChecked = (data, label) => `<p class="mode-src">${t("Last checked {date} (patch {patch})", { date: esc(data.checked), patch: esc(data.patch) })} · ${t("Source")}: <a href="${esc(data.source)}" target="_blank" rel="noopener noreferrer">${t(label)}</a></p>`;
+// The most a support adds, one line per buff ("60% Fire", "40% Ignition"), each with its element or effect icon. CRIT uses the
+// game's CRIT stat icon (characterlvupicon3 of atlas/uicharacter on Huaxu); anything else takes the support's element
+function wzTotal(s) {
+  if (!s.total) return "";
+  const line = part => {
+    const [, pct, name] = part.match(/^(\d+%)\s+(.+?)(?:\s+DMG)?$/) || [null, "", part];
+    const icon = ENERGY.includes(name) ? menuIcon("energy-type", name) : EFFECT.includes(name) || SPECIAL_EFFECT.includes(name) ? menuIcon("effects", name)
+      : name === "CRIT" ? pic("assets/icons/CRIT.png", 'alt=""') : menuIcon("energy-type", s.element);
+    return `<span>${icon}${esc(`${pct} ${name}`.trim())}</span>`;
+  };
+  return `<span class="wz-total">${s.total.split(/,\s*/).map(line).join("")}</span>`;
+}
+// The kinds of enemy waves, then zones and Full-Realm Supports in two compact grids; the element filter is the supports'. In
+// Entropic Distortion the two supports of a week don't follow its areas, so a support there is only said to come in Entropic
+// Distortion. Supports not seen for a year fold away under the list
+function wzSupports() {
+  const { list } = WARZONE_SUPPORTS, zones = WARZONE_ZONES.list, ent = WARZONE_ZONES.entropic;
+  const elements = ENERGY.filter(e => list.some(s => s.element === e));
+  const chip = (value, label, icon = "") => `<button class="tool chip${wzElement === value ? " on" : ""}" type="button" data-wz-el="${esc(value)}" aria-pressed="${wzElement === value}"${value ? ` style="--c:${TILE_COLOR[value]}"` : ""}>${icon}${t(label)}</button>`;
+  const filters = `<div class="wz-filter" role="group" aria-label="${t("Element")}">${chip("", "All")}${elements.map(e => chip(e, e, menuIcon("energy-type", e))).join("")}</div>`;
+  const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+  const rotation = (id, text) => link(`https://huaxu.app/na/warzone/${id}/16`, text);
+  const week = day => new Date(`${day}T00:00:00Z`).toLocaleDateString(loc("en-US"), { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+  const zone = z => `<article class="wz-zone" style="--c:${TILE_COLOR[z.element]}">
+      <div class="wz-zone-top">${menuIcon("energy-type", z.element)}<b>${esc(z.area)}</b>${z.entropicOnly ? `<small>${t("Entropic only")}</small>` : ""}</div>
+      <p>${esc(z.effect)}</p>
+      ${z.patch ? `<span class="wz-since">${z.note ? link(`https://pgr.kurogame.net/news/${z.note}`, esc(z.patch)) : esc(z.patch)} · ${rotation(z.rotation, t("first week {date}", { date: week(z.week) }))}</span>` : ""}</article>`;
+  const support = s => {
+    const art = s.frame ? constructRoster().find(c => c.name === s.frame)?.portrait || constructPortrait(s.frame) : `assets/modes/warzone/support/${s.art}.webp`;
+    const face = pic(art, `alt="${esc(s.frame || s.name)}"`);
+    const where = [...s.areas, ...s.entropic ? [t("Entropic Distortion")] : []].map(esc).join(", ");
+    const first = s.first > WARZONE_SUPPORTS.records ? rotation(s.rotation, t("since {date}", { date: week(s.first) })) : "";
+    return `<article class="wz-sup" style="--c:${TILE_COLOR[s.element]}">
+      ${s.frame ? `<a class="wz-face" href="${characterHref(s.frame)}" title="${esc(s.frame)}">${face}</a>` : `<span class="wz-face">${face}</span>`}
+      <div class="wz-tx"><div class="wz-sup-top"><b>${esc(s.name)}</b>${wzTotal(s)}</div>
+      <span class="wz-meta">${s.frame ? `<a href="${characterHref(s.frame)}">${esc(s.frame)}</a> · ` : ""}${where}${first ? ` · ${first}` : ""}</span>
+      <p>${esc(s.effect)}</p></div></article>`;
+  };
+  // By element, in the order of the filter, newest first
+  const shownSups = list.filter(s => !wzElement || s.element === wzElement)
+    .sort((x, y) => elements.indexOf(x.element) - elements.indexOf(y.element) || y.first.localeCompare(x.first));
+  const latest = list.reduce((max, s) => s.last > max ? s.last : max, "");
+  const yearAgo = new Date(Date.parse(`${latest}T00:00:00Z`) - 365 * 864e5).toISOString().slice(0, 10);
+  const recent = shownSups.filter(s => s.last >= yearAgo), old = shownSups.filter(s => s.last < yearAgo);
+  const note = t("Entropic Distortion, the third zone for the Hero and Legend grades, began in {patch} (first week {date}) and joins two areas each week. Huaxu's records start on {start}, when the five first areas were already in the game.", {
+    patch: link(`https://pgr.kurogame.net/news/${ent.note}`, esc(ent.patch)), date: rotation(ent.rotation, week(ent.week)), start: week(WARZONE_ZONES.records) });
+  const waves = WARZONE_WAVES.map(w => `<div class="wz-wave"><b>${esc(w.name)}</b>${w.also ? ` <small>${t("also called {name}", { name: esc(w.also) })}</small>` : ""}<p>${esc(w.effect)}</p></div>`).join("");
+  return `<h3 class="wz-h">${t("Enemy waves")}</h3><p class="mode-note">${t("Each zone of the week has one of these, in any pairing: two zones can even share one.")}</p><div class="wz-waves">${waves}</div>
+    <h3 class="wz-h">${t("Zones")}</h3><div class="wz-zones">${zones.map(zone).join("")}</div><p class="mode-note">${note}</p>
+    <h3 class="wz-h" id="wzSupportsHead">${t("Full-Realm Support")}</h3>${filters}<div class="wz-list">${recent.map(support).join("")}</div>
+    ${old.length ? `<details class="wz-old"><summary>${tn(old.length, "{n} support not seen in the past year", "{n} supports not seen in the past year")}</summary><div class="wz-list">${old.map(support).join("")}</div></details>` : ""}
+    <p class="mode-src">${t("Last checked {date} (patch {patch})", { date: esc(WARZONE_SUPPORTS.checked), patch: esc(WARZONE_SUPPORTS.patch) })} · ${t("Sources")}: ${link(WARZONE_SUPPORTS.source, "Huaxu")}, ${link(WARZONE_SUPPORTS.sheet, t("PGR INFO spreadsheet"))}</p>`;
+}
+// A weakness drawn with its element or effect icon; a mechanic (3-Ping) or no weakness stays text
+function ppcWeakness(weakness) {
+  if (!weakness) return `<span class="ppc-weak none">${t("No weakness")}</span>`;
+  const dir = ENERGY.includes(weakness) ? "energy-type" : EFFECT.includes(weakness) ? "effects" : "";
+  return `<span class="ppc-weak"${TILE_COLOR[weakness] ? ` style="--c:${TILE_COLOR[weakness]}"` : ""}>${dir ? menuIcon(dir, weakness) : ""}${esc(t(weakness))}</span>`;
+}
+function ppcBosses() {
+  const groups = [["α", "Group α"], ["β", "Group β"], ["γ", "Group γ"], [null, "Group not listed"]];
+  const boss = b => `<li class="ppc-boss"><div class="ppc-boss-top"><b>${esc(b.name)}</b>${ppcWeakness(b.weakness)}</div>
+    <p><span class="ppc-affix">${esc(b.affix)}</span> ${esc(b.effect)}</p></li>`;
+  const column = ([group, label]) => {
+    const bosses = PPC_BOSSES.list.filter(b => b.group === group);
+    return bosses.length ? `<div class="ppc-group"><h3>${t(label)}</h3><ul>${bosses.map(boss).join("")}</ul></div>` : "";
+  };
+  return `<p class="mode-note">${t("Bosses of the same group never come in the same week.")}</p>
+    <div class="ppc-groups">${groups.map(column).join("")}</div>${modeChecked(PPC_BOSSES, "Ultimate Phantom Pain Cage spreadsheet")}`;
+}
+const ppcDiffIndex = () => Math.max(0, PPC_SCORE.diffs.findIndex(d => d.name === ppcDiff));
+// The score of a kill at "ppcTime" seconds on the chosen difficulty, or "" when the field is empty or outside the table
+function ppcLookup() {
+  const second = Number(ppcTime);
+  if (ppcTime === "" || !Number.isInteger(second) || second < 0 || second >= PPC_SCORE.perSecond.length) return "";
+  return PPC_SCORE.perSecond[second][ppcDiffIndex()];
+}
+const ppcResult = () => {
+  const score = ppcLookup();
+  return ppcTime === "" ? t("Type a clear time to see its score.")
+    : score === "" ? t("The table covers 0 to {n} seconds.", { n: PPC_SCORE.perSecond.length - 1 })
+    : t("{score} points for a kill at {n}s", { score: `<b>${score.toLocaleString(loc("en-US"))}</b>`, n: Number(ppcTime) });
+};
+function ppcScore() {
+  const at = ppcDiffIndex(), diff = PPC_SCORE.diffs[at], num = n => n.toLocaleString(loc("en-US"));
+  const tab = d => `<button class="tool${d.name === diff.name ? " on" : ""}" type="button" data-ppc-diff="${esc(d.name)}" aria-pressed="${d.name === diff.name}">${t(d.name)}${d.removed ? `<small> · ${t("removed")}</small>` : ""}</button>`;
+  const first = PPC_SCORE.perSecond[0][at];
+  const rows = PPC_SCORE.perSecond.map((row, s) => `<tr data-ppc-row="${s}"${String(s) === ppcTime ? ' class="on"' : ""}><td>${s}s</td><td>${num(row[at])}</td><td>${s ? `−${num(first - row[at])}` : "—"}</td></tr>`).join("");
+  return `<p class="mode-note">${t("Points for killing the boss at each second of an Ultimate fight, as the community spreadsheet works them out. Max score on {diff}: {max}.", { diff: t(diff.name), max: num(diff.max) })}${diff.removed ? ` ${t("This difficulty was removed in Stars Ensnared.")}` : ""}</p>
+    <div class="calc-tabs ppc-tabs" role="group" aria-label="${t("Difficulty")}">${PPC_SCORE.diffs.map(tab).join("")}</div>
+    <label class="ppc-time"><span>${t("Clear time (seconds)")}</span><input type="number" inputmode="numeric" min="0" max="${PPC_SCORE.perSecond.length - 1}" step="1" value="${esc(ppcTime)}" data-ppc-time></label>
+    <p class="ppc-result" id="ppcResult" aria-live="polite">${ppcResult()}</p>
+    <div class="ppc-table"><table><thead><tr><th>${t("Kill at")}</th><th>${t("Score")}</th><th>${t("Lost since 0s")}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${modeChecked(PPC_BOSSES, "Ultimate Phantom Pain Cage spreadsheet")}`;
+}
+$("#main").addEventListener("click", e => {
+  const el = e.target.closest("[data-wz-el]"), diff = e.target.closest("[data-ppc-diff]");
+  if (el) {
+    wzElement = el.dataset.wzEl;
+    $("#wzSupports").innerHTML = wzSupports();
+  }
+  if (diff) {
+    ppcDiff = diff.dataset.ppcDiff;
+    const scroll = $("#ppcScore .ppc-table")?.scrollTop || 0;
+    $("#ppcScore").innerHTML = ppcScore();
+    $("#ppcScore .ppc-table").scrollTop = scroll;
+  }
+});
+$("#main").addEventListener("input", e => {
+  const field = e.target.closest("[data-ppc-time]");
+  if (!field) return;
+  ppcTime = field.value.trim();
+  $("#ppcResult").innerHTML = ppcResult();
+  document.querySelectorAll("[data-ppc-row]").forEach(row => row.classList.toggle("on", row.dataset.ppcRow === ppcTime));
+  const row = $(`[data-ppc-row="${CSS.escape(ppcTime)}"]`);
+  // Scrolls only the table box, never the page
+  if (row) { const box = row.closest(".ppc-table"); box.scrollTop = row.offsetTop - box.clientHeight / 2; }
+});
+
+// One-Time Rewards: the ids of the items already claimed, saved in this browser. An id the data no longer has is kept and ignored
+const ONE_TIME_KEY = "dominik-one-time";
+function readOneTime() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ONE_TIME_KEY));
+    return new Set(Array.isArray(saved) ? saved.filter(id => typeof id === "string") : []);
+  } catch { return new Set(); }
+}
+let oneTimeDone = null;
+const oneTimeOpen = new Set();
+function saveOneTime() {
+  try { localStorage.setItem(ONE_TIME_KEY, JSON.stringify([...oneTimeDone])); }
+  catch { /* Private windows can refuse storage: the checklist still works until the page closes */ }
+}
+// The rewards the checklist counts, with the art and names of the Planner (CURRENCIES)
+const ONE_TIME_COINS = [["bc", "Black Cards"], ["limited", "Event Construct R&D Tickets"], ["cub", "C.U.B. R&D Tickets"], ["voucher", "Trade Vouchers"]]
+  .map(([key, tip]) => ({ ...CURRENCIES.find(c => c.key === key), tip }));
+// Sum of one reward over some items: { n, unknown } (unknown: some item has it as null, shown as "?")
+const otSum = (items, key) => items.reduce((sum, item) => item[key] === null ? { ...sum, unknown: true } : { ...sum, n: sum.n + (item[key] || 0) }, { n: 0, unknown: false });
+const otAmount = ({ n, unknown }) => `${n.toLocaleString(loc("en-US"))}${unknown ? " + ?" : ""}`;
+const otHas = (items, key) => items.some(item => item[key] === null || item[key] > 0);
+const otCoin = (coin, text) => `<span class="ot-coin" title="${esc(coinTip(coin))}">${pic(coin.art, `alt="${esc(coinTip(coin))}"`)}${text}</span>`;
+function otGain(item) {
+  const coins = ONE_TIME_COINS.filter(c => item[c.key] === null || item[c.key] > 0);
+  return coins.length ? coins.map(c => otCoin(c, item[c.key] === null ? "?" : item[c.key].toLocaleString(loc("en-US")))).join("") : `<span class="ot-none">${t("No Black Cards")}</span>`;
+}
+// What is still to claim of each reward, out of the total, for some items
+function otTotals(items) {
+  const left = items.filter(item => !oneTimeDone.has(item.id));
+  return ONE_TIME_COINS.filter(c => otHas(items, c.key)).map(c => otCoin(c, `${otAmount(otSum(left, c.key))}<small> / ${otAmount(otSum(items, c.key))}</small>`)).join("");
+}
+const otProgress = set => {
+  const done = set.items.filter(item => oneTimeDone.has(item.id)).length;
+  return `<span class="ot-count">${done}/${set.items.length}</span>${otTotals(set.items)}`;
+};
+const otMarkLabel = set => t(set.items.every(item => oneTimeDone.has(item.id)) ? "Unmark all" : "Mark all");
+function oneTimePage(part) {
+  if (part || !MODES_DRAFT) return `<p class="empty">${t("Page not found.")}</p>`;
+  const waiting = modesWait("One-Time Rewards");
+  if (waiting) return waiting;
+  oneTimeDone ||= readOneTime();
+  const all = ONE_TIME.flatMap(set => set.items);
+  const item = it => `<li><label class="ot-item"><input type="checkbox" data-ot-item="${esc(it.id)}"${oneTimeDone.has(it.id) ? " checked" : ""}>
+    <span class="ot-name">${esc(it.name)}${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span><span class="ot-gain">${otGain(it)}</span></label></li>`;
+  const set = s => `<details class="ot-set" data-ot-set="${esc(s.id)}"${oneTimeOpen.has(s.id) ? " open" : ""}>
+    <summary><span class="ot-title">${esc(t(s.title))}</span><span class="ot-prog" data-ot-prog="${esc(s.id)}">${otProgress(s)}</span></summary>
+    <div class="ot-body">${s.note ? `<p class="mode-note">${esc(t(s.note))}</p>` : ""}
+      <button class="tool ot-mark" type="button" data-ot-mark="${esc(s.id)}">${otMarkLabel(s)}</button>
+      <ul class="ot-items">${s.items.map(item).join("")}</ul></div></details>`;
+  const groups = [...new Set(ONE_TIME.map(s => s.group))];
+  return `${modesHead("One-Time Rewards", t("Black Cards and tickets that the story, the challenges and the starting missions pay only once. Tick what you already claimed to see what is left; the list stays in this browser."))}
+    <div class="ot-totals"><span class="ot-label">${t("Still to claim")}</span><span id="otTotals">${otTotals(all)}</span></div>
+    ${groups.map(g => `<h2 class="grp">${t(g)}</h2><div class="ot-sets">${ONE_TIME.filter(s => s.group === g).map(set).join("")}</div>`).join("")}
+    <p class="mode-src">${t("Sources")}: <a href="https://docs.google.com/spreadsheets/d/1bJnnC_xOSPB132GX17VS2KeKWhZz3cVBj36yY39OJ94" target="_blank" rel="noopener noreferrer">${t("PGR INFO spreadsheet")}</a>, <a href="https://grayravens.com/wiki/Guides/Beginner%27s_Guide" target="_blank" rel="noopener noreferrer">${t("Beginner's Guide (GRAY RAVENS wiki)")}</a>. ${t("Totals are added up by the site.")}</p>`;
+}
+// After a change, only the counts are redrawn: the boxes keep their focus
+function otRefresh(sets) {
+  $("#otTotals").innerHTML = otTotals(ONE_TIME.flatMap(s => s.items));
+  for (const s of sets) {
+    $(`[data-ot-prog="${CSS.escape(s.id)}"]`).innerHTML = otProgress(s);
+    $(`[data-ot-mark="${CSS.escape(s.id)}"]`).textContent = otMarkLabel(s);
+  }
+}
+$("#main").addEventListener("change", e => {
+  const box = e.target.closest("[data-ot-item]");
+  if (!box) return;
+  oneTimeDone[box.checked ? "add" : "delete"](box.dataset.otItem);
+  saveOneTime();
+  otRefresh(ONE_TIME.filter(s => s.items.some(item => item.id === box.dataset.otItem)));
+});
+$("#main").addEventListener("click", e => {
+  const mark = e.target.closest("[data-ot-mark]");
+  if (!mark) return;
+  const set = ONE_TIME.find(s => s.id === mark.dataset.otMark), on = !set.items.every(item => oneTimeDone.has(item.id));
+  for (const item of set.items) {
+    oneTimeDone[on ? "add" : "delete"](item.id);
+    const box = $(`[data-ot-item="${CSS.escape(item.id)}"]`);
+    if (box) box.checked = on;
+  }
+  saveOneTime();
+  otRefresh([set]);
+});
+// Which lists are open survives the redraws ("toggle" does not bubble, so it is caught on the way down)
+$("#main").addEventListener("toggle", e => {
+  const id = e.target.dataset?.otSet;
+  if (id) oneTimeOpen[e.target.open ? "add" : "delete"](id);
+}, true);
+
 /* ---------- Memory art: click a portrait on a memory page to see it close up ---------- */
 document.addEventListener("click", e => {
   const img = e.target.closest?.(".mem-art-col > img");
@@ -2492,7 +2921,8 @@ document.addEventListener("click", e => {
   const nav = arts.length > 1;
   box.innerHTML = `<img alt="">${nav ? `<button type="button" class="prev" aria-label="${t("Previous art")}">‹</button><button type="button" class="next" aria-label="${t("Next art")}">›</button>` : ""}<button type="button" class="close" aria-label="${t("Close")}">×</button>`;
   const show = step => { at = (at + step + arts.length) % arts.length; const big = box.querySelector("img"); big.src = arts[at].dataset.full; big.alt = arts[at].alt; };
-  const close = () => { box.remove(); document.removeEventListener("keydown", onKey); };
+  // The box lives on <body>, outside the page that gets redrawn: leaving the page (Back, Forward) must close it too
+  const close = () => { box.remove(); document.removeEventListener("keydown", onKey); removeEventListener("popstate", close); };
   const onKey = k => {
     if (k.key === "Escape") close();
     else if (nav && k.key === "ArrowLeft") show(-1);
@@ -2505,6 +2935,7 @@ document.addEventListener("click", e => {
     else close();
   });
   document.addEventListener("keydown", onKey);
+  addEventListener("popstate", close);
   show(0);
   document.body.append(box);
   box.querySelector(".close").focus();
@@ -2611,7 +3042,7 @@ function addCommunity(list) {
       (PAGES[team.page] ||= []).push(comp);
     }
     const author = typeof item.author === "string" ? item.author.slice(0, 32) : "";
-    const date = Number.isFinite(item.created) ? new Date(item.created).toISOString().slice(0, 10) : undefined;
+    const date = Number.isFinite(item.created) ? localDay(item.created) : undefined;
     // teamId, user and likes are for the buttons of the build page: like, report, delete
     // focus: the character the team is shown by (chosen in the Team Builder, or else the most invested one)
     COMPS[comp].variants.push({ id, name: team.name.trim() || t("Untitled team"), slug: teamSlug(team.name), author: author || undefined, date, cards,
@@ -2689,8 +3120,10 @@ const REPORT_REASONS = ["Offensive or hateful", "Spam or advertising", "Wrong or
 // The pages that change with the account, drawn again once it is known: a build page, /account and /admin
 const accountPages = () => ["account", "admin"].includes(location.pathname.split("/")[1]) || Boolean(shown);
 
+// Resolves once the answer is in. The Team Builder asks again before sending a "logged out" visitor to Sign in:
+// they may have logged in after this page loaded (another tab, or the Back button bringing back this page)
 function loadAccount() {
-  fetch("/api/me").then(r => r.ok ? r.json() : null).catch(() => null).then(me => {
+  return fetch("/api/me").then(r => r.ok ? r.json() : null).catch(() => null).then(me => {
     account.user = me?.user || null;
     account.liked = new Set(me?.liked || []);
     account.ready = true;
@@ -2698,6 +3131,8 @@ function loadAccount() {
     if (accountPages()) route(true);
   });
 }
+// A page restored from the back/forward cache keeps the account it had when it was left
+addEventListener("pageshow", e => { if (e.persisted) loadAccount(); });
 const initial = name => esc([...name][0].toUpperCase());
 // The account box of the side menu
 function drawAccount() {
@@ -2707,7 +3142,7 @@ function drawAccount() {
   box.innerHTML = user
     ? `<a class="account-me" href="/account"><span class="account-initial" aria-hidden="true">${initial(user.name)}</span><span>${esc(user.name)}</span></a>`
       + (user.admin ? `<a class="account-admin" href="/admin"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg>${t("Admin panel")}</a>` : "")
-    : `<a class="account-login" href="${esc(signInHref())}" data-signin><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>${t("Sign in")}</a>`;
+    : `<a class="account-login" href="${esc(signInHref())}" data-signin><span class="ico ico-art ico-person" aria-hidden="true"></span>${t("Sign in")}</a>`;
 }
 // A login link carries the page the visitor is on, which changes as they browse
 document.addEventListener("click", e => {
@@ -2720,17 +3155,22 @@ async function logOut() {
   location.href = "/";
 }
 
-// Like, report and delete, beside Export image on a community build
+// The like button of a community build, at the right of its title: the game's thumbs-up icon and the count
+function likeButton(v) {
+  if (!v?.teamId) return "";
+  const liked = account.liked.has(v.teamId), inner = `${gameIcon("like")}<span>${v.likes}</span>`;
+  return account.user
+    ? `<button class="like-btn${liked ? " on" : ""}" data-like="${v.teamId}" aria-pressed="${liked}" aria-label="${t("Like")}" title="${t("Like")}">${inner}</button>`
+    : `<a class="like-btn" href="${esc(signInHref())}" data-signin title="${t("Log in to like")}">${inner}</a>`;
+}
+// Report, edit and delete, beside Export image on a community build
 function teamActions(v) {
   if (!v?.teamId) return "";
-  const user = account.user, liked = account.liked.has(v.teamId), mine = Boolean(user) && v.user === user.id;
-  const like = user
-    ? `<button class="tool like-btn${liked ? " on" : ""}" data-like="${v.teamId}" aria-pressed="${liked}" aria-label="${t("Like")}">♥ <span>${v.likes}</span></button>`
-    : `<a class="tool like-btn" href="${esc(signInHref())}" data-signin title="${t("Log in to like")}">♥ <span>${v.likes}</span></a>`;
+  const user = account.user, mine = Boolean(user) && v.user === user.id;
   const report = user && !mine ? `<button class="tool" data-report="${v.teamId}">${t("Report")}</button>` : "";
   const edit = user && (mine || user.admin) ? `<button class="tool" data-team-edit="${v.teamId}">${t("Edit")}</button>` : "";
   const remove = user && (mine || user.admin) ? `<button class="tool ed-danger" data-team-delete="${v.teamId}">${mine ? t("Delete") : t("Remove (admin)")}</button>` : "";
-  return `<span class="team-actions">${like}${report}${edit}${remove}</span>`;
+  return `<span class="team-actions">${report}${edit}${remove}</span>`;
 }
 const variantOf = teamId => Object.values(COMPS).flatMap(c => c.variants || []).find(v => v.teamId === teamId);
 async function toggleLike(button) {
@@ -2776,9 +3216,8 @@ const COMMENT_ERRORS = {
 };
 function commentRow(c) {
   const mine = account.user?.id === c.user, canDelete = mine || account.user?.admin;
-  const date = new Date(c.created).toISOString().slice(0, 10);
   const del = canDelete ? `<button type="button" class="cm-del" data-comment-delete="${c.id}">${mine ? t("Delete") : t("Remove (admin)")}</button>` : "";
-  return `<li class="cm"><div class="cm-head"><b>${esc(c.author)}</b><time datetime="${date}">${date}</time>${del}</div><p>${esc(c.body)}</p></li>`;
+  return `<li class="cm"><div class="cm-head"><b>${esc(c.author)}</b><time datetime="${new Date(c.created).toISOString()}">${esc(localDateTime(c.created))}</time>${del}</div><p>${esc(c.body)}</p></li>`;
 }
 function commentsSection(teamId, load = true) {
   if (!teamId) return "";
@@ -2788,7 +3227,7 @@ function commentsSection(teamId, load = true) {
     ? `<form class="cm-form" data-comment-form="${teamId}"><textarea name="body" rows="3" maxlength="${COMMENT_MAX}" required placeholder="${t("Write a comment...")}" aria-label="${t("Write a comment...")}"></textarea>
         <div class="cm-bar"><span class="cm-status" role="status" aria-live="polite"></span><button class="tool ed-primary">${t("Post comment")}</button></div></form>`
     : account.ready ? `<p class="cm-login"><a href="${esc(signInHref())}" data-signin>${t("Log in with Discord to comment")}</a></p>` : "";
-  return `<section class="comments" id="comments" data-comments="${teamId}"><h2>${t("Comments")}${list ? ` (${list.length})` : ""}</h2>${form}
+  return `<section class="comments" id="comments" data-comments="${teamId}"><h2>${gameIcon("chat")}${t("Comments")}${list ? ` (${list.length})` : ""}</h2>${form}
     ${list ? (list.length ? `<ul class="cm-list">${list.map(commentRow).join("")}</ul>` : `<p class="empty">${t("No comments yet.")}</p>`) : `<p class="empty">${t("Loading...")}</p>`}</section>`;
 }
 async function loadComments(teamId) {
@@ -2884,6 +3323,11 @@ function accountPage() {
   const notice = note ? `<p class="notice" role="alert">${t(note)}</p>` : "";
   if (!account.ready) return `${head}${notice}<p class="empty">${t("Loading...")}</p>`;
   const user = account.user;
+  // Sent here to sign in while already logged in (a page that still thought otherwise): straight back to that page
+  if (user && !note && backPath() !== "/account") {
+    location.replace(backPath());
+    return `${head}<p class="empty">${t("Loading...")}</p>`;
+  }
   // Logged out, this is the Sign in page: one button per way to log in (only Discord for now)
   if (!user) return `<h1>${t("Sign in")}</h1>${notice}<section class="account-card signin-card">
     <p>${t("Sign in to publish teams from the Team Builder, like teams and report the ones that break the rules.")}</p>
@@ -2894,7 +3338,7 @@ function accountPage() {
     account.teams.then(list => { account.teams = list; if (location.pathname === "/account") route(true); });
   }
   const teams = Array.isArray(account.teams) ? account.teams : null;
-  const row = team => `<li><a href="${esc(buildHref(team.page, `c-${team.id}`, team.name))}">${esc(team.name)}</a> <small>${esc(team.page)} · ${postedOn(new Date(team.created).toISOString().slice(0, 10))} · ♥ ${team.likes}${team.status === "approved" ? "" : ` · ${t("taken down by an admin")}`}</small></li>`;
+  const row = team => `<li><a href="${esc(buildHref(team.page, `c-${team.id}`, team.name))}">${esc(team.name)}</a> <small>${esc(team.page)} · ${postedOn(localDay(team.created))} · ${gameIcon("like")}${team.likes}${team.status === "approved" ? "" : ` · ${t("taken down by an admin")}`}</small></li>`;
   return `${head}${notice}<section class="account-card">
       <div class="account-who"><span class="account-initial big" aria-hidden="true">${initial(user.name)}</span><div><strong>${esc(user.name)}</strong>
         <small>${user.admin ? t("Admin") : t("Member")} · Discord ${esc(user.id)}</small></div></div>
@@ -2910,7 +3354,7 @@ function accountPage() {
       ${!teams ? `<p class="sub">${t("Loading...")}</p>` : teams.length ? `<ul class="account-teams">${teams.map(row).join("")}</ul>` : `<p class="sub">${t("You have not published a team yet. Make one in the {link}.", { link: `<a href="/editor">${t("Team Builder")}</a>` })}</p>`}</section>
     <section class="account-card"><h2>${t("Your data")}</h2>
       <p class="sub">${t("Download everything the site keeps about your account, or erase the account with your teams, likes, comments and reports. Erasing can't be undone.")} <a href="/privacy">${t("Privacy")}</a></p>
-      <div class="account-buttons"><a class="tool" href="/api/me/export" download>${t("Download my data")}</a>${user.owner ? "" : `<button class="tool ed-danger" data-erase>${t("Delete my account")}</button>`}</div>
+      <div class="account-buttons"><a class="tool" href="/api/me/export" download>${gameIcon("download")}${t("Download my data")}</a>${user.owner ? "" : `<button class="tool ed-danger" data-erase>${t("Delete my account")}</button>`}</div>
     </section>`;
 }
 async function eraseAccount() {
@@ -3461,7 +3905,8 @@ function skillBody(text, scale, level) {
   return out.join("");
 }
 // Plain effect texts: several sentences become a bulleted list. The colors follow the game (docs/cores-texto.md):
-// "plain" (memories, weapon effects, Harmony) has none; "resonance" colors only a status the text defines ("Corrosion: ...");
+// "plain" (memories, weapon effects, Harmony) has none, but memory and weapon pages pass a text with marks (CN beta items, as the
+// community doc colors them) on as the default kind; "resonance" colors only a status the text defines ("Corrosion: ...");
 // the rest (C.U.B.s) uses the game's marks, or the automatic colors while it has none
 function describe(text, kind = "") {
   const items = [];
@@ -3502,10 +3947,12 @@ function betaNote(ch) {
     ${beta.note ? `<p>${esc(t(beta.note))}</p>` : ""}<p class="beta-src">${t("Source:")} ${source}</p></aside>`;
 }
 // The weapon, memory and C.U.B. pages of a beta kit (BETA_PREVIEW items): the same warning, with the Chinese name and what is not confirmed
+// A kind holds one item ([name, cn, note]) or a list of them
+const betaRows = rows => Array.isArray(rows?.[0]) ? rows : rows ? [rows] : [];
 function betaItem(kind, name) {
-  const frame = Object.keys(BETA_PREVIEW).find(f => BETA_PREVIEW[f].items?.[kind]?.[0] === name);
+  const frame = Object.keys(BETA_PREVIEW).find(f => betaRows(BETA_PREVIEW[f].items?.[kind]).some(row => row[0] === name));
   if (!frame) return "";
-  const beta = BETA_PREVIEW[frame], [, cn, note] = beta.items[kind];
+  const beta = BETA_PREVIEW[frame], [, cn, note] = betaRows(beta.items[kind]).find(row => row[0] === name);
   const source = beta.source.map(([text, href]) => href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : esc(text)).join(" · ");
   return `<aside class="beta-note" role="note"><p><b>${t("Beta V1 (CN test server): everything is subject to change.")}</b></p>
     <p>${t("Unofficial ad-hoc translation from the Chinese (CN) test-server text. Names are NOT official.")} <span class="cn" lang="zh">${esc(cn)}</span></p>
@@ -4112,6 +4559,13 @@ function drawCard(g, c, art, cardColor, x, y, flare) {
   drawArt(g, art.get(c.symbol), x + 40, top + 20, 90, 90, { fit: "contain" });
   drawSlot(g, px, top, size, size);
   drawArt(g, art.get(c.portrait), px, top, size, size);
+  if (c.leap) {
+    const chip = g.createLinearGradient(0, top + size - 18, 0, top + size);
+    chip.addColorStop(0, "#ffc93c"); chip.addColorStop(1, "#f29a12");
+    g.fillStyle = chip;
+    g.fillRect(px + size / 2 - 30, top + size - 18, 60, 18);
+    drawText(g, "LEAP", px + size / 2, top + size - 4, exportFont(12), "#2a1400");
+  }
   const rankX = x + w - 130;
   drawArt(g, art.get(rankArt(c)), rankX, top + 30, 90, 70, { fit: "contain" });
   // Memories, weapon, Weapon Harmony, resonances
@@ -4288,7 +4742,8 @@ function exportPreview(canvas, blob, fileName, opener, options) {
   $("[data-xp=save]", box).focus({ preventScroll: true });
 }
 async function exportBuild(button, cards) {
-  const label = button.textContent, team = shownTeam;
+  // innerHTML, not textContent, so an icon in the button comes back too
+  const label = button.innerHTML, team = shownTeam;
   button.disabled = true;
   button.textContent = t("Exporting...");
   try {
@@ -4296,10 +4751,10 @@ async function exportBuild(button, cards) {
     const blob = await new Promise(done => canvas.toBlob(done, "image/png"));
     const name = cards.length > 1 ? team.title : `${cards[0].name} ${team.title}`;
     exportPreview(canvas, blob, `${linkId(name.replace(/ · /g, " ").replace(":", ""))}.png`, button);
-    button.textContent = label;
+    button.innerHTML = label;
   } catch {
     button.textContent = t("Export failed");
-    setTimeout(() => { button.textContent = label; }, 3000);
+    setTimeout(() => { button.innerHTML = label; }, 3000);
   }
   button.disabled = false;
 }
@@ -4594,7 +5049,7 @@ function route(patch = false) {
     pageUrl = location.href;
   }
   const html = kind === "assets" ? assetsPage(key, pick) : kind === "constructs" ? (key || part ? (character ? characterPage(character) : `<p class="empty">${t("Page not found.")}</p>`) : charactersPage()) : kind === "credits" ? creditsPage() : kind === "account" ? accountPage() : kind === "admin" ? adminPage() : kind === "privacy" ? privacyPage() : kind === "updates" ? updatesPage() : kind === "calculator" ? calculatorPage() : kind === "timeline" ? timelinePage() : kind === "editor" ? editorPage()
-    : kind === "user" ? userPage(key || "") : path ? team(path, pick) : home();
+    : kind === "teams" ? (key ? `<p class="empty">${t("Page not found.")}</p>` : teamsPage()) : kind === "modes" ? modesPage(key, part) : kind === "one-time" ? oneTimePage(key) : kind === "user" ? userPage(key || "") : path ? team(path, pick) : home();
   // One box around the page, centered on wide screens; each kind of page sets its width in style.css (.page[data-page])
   const page = `${siteNotice()}<div class="page" data-page="${esc(TEAM_LISTS[kind] && key ? "team" : kind || "home")}">${html}</div>`;
   if (patch) {
@@ -4612,15 +5067,20 @@ function route(patch = false) {
   showGroups();
   const picker = $(".picker");
   if (!picker) return;
-  // The search only hides rows
-  const box = $(".bsearch input", picker), rows = [...picker.querySelectorAll(".brow")];
-  box.oninput = () => {
-    const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
-    for (const row of rows) row.hidden = !words.every(w => row.dataset.search.includes(w));
-    $(".empty", picker).hidden = rows.some(row => !row.hidden);
-  };
-  // A search typed before the page was patched still filters the new rows
-  if (box.value) box.oninput();
+  // The search and the filters only hide and reorder rows
+  const box = $(".bsearch input", picker), rows = [...picker.querySelectorAll(".brow")], sort = $("[data-list-sort]", picker), since = $("[data-list-since]", picker);
+  const apply = () => applyListFilters(picker, rows);
+  box.oninput = apply;
+  if (sort) sort.onchange = () => { listFilter.sort = sort.value; apply(); };
+  if (since) since.onchange = () => { listFilter.since = since.value; apply(); };
+  picker.querySelectorAll("[data-list-tab]").forEach(btn => btn.onclick = () => {
+    listFilter.tab = btn.dataset.listTab;
+    picker.querySelectorAll("[data-list-tab]").forEach(b => { b.classList.toggle("on", b === btn); b.setAttribute("aria-pressed", b === btn); });
+    apply();
+  });
+  fitListTabs();
+  // Also when a search was typed before the page was patched, so it still filters the new rows
+  apply();
 }
 // Tooltip text, one block per paragraph. A paragraph that starts with a check mark is an active set bonus and is drawn highlighted
 const setTipInfo = (node, text) => node.replaceChildren(...text.split("\n\n").map(part => {
@@ -4752,6 +5212,12 @@ addEventListener("popstate", pageChanged);
 
 /* ---------- search: the box at the top of the side menu ---------- */
 const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+// How close a name is to a search (q already passed through plain): 0 the whole name, 1 its start,
+// 2 the start of one of its words, 3 any part of it, -1 no match. Every search box ranks by it
+function nameCloseness(name, q) {
+  const n = plain(String(name));
+  return n === q ? 0 : n.startsWith(q) ? 1 : n.split(/[^a-z0-9]+/).some(word => word.startsWith(q)) ? 2 : n.includes(q) ? 3 : -1;
+}
 let searchItems = null;
 function searchData() {
   if (searchItems) return searchItems;
@@ -4760,19 +5226,23 @@ function searchData() {
   const items = [
     ...constructRoster().map(c => ({ label: c.name, kind: t("Construct"), href: characterHref(c.name), art: c.portrait })),
     // desc: the effect text, searched after the names ("Glaciation DMG", "Extra DMG Reduction")
-    ...Object.values(MEMORY_TABS).flat().map(([name, boost, ext]) => ({ label: name, kind: `${t("Memory")} · ${boost}`, href: memoryHref(name), art: ext && memFile(name, "1-4"), desc: (MEMORY_EFFECTS[name] || []).map(both).join(" ") })),
-    ...WEAPONS.map(([owner, name, , file, effect, rank]) => ({ label: name, kind: owner ? `${t("Weapon")} · ${owner}` : t("{n}-star weapon", { n: rank || weaponRank(name, file) }), href: weaponHref(name), art: file && weaponFile(file), desc: both(effect || "") })),
+    ...Object.values(MEMORY_TABS).flat().map(([name, boost, ext]) => ({ label: name, kind: `${t("Memory")} · ${boost}`, href: memoryHref(name), art: ext && memFile(name, "1-4"), desc: unmark((MEMORY_EFFECTS[name] || []).map(both).join(" ")) })),
+    ...WEAPONS.map(([owner, name, , file, effect, rank]) => ({ label: name, kind: owner ? `${t("Weapon")} · ${owner}` : t("{n}-star weapon", { n: rank || weaponRank(name, file) }), href: weaponHref(name), art: file && weaponFile(file), desc: unmark(both(effect || "")) })),
     ...cubList().map(c => ({ label: c.name, kind: `C.U.B. · ${c.owner || t("Rank {n}", { n: c.rank })}`, href: cubHref(c.name), art: c.art, desc: (CUB_SKILLS[c.art.split("/").at(-2)] || []).map(([, text]) => unmark(both(text))).join(" ") })),
     ...Object.entries(RESONANCE_EFFECTS).map(([name, effect]) => ({ label: name, kind: t("Weapon Resonance"), href: resonanceHref(name), art: WEAPON_RES(name), desc: both(effect) })),
     ...ENERGY.map(e => ({ label: e, kind: t("Energy teams"), href: `/energy/${slug(e)}`, art: `assets/energy-type/${e}.png` })),
     ...EFFECT.map(e => ({ label: e, kind: t("Effect teams"), href: `/effect/${slug(e)}`, art: `assets/effects/${e}.png` })),
     ...SPECIAL_EFFECT.map(e => ({ label: e, kind: t("Special Effect teams"), href: `/special/${slug(e)}`, art: `assets/effects/${e}.png` })),
     ...Object.keys(MEMORY_TABS).map(tab => ({ label: t("{tab} memories", { tab: t(tab) }), kind: t("Memories"), href: `/assets/memories/${slug(tab)}`, art: "", desc: both(`${tab} memories`) })),
-    ...[["Constructs", "/constructs"], ["Memories", "/assets/memories"], ["Weapons", "/assets/weapons"], ["Weapon Resonance", "/assets/resonances"], ["C.U.B.s", "/assets/cubs"], ["Updates", "/updates"], ["Credits", "/credits"]]
+    ...[["Constructs", "/constructs"], ["Teams", "/teams"], ["Assets", "/assets"], ["Memories", "/assets/memories"], ["Weapons", "/assets/weapons"], ["Weapon Resonance", "/assets/resonances"], ["C.U.B.s", "/assets/cubs"], ["Updates", "/updates"], ["Credits", "/credits"]]
       .map(([label, href]) => ({ label: t(label), kind: t("Page"), href, art: "", desc: both(label) })),
     { label: t("Planner"), kind: t("Tool"), href: "/calculator", art: `${CALC_ART}/black-card.png`, desc: both("Planner") },
     { label: t("Meta Timeline"), kind: t("Tool"), href: "/timeline", art: classIcon("Attacker"), desc: both("Meta Timeline") },
     { label: t("Team Builder"), kind: t("Tool"), href: "/editor", art: "", desc: both("Team Builder") },
+    // Built from ROUND_MODES, not from data/modes-data.js: the list is kept from the first search, which can come before that file loads
+    ...ROUND_MODES.filter(mode => modeLive(mode.key)).map(mode => ({ label: t(mode.name), kind: t("Game mode"), href: modeHref(mode.key), art: mode.art, desc: both(mode.name) })),
+    { label: t("Game Modes"), kind: t("Page"), href: "/modes", art: "", desc: both("Game Modes") },
+    ...MODES_DRAFT ? [{ label: t("One-Time Rewards"), kind: t("Page"), href: "/one-time", art: `${CALC_ART}/black-card.png`, desc: both("One-Time Rewards Black Cards checklist") }] : [],
     ...Object.entries(PAGES).flatMap(([path, ids]) => ids.flatMap(id => (COMPS[id].variants || [{ id, name: COMPS[id].name }]).map(v =>
       ({ label: v.name, kind: t("Team · {name}", { name: COMPS[id].name }), href: buildHref(path, v.id), art: "", team: true }))))
   ];
@@ -4782,7 +5252,10 @@ function searchFor(query) {
   const q = plain(query.trim());
   // The closer the name is to what was typed, the higher it goes: the whole name, its start, the start of a word, any part of it, then the description
   // A match only in the effect text (3+ letters typed) comes last, after any name
-  const closeness = item => item.text === q ? 0 : item.text.startsWith(q) ? 1 : item.text.split(/[^a-z0-9]+/).some(word => word.startsWith(q)) ? 2 : item.text.includes(q) ? 3 : item.more.includes(q) ? 4 : q.length > 2 && item.desc.includes(q) ? 8 : 9;
+  const closeness = item => {
+    const close = nameCloseness(item.text, q);
+    return close >= 0 ? close : item.more.includes(q) ? 4 : q.length > 2 && item.desc.includes(q) ? 8 : 9;
+  };
   // Teams come after the rest: most have a character's name, and would push out that character's weapon and C.U.B.
   const score = item => {
     const close = closeness(item);

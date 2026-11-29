@@ -37,7 +37,10 @@ if (i18n.split("const I18N_ENABLED = false;").length !== 2) { console.error("ERR
 writeFileSync(join(STAGE, "i18n.js"), i18n);
 const appJs = readFileSync(join(STAGE, "app.js"), "utf8").replace("const DAMAGE_ENABLED = true;", "const DAMAGE_ENABLED = false;");
 if (appJs.split("const DAMAGE_ENABLED = false;").length !== 2) { console.error("ERRO   app.js sem a linha \"const DAMAGE_ENABLED = false;\": o deploy parou para não publicar a calculadora de dano."); process.exit(1); }
-writeFileSync(join(STAGE, "app.js"), appJs);
+// Of the game modes, only Warzone is ready: the published app.js hides the other mode pages and /one-time (MODES_DRAFT)
+const liveJs = appJs.replace("const MODES_DRAFT = true;", "const MODES_DRAFT = false;");
+if (liveJs.split("const MODES_DRAFT = false;").length !== 2) { console.error("ERRO   app.js sem a linha \"const MODES_DRAFT = false;\": o deploy parou para não publicar as páginas de modos em construção."); process.exit(1); }
+writeFileSync(join(STAGE, "app.js"), liveJs);
 run("node", ["tools/make-embeds.mjs"]);
 if (stageOnly) process.exit(0);
 run("npx", ["wrangler", "pages", "deploy", ".deploy", "--project-name", "dominiko", "--branch", "main", "--commit-dirty=true"]);

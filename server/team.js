@@ -81,6 +81,7 @@ export function cleanTeam(raw) {
         cubOff: CUB_SKILL_ORDER.map(k => Array.isArray(c.cubOff) && c.cubOff[k] === true),
         res: memRes[0][0],
         core: memRes[0][1],
+        leap: Boolean(ch?.leap) && c.leap === true,
         desc: text(c.desc, LIMITS.desc),
         rotation: text(c.rotation, LIMITS.rotation)
       };

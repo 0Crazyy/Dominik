@@ -20,6 +20,15 @@ if (end < 0) throw new Error(`não achei a linha "${DATA_END}" no app.js; atuali
 const names = "COMPS, PAGES, TEAM_LISTS, MEMORY_TABS, MEM_INDEX, memFile, CONSTRUCTS, RESONANCE_EFFECTS, WEAPON_RES, ALL_ATK, MEMORY_RES, MEMORY_RES_NAMES, WEAPONS, CHARS, classIcon, SIGNATURE_MEMORY, OTHER_WEAPONS, FIVE_STAR_WEAPONS, FIVE_STAR_WEAPON_OWNERS, WEAPON_USERS, EXTRA_CUBS";
 const d = vm.runInNewContext(`${read("data/assets-data.js")}\n${app.slice(0, end)}\n;({ ${names} })`);
 
+// Frames with a Leap: a Leap date on the Meta Timeline (tools/update-timeline.mjs, LEAPS) or Leap Skills in data/skills-data.js.
+// The Team Builder offers the Leap switch only to these, and the server keeps it only for them
+const { TIMELINE } = vm.runInNewContext(`${read("data/timeline-data.js")}
+;({ TIMELINE })`);
+const { CHARACTER_SKILLS } = vm.runInNewContext(`${read("data/skills-data.js")}
+;({ CHARACTER_SKILLS })`);
+const LEAP = new Set([...TIMELINE.filter(c => c.leap).map(c => c.name),
+  ...Object.entries(CHARACTER_SKILLS).filter(([, skills]) => skills.some(s => s[0] === "Leap Skill")).map(([name]) => name)]);
+
 const slug = s => s.toLowerCase().replace(/\s+/g, "-");
 const linkId = s => slug(s).replace(/[^a-z0-9-]/g, "");
 const charId = name => linkId(name.replace(":", ""));
@@ -135,7 +144,7 @@ for (const [name, entry] of characters) {
 }
 
 const catalog = {
-  characters: [...characters.values()].map(({ kit }) => ({ ...kit, signature: d.MEM_INDEX.has(d.SIGNATURE_MEMORY[kit.name]) ? d.SIGNATURE_MEMORY[kit.name] : "", element: d.CONSTRUCTS[kit.name]?.[1] || "", class: d.CONSTRUCTS[kit.name]?.[2] || "", skillArt: skillArt(kit.name) }))
+  characters: [...characters.values()].map(({ kit }) => ({ ...kit, signature: d.MEM_INDEX.has(d.SIGNATURE_MEMORY[kit.name]) ? d.SIGNATURE_MEMORY[kit.name] : "", element: d.CONSTRUCTS[kit.name]?.[1] || "", class: d.CONSTRUCTS[kit.name]?.[2] || "", ...LEAP.has(kit.name) ? { leap: true } : {}, skillArt: skillArt(kit.name) }))
     // In order of launch (the wiki's "release" number), so the pickers list the oldest frames first
     .filter(c => Object.keys(c.skillArt).length).sort((a, b) => (d.CONSTRUCTS[a.name]?.[0] ?? 1e9) - (d.CONSTRUCTS[b.name]?.[0] ?? 1e9) || a.name.localeCompare(b.name)),
   sharedWeapons,

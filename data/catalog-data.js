@@ -61,6 +61,7 @@ const CATALOG = {
    "signature": "",
    "element": "Fire",
    "class": "Attacker",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/lee-palefire/skills/Basic Attack.png",
     "Bipolar Expansion": "assets/characters/lee-palefire/skills/Bipolar Expansion.png",
@@ -253,6 +254,7 @@ const CATALOG = {
    "signature": "",
    "element": "Lightning",
    "class": "Attacker",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/lucia-dawn/skills/Basic Attack.png",
     "Blue Orb": "assets/characters/lucia-dawn/skills/Blue Orb.png",
@@ -312,6 +314,7 @@ const CATALOG = {
    "signature": "",
    "element": "Physical",
    "class": "Support",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/liv-luminance/skills/Basic Attack.png",
     "Blue Orb": "assets/characters/liv-luminance/skills/Blue Orb.png",
@@ -399,6 +402,7 @@ const CATALOG = {
    "signature": "",
    "element": "Fire",
    "class": "Tank",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/nanami-pulse/skills/Basic Attack.png",
     "Blue Orb": "assets/characters/nanami-pulse/skills/Blue Orb.png",
@@ -430,6 +434,7 @@ const CATALOG = {
    "signature": "",
    "element": "Physical",
    "class": "Attacker",
+   "leap": true,
    "skillArt": {
     "Abyssal Slash — Shredstorm": "assets/characters/lucia-crimson-abyss/skills/Abyssal Slash — Shredstorm.png",
     "Basic Attack": "assets/characters/lucia-crimson-abyss/skills/Basic Attack.png",
@@ -489,6 +494,7 @@ const CATALOG = {
    "signature": "",
    "element": "Dark",
    "class": "Attacker",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/watanabe-astral/skills/Basic Attack.png",
     "Blue Orb": "assets/characters/watanabe-astral/skills/Blue Orb.png",
@@ -520,6 +526,7 @@ const CATALOG = {
    "signature": "",
    "element": "Lightning",
    "class": "Attacker",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/bianca-veritas/skills/Basic Attack.png",
     "Blue Orb": "assets/characters/bianca-veritas/skills/Blue Orb.png",
@@ -635,6 +642,7 @@ const CATALOG = {
    "signature": "",
    "element": "Dark",
    "class": "Support",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/vera-rozen/skills/Basic Attack.png",
     "Blue Orb": "assets/characters/vera-rozen/skills/Blue Orb.png",
@@ -696,6 +704,7 @@ const CATALOG = {
    "signature": "Leeuwenhoek",
    "element": "Physical",
    "class": "Tank",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/rosetta-rigor/skills/Basic Attack.png",
     "Blue Orb": "assets/characters/rosetta-rigor/skills/Blue Orb.png",
@@ -1011,6 +1020,7 @@ const CATALOG = {
    "signature": "Tifa",
    "element": "Lightning",
    "class": "Tank",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/vera-garnet/skills/Basic Attack.png",
     "Blazing Spear": "assets/characters/vera-garnet/skills/Blazing Spear.png",
@@ -1072,6 +1082,7 @@ const CATALOG = {
    "signature": "Elizabeth",
    "element": "Fire",
    "class": "Amplifier",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/liv-empyrea/skills/Basic Attack.png",
     "Blessing and Retribution": "assets/characters/liv-empyrea/skills/Blessing and Retribution.png",
@@ -1219,6 +1230,7 @@ const CATALOG = {
    "signature": "Boone",
    "element": "Dark",
    "class": "Tank",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/karenina-scire/skills/Basic Attack.png",
     "Blue Orb": "assets/characters/karenina-scire/skills/Blue Orb.png",
@@ -1280,6 +1292,7 @@ const CATALOG = {
    "signature": "Charlotte",
    "element": "Physical",
    "class": "Attacker",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/bianca-stigmata/skills/Basic Attack.png",
     "Blue Orb": "assets/characters/bianca-stigmata/skills/Blue Orb.png",
@@ -1395,6 +1408,7 @@ const CATALOG = {
    "signature": "Diesel",
    "element": "Lightning",
    "class": "Attacker",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/lucia-crimson-weave/skills/Basic Attack.png",
     "Blue Orb": "assets/characters/lucia-crimson-weave/skills/Blue Orb.png",
@@ -1510,6 +1524,7 @@ const CATALOG = {
    "signature": "Signa",
    "element": "Physical",
    "class": "Amplifier",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/alisa-echo/skills/Basic Attack.png",
     "Blue Orb": "assets/characters/alisa-echo/skills/Blue Orb.png",
@@ -1597,6 +1612,7 @@ const CATALOG = {
    "signature": "Alphonse",
    "element": "Fire",
    "class": "Tank",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/watanabe-epitaph/skills/Basic Attack.png",
     "Blue Orb": "assets/characters/watanabe-epitaph/skills/Blue Orb.png",
@@ -1684,6 +1700,7 @@ const CATALOG = {
    "signature": "Cleopatra",
    "element": "Nihil",
    "class": "Annihilator",
+   "leap": true,
    "skillArt": {
     "Ascendant Overlook": "assets/characters/luna-oblivion/skills/Ascendant Overlook.png",
     "Basic Attack": "assets/characters/luna-oblivion/skills/Basic Attack.png",
@@ -1743,6 +1760,7 @@ const CATALOG = {
    "signature": "Chang Wuzi",
    "element": "Physical",
    "class": "Tank",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/hanying-solacetune/skills/Basic Attack.png",
     "Blue Orb": "assets/characters/hanying-solacetune/skills/Blue Orb.png",
@@ -1802,6 +1820,7 @@ const CATALOG = {
    "signature": "Heraclitus",
    "element": "Fire",
    "class": "Attacker",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/lucia-pyroath/skills/Basic Attack.png",
     "Blazing Cleave": "assets/characters/lucia-pyroath/skills/Blazing Cleave.png",
@@ -1861,6 +1880,7 @@ const CATALOG = {
    "signature": "Herschell",
    "element": "Lightning",
    "class": "Tank",
+   "leap": true,
    "skillArt": {
     "Astral Cataclysm": "assets/characters/nanami-startrail/skills/Astral Cataclysm.png",
     "Astral Expanse": "assets/characters/nanami-startrail/skills/Astral Expanse.png",
@@ -1892,6 +1912,7 @@ const CATALOG = {
    "signature": "Sothoth",
    "element": "Nihil",
    "class": "Observer",
+   "leap": true,
    "skillArt": {
     "Basic Attack": "assets/characters/ishmael-parhelion/skills/Basic Attack.png",
     "Blue Orb": "assets/characters/ishmael-parhelion/skills/Blue Orb.png",
@@ -2470,9 +2491,16 @@ const CATALOG = {
    "name": "Chaos",
    "symbol": "assets/classes/Originator.png",
    "portrait": "assets/characters/chaos/Awaken - Chaos.webp",
-   "weapon": "assets/characters/chaos/Arma - Chaos.png",
+   "weapon": "assets/characters/chaos/Arma - Chaos.webp",
    "construct": "assets/characters/chaos/CUB - Tiamat.png",
-   "skills": [],
+   "skills": [
+    "assets/characters/chaos/CUB - Skill 1.png",
+    "assets/characters/chaos/CUB - Skill 2.png",
+    "assets/characters/chaos/CUB - Skill 3.png",
+    "assets/characters/chaos/CUB - Skill 4.png",
+    "assets/characters/chaos/CUB - Skill 5.png",
+    "assets/characters/chaos/CUB - Skill 6.png"
+   ],
    "signature": "Chaos",
    "element": "Nihil",
    "class": "Originator",
@@ -2600,11 +2628,7 @@ const CATALOG = {
    "ranks": [
     {
      "rank": "6",
-     "art": "assets/characters/chaos/Arma - Chaos.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/characters/chaos/Arma - Chaos.png"
+     "art": "assets/characters/chaos/Arma - Chaos.webp"
     }
    ]
   },
@@ -4270,6 +4294,17 @@ const CATALOG = {
     {
      "rank": "5",
      "art": "assets/weapons/5stars/e2gymnasticmd020011.png"
+    }
+   ]
+  },
+  {
+   "owner": "Chaos",
+   "name": "Scarlet Star",
+   "type": "Chrono Spindle",
+   "ranks": [
+    {
+     "rank": "5",
+     "art": "assets/weapons/5stars/Scarlet Star.webp"
     }
    ]
   }

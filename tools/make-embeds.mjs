@@ -16,8 +16,8 @@ const read = file => readFileSync(join(ROOT, file), "utf8");
 // app.js touches the page right after its data, so only the part before this line can run outside a browser
 const app = read("app.js"), dataEnd = app.indexOf("const $ = (s, r = document)");
 if (dataEnd < 0) throw new Error("não achei o fim dos dados no app.js; atualize dataEnd em tools/make-embeds.mjs");
-const names = "COMPS, PAGES, TEAM_LISTS, ENERGY, MEMORY_TABS, MEMORY_EFFECTS, MEMORY_RELEASE, MEMORY_STATS, WEAPONS, WEAPON_STATS, RESONANCE_EFFECTS, CUB_SKILLS, EXTRA_CUBS, CONSTRUCTS, CHARACTER_SKILLS, TIMELINE, CHARS, WEAPON_RES, memFile, FIVE_STAR_WEAPON_OWNERS, COMBOS";
-const { COMPS, PAGES, TEAM_LISTS, ENERGY, MEMORY_TABS, MEMORY_EFFECTS, MEMORY_RELEASE, MEMORY_STATS, WEAPONS, WEAPON_STATS, RESONANCE_EFFECTS, CUB_SKILLS, EXTRA_CUBS, CONSTRUCTS, CHARACTER_SKILLS, TIMELINE, CHARS, WEAPON_RES, memFile, FIVE_STAR_WEAPON_OWNERS, COMBOS } =
+const names = "COMPS, PAGES, TEAM_LISTS, ENERGY, MEMORY_TABS, MEMORY_EFFECTS, MEMORY_RELEASE, MEMORY_STATS, WEAPONS, WEAPON_STATS, RESONANCE_EFFECTS, CUB_SKILLS, EXTRA_CUBS, CONSTRUCTS, CHARACTER_SKILLS, TIMELINE, CHARS, WEAPON_RES, memFile, FIVE_STAR_WEAPON_OWNERS, WEAPON_TYPE_EXTRA, WEAPON_RELEASE_FRAME, MEMORY_PATCH, SIGNATURE_MEMORY, FRAME_PATCH, COMBOS";
+const { COMPS, PAGES, TEAM_LISTS, ENERGY, MEMORY_TABS, MEMORY_EFFECTS, MEMORY_RELEASE, MEMORY_STATS, WEAPONS, WEAPON_STATS, RESONANCE_EFFECTS, CUB_SKILLS, EXTRA_CUBS, CONSTRUCTS, CHARACTER_SKILLS, TIMELINE, CHARS, WEAPON_RES, memFile, FIVE_STAR_WEAPON_OWNERS, WEAPON_TYPE_EXTRA, WEAPON_RELEASE_FRAME, MEMORY_PATCH, SIGNATURE_MEMORY, FRAME_PATCH, COMBOS } =
   vm.runInNewContext(`${["data/assets-data.js", "data/skills-data.js", "data/timeline-data.js"].map(read).join("\n")}\n${app.slice(0, dataEnd)}\n;({ ${names} })`);
 
 // Same as in app.js
@@ -155,17 +155,37 @@ function listPages(base, title, tabs, summary, release, nameOf, artOf) {
     add(`assets/${base}/${slug(tab)}`, ...page, { canonical: tab === "All" ? `assets/${base}` : `assets/${base}/${slug(tab)}` });
   }
 }
-const elementTabs = (list, ownerOf) => [["All", list], ...ENERGY.map(e => [e, list.filter(item => CONSTRUCTS[ownerOf(item)]?.[1] === e)])];
 
 const memories = Object.values(MEMORY_TABS).flat();
-listPages("memories", "Memories", [["All", memories], ...Object.entries(MEMORY_TABS)], count => `${plural(count, "memory set")}, sortable by ATK, DEF, CRIT and HP, each with its set bonuses.`, ([name]) => MEMORY_RELEASE[name], ([name]) => name, memoryArt);
+// By patch, as on the page, then MEMORY_RELEASE (the page also puts the rarer set first; only the three newest names use this)
+const framePatch = frame => FRAME_PATCH[frame] || TIMELINE.find(c => c.name === frame)?.patch;
+// A patch's place: the earliest release (CONSTRUCTS) of its frames, as patchIndex in app.js
+const patchRelease = {};
+for (const frame of Object.keys(CONSTRUCTS)) {
+  const own = framePatch(frame), release = CONSTRUCTS[frame][0];
+  if (own && !(patchRelease[own] <= release)) patchRelease[own] = release;
+}
+const signatureOwner = Object.fromEntries(Object.entries(SIGNATURE_MEMORY).map(([frame, memory]) => [memory, frame]));
+const memoryPatch = name => MEMORY_PATCH[name] || framePatch(signatureOwner[name]);
+const memoryRelease = ([name]) => (patchRelease[memoryPatch(name)] ?? -1) * 1e5 + (MEMORY_RELEASE[name] ?? 0);
+listPages("memories", "Memories", [["All", memories], ...Object.entries(MEMORY_TABS)], count => `${plural(count, "memory set")}, sortable by ATK, DEF, CRIT and HP, each with its set bonuses.`, memoryRelease, ([name]) => name, memoryArt);
 for (const set of memories) {
   const [name, boost] = set, [ATK, DEF, CRIT, HP] = MEMORY_STATS[name];
   const bonuses = MEMORY_EFFECTS[name].map((text, i) => `${(i + 1) * 2}-piece: ${text}`).join("\n");
   add(`assets/memory/${linkId(name)}`, `${name} Memory`, `${boost}\nATK ${ATK ?? "?"} · DEF ${DEF ?? "?"} · CRIT ${CRIT ?? "?"} · HP ${HP ?? "?"}\n${bonuses}`, memoryArt(set) ? image(memoryArt(set)) : DEFAULT_IMAGE);
 }
 
-listPages("weapons", "Weapons", elementTabs(WEAPONS, ([owner]) => owner), count => `${plural(count, "weapon")}, sortable by ATK and CRIT, each with its effect.`, ([owner]) => releaseOf(owner), ([, name]) => name, weaponArt);
+// As weaponRows in app.js: a weapon goes in its frame's element tab (its row's owner, or the one FIVE_STAR_WEAPON_OWNERS lists);
+// one with no frame goes in the tab of every element whose frames use its type
+const weaponOwnerOf = ([owner, name]) => owner || FIVE_STAR_WEAPON_OWNERS[name];
+const frameType = frame => WEAPONS.find(w => weaponOwnerOf(w) === frame)?.[2] || WEAPON_TYPE_EXTRA[frame];
+const weaponTabs = [["All", WEAPONS], ...ENERGY.map(e => {
+  const types = new Set(Object.keys(CONSTRUCTS).filter(frame => CONSTRUCTS[frame][1] === e).map(frameType).filter(Boolean));
+  return [e, WEAPONS.filter(w => weaponOwnerOf(w) ? CONSTRUCTS[weaponOwnerOf(w)]?.[1] === e : types.has(w[2]))];
+})];
+// In one release the rarer weapon comes first, as on the page
+listPages("weapons", "Weapons", weaponTabs, count => `${plural(count, "weapon")}, sortable by ATK and CRIT, each with its effect.`,
+  w => releaseOf(weaponOwnerOf(w) || WEAPON_RELEASE_FRAME[w[1]]) + (w[5] || Number(w[3].match(/\/(\d)stars\//)?.[1]) || 6) / 10, ([, name]) => name, weaponArt);
 for (const weapon of WEAPONS) {
   const [owner, name, type, file = "", effect, rank] = weapon, [ATK, CRIT] = WEAPON_STATS[name];
   // Signature weapons are 6 stars unless their art sits in another stars folder
@@ -193,10 +213,43 @@ for (const cub of cubs) {
 }
 
 /* ---------- tools ---------- */
+// The Teams page (/teams): every Energy and Effect page, as the grid of the home
+add("teams", "Teams", `${GAME} teams made by players for every Energy, Derivative Effect and Special Derivative Effect.
+${Object.values(TEAM_LISTS).flatMap(({ items }) => items).join(" · ")}`,
+  DEFAULT_IMAGE, { links: Object.entries(TEAM_LISTS).flatMap(([kind, { items }]) => items.map(item => [`${item} Teams`, `${kind}/${slug(item)}`])) });
+// The Assets page (/assets): links to every list above
+add("assets", "Assets", `Constructs, memories, weapons, weapon resonances and C.U.B.s of ${GAME}.
+${[plural(Object.keys(CONSTRUCTS).length, "construct"), plural(memories.length, "memory set"), plural(WEAPONS.length, "weapon"), plural(resonances.length, "weapon resonance"), `${cubs.length} C.U.B.s`].join(" · ")}`,
+  DEFAULT_IMAGE, { links: [["Constructs", "constructs"], ["Memories", "assets/memories"], ["Weapons", "assets/weapons"], ["Weapon Resonance", "assets/resonances"], ["C.U.B.s", "assets/cubs"]] });
 add("calculator", "Planner", "Plan your Black Cards across upcoming patches, add up the cost of the passes you pick, and check your pull odds on any banner, including how often pity triggers.", image("assets/calculator/black-card.png"));
 const sFrames = TIMELINE.filter(c => c.rank === "S" && !c.collab), newestFrame = sFrames.at(-1);
 add("timeline", "Meta Timeline", `How long each of ${sFrames.length} S-Rank frames held its place in the meta before a newer one replaced it, with rankings, class averages and a replacement watch.\nNewest: ${newestFrame.name}`, image(newestFrame.head));
 add("editor", "Team Builder", "Put a full team together from the site's characters, memories and resonances, see its cards as the site shows them, and share it as a link or an image.", DEFAULT_IMAGE);
+/* ---------- game modes ---------- */
+// Names and art as ROUND_MODES in app.js; the texts come from data/modes-data.js.
+// Only Warzone is published for now (MODES_DRAFT in app.js, switched off by tools/deploy.mjs): the other modes and /one-time
+// get no page here, and their menu links (data-draft in index.html) come out of the template. The /modes index lists the live ones.
+// To publish another, add its key here (and to modeLive in app.js); the /modes index and /one-time come back once all four are in
+const MODES_LIVE = ["warzone"];
+const { MODES_INFO, WARZONE_ZONES, WARZONE_SUPPORTS, PPC_BOSSES, ONE_TIME } = vm.runInNewContext(`${read("data/modes-data.js")}\n;({ MODES_INFO, WARZONE_ZONES, WARZONE_SUPPORTS, PPC_BOSSES, ONE_TIME })`);
+const MODE_LIST = [["warzone", "warzone", "Warzone"], ["ppc", "phantom-pain-cage", "Phantom Pain Cage"], ["clash", "clash-reflection", "Clash Reflection"], ["nrp", "norman-revival-plan", "Norman Revival Plan"]];
+const modeLinks = MODE_LIST.filter(([key]) => MODES_LIVE.includes(key)).map(([, path, name]) => [name, `modes/${path}`]);
+// The /modes index is the page of the Game Modes group of the side menu, so it is always published, with the modes already live
+const allModes = MODES_LIVE.length === MODE_LIST.length;
+add("modes", "Game Modes", `Rules, effects and rewards of the ${GAME} modes that come back every week or two${allModes ? ", and a checklist of the rewards you only get once" : ""}.\n${modeLinks.map(([name]) => name).join(" · ")}`,
+  image("assets/calculator/mode-warzone.png"), { links: [...modeLinks, ...allModes ? [["One-Time Rewards", "one-time"]] : []] });
+const modeExtra = {
+  warzone: `Zones: ${some(WARZONE_ZONES.list.map(z => z.area), 6)}\nFull-Realm Support: ${some(WARZONE_SUPPORTS.list.map(s => s.name), 6)}`,
+  ppc: `Ultimate bosses: ${some(PPC_BOSSES.list.map(b => b.name.replace(/"/g, "")), 6)}`
+};
+for (const [key, path, name] of MODE_LIST.filter(([key]) => MODES_LIVE.includes(key))) {
+  const info = MODES_INFO[key];
+  add(`modes/${path}`, name, [info.summary, `Unlock: ${info.unlock}`, modeExtra[key]].filter(Boolean).join("\n"), image(`assets/calculator/mode-${key}.png`),
+    { links: [...pages.has("modes") ? [["Game Modes", "modes"]] : [], ...modeLinks.filter(([, link]) => link !== `modes/${path}`), ["Planner", "calculator"]] });
+}
+const oneTimeBc = ONE_TIME.flatMap(set => set.items).reduce((sum, item) => sum + (item.bc || 0), 0);
+if (MODES_LIVE.length === MODE_LIST.length) add("one-time", "One-Time Rewards", `Checklist of the ${GAME} rewards paid only once: ${oneTimeBc.toLocaleString("en-US")} Black Cards and more from the story, challenges and starting missions.\n${ONE_TIME.map(set => set.title).join(" · ")}`,
+  image("assets/calculator/black-card.png"), { links: [["Game Modes", "modes"]] });
 add("updates", "Updates", "Changes made to Dominik, post by post: new pages, tools, builds and fixes.", DEFAULT_IMAGE);
 add("privacy", "Privacy", "How Dominik handles your data: what logging in with Discord shares, the cookies, how long things are kept, and your rights under the LGPD and the GDPR.", DEFAULT_IMAGE);
 add("account", "Account", "Your Dominik account: your teams, and your data to download or erase.", DEFAULT_IMAGE);
@@ -220,7 +273,8 @@ function clip(text) {
   }
   return out;
 }
-const template = read("index.html");
+// Menu links of pages still being built (data-draft) stay out of the published pages
+const template = read("index.html").replace(/^.*\sdata-draft[\s>].*\r?\n/gm, "");
 function swap(html, pattern, value) {
   if (!pattern.test(html)) throw new Error(`tag não encontrada no index.html: ${pattern}`);
   return html.replace(pattern, () => value);
@@ -262,7 +316,7 @@ for (const [path, page] of pages) {
 }
 // The home page keeps its own card and gets the links of the teams menu, which app.js builds
 const teamLinks = Object.entries(TEAM_LISTS).flatMap(([kind, { items }]) => items.map(item => [`${item} Teams`, `${kind}/${slug(item)}`]));
-const toolLinks = ["constructs", "assets/memories", "assets/weapons", "assets/resonances", "assets/cubs", "editor", "calculator", "timeline", "updates"].map(path => [pages.get(path).title, path]);
+const toolLinks = ["constructs", "teams", "assets", "assets/memories", "assets/weapons", "assets/resonances", "assets/cubs", "editor", "calculator", "timeline", ...["modes", "one-time", ...modeLinks.map(([, path]) => path)].filter(path => pages.has(path)), "updates"].map(path => [pages.get(path).title, path]);
 const homeText = template.match(/<meta property="og:description" content="([^"]*)">/)[1].replace(/&amp;/g, "&");
 const homeTitle = template.match(/<title>([^<]*)<\/title>/)[1].replace(/&amp;/g, "&");
 const homeImage = meta("property", "og:image", `${SITE}/${DEFAULT_IMAGE}?v=${fingerprint(DEFAULT_IMAGE)}`);

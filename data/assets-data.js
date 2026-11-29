@@ -16,7 +16,7 @@ const MEMORY_EFFECTS = {
   "Chang Wuzi": ["Physical DMG increases by 10%", "Harmonic Orbs' Base DMG increases by 100%. The effect of Piercing Blow launched by Hanying: Solacetune increases by 20%. Upon quitting the Lunartone Field, the field will still exist for 12s and deal 50% Physical DMG to enemies within it once every second."],
   "Charlotte": ["Basic Attacks deal 5% more DMG. ATK increases by 7%.", "Glowing Lanternlight deals 50% more Base DMG. Afterglow Shadow deals 100% more Base DMG. Every time upon entering Luminous Realm, rearranges the Signal Orbs when casting Glowing Lanternlight."],
   "Chen Jiyuan": ["ATK increases by 3% and Ice DMG increases by 7%", "Extra DMG Bonus increases by 10%. Attacking a target will inflict them with Frost, reducing their Ice Resistance by 15% for 8s (10s cooldown on the same target). Attacking targets affected by Frost will trigger an Icy Blast that deals 600% Ice DMG (6s cooldown on the same target)."],
-  "Chaos": ["ATK increases by 5% and Nihil DMG increases by 5%.", "Prayer and Glory gained from pinging Signal Orbs increase by 50%. Base DMG of the I Among All Things follow-ups increases by 36%."], // CN beta, see BETA_PREVIEW
+  "Chaos": ["ATK increases by [r]5%[/r] and Nihil DMG increases by [r]5%[/r].", "[r]Prayer[/r] and [r]Glory[/r] gained from pinging Signal Orbs increase by [r]50%[/r]. Base DMG of the [r]I Among All Things[/r] follow-ups increases by [r]36%[/r]."], // CN beta, see BETA_PREVIEW
   "Cleopatra": ["Nihil DMG increases by 10%", "Gains Eclipse Points 100% faster. Luna: Oblivion gains 30% Extra DMG Bonus when in Main Sequence/Finality."],
   "Clusius": ["Fire DMG increases by 5% and Ignition DMG increases by 10%.", "When casting a Signature Move, ATK increases by 5% and Ignition DMG increases by 10% for 10s. Duration resets every time it is triggered."],
   "Cogito": ["ATK increases by 5% and Lightning DMG and Glaciation DMG increase by 5%.", "Extra DMG of Delve, Manifest, Deflect, Infuse, and Recede increases by 100%."],
@@ -95,7 +95,8 @@ const MEMORY_EFFECTS = {
 };
 
 // [owner, weapon name, weapon type, image path, effect, optional rank]
-// Standalone 5-star weapons have no frame owner, so they appear only in All.
+// Standalone 5-star weapons have no frame owner in the row. FIVE_STAR_WEAPON_OWNERS below gives most of them one (their element tab);
+// the rest show in the tab of every element whose frames use their type.
 const FIVE_STAR_WEAPONS = [
   ["", "Abyss Forgefire", "Cross Cannon", "assets/weapons/5stars/e2heavycrossmd020011.png", "Grants +10% Dark DMG.", 5],
   ["", "Animus", "Co-Bot", "assets/weapons/5stars/e2ballrobotmd020011.png", "When No. 21: XXI uses a Shadow Prism attack or interrupts an enemy, the Co-Bot releases a Force Wave for 50% AoE Dark DMG (1s cooldown). Twilight Matrix and Resonance Pulse gain 10% Extra DMG Bonus.", 5],
@@ -107,7 +108,7 @@ const FIVE_STAR_WEAPONS = [
   ["", "Clock Hands", "Zafkiel: Dual Guns", "assets/weapons/5stars/e2kurumimd020011.png", "Grants +10% Dark DMG.", 5],
   ["", "Comet's Edge", "Mantis Blades", "assets/weapons/5stars/e2bangbinatamd020011.png", "Grants +10% Ice DMG.", 5],
   ["", "Crowned Laurel", "Bowstring Rapier", "assets/weapons/5stars/e2lyreswordmd020011.png", "Grants +10% Physical DMG.", 5],
-  ["", "Cruel Oath", "Katana", "assets/weapons/5stars/e39smd010011.webp", "Overclock Indicator DMG increases by 10%.", 5],
+  ["", "Cruel Oath", "Katana (NieR)", "assets/weapons/5stars/e39smd010011.webp", "Overclock Indicator DMG increases by 10%.", 5],
   ["", "Cyan Blossom", "Lotus Wheel", "assets/weapons/5stars/e2lotusblademd020011.png", "Grants +10% Lightning DMG.", 5],
   ["", "Dark Moon", "Chakram", "assets/weapons/5stars/e2circlemd020011.png", "Grants +10% Nihil DMG.", 5],
   ["", "Death's Plume", "Judgment Scythe", "assets/weapons/5stars/e2sicklemd020011.png", "Grants +10% Nihil DMG.", 5],
@@ -151,6 +152,7 @@ const FIVE_STAR_WEAPONS = [
   ["", "Reversal Node", "Halberd Blade", "assets/weapons/5stars/e2lamiyamd020011.png", "Grants +10% Dark DMG.", 5],
   ["", "RL-03C Black Spike", "Spear Shield", "assets/weapons/5stars/e2spearmd020011.png", "After casting a small-, medium-, or wide-area electromagnetic beam, gain 10% ATK for 3s; further triggers refresh the duration.", 5],
   ["", "Rock Cannon", "Bladed Cannon", "assets/weapons/5stars/e3rockcannon5md010011.png", "Grants +10% Fire DMG.", 5],
+  ["", "Scarlet Star", "Chrono Spindle", "assets/weapons/5stars/Scarlet Star.webp", "Nihil DMG increases by [r]10%[/r].", 5], // CN beta (BETA_PREVIEW)
   ["", "Skybound Beats", "Digital Warboots", "assets/weapons/5stars/e2shoesmd020011.png", "Grants +10% Ice DMG.", 5],
   ["", "Skyradiance", "Lance", "assets/weapons/5stars/e2dragonlancemd020011.png", "Grants +10% Physical DMG.", 5],
   ["", "Solar Ring", "Amplifier", "assets/weapons/5stars/e2ringmd020011.png", "Pinging three Signal Orbs of different colors within 6s grants 15% All DMG for 8s.", 5],
@@ -168,7 +170,8 @@ const FIVE_STAR_WEAPONS = [
   ["", "Yuan Night", "Dagger", "assets/weapons/5stars/e2daggermd090011.png", "Dealing DMG has a 20% chance to release a Yuanxiao for 15% Physical DMG (1s cooldown).", 5],
 ];
 
-// 6-star weapons that no frame in the Assets pages owns, and every weapon of 4 stars or fewer. All-only, like the 5-star ones above.
+// 6-star weapons that no frame in the Assets pages owns, and every weapon of 4 stars or fewer. With no owner, each shows in the tab of
+// every element whose frames use its type (weaponRows in app.js).
 // Source: https://huaxu.app/na/wiki/weapons. 3 and 2-star weapons have no weapon skill, so their effect is empty.
 const OTHER_WEAPONS = [
   ["", "Baji", "Gauntlets", "assets/weapons/6stars/e3glovemd010011.png", "Ice DMG increases by 15%. Creates Mirror Crystals for 8s after casting Flowing Whirlpool or QTE skill.", 6],
@@ -236,6 +239,7 @@ const OTHER_WEAPONS = [
   ["", "Blast Hammer Prototype", "Blast Hammer", "assets/weapons/4stars/e2hammermd010011.png", "Extra DMG Bonus of Radiant Whirlwind Increases by 10%.", 4],
   ["", "Bleak Scythe", "Scythe", "assets/weapons/4stars/e2sickmd040011.png", "Extra DMG Bonus increases by 7% when attacking enemies with Super Armor.", 4],
   ["", "Bullet Ant", "Gun Set", "assets/weapons/4stars/e2riflemd010011.png", "Extra DMG Bonus of Frost Spin increases by 10%.", 4],
+  ["", "Celestial Ivory", "Chrono Spindle", "assets/weapons/4stars/Celestial Ivory.webp", "ATK increases by [r]5%[/r].", 4], // CN beta (BETA_PREVIEW)
   ["", "Collaborator", "Co-Bot", "assets/weapons/4stars/e2ballrobotmd010011.png", "Temporary Core: Whenever No. 21: XXI performs Shadow Prism attacks, the Co-Bot unleashes a Force Wave that deals 50% AOE Dark DMG to enemies (only triggers once per second).", 4],
   ["", "Composite Armaments Prototype", "Composite Armaments", "assets/weapons/4stars/e2superlimd010011.png", "Fire DMG increases by 5%.", 4],
   ["", "Dusk Mirage", "Swordstaff", "assets/weapons/4stars/e2bigswordmd010011.png", "Increases CRIT DMG by 10%.", 4],
@@ -303,7 +307,7 @@ const OTHER_WEAPONS = [
   ["", "Standard Knife", "Katana", "assets/weapons/2stars/e1swordmd020011.png", "", 2],
 ];
 
-// Recommended owners stay separate from the standalone weapon rows so they remain All-only and out of Team Builder.
+// Recommended owners stay separate from the standalone weapon rows: they put a weapon in its owner's element tab, and make-catalog gives it to that frame.
 const FIVE_STAR_WEAPON_OWNERS = {
   "Abyss Forgefire": "Adelyde: Anabasis",
   "Animus": "No.21: XXI",
@@ -351,6 +355,7 @@ const FIVE_STAR_WEAPON_OWNERS = {
   "Reversal Node": "Lamia: Lost Lullaby",
   "RL-03C Black Spike": "Rosetta: Rigor",
   "Rock Cannon": "BLACK★ROCK SHOOTER",
+  "Scarlet Star": "Chaos",
   "Skybound Beats": "Teddy: Spectre",
   "Skyradiance": "Veronica: Aegis",
   "Solar Ring": "Luna: Laurel",
@@ -424,8 +429,16 @@ const FIVE_STAR_WEAPON_OWNERS = {
 };
 
 // Weapon type of the frames that have no weapon row (from the GRAY RAVENS wiki)
+// Weapons with no frame of their own that came out with one (its 4-star and 5-star weapons, sent with the frame): their release
+// (patch and order) is that frame's. A weapon in FIVE_STAR_WEAPON_OWNERS already follows its owner
+const WEAPON_RELEASE_FRAME = { "Celestial Ivory": "Chaos", "Cruel Oath": "9S" };
+// Patch of the weapons with no frame to follow, from the user's notes. "Base Game": CN 2019-12-05, Global 2021-07-16
+const WEAPON_PATCH = Object.fromEntries(["Inverse - Chimera", "Lotus Berserker", "Sirius", "Type Zero", "Guardian Mount", "Kuji no Sada",
+  "Lightning Spark", "Fish Mount", "Noise", "Unbranded Blade", "Chainsaw", "Combat Knife", "Semi-Auto Turret", "Levitator", "Standard Knife"]
+  .map(name => [name, "Base Game"]));
 const WEAPON_TYPE_EXTRA = { "Lucia: Lotus": "Katana", "Liv: Luminance": "Levi-Gun" };
 const WEAPON_USERS = {
+  "Katana (NieR)": ["9S"],
   "Katana": ["Lucia: Lotus", "Lucia: Dawn", "Lucia: Crimson Abyss", "Lucia: Plume", "Vera: Rozen"],
   "Levi-Gun": ["Liv: Eclipse", "Liv: Lux", "Liv: Luminance"],
   "Dual Guns": ["Lee: Palefire", "Lee: Entropy", "Sophia: Silverfang"],
@@ -495,7 +508,7 @@ const WEAPONS = [
   ["Ayla: Brilliance", "Faded Color", "Scythe", "ayla-brilliance/Arma - Ayla Brilliance (5).png", "QTEs and 3-Pings grant 10% Extra DMG Bonus for 4s; further triggers refresh the duration."],
   ["Bianca: Crepuscule", "Aurora", "Lashblade", "bianca-crepuscule/Arma - Bianca Crepuscule.png", "ATK increases by 10%. Gains 1 Signal Orb for every 3 Commandment consumed, up to 12 per entry."],
   ["Bridget: Ardeo", "Everburning Ray", "Tactical Tonfas", "bridget-ardeo/Arma - Bridget (5).png", "Grants +10% Fire DMG."],
-  ["Chaos", "Judgment of Atropos", "Chrono Spindle", "chaos/Arma - Chaos.png", "ATK increases by 10%. Casting Butterfly Effect or Absolute Annihilation grants 12 extra Signature Energy. Arrival of Fate and I Among All Things deal 30% more DMG. The first I Among All Things of each entry grants 3 same-color Signal Orbs."], // CN beta, see BETA_PREVIEW
+  ["Chaos", "Judgment of Atropos", "Chrono Spindle", "chaos/Arma - Chaos.webp", "ATK increases by [r]10%[/r]. Casting [r]Butterfly Effect[/r] or [r]Absolute Annihilation[/r] grants [r]12[/r] extra Signature Energy. [r]Arrival of Fate[/r] and [r]I Among All Things[/r] deal [r]30%[/r] more DMG. The first [r]I Among All Things[/r] of each entry grants [r]3[/r] same-color Signal Orbs."], // CN beta, see BETA_PREVIEW
   ["Chrome: Glory", "Apollo", "Gunblade", "chrome-glory/Arma - Chrome Glory.png", "Ice DMG increases by 15%, QTE and any 3-Ping skill can trigger Frost Corrosion."],
   ["Dante", "Devil Sword Dante", "Devil Sword", "dante/Arma - Dante.png", "ATK increases by 10%. After casting SDT - Sin Inferno or SDT - Final Judgement, gains a Signal Orb and converts the remaining SDT into DT. For every 30 SDT converted, additionally gains a Signal Orb. When more than 60 SDT is converted, gains 6 Devil Arm Energy."],
   ["Discord: Secator", "Spinebreaker", "Scissors", "discord-secator/Arma - Discord (5).png", "Grants +10% Physical DMG."],
@@ -632,7 +645,7 @@ const WEAPON_STATS = {
   "Odette": [382, 211], "Pale Plume": [354, 201], "Phoenix Edge": [379, 195], "Polar Night": [382, 201],
   "Progressive Knife": [390, 191], "Raijin": [354, 197], "Ray Slasher": [354, 201], "Red Shift": [379, 191],
   "Red Sprite": [393, 195], "Returning Wind": [336, 201], "Reversal Node": [372, 201], "RL-03C Black Spike": [372, 186],
-  "Rock Cannon": [365, 203], "Skybound Beats": [354, 201], "Skyradiance": [354, 201], "Solar Ring": [390, 211],
+  "Rock Cannon": [365, 203], "Scarlet Star": [354, 201], "Skybound Beats": [354, 201], "Skyradiance": [354, 201], "Solar Ring": [390, 211],
   "Sparkle ZL-09 - Mod": [354, 201], "Spindrift Shimmer": [354, 201], "Spinebreaker": [354, 201], "Star Of Bethlehem": [363, 183],
   "Stone Heart": [372, 209], "Trio-Claws": [372, 201], "Type-4O Lance": [372, 201], "Virtuous Contract": [379, 211],
   "White Night's Noise": [354, 195], "White Qilin": [379, 191], "Whitefrost Ruler": [375, 217], "Yamato - Kageuchi": [365, 203],
@@ -657,7 +670,7 @@ const WEAPON_STATS = {
   "Zero Scale": [445, 254], "Aftershock Halberd": [224, 131], "Flamethorn": [224, 131], "Iron Star Type VI": [260, 137], "LB - Flash Prototype": [224, 131], "Noise": [218, 124], "Unbranded Blade": [224, 121], "Apocalypse": [244, 131],
   "Armor Break Type IX": [240, 124], "Astray Explorer": [235, 121], "Atoll": [235, 131],
   "Black Raven": [224, 131], "Blast Hammer Prototype": [235, 131], "Bleak Scythe": [218, 131],
-  "Bullet Ant": [233, 131], "Collaborator": [233, 132], "Composite Armaments Prototype": [249, 128],
+  "Bullet Ant": [233, 131], "Celestial Ivory": [224, 131], "Collaborator": [233, 132], "Composite Armaments Prototype": [249, 128],
   "Dusk Mirage": [242, 131], "Emerald Quill": [240, 128], "Firecrash": [224, 131],
   "Fish Mount": [213, 131], "Flange": [224, 131], "Folded Edge": [224, 131],
   "Frontier Foliage": [224, 131], "Genesis": [247, 135], "Golden Heart": [224, 131],
@@ -678,6 +691,81 @@ const WEAPON_STATS = {
   "Machete": [109, 64], "Practice Bow": [112, 64], "Semi-Auto Turret": [99, 61],
   "Standard Pistol": [109, 61], "Standard Scythe": [101, 61], "Levitator": [35, 21],
   "Standard Knife": [37, 19],
+};
+
+// Name of each weapon's effect, shown as the heading of its Effect section. Source: weaponSkill.name on
+// https://api.huaxu.app/servers/na/weapons/<slug> (matched by name, or by icon when the site uses the wiki's name). 3 and 2-star
+// weapons have none
+const WEAPON_SKILL_NAMES = {
+  "★Rock Cannon": "Leaping Stars", "Abyss Forgefire": "Kindled Clarity", "Aftershock Halberd": "Aftershock System",
+  "Akasha Keyblade": "Grand Wonder", "Alpha-Omega": "All Is One", "Animus": "Memories Resonance", "Apocalypse": "Mediation Melody",
+  "Apollo": "Apollo's Glory", "Armor Break Type IX": "Star-Piercing Punch", "Astraea": "Paradise Regained",
+  "Astray Explorer": "Split Road", "Atoll": "Ebbing Tide", "Aurora": "Dawn Prevails", "Baji": "Eight Pinnacles",
+  "Base Fog": "Noise Density", "Benediction": "Ring of Praise", "Berserk Fusion": "Chaos Particle", "Big Kamui": "Unified Will",
+  "Bipolar Star Rift": "Faithful Oath", "Black Raven": "Resonance Heating", "Blast Hammer Prototype": "Test Circuit",
+  "Bleak Scythe": "Color of Bleakness", "Blooming Rose": "Opening Fireworks", "Bullet Ant": "Heavy Barrel", "BX-02M Fellfrost": "Reverb",
+  "Celestial Reflection": "Prayer for Reunion", "Cestus": "Radiant Barrier", "Clock Hands": "Inverse Order",
+  "Collaborator": "Magnetic Wave Field", "Comet's Edge": "Chilling Evisceration", "Composite Armaments Prototype": "Kinetic Bonus",
+  "Crimson Birch": "Crimson Snow", "Crimson Howl": "Baryon Combustion", "Crowned Laurel": "Returning Melody", "Cruel Oath": "Oath",
+  "Cruel Oath - Mod": "Oath - Mod", "Cyan Blossom": "Floating Pool", "Dark Falcon": "Polymorphic Awakening", "Dark Moon": "Deconstruction",
+  "Darkness": "Shadow Burst", "Death's Plume": "Corrupted Dreamweave", "Deathless Flame": "Undying Flame",
+  "Despair Breaker": "Darkstar Convergence", "Devil Hunter Sword": "Burn All Demons",
+  "Devil Sword Dante": "The Sword That Unites Man and Devil", "Dragon Wind": "Storm Hunt", "Dream Roamer": "Dream Verse",
+  "Dual Rainbows": "Parhelion Halo", "Durendal": "Immortality", "Dusk Mirage": "Sharp Blade", "Dynamo Greatsword": "Variable Arms",
+  "Edges of the Twisted Ribbon": "Tide Lock", "Emerald Quill": "Night Surge", "Empyrean Wrath": "Celestial Shattering",
+  "Eternal Peace": "Eye of Horus", "Everburning Ray": "Defying Obstacles", "FA2D-AP": "Second Explosion", "Faded Color": "Line Drawing",
+  "Falcon E-3320": "Sharpshooter", "Fiery Twilight": "Scorching Sky", "Final Arbiter": "Resurrection Beyond",
+  "Firecrackers": "Light Firecrackers", "Firecrash": "Falling Star", "Fish Mount": "Deep Pursuit", "Flamethorn": "Piercing Blaze",
+  "Flamewing of Dawn": "The Vow of Eternal Flame", "Flange": "Boundary Correction", "Folded Edge": "Void Cleave",
+  "FPT-II - Mod": "Turbocharged", "Frontier Foliage": "Viridiscent Melody", "Fudo Myo-o": "Thunderbow's Return",
+  "Fusion Dragon": "Raging Red", "Galatea": "White Sculpture", "Genesis": "Eternal Starting", "Glazed Enigma": "Dawn Shadow",
+  "Glimpse": "Rageful Abyss", "Gloomlight": "Saturated Loading", "Glorious Knight": "Forged with Lightning",
+  "Golden Heart": "Infinite Impossibility", "Gray Iron": "Change of Stars", "Grief's End": "Critical Harvest",
+  "Guardian Mount": "Chain Combo", "Guiyun": "Cleansing", "Gungnir": "Everlasting Brilliance", "Hacker's Tune": "Soundwave Penetration",
+  "Hear the Bell": "Dazzling Zoom", "Heartless Blades": "Overlaid Bladedge", "Hecate": "Deep Scar", "Hestia": "Sacred Flame Ripples",
+  "Hope of the Village": "\"Reinforcement Level +15\"", "Hour & Minute": "Time Mark", "Hunter Knife": "Silent Hunter",
+  "Hydro Heat": "Fire Chain", "Illuminare": "Big Bang", "Implosion": "Helium Flash", "Infinity": "Dragon Boost",
+  "Inverse - Chimera": "Fusion Shadow", "Inverse - Shadow": "Inverse Shadow", "Iron Star Type VI": "Transcendence",
+  "Iron Vow": "True Accord", "Kara Type 1 Gunblade": "Efficient Conversion", "Key of Tempus Gate - Stokes": "Reverse Dimension",
+  "Kuji no Sada": "Phantom Sword", "Laceration": "True Tone", "LB - Flash Prototype": "Shattering the Chains",
+  "Lethal Shadow": "Dark Erosion", "Lightless Dusk": "Lone Voyage", "Lightning Devourer": "Scorching Lightning",
+  "Lightning Spark": "Echo Halls", "Load & Rest": "Bite the Dust", "Lotus Berserker": "Blade of Fury",
+  "Lotus Wheel MW-03 Prototype": "Soaring Plume", "Lunar Stride": "Swift Planet", "Magma Pillar": "Unquenchable",
+  "Managarm": "Night Hound", "Marrow's Glimmer": "Vacuum Halo", "Metis": "Hidden Current", "Mirage Halberd": "Mirage Amplifier",
+  "Mirage Halberd: Amalga": "Type-3 Amalgamation", "Mist Netherlight": "Haunting Abyss Spirit", "Moonside Petal": "Prismatic Stretch",
+  "Neapolitan Solo": "Dark Spring Solo", "Neon Wayfarer": "Neo-Dimensional Punk", "Night Sunderer": "Final Judgment",
+  "Nightblaze": "Shadebloom", "Noise": "Shed Excess", "Nuclear Meltdown δ": "Critical Fusion",
+  "Obituary for Yesterday": "Nocturnal Crossing", "Odette": "Swan Lake", "Oriflamme": "Sharp Cut", "Orpheus' Lullaby": "Eternal Resonance",
+  "Osseous Guillotine": "Asunder Deep", "Overture": "Prologue", "Ozma": "Eridani Perturbation",
+  "Paintbrush Prototype": "Heart of Kaleidoscope", "Pale Plume": "Blade Surge", "Peacemaker": "Soul Strike", "Perpetuity": "Full Moon",
+  "PESW-II - Mod": "Forced Encapsulation", "Phoenix": "Eternal Hymn", "Phoenix Edge": "Light Ranger", "Photophage": "Photophage Phantom",
+  "Pioneer": "Pioneer Blade", "Polar Night": "Candlelight", "Progressive Knife": "Energy Berserk", "Prometheus": "The Liberated Avalon",
+  "Pulley Bow": "Concentrated Neutralization", "Purple Peony": "Color Splash", "Qinghe": "Marvel", "Rage": "Overload Muzzle",
+  "Raijin": "Thunderous Purge", "Ramiel": "Now, I Am the Master", "Rasetsu": "Rapid Radiance",
+  "Ratchet Blade AX-01 Prototype": "Tribulation", "Ray Slasher": "Blazing Drive", "Reappearance": "Crimson Tide",
+  "Reconstruction of Law": "Obliteration", "Red Shift": "Star Burst", "Red Sprite": "Thundict", "Renewed Dawn": "Twilight Dreams",
+  "Returning Wind": "Greening Zephyr", "Reversal Node": "Raging Tide", "Rifled Gun": "Broken Helix",
+  "Ripples of the Aloft Sea": "Soul Adrift", "RL-03C Black Spike": "Collapsing Edge", "Rock Cannon": "Leaping Stars",
+  "Rosy Silhouette": "Bloodshed", "Sakura": "Falling Blossoms", "Sarastro": "Mirage Light Concerto", "Sariel": "Bramble Heart",
+  "Scale": "Judgement", "Scion": "Measurement Theory", "Severed Rain": "Lone Light", "Shield Axe ZL-07 Prototype": "Night Wandering",
+  "Sirius": "Energy Incarnate", "Skybound Beats": "Particle Rhythm Game", "Skyradiance": "Draconic Impalement", "Smiter": "Condemnation",
+  "Snore": "Wide Energy Pressure", "Solar Flare": "Conflagration", "Solar Ring": "Lunar Eclipse",
+  "Sorrow of Fata Morgana": "End and Start", "Soul Ripper": "Zero Pierce", "Sound of Silence": "Stark Perseverance",
+  "Sparkle ZL-09 - Mod": "Guiding Light", "Spindrift Shimmer": "Feedback Oscillation", "Spinebreaker": "Silent Metamorphosis",
+  "St. Elmo": "St. Elmo's Fire", "Standard Gunblade": "Ice Modification", "Standard MK II": "Star Cluster",
+  "Standard Mode": "Minuet Variation", "Standard Tactical Tonfas": "Gravity Surge", "Star Of Bethlehem": "Merry Christmas!",
+  "Star of Niflheim": "Ember Adrift", "Star Voyager": "All of Nature", "Starlight Glare": "Transcendent Omni Slash",
+  "Stone Heart": "Heart of Gravel", "Suppressor": "Precision Suppression", "Swiftplume": "Bladevore", "Thanatos": "Solar Cleave",
+  "The Last Answer": "Realm of Nothingness", "Tokarev": "Resonance Vibration", "Tonitrus": "Raging Tempest",
+  "Trio-Claws": "Hunting Instinct", "Type Zero": "Original Number", "Type-4O Lance": "Rebel", "Type-4O Lance - Mod": "Rebel - Mod",
+  "Unbranded Blade": "Unbranded Slash", "Unforsaken Beacon": "All Flames as One", "Verse Abiding": "Crystal Dream",
+  "Virtuous Contract": "Contract", "Virtuous Contract - Mod": "Contract - Mod", "Waldmeister": "Serenade",
+  "White Crest": "Aberration Angle", "White Night's Noise": "Mimic Interference", "White Qilin": "Formless Palm",
+  "Whitefrost Ruler": "Falling Moon", "Wind, Sand and Stars": "Retrograde Mire", "Wolf Fang": "Predator's Maxim",
+  "Yamato": "The Sword That Separates Light from Darkness", "Yamato - Kageuchi": "Dimension Shatter", "Yuan Night": "Fallen Yuanxiao",
+  "Zero Scale": "Cycle of Stars",
+  // CN beta, from the community CN Beta Translation doc (see BETA_PREVIEW)
+  "Judgment of Atropos": "Final Descent", "Scarlet Star": "Blazing Orbit", "Celestial Ivory": "Oracle Remnant"
 };
 
 // CUB skills by character folder, as [name, effect at level 5], in the order of the files "CUB - Skill 1" to "CUB - Skill 6".
@@ -1011,6 +1099,15 @@ const CUB_SKILLS = {
     ["Quenching Array", "Increases the carrier's ATK by 100."],
     ["Patrol Shuttle", "Diamaton's Active Skills deal [b]70%[/b] more damage."]
   ],
+  // CN beta: texts and colors from the community CN Beta Translation doc (see BETA_PREVIEW)
+  "chaos": [
+    ["Thousandfold Dimension / Radiant Descent", "Thousandfold Dimension: After pinging a total of 6 basic Signal Orbs, the CUB button will become available. After casting, Tiamat appears near the target and circles around it, summoning powerful winds to gather enemies together and dealing [r]3[/r] instances of [r]600%[/r] Nihil DMG.\n\nRadiant Descent: After pinging a total of 6 basic Signal Orbs, the CUB button will become available. After casting, Tiamat dives down to the side of the target, spreads her wings, and fires light projectiles, dealing [r]6[/r] instances of [r]310%[/r] Nihil DMG."],
+    ["Harmonious Realms", "After Chaos casts [r]Enlighten All Ages[/r] or [r]Blissful Liberation[/r] with Tiamat equipped, Tiamat will fly alongside her to launch a joint attack, dealing [r]1[/r] instance of [r]3000%[/r] Nihil DMG. Meanwhile, Base DMG of [r]I Among All Things[/r] increases by [r]10%[/r]. If [r]Sealed Words[/r] was cast, Base DMG of Follow-up Attacks additionally increases by [r]17%[/r]. If [r]Arrival of Fate[/r] was cast, Base DMG of Follow-up Attacks additionally increases by [r]20%[/r]."],
+    ["Law of Void", "Increases the carrier's Nihil DMG by [r]10%[/r]."],
+    ["Resonant Echoes", "Each time Tiamat casts an Active Skill, the carrier's Extra DMG Bonus increases by [r]5%[/r] for [r]8s[/r]. Repeated triggers refresh the duration."],
+    ["Harbinger of Chaos", "Increases the carrier's ATK by [r]100[/r]."],
+    ["Wings of Void", "Tiamat's Active Skills deal [r]70%[/r] more DMG."]
+  ],
   "qu-shukra": [
     ["Emerald Wings: Ice / Chilling Plumes: Ice", "Emerald Wings: Ice: After pinging a total of 6 basic Signal Orbs, the CUB button will become available. After casting, Huiyu will quickly dive to the target and hover around them, dealing [r]1500%[/r] Ice DMG and pulling in nearby enemies.\n\nChilling Plumes: Ice: After pinging a total of 6 basic Signal Orbs, the CUB button will become available. After casting, Huiyu will teleport above the target, spreading its wings and summoning ice spikes before the target. Then, Huiyu will flap its wings to launch ice spikes, dealing [r]600%[/r] Ice DMG 3 times."],
     ["Battle Song of Dragon Children", "When Qu: Shukra casts [b]Will Bearer[/b] or [b]Mountain Caller[/b] with Huiyu equipped, her ATK will increase by [b]30%[/b] for 5s. When [b]Enthronement[/b] begins, she will summon Huiyu to launch a joint attack, dealing [b]2500%[/b] Ice DMG."],
@@ -1064,7 +1161,7 @@ const EXTRA_CUBS = [
   ["Huiyu", "Qu: Shukra", "S", "Ice", "assets/characters/qu-shukra", true],
   ["Mirage Blades", "Vergil", "S", "Physical", "assets/characters/vergil", true],
   ["Cavaliere", "Dante", "S", "Fire", "assets/characters/dante", true],
-  ["Tiamat", "Chaos", "S", "Nihil", "assets/characters/chaos", false], // CN beta: no skill text yet
+  ["Tiamat", "Chaos", "S", "Nihil", "assets/characters/chaos", true], // CN beta, from the community CN Beta Translation doc
   ["Shadow Wing", "Watanabe: Epitaph", "S", "Fire", "assets/characters/watanabe-epitaph", true],
   ["Wrathfang", "Vera: Geiravor", "S", "Fire", "assets/characters/vera-geiravor", true],
   ["Ignis", "Kamui: Aeternion", "S", "Fire", "assets/characters/kamui-aeternion", true],
@@ -1266,16 +1363,17 @@ const BETA_PREVIEW = {
       "Leader - Harmony of All": "诸声同律", "Originator": "源质", "Ultima Awaken": "终阶解放",
       "Chaos of All Dreams": "混沌万梦", "Primordial Creation": "太初有为", "The I Once was in Sea": "海中故我"
     },
-    // The kit seen on the test server: each item has its own page (WEAPONS, MEMORY_TABS, EXTRA_CUBS), with the warning above it
+    // The kit seen on the test server: each item has its own page (WEAPONS, MEMORY_TABS, EXTRA_CUBS), with the warning above it.
+    // A kind can list several items: [[name, Chinese name, note], ...]
     items: {
-      weapon: ["Judgment of Atropos", "阿特洛波斯之裁"],
+      weapon: [["Judgment of Atropos", "阿特洛波斯之裁"], ["Scarlet Star", "绯迹星梭"], ["Celestial Ivory", ""]],
       memory: ["Chaos", "卡俄斯"],
-      cub: ["Tiamat", "提安马特", "Tags: Pull, Damage. Recommended element: Nihil. Transformable. Its skills were not shown in the video."]
+      cub: ["Tiamat", "提安马特", "Tags: Pull, Damage. Recommended element: Nihil. Transformable."]
     },
     // The recommended build screen of the test server
     gear: [
       ["Recommended build · SSS", "Judgment of Atropos", "阿特洛波斯之裁", "Weapon: Judgment of Atropos.\nMemories: 4× Chaos (卡俄斯) and 2× Kuriko (库莉珂, a 6-star set).\nC.U.B.: Tiamat."],
-      ["Recommended build · SS3", "绯迹星梭", "", "Weapon: 绯迹星梭, a 5-star weapon whose English name and effect were not shown.\nMemories: 4× Chaos (卡俄斯) and 2× Kuriko (库莉珂).\nC.U.B.: Tiamat."]
+      ["Recommended build · SS3", "Scarlet Star", "绯迹星梭", "Weapon: Scarlet Star, the 5-star Chrono Spindle.\nMemories: 4× Chaos (卡俄斯) and 2× Kuriko (库莉珂).\nC.U.B.: Tiamat."]
     ]
   },
   "Ishmael: Parhelion": {
@@ -1299,7 +1397,16 @@ const FRAME_PATCH = {
 // Patch of the memories with no signature frame, from the "New memory set" lines on the patch pages of the Fandom wiki
 const MEMORY_PATCH = {
   ...Object.fromEntries(["Gloria", "Condelina", "Shakespeare", "Heisen", "Darwin", "Hanna", "Cottie", "Da Vinci", "Catherine", "Einsteina",
-    "Philip II", "Guinevere", "Frederick", "Bathlon", "Patton", "Chen Jiyuan", "Koya"].map(name => [name, "Base Game"])),
+    "Philip II", "Guinevere", "Frederick", "Bathlon", "Patton", "Chen Jiyuan", "Koya", "Carrielynn", "Aife", "Mozart", "Ike",
+    // Kuriko Eternal was a pre-registration reward
+    "Kuriko - Eternal"].map(name => [name, "Base Game"])),
+  // From the patch notes on each grayravens.com patch page (and its "Events" page): the Global patch that brought the set.
+  // Vera's is not in them: it comes from the Global "Across the Ruined Sea" event list
+  "Boudica": "Grand Blue",
+  "Lucia - Summer Daze": "Nona Ouroboros", "Liv - Reindeer": "Kowloong Metropolis", "New Year Fireworks": "Grand Blue",
+  "Lantern Festival - Reunion": "Grand Blue", "Liv - Ceremony": "Grand Blue", "Lee - Celebration under the Moon": "Untold Naraka",
+  "Liv - United": "The Surviving Lucem", "Chrome - Banquet": "A New Divide", "Vera - Scarlet Summers": "Across the Ruined Sea",
+  "Luna - Fullmoon Laurel": "Wintry Shackles", "Bianca - Tipsy Night": "Everglowing Justice", "Cerberus - Rave Party": "Lamento di Phantasma",
   "Liliana": "Polaris Bond", "Wilde": "Shaper's Ripples", "Klenova": "Dream Till the Timeless End",
   "Poincare": "Where Nightmares Dwell", "Bunsen": "Withering Crown", "Clusius": "Homecoming Voyage"
 };

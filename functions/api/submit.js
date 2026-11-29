@@ -6,7 +6,10 @@ import { teamProblem, cleanTeam } from "../../server/team.js";
 import { DAY, HOUR, forgetOldAddresses, ipHash, json, needUser, readJson, sha } from "../../server/session.js";
 
 const MAX_BODY = 30000;      // characters; a full team is under half of this
-const PER_HOUR = 3, PER_DAY = 5; // teams one account (and one address) can publish
+// Teams one account (and one address) can publish on each element page (energy/fire, effect/ignition...)
+// in 24 hours. Every page has its own count, so 5 on Fire still leaves 5 for Dark
+const PER_PAGE_DAY = 5;
+const PER_HOUR = 10;         // and on all pages together in one hour, so nobody fills every page at once
 const MIN_WAIT = 10e3;       // nobody builds a team in under 10 seconds
 const STAMP_LIFE = 12 * HOUR;
 
@@ -47,13 +50,15 @@ export async function onRequestPost({ request, env }) {
 
   const now = Date.now(), address = await ipHash(request, env), hash = await sha(JSON.stringify(team));
   const counts = `SELECT
-      (SELECT COUNT(*) FROM teams WHERE (user_id = ?1 OR ip_hash = ?2) AND created > ?3) AS hour,
-      (SELECT COUNT(*) FROM teams WHERE (user_id = ?1 OR ip_hash = ?2) AND created > ?4) AS day`;
-  const over = row => row.hour > PER_HOUR || row.day > PER_DAY;
-  const seen = await env.DB.prepare(`${counts}, (SELECT COUNT(*) FROM teams WHERE hash = ?5) AS same`)
-    .bind(user.id, address, now - HOUR, now - DAY, hash).first();
+      (SELECT COUNT(*) FROM teams WHERE (user_id = ?1 OR ip_hash = ?2) AND created > ?3 AND page = ?4) AS here,
+      (SELECT COUNT(*) FROM teams WHERE (user_id = ?1 OR ip_hash = ?2) AND created > ?5) AS hour`;
+  const limited = (row, max = 0) => row.here > PER_PAGE_DAY - max ? "limit" : row.hour > PER_HOUR - max ? "hour-limit" : "";
+  const seen = await env.DB.prepare(`${counts}, (SELECT COUNT(*) FROM teams WHERE hash = ?6) AS same`)
+    .bind(user.id, address, now - DAY, team.page, now - HOUR, hash).first();
   if (seen.same) return json({ error: "duplicate" }, 409);
-  if (seen.hour >= PER_HOUR || seen.day >= PER_DAY) return json({ error: "limit" }, 429);
+  // Before the insert a full count already says no (max = 1); after it, the new row is in the count
+  const before = limited(seen, 1);
+  if (before) return json({ error: before }, 429);
 
   let added;
   try {
@@ -69,9 +74,10 @@ export async function onRequestPost({ request, env }) {
   const id = added.meta.last_row_id;
   // Check the limits again after the insert to close the concurrency window:
   // D1 serializes the INSERT, so the new row already counts in the query below.
-  if (over(await env.DB.prepare(counts).bind(user.id, address, now - HOUR, now - DAY).first())) {
+  const after = limited(await env.DB.prepare(counts).bind(user.id, address, now - DAY, team.page, now - HOUR).first());
+  if (after) {
     await env.DB.prepare("DELETE FROM teams WHERE id = ?").bind(id).run();
-    return json({ error: "limit" }, 429);
+    return json({ error: after }, 429);
   }
   return json({ ok: true, id, page: team.page, name: team.name });
 }

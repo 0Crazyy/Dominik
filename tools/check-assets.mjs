@@ -16,7 +16,7 @@ const DATA_END = "const $ = (s, r = document)";
 function loadData() {
   const app = read("app.js"), end = app.indexOf(DATA_END);
   if (end < 0) throw new Error(`não achei a linha "${DATA_END}" no app.js; atualize DATA_END em tools/check-assets.mjs`);
-  const names = "COMPS, PAGES, MEMORY_TABS, MEM_INDEX, MEMORY_EFFECTS, MEMORY_STATS, MEMORY_RELEASE, CONSTRUCTS, LEADER_SKILLS, WEAPONS, WEAPON_STATS, WEAPON_HARMONY, CHARACTER_SKILLS, ENERGY, EFFECT, SPECIAL_EFFECT, CHARS, memFile, memSet, COMBOS, COMBO_ICONS";
+  const names = "COMPS, PAGES, MEMORY_TABS, MEM_INDEX, MEMORY_EFFECTS, MEMORY_STATS, MEMORY_RELEASE, CONSTRUCTS, LEADER_SKILLS, WEAPONS, WEAPON_STATS, WEAPON_SKILL_NAMES, WEAPON_HARMONY, CHARACTER_SKILLS, ENERGY, EFFECT, SPECIAL_EFFECT, CHARS, memFile, memSet, COMBOS, COMBO_ICONS";
   return vm.runInNewContext(`${read("data/assets-data.js")}\n${read("data/skills-data.js")}\n${app.slice(0, end)}\n;({ ${names} })`);
 }
 
@@ -82,6 +82,7 @@ function check() {
     use(path, owner ? `arma de ${owner}` : `arma ${name}`);
   }
   for (const [owner, name] of d.WEAPONS) if (owner && !d.CONSTRUCTS[owner]) errors.push(`dono da arma "${name}" sem dados em CONSTRUCTS (a página Weapons quebra): ${owner}`);
+  for (const [owner, name, , , effect] of d.WEAPONS) if (effect && !d.WEAPON_SKILL_NAMES[name]) warnings.push(`arma "${name}" (${owner || "sem dono"}) não tem nome de efeito em WEAPON_SKILL_NAMES (a página mostra só "Effect"); veja weaponSkill.name no huaxu`);
   for (const [owner, name] of d.WEAPONS) if (!d.WEAPON_STATS[name]) errors.push(`arma "${name}" (${owner}) não tem stats em WEAPON_STATS (a página Weapons quebra)`);
   // Mesma regra do skillIcon do app.js: Leap e Uniframe pelo nome da skill; as 3 Enhanced são comuns a todos os Uniframe
   const SHARED = new Set(["Enhanced Speed Attack", "Enhanced Team", "Enhanced Finishing Move"]);
@@ -113,6 +114,33 @@ function check() {
   for (const e of d.ENERGY) use(`assets/energy-type/${e}.png`, "ícones de Energy Type");
   for (const e of [...d.EFFECT, ...d.SPECIAL_EFFECT]) use(`assets/effects/${e}.png`, "ícones de Effect");
   for (const file of ["app.js", "index.html", "style.css"]) literalPaths(file).forEach(path => use(path, file));
+
+  // Game modes and One-Time Rewards (data/modes-data.js): portraits of the Warzone supports, weakness icons and checklist ids
+  const modes = vm.runInNewContext(`${read("data/modes-data.js")}\n;({ MODES_INFO, WARZONE_ZONES, WARZONE_SUPPORTS, PPC_BOSSES, PPC_SCORE, ONE_TIME })`);
+  const charId = name => slug(name.replace(":", "")).replace(/[^a-z0-9-]/g, "");
+  const areas = modes.WARZONE_ZONES.list.map(z => z.area);
+  for (const z of modes.WARZONE_ZONES.list) if (!d.ENERGY.includes(z.element)) errors.push(`WARZONE_ZONES: elemento "${z.element}" de ${z.area} não existe em ENERGY`);
+  for (const s of modes.WARZONE_SUPPORTS.list) {
+    for (const area of s.areas) if (!areas.includes(area)) errors.push(`WARZONE_SUPPORTS: a área "${area}" de ${s.name} não está em WARZONE_ZONES`);
+    if (!s.areas.length && !s.entropic) errors.push(`WARZONE_SUPPORTS: ${s.name} sem área e sem Entropic Distortion`);
+    use(`assets/modes/warzone/support/${s.art}.webp`, `Full-Realm Support ${s.name}`);
+    if (!s.frame) { /* a support the spreadsheet doesn't have: no Construct */ }
+    else if (!d.CONSTRUCTS[s.frame]) errors.push(`WARZONE_SUPPORTS: "${s.frame}" (${s.name}) não existe em CONSTRUCTS`);
+    else use(`${d.CHARS}/${charId(s.frame)}/Awaken - ${s.frame.replace(":", "").trim()}.webp`, `Full-Realm Support ${s.name}`);
+    if (!d.ENERGY.includes(s.element)) errors.push(`WARZONE_SUPPORTS: elemento "${s.element}" de ${s.name} não existe em ENERGY`);
+  }
+  for (const b of modes.PPC_BOSSES.list) {
+    if (d.ENERGY.includes(b.weakness)) use(`assets/energy-type/${b.weakness}.png`, `chefe ${b.name}`);
+    else if (d.EFFECT.includes(b.weakness)) use(`assets/effects/${b.weakness}.png`, `chefe ${b.name}`);
+  }
+  for (const row of modes.PPC_SCORE.perSecond) if (row.length !== modes.PPC_SCORE.diffs.length) errors.push(`PPC_SCORE: uma linha tem ${row.length} valores para ${modes.PPC_SCORE.diffs.length} dificuldades`);
+  for (const key of ["warzone", "ppc", "clash", "nrp"]) if (!modes.MODES_INFO[key]) errors.push(`MODES_INFO não tem "${key}"`);
+  const seenIds = new Set();
+  for (const set of modes.ONE_TIME) for (const item of [set, ...set.items]) {
+    const id = `${item === set ? "grupo" : "item"} ${item.id}`;
+    if (seenIds.has(id)) errors.push(`ONE_TIME: id repetido (o checklist salvo se mistura): ${item.id}`);
+    seenIds.add(id);
+  }
 
   const files = listFiles(join(SITE, "assets"));
   const exact = new Set(files), folded = new Map(files.map(f => [fold(f), f]));

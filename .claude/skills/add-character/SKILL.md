@@ -39,7 +39,9 @@ Liste a pasta e use os nomes reais dos arquivos, com as maiúsculas e a extensã
 ## 4. Editar `data/assets-data.js`
 
 - **Arma nova:** adicione em `WEAPONS`, em ordem alfabética: `["Nome: Frame", "Nome da Arma", "Tipo", "pasta/Arma - X.ext", "Efeito"]`, e em `WEAPON_STATS`: `"Nome da Arma": [ATK, CRIT]`. Sem os stats, a página Weapons quebra.
-- **Arma 5★ independente:** adicione em `FIVE_STAR_WEAPONS` como `["", "Nome", "", "assets/weapons/5stars/arquivo.png", "Efeito", 5]`, mais os stats em `WEAPON_STATS`. Esses itens aparecem em All, sem filtro por elemento ou opção no Team Builder.
+- **Arma 5★ independente:** adicione em `FIVE_STAR_WEAPONS` como `["", "Nome", "Tipo", "assets/weapons/5stars/arquivo.png", "Efeito", 5]`, mais os stats em `WEAPON_STATS`. Com o frame em `FIVE_STAR_WEAPON_OWNERS`, ela entra na aba do elemento dele e no Team Builder; sem dono, aparece nas abas dos elementos cujos frames usam o tipo.
+- **Armas 5★ e 4★ que vêm com o frame:** saem no mesmo patch dele. A 5★ vai em `FIVE_STAR_WEAPON_OWNERS`; a 4★ (em `OTHER_WEAPONS`) vai em `WEAPON_RELEASE_FRAME`.
+- **Nome do efeito:** toda arma com efeito precisa de uma entrada em `WEAPON_SKILL_NAMES` (`weaponSkill.name` em `https://api.huaxu.app/servers/na/weapons/<slug>`). Ele vira o título da seção do efeito na página da arma; o `check-assets` avisa quando falta.
 - **Memória nova:** adicione em `MEMORY_TABS` (`app.js`), em `MEMORY_EFFECTS` e em `MEMORY_STATS` (`data/assets-data.js`, como `[ATK, DEF, CRIT, HP]`). Sem esses dados, as páginas de memória quebram.
 - **Skills do personagem:** ficam em `data/skills-data.js`, vindas da seção "Skills & Passives" da página dele na wiki. Sem elas, a página de skills dele avisa que ainda não há texto.
   - **Cores do jogo:** depois de gravar o texto, rode `node tools/fetch-colors.mjs "Nome: Frame" --detalhe` (prévia) e, se os trechos "não achados" forem poucos (~5%), `node tools/fetch-colors.mjs "Nome: Frame" --gravar`. CUB novo: `node tools/fetch-colors.mjs --cubs --gravar`. Regras e detalhes em `docs/cores-texto.md`. Sem isso, o texto usa a coloração automática.
