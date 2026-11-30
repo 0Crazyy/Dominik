@@ -50,27 +50,29 @@ const ED_SIGNATURE_MEMORY_SLOTS = [0, 1, 2, 4];
 const ED_MATRIX_VANGUARD = ["Matrix Outburst", "Overload Signal", "Limit Break", "Shock Saturation", "Nsec Transmission", "Shock Echo"];
 const edMatrixOptions = ch => CATALOG.matrix.filter(name => ch?.class === "Vanguard" ? ED_MATRIX_VANGUARD.includes(name)
   : ED_MATRIX_COMMON.includes(name) || (ED_MATRIX_CLASS[ch?.class] || []).includes(name));
-// How often each weapon resonance appears in the site's own builds, overall and per class: the most used lead the menu
-let edMatrixUse = null, edMemUse = null;
+// How often each weapon resonance appears in the site's own builds, overall and per class: the most used lead the menu.
+// Counted again each time a menu opens (a pass over the cards already loaded), so teams that arrive later or were just published count too
 const edSiteCards = () => Object.values(COMPS).flatMap(comp => [...(comp.cards || []), ...(comp.variants || []).flatMap(v => v.cards || [])]);
 const edBump = (map, key) => map.set(key, (map.get(key) || 0) + 1);
 // In how many builds of the site this character wears each memory (once per card, whichever slots it fills)
 function edMemoryUse(char) {
-  if (!char) return new Map();
-  if (!edMemUse) {
-    const byArt = new Map(CATALOG.memories.flatMap(name => memSet(name).map(art => [art, name])));
-    edMemUse = new Map();
-    edSiteCards().forEach(card => new Set((card.memories || []).map(art => byArt.get(art)).filter(Boolean))
-      .forEach(name => edBump(edMemUse, `${card.name}|${name}`)));
-  }
   const use = new Map();
-  CATALOG.memories.forEach(name => { const n = edMemUse.get(`${char}|${name}`); if (n) use.set(name, n); });
+  if (!char) return use;
+  const byArt = new Map(CATALOG.memories.flatMap(name => memSet(name).map(art => [art, name])));
+  edSiteCards().forEach(card => {
+    if (card.name === char) new Set((card.memories || []).map(art => byArt.get(art)).filter(Boolean)).forEach(name => edBump(use, name));
+  });
+  return use;
+}
+// In how many builds of the site this character wears each memory as its Weapon Harmony
+function edHarmonyUse(char) {
+  const use = new Map();
+  if (char) edSiteCards().forEach(card => { if (card.name === char && card.wh) edBump(use, card.wh); });
   return use;
 }
 function edMatrixCounts() {
-  if (edMatrixUse) return edMatrixUse;
   const byArt = new Map(CATALOG.matrix.map(name => [WEAPON_RES(name), name]));
-  const use = edMatrixUse = { all: new Map(), cls: new Map() };
+  const use = { all: new Map(), cls: new Map() };
   edSiteCards().forEach(card => {
     const cls = edChar(card.name)?.class || "";
     (card.matrix || []).forEach(art => {
@@ -635,7 +637,7 @@ function edTeamBody(team) {
 let edChoosing = false;
 function edChooseBody(team) {
   return `<section class="ed-choose" aria-label="${t("Team page")}">
-    <h2>${t("Which element or Effect is your team for?")}</h2>
+    <h2>${t("Which Energy or Effect is your team for?")}</h2>
     <p class="sub">${strong(t("The team is published **on that page**. You can **change it later**."))}</p>
     <div class="ed-page-groups ed-page-step">${edPageBody(team)}</div>
     ${team.page ? `<p><button type="button" class="ed-pill" data-ed="back">← ${t("Back to the team")}</button></p>` : ""}
@@ -766,15 +768,17 @@ function edPickerOptions(kind, i, side) {
   }
   if (kind === "wh") {
     // Same rule as the memories: only the signature, the ones of the same element or Effect and those in use stay up front. The rest wait behind "Others"
-    const { signatures, worn, fit, inDraft } = edUpFront();
-    return CATALOG.harmony.map(name => ({
+    // Order: the signature, then the Harmonies this character's builds use most, then the rest as the catalog lists them
+    const { signatures, fit, inDraft } = edUpFront();
+    const worn = edHarmonyUse(c.char);
+    const rank = name => signatures.has(name) ? 0 : worn.has(name) ? 1 : 2;
+    return CATALOG.harmony.map((name, index) => ({
       value: name, label: name, art: memFile(name, "WH", "png"),
-      info: (signatures.has(name) ? `Signature memory of ${signatures.get(name)}
-
-` : "") + edMemInfo(name),
-      badge: signatures.has(name) ? "Signature" : worn.has(name) ? `In ${worn.get(name)} build${worn.get(name) > 1 ? "s" : ""}` : "",
-      more: !(signatures.has(name) || fit.has(name) || worn.has(name) || inDraft.has(name))
-    }));
+      info: (signatures.has(name) ? `${t("Signature memory of {name}", { name: signatures.get(name) })}\n\n` : "") + edMemInfo(name),
+      badge: signatures.has(name) ? "Signature" : worn.has(name) ? tn(worn.get(name), "In {n} build", "In {n} builds") : "",
+      more: !(signatures.has(name) || fit.has(name) || worn.has(name) || inDraft.has(name)),
+      order: [rank(name), -(worn.get(name) || 0), index]
+    })).sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1] || a.order[2] - b.order[2]);
   }
   return [];
 }
@@ -802,7 +806,8 @@ function edPositionPicker(picker, stage, anchor) {
   // simply runs over what follows (the stage does not clip it)
   picker.style.width = `${width}px`;
   picker.style.left = `${left}px`;
-  picker.style.maxHeight = `${Math.min(window.innerHeight * .7, 500)}px`;
+  // The memory resonance menu shows its six slots and the options together, so it gets more room
+  picker.style.maxHeight = picker.classList.contains("ed-res-menu") ? `${Math.min(window.innerHeight * .88, 680)}px` : `${Math.min(window.innerHeight * .7, 500)}px`;
   picker.style.top = `${anchorBottom + gap}px`;
 }
 function edShowPicker(kind, i, slot, side, anchor) {
@@ -815,7 +820,7 @@ function edShowPicker(kind, i, slot, side, anchor) {
   const c = edDraft.cards[i], options = edPickerOptions(kind, i, side);
   const current = edPickerCurrent(kind, c, slot, side);
   const title = kind === "memres"
-    ? `${ED_SLOTS[i]} · ${t("Memory {n}", { n: slot + 1 })} · ${t(side === "bottom" ? "Bottom resonance" : "Upper resonance")}`
+    ? `${ED_SLOTS[i]} · ${t("Slot {n}", { n: slot + 1 })} · ${t(side === "bottom" ? "Bottom resonance" : "Upper resonance")}`
     : `${ED_SLOTS[i]} · ${kind === "mem" ? t("Memory {n}", { n: slot + 1 }) : t(ED_PICKER_LABELS[kind])}`;
   const choices = [
     ...(kind === "char" || kind === "mem" || kind === "cub" || kind === "weapon" || kind === "mx" || kind === "wh"
@@ -866,17 +871,18 @@ function edShowResonanceMenu(i, anchor, selectedSlot = -1, side = "") {
   picker.className = `ed-picker ed-res-menu${choosing ? " has-options" : ""}`;
   picker.innerHTML = `<div class="ed-picker-head"><strong>${ED_SLOTS[i]} · ${t("Memory resonances")}</strong><small>${t("Choose a memory and resonance side")}</small></div>
     <button type="button" class="ed-picker-close" data-ed-picker-close aria-label="${t("Close")}">×</button>
-    <div class="ed-res-menu-list">${c.memRes.map(([upper, bottom], slot) => `<section class="ed-res-menu-row">
-      <strong>${t("Memory {n}", { n: slot + 1 })}</strong>
-      <button type="button" data-ed-mem-side="top" data-ed-mem-slot="${slot}" aria-pressed="${choosing && selectedSlot === slot && side === "top"}" aria-label="${t("Memory {n}", { n: slot + 1 })}, ${t("Upper resonance")}">
-        <small>${t("UPPER")}</small>${edResChip(ch, upper)}</button>
-      <button type="button" data-ed-mem-side="bottom" data-ed-mem-slot="${slot}" aria-pressed="${choosing && selectedSlot === slot && side === "bottom"}" aria-label="${t("Memory {n}", { n: slot + 1 })}, ${t("Bottom resonance")}">
-        <small>${t("BOTTOM")}</small>${edResChip(ch, bottom)}</button>
+    <div class="ed-res-menu-list"><div class="ed-res-menu-cols" aria-hidden="true"><span></span><small>${t("UPPER")}</small><small>${t("BOTTOM")}</small></div>
+    ${c.memRes.map(([upper, bottom], slot) => `<section class="ed-res-menu-row">
+      <strong>${t("Slot {n}", { n: slot + 1 })}</strong>
+      <button type="button" data-ed-mem-side="top" data-ed-mem-slot="${slot}" aria-pressed="${choosing && selectedSlot === slot && side === "top"}" aria-label="${t("Slot {n}", { n: slot + 1 })}, ${t("Upper resonance")}">
+        ${edResChip(ch, upper)}</button>
+      <button type="button" data-ed-mem-side="bottom" data-ed-mem-slot="${slot}" aria-pressed="${choosing && selectedSlot === slot && side === "bottom"}" aria-label="${t("Slot {n}", { n: slot + 1 })}, ${t("Bottom resonance")}">
+        ${edResChip(ch, bottom)}</button>
     </section>`).join("")}</div>`;
   if (choosing) picker.insertAdjacentHTML("beforeend", `<div class="ed-res-menu-options">
-    <div class="ed-res-menu-choice-head"><strong>${t("Memory {n}", { n: selectedSlot + 1 })} · ${t(side === "bottom" ? "Bottom resonance" : "Upper resonance")}</strong>
+    <div class="ed-res-menu-choice-head"><strong>${t("Slot {n}", { n: selectedSlot + 1 })} · ${t(side === "bottom" ? "Bottom resonance" : "Upper resonance")}</strong>
       <label class="ed-res-menu-all"><input type="checkbox" data-ed-apply-all="${side === "bottom" ? "bottom" : "top"}"${edApplyAll[side === "bottom" ? "bottom" : "top"] ? " checked" : ""}> ${t("Apply to all 6")}</label></div>
-    <div class="ed-picker-options" role="group" aria-label="${t("Memory {n}", { n: selectedSlot + 1 })}, ${t(side === "bottom" ? "Bottom resonance" : "Upper resonance")}">
+    <div class="ed-picker-options" role="group" aria-label="${t("Slot {n}", { n: selectedSlot + 1 })}, ${t(side === "bottom" ? "Bottom resonance" : "Upper resonance")}">
       ${split.ordered.map(option => `<button type="button" class="ed-picker-option${option.value === current ? " on" : ""}${option.more ? " more" : ""}"${option.more && !split.open ? " hidden" : ""}
         data-ed-memres-value="${esc(option.value)}" aria-pressed="${option.value === current}"${tipAttr(option.label, option.info || "")}>
         ${option.art ? pic(option.art) : `<span class="ed-picker-noart" aria-hidden="true">×</span>`}<span>${esc(t(option.label))}</span>${option.sub ? `<small>${esc(t(option.sub))}</small>` : ""}</button>`).join("")}

@@ -5,6 +5,65 @@
 // so make each title say what changed.
 const UPDATES = [
   {
+    id: "team-pages-and-modes",
+    date: "2026-11-30",
+    type: "Update",
+    title: "Team pages, author pages, Warzone, the Classes page and a better Team Builder",
+    summary: "Every community team gets its own page and every author a profile, the Warzone guide and the Classes page are out, the Team Builder gets guides, tags and a focus character, and construct pages link straight to their Teams.",
+    body: `## Team pages and author pages
+- Every community team has its **own address**, like \`/energy/fire/12/team-name\`, and its link preview on Discord or WhatsApp shows the team's name and its main character.
+- Old build links still open, and lead to their page.
+- Each author has a **profile page** with all of their teams and likes.
+- **Teams** and **Assets** have their own index pages.
+- Team lists can be sorted, filtered by when they were posted and by Energy.
+- The like button sits beside the team's title, and team, list and asset pages show where you are (Teams › Energy › Fire › ...).
+
+## Team Builder
+- Pick the **character the team is shown by**, or leave it on Automatic and the site picks the most invested one.
+- Write a **team guide** in Markdown: headings, lists, quotes, YouTube videos and images (Imgur or other direct image links).
+- Add up to 5 **tags**. Typing suggests the tags other teams already use.
+- Each card has a **Leap** switch.
+- Vanguard frames pick their own weapon resonances: Matrix Outburst, Overload Signal and Limit Break, plus Shock Saturation, Nsec Transmission and Shock Echo.
+- Annihilators can pick Glorious Afterglow.
+- The **Weapon Harmony** list puts first the Harmonies that published teams of that character use most, and its "In N builds" badge now counts only use as Weapon Harmony.
+- The **Memory Resonances** menu shows all six slots together with the options, with larger icons. "Apply to all 6" is a proper toggle, and the rows are named Slot 1 to Slot 6.
+
+## Game modes: Warzone
+- A new **Modes** section, starting with **Warzone**: its rules, every zone with its Energy, and the supports that help there, with a filter by Energy.
+- Reset times show in your own time zone. The UTC time stays in the tooltip.
+
+## Classes, Energy and Effect
+- New **Classes** page: what each class does, in the game's own words, the frame whose Class Skill shows the mechanic, and every frame of the class.
+- Under the title of each Teams page: the game's text for that Energy or Effect, and which values change its damage.
+- The site now says **Energy** where it said Element, as the game does: construct pages, filters, the C.U.B. table, the Meta Timeline and the Team Builder.
+
+## Construct pages
+- The **Energy** and **Effect** cards open their Teams pages. The separate "Teams" boxes are gone.
+- Every character is at the bottom of the page, one portrait each, with the current one marked.
+- Phylotree frames show the Phylotree emblem in the background, as the game's character screen does.
+- On phones, tapping a portrait or an icon that only has a name opens its page at once, instead of a popup with a "View page" button.
+
+## Assets
+- Memories can be filtered by rank, weapons show the name of their effect, lists can be sorted by release order, and search puts the closest name first.
+
+## Meta Timeline
+- **How replacement works** is split into four blocks: the rule (with the class lines drawn as icons), what counts, reading the chart, and sources.
+- Leap markers and numbers use the same gold as the Leap tag on Teams pages.
+
+## CN Beta
+- Ishmael: Parhelion's skills and Chaos's weapon follow the updated translation. The weapon's old address leads to the new one.
+- Chaos has its basic combo, from the CN beta tip card.
+
+## Accounts and moderation
+- A display name that reads like another account's (accents, spacing or look-alike letters aside) is refused.
+- Publishing has a limit per team page.
+
+## Search and link previews
+- Pages are easier for search engines to read.
+- Link previews have a dark background, so white icons no longer vanish on WhatsApp.
+- New art shows up in previews after the next deploy, even under the same file name.`
+  },
+  {
     id: "cn-beta-chaos",
     date: "2026-11-26",
     type: "Hotfix",

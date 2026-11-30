@@ -1013,7 +1013,7 @@ function buildList(path, builds = pageBuilds(path), pageTags = false, tabs = [])
 }
 // The tabs of a list split by team page; "" is All. Buttons, not links: they only hide rows (applyListFilters)
 // When the names don't fit in one row, the tabs keep only their icons (fitListTabs), and the name shows on hover
-const listTabs = tabs => `<div class="ltabs" role="group" aria-label="${t("Element or Effect")}">${["", ...tabs].map(path =>
+const listTabs = tabs => `<div class="ltabs" role="group" aria-label="${t("Energy or Effect")}">${["", ...tabs].map(path =>
   `<button type="button" data-list-tab="${path}" aria-pressed="${path === listFilter.tab}"${path === listFilter.tab ? ` class="on"` : ""}${path ? `${tipAttr(t(pageName(path)))} aria-label="${esc(t(pageName(path)))}"` : ""}>${path ? `<span class="chip-icon">${pageIcon(path)}</span><span class="ltab-name">${t(pageName(path))}</span>` : t("All")}</button>`).join("")}</div>`;
 // Measured with the names shown, so the tabs go back to names when the window grows
 function fitListTabs() {
@@ -1372,7 +1372,7 @@ const SORT_TABLES = {
     tie: ([, a, , fileA, , rankA], [, b, , fileB, , rankB]) => weaponRank(b, fileB, rankB) - weaponRank(a, fileA, rankA),
     value: ([owner, name, , file, , rank], column) => column === "Release" ? CONSTRUCTS[weaponFrame([owner, name, "", file])]?.[0] ?? weaponRank(name, file, rank) / 100 : WEAPON_STATS[name][column === "ATK" ? 0 : 1] },
   // Same for a CUB. They all have the same ATK, so no stat column
-  cubs: { columns: [], plain: ["Recommended user", "Element"], release: true, row: cub => cubRow(cub), name: cub => cub.name, text: cub => `${cub.name} ${cub.owner || ""}`, value: cub => CONSTRUCTS[cub.owner]?.[0] ?? 0 },
+  cubs: { columns: [], plain: ["Recommended user", "Energy"], release: true, row: cub => cubRow(cub), name: cub => cub.name, text: cub => `${cub.name} ${cub.owner || ""}`, value: cub => CONSTRUCTS[cub.owner]?.[0] ?? 0 },
   resonances: { columns: [], row: resonance => resonanceRow(resonance), name: ([name]) => name, text: ([name]) => name, noRelease: true }
 };
 // Replaces the query of the address without adding a history entry. Empty values are left out
@@ -1415,6 +1415,8 @@ const assetTabs = (base, tabs, tab, label) => `<div class="atabs" role="navigati
   `<a href="/assets/${base}/${slug(name)}"${name === tab ? ` class="on" aria-current="page"` : ""}>${tabIcon(name) ? `<span class="chip-icon">${tabIcon(name)}</span>` : ""}${t(name)}</a>`).join("")}</div>`;
 // Constructs page: newest first. The filters stay while browsing and go in the address (?element=Ice), so a link keeps them
 const CONSTRUCT_FILTERS = ["Element", "Class", "Rank", "Effect"];
+// What the page calls each group: the data says Element, the game and the Teams menu say Energy
+const groupLabel = group => group === "Element" ? "Energy" : group;
 const constructFilter = {};
 let filtersOpen = false; // the filters start hidden behind a button, so the constructs are the first thing on the page
 const filterQuery = () => Object.fromEntries(CONSTRUCT_FILTERS.map(group => [group.toLowerCase(), constructFilter[group]]));
@@ -1446,7 +1448,7 @@ function constructFilters() {
       const icon = value ? `<span class="chip-icon">${filterIcon(group, value)}</span>` : "";
       return `<button class="tool chip${on ? " on" : ""}"${style} data-filter="${group}" data-value="${esc(value)}" aria-pressed="${on}"${group === "Rank" && value ? ` aria-label="${t("Rank {n}", { n: esc(value) })} ${tally.get(value)}"` : ""}>${icon}${group === "Rank" && value ? "" : esc(value ? label : t(label))}${value ? ` <small class="chip-n">${tally.get(value)}</small>` : ""}</button>`;
     };
-    return `<div class="filter filter-${group.toLowerCase()}" role="group" aria-label="${t(group)}"><span>${t(group)}</span><div class="filter-bar-tools">${chip("All", "")}${values.map(v => chip(v, v)).join("")}</div></div>`;
+    return `<div class="filter filter-${group.toLowerCase()}" role="group" aria-label="${t(groupLabel(group))}"><span>${t(groupLabel(group))}</span><div class="filter-bar-tools">${chip("All", "")}${values.map(v => chip(v, v)).join("")}</div></div>`;
   }).join("")}</div>`;
 }
 // A tile per construct: the portrait with its name over it, the class and element icons on the
@@ -1595,7 +1597,7 @@ const cubRow = cub => `<tr>
 function activeSkill(cub, folder, name, effect) {
   const ext = cub.skills[0]?.match(/\.(\w+)$/)?.[1] || "png", chosen = CUB_ELEMENTS.includes(cub.element) ? cub.element : CUB_ELEMENTS[0];
   const tab = element => `<button type="button" class="el-tab${element === chosen ? " on" : ""}" data-cub-element="${element}" aria-pressed="${element === chosen}" aria-label="${element}">${thumb(`${cub.art.split("/").slice(0, -1).join("/")}/CUB - Active ${element}.${ext}`)}</button>`;
-  return `<div class="cub-active"><div class="el-tabs" role="group" aria-label="${t("Element of the carrier")}">${CUB_ELEMENTS.map(tab).join("")}</div>${CUB_ELEMENTS.map(element =>
+  return `<div class="cub-active"><div class="el-tabs" role="group" aria-label="${t("Energy of the carrier")}">${CUB_ELEMENTS.map(tab).join("")}</div>${CUB_ELEMENTS.map(element =>
     `<div class="cub-skill" data-element="${element}"${element === chosen ? "" : " hidden"}>${thumb(`${cub.art.split("/").slice(0, -1).join("/")}/CUB - Active ${element}.${ext}`)}<div><h2>${esc(swapElement(name, element))}</h2>${describe(swapElement(t(effect), element))}</div></div>`).join("")}</div>`;
 }
 function cubPage(cub) {
@@ -1667,7 +1669,7 @@ function assetsPage(key, pick = "all") {
     if (!tab) return notFound;
     shownRows.cubs = tab === "All" ? cubList() : cubList().filter(c => c.element === tab);
     return `${assetsTrail("C.U.B.s", "/assets/cubs", tab)}<h1>C.U.B.s</h1>
-    <div class="assets">${assetTabs("cubs", tabs, tab, "C.U.B. element")}
+    <div class="assets">${assetTabs("cubs", tabs, tab, "C.U.B. Energy")}
       ${openTable("cubs", shownRows.cubs)}</div>`;
   }
   if (key === "weapons") {
@@ -1675,7 +1677,7 @@ function assetsPage(key, pick = "all") {
     if (!tab) return notFound;
     tableStars.weapons = starsFromQuery("weapons");
     return `${assetsTrail(t("Weapons"), "/assets/weapons", tab)}<h1>${t("Weapons")}</h1>
-    <div class="assets">${assetTabs("weapons", tabs, tab, "Weapon element")}
+    <div class="assets">${assetTabs("weapons", tabs, tab, "Weapon Energy")}
       <div>${starBar("weapons")}${openTable("weapons", weaponRows(tab))}</div></div>`;
   }
   if (key !== "memories") return notFound;
@@ -2781,7 +2783,7 @@ function wzSupports() {
   const { list } = WARZONE_SUPPORTS, zones = WARZONE_ZONES.list, ent = WARZONE_ZONES.entropic;
   const elements = ENERGY.filter(e => list.some(s => s.element === e));
   const chip = (value, label, icon = "") => `<button class="tool chip${wzElement === value ? " on" : ""}" type="button" data-wz-el="${esc(value)}" aria-pressed="${wzElement === value}"${value ? ` style="--c:${TILE_COLOR[value]}"` : ""}>${icon}${t(label)}</button>`;
-  const filters = `<div class="wz-filter" role="group" aria-label="${t("Element")}">${chip("", "All")}${elements.map(e => chip(e, e, menuIcon("energy-type", e))).join("")}</div>`;
+  const filters = `<div class="wz-filter" role="group" aria-label="${t("Energy")}">${chip("", "All")}${elements.map(e => chip(e, e, menuIcon("energy-type", e))).join("")}</div>`;
   const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
   const rotation = (id, text) => link(`https://huaxu.app/na/warzone/${id}/16`, text);
   const week = day => new Date(`${day}T00:00:00Z`).toLocaleDateString(loc("en-US"), { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
@@ -3538,9 +3540,9 @@ const TL_ROLES = ["Attacker", "Tank", "Breaker", "Support", "Amplifier", "Overli
 const TL_LINES = [["Tank", "Breaker"], ["Support", "Amplifier", "Overlinker"], ["Annihilator", "Originator"]];
 const roleLine = role => TL_LINES.find(line => line.includes(role)) || [role];
 const TL_VIEWS = {
-  element: { field: "element", rank: "S", name: "S-rank Element", groups: () => ENERGY, dir: "energy-type", rule: "class and element", plural: "elements" },
+  element: { field: "element", rank: "S", name: "S-rank Energy", groups: () => ENERGY, dir: "energy-type", rule: "class and Energy", plural: "Energies", by: "Energy" },
   effect: { field: "effect", rank: "S", name: "S-rank Effect", groups: () => [...EFFECT, ...SPECIAL_EFFECT], dir: "effects", rule: "class and Effect", plural: "Effects" },
-  elementA: { field: "element", rank: "A", name: "A-rank Element", groups: () => ENERGY, dir: "energy-type", rule: "class and element", plural: "elements" }
+  elementA: { field: "element", rank: "A", name: "A-rank Energy", groups: () => ENERGY, dir: "energy-type", rule: "class and Energy", plural: "Energies", by: "Energy" }
 };
 // The characters a tab counts: its rank, and collabs only when the option is on
 // On the Global calendar a frame takes its Global date. `cn` keeps the China date, which orders frames that arrive on the same day
@@ -3737,7 +3739,7 @@ function timelineBody() {
   const RANKINGS = {
     lasted: [t("Lasted"), t("Lasted the longest"), t("Lasted the shortest"), () => people(byLength)],
     place: [t("In place"), t("Longest in place, not replaced yet"), t("Shortest in place, not replaced yet"), () => people(inPlace)],
-    group: [t(`By ${view.field}`), t(`Longest-lasting ${view.plural}, on average`), t(`Shortest-lasting ${view.plural}, on average`), () => groups.map(g => [menuIcon(view.dir, g.group), g.group, days(g.days)]), unranked.map(group => [menuIcon(view.dir, group), group, t("None yet")])],
+    group: [t(`By ${view.by || view.field}`), t(`Longest-lasting ${view.plural}, on average`), t(`Shortest-lasting ${view.plural}, on average`), () => groups.map(g => [menuIcon(view.dir, g.group), g.group, days(g.days)]), unranked.map(group => [menuIcon(view.dir, group), group, t("None yet")])],
     ...leaps.length ? { leap: ["Leap", leapBy[1], leapBy[2], () => people(leapBy[3])] } : {}
   };
   const rankKey = RANKINGS[timelineRank] ? timelineRank : "lasted", [, longTitle, shortTitle, rankRows, extra = []] = RANKINGS[rankKey];
@@ -3798,20 +3800,43 @@ function timelineBody() {
       ${timelineClassTab === "release" ? releaseRows.map(releaseRow).join("") : `${averages.map(row => `<div class="tl-average${timelineRole && row.name !== timelineRole ? " dim" : ""}${row.retired ? " retired" : ""}"${row.retired ? ` title="${esc(t("Retired: no new {role} since the first {next} ({date})", { role: row.name, next: row.retired.role, date: monthYear(row.retired.first) }))}"` : nextOf(row.name) ? ` title="${esc(t("Next: {when}", { when: when(nextOf(row.name)) }))}"` : ""}>${pic(roleArt(row.name))}<span>${esc(row.name)}<small>${t("Since {date} · {n} replaced", { date: monthYear(row.first), n: row.replaced })}${row.retired ? ` · ${t("replaced by {role}", { role: row.retired.role })}` : ""}${row.pooled ? ` · ${t("average with {roles}", { roles: row.pooled.join(", ") })}` : ""}${nextOf(row.name) ? ` · ${t("next")} ${nextOf(row.name).expected > today ? (nextOf(row.name).confirmed ? "" : "≈ ") + monthYear(dayDate(nextOf(row.name).expected)) : t("overdue")}` : ""}</small></span><b>${row.days ? days(row.days) : t("None yet")}</b><i style="width:${(row.days / top * 100).toFixed(1)}%"></i></div>`).join("")}`}
     </details>
   </div>
-  ${calcMore("How replacement works", `<p class="tl-rule">${t(`A character counts as replaced when a new {rank}-Rank frame with the same ${view.rule} comes out. Breakers are the next step of Tanks, Amplifiers and Overlinkers of Supports, and Originators of Annihilators, so they replace them too.`, { rank: view.rank })}${view.rank === "S" ? ` ${t("The numbers above leave out the {gap}. The watch is a guide, not a release date.", { gap: t(TL_SKIP_NOTE()) })}` : ` ${t("The dates of A-Rank frames and collabs come from the Fandom wiki.")}`}${view.field === "effect" ? ` ${t("Frames with no Effect are left out.")}` : ""}${timelineCollabs ? ` ${t("Collabs are counted like any other frame.")}` : ""}${timelinePractical ? ` ${t("Practical meta also counts as replaced the frames the community stopped using.")}` : ""}${view.rank === "S" ? ` ${t("A replacement already announced counts in the averages, up to the release day of the new frame.")}` : ""}${timelineServer === "global" ? ` ${t("On Global, frames of a class that arrive on the same day count as one release, and the one released later in China replaces the other.")}` : ""}</p>${timelineNotes()}`)}
-  <div class="tl-tools"><div class="tl-filters" role="group" aria-label="${esc(t(view.field === "effect" ? "Effect" : "Element"))}">${groupFilters}</div><div class="tl-filters" role="group" aria-label="${t("Class")}">${roleFilters}</div>
+  ${calcMore("How replacement works", timelineNotes(view))}
+  <div class="tl-tools"><div class="tl-filters" role="group" aria-label="${esc(t(view.field === "effect" ? "Effect" : "Energy"))}">${groupFilters}</div><div class="tl-filters" role="group" aria-label="${t("Class")}">${roleFilters}</div>
     <span class="tl-zoom"><button class="tool" type="button" data-tl-zoom="-1" aria-label="${t("Zoom out")}"${timelineZoom === TL_ZOOMS[0] ? " disabled" : ""}>−</button><b>${timelineZoom}×</b><button class="tool" type="button" data-tl-zoom="1" aria-label="${t("Zoom in")}"${timelineZoom === TL_ZOOMS.at(-1) ? " disabled" : ""}>+</button></span></div>
   ${timelineChart(view)}${timelineList(view)}`;
 }
-// The sources and rules of the page, kept under "How replacement works" so the top of the page goes straight to the data
-const timelineNotes = () => `<ul class="tl-notes">${[
-  t("Dates come from the {sheet} and the {wiki}. The Global view uses the Global release dates of the Gray Raven wiki and of the Global Tickets Income sheet.", { sheet: `<a href="${CALC_SHEET}" target="_blank" rel="noopener noreferrer">${t("Tickets Income spreadsheet")}</a>`, wiki: `<a href="${TL_CN_HISTORY}" target="_blank" rel="noopener noreferrer">${t("Chinese wiki")}</a>` }),
-  t("Uniframes are not counted, and collabs only when you turn on \"Collabs\"."),
-  t("\"Free\" marks frames you can get without pulling."),
-  strong(t("**Click a filter icon again** to clear it.")),
-  t("◆ marks the day a frame got its Leap. Leap dates come from the {roadmap} of the Gray Raven wiki, and the time until Leap counts from the frame's release on the server shown.", { roadmap: `<a href="https://grayravens.com/wiki/PGR_Roadmap/Past_Content" target="_blank" rel="noopener noreferrer">${t("roadmap")}</a>` }),
-  t("Practical meta ends the reign of Bianca: Stigmata and the Tanks Epitaph, Solacetune, Lucid Dreamer and Scire when the frame that replaced them in teams came out. Other Breakers do not replace the Tanks before them, which teams kept using. It is a judgment of what teams use today, not a rule of the game.")
-].map(line => `<li>${line}</li>`).join("")}</ul>`;
+// The sources and rules of the page, kept under "How replacement works" so the top of the page goes straight to the data.
+// Four blocks: the rule (with the class lines drawn as icons), what the numbers count, how to read the chart, and where the dates come from
+function timelineNotes(view) {
+  const link = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  const list = lines => `<ul class="tl-notes">${lines.filter(Boolean).map(line => `<li>${line}</li>`).join("")}</ul>`;
+  const block = (title, body, size) => `<section class="tl-help-block${size ? ` ${size}` : ""}"><h3>${t(title)}</h3>${body}</section>`;
+  const role = name => `<span class="tl-help-role">${pic(roleArt(name), 'alt=""')}${esc(name)}</span>`;
+  const lines = `<div class="tl-help-lines">${TL_LINES.map(([from, ...to]) => `<div>${role(from)}<span class="tl-help-arrow" aria-hidden="true">→</span>${to.map(role).join("")}</div>`).join("")}</div>`;
+  const rule = t(`A character counts as replaced when a new {rank}-Rank frame with the same ${view.rule} comes out. Breakers are the next step of Tanks, Amplifiers and Overlinkers of Supports, and Originators of Annihilators, so they replace them too.`, { rank: view.rank });
+  return `<div class="tl-help">
+    ${block("The rule", `<p class="tl-rule">${rule}</p>${lines}`, "wide")}
+    ${block("What counts", list([
+      t("Uniframes are not counted, and collabs only when you turn on \"Collabs\"."),
+      view.field === "effect" && t("Frames with no Effect are left out."),
+      timelineCollabs && t("Collabs are counted like any other frame."),
+      view.rank === "S" && t("The numbers above leave out the {gap}. The watch is a guide, not a release date.", { gap: t(TL_SKIP_NOTE()) }),
+      view.rank === "S" && t("A replacement already announced counts in the averages, up to the release day of the new frame."),
+      timelineServer === "global" && t("On Global, frames of a class that arrive on the same day count as one release, and the one released later in China replaces the other."),
+      timelinePractical && t("Practical meta also counts as replaced the frames the community stopped using."),
+      t("Practical meta ends the reign of Bianca: Stigmata and the Tanks Epitaph, Solacetune, Lucid Dreamer and Scire when the frame that replaced them in teams came out. Other Breakers do not replace the Tanks before them, which teams kept using. It is a judgment of what teams use today, not a rule of the game.")
+    ]), "tall")}
+    ${block("Reading the chart", list([
+      t("\"Free\" marks frames you can get without pulling."),
+      t("◆ marks the day a frame got its Leap. Leap dates come from the {roadmap} of the Gray Raven wiki, and the time until Leap counts from the frame's release on the server shown.", { roadmap: link("https://grayravens.com/wiki/PGR_Roadmap/Past_Content", t("roadmap")) }),
+      strong(t("**Click a filter icon again** to clear it."))
+    ]))}
+    ${block("Sources", list([
+      t("Dates come from the {sheet} and the {wiki}. The Global view uses the Global release dates of the Gray Raven wiki and of the Global Tickets Income sheet.", { sheet: link(CALC_SHEET, t("Tickets Income spreadsheet")), wiki: link(TL_CN_HISTORY, t("Chinese wiki")) }),
+      view.rank !== "S" && t("The dates of A-Rank frames and collabs come from the Fandom wiki.")
+    ]))}
+  </div>`;
+}
 const timelineSub = () => t(timelineServer === "global" ? "How long each character held their place in the meta on the Global server, where several patches of the Chinese server arrive at once." : "How long each character held their place in the meta on the Chinese server, the first to get each frame.");
 // Collabs, In place and Practical meta sit above the tabs, outside the body that is redrawn, so a click refreshes them by hand
 const timelineOpts = () => `<button class="tool tog collab${timelineCollabs ? " on" : ""}" type="button" data-tl-collab aria-pressed="${timelineCollabs}" title="${t("Count collab frames too")}">Collabs</button><button class="tool tog place${timelineNow ? " on" : ""}" type="button" data-tl-now aria-pressed="${timelineNow}" title="${t("Only characters not replaced yet")}">${t("In place")}</button><button class="tool tog practical${timelinePractical ? " on" : ""}" type="button" data-tl-practical aria-pressed="${timelinePractical}" title="${esc(t("Count as replaced the frames the community stopped using, even with nothing newer of their kind"))}">${t("Practical meta")}</button>`;
@@ -4086,12 +4111,6 @@ $("#main").addEventListener("click", e => {
   if (to && e.target.closest(".cx-sk-rail")) document.querySelectorAll(".cx-sk-rail [data-jump]").forEach(b => b.classList.toggle("on", b.dataset.jump === to));
   if (to) document.getElementById(to)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" });
 });
-// The Teams pages a frame belongs to: its element and its Effect, in place of a list of builds
-function teamLinks(element, effect) {
-  const kind = SPECIAL_EFFECT.includes(effect) ? "special" : "effect";
-  const link = (href, dir, name) => `<a class="acard cx-team" href="${href}"><span class="chip-icon">${menuIcon(dir, name)}</span><b>${esc(t("{name} Teams", { name }))}</b><span aria-hidden="true">›</span></a>`;
-  return (element ? link(`/energy/${slug(element)}`, "energy-type", element) : "") + (effect ? link(`/${kind}/${slug(effect)}`, "effects", effect) : "");
-}
 // Every character at the bottom of a construct page, one portrait each (its newest frame), with the current one marked.
 // The other frames of the same character stay in Related Frames
 const charOf = name => name.split(":")[0].trim();
@@ -4160,11 +4179,15 @@ function characterPage(ch) {
   skillChar = ch;
   const [, element, type, rank, effect] = CONSTRUCTS[ch.name];
   const weaponType = weaponTypeOf(ch.name), cub = cubList().find(c => c.owner === ch.name);
-  // The class card leads to the Classes page, at that class
+  // The class card leads to the Classes page, at that class; the Energy and Effect cards to the Teams page of each
+  const attrHref = (group, value) => group === "Class" ? classHref(value) : group === "Element" ? `/energy/${slug(value)}`
+    : group === "Effect" ? `/${SPECIAL_EFFECT.includes(value) ? "special" : "effect"}/${slug(value)}` : "";
   const attr = (group, value) => {
     if (!value) return "";
-    const [open, close] = group === "Class" ? [`<a class="cx-attr" href="${classHref(value)}">`, "</a>"] : ['<div class="cx-attr">', "</div>"];
-    return `${open}<span class="chip-icon">${filterIcon(group, value)}</span><div><small>${t(group)}</small><span>${esc(group === "Rank" ? t("Rank {n}", { n: value }) : value)}</span></div>${close}`;
+    const href = attrHref(group, value);
+    const [open, close] = href ? [`<a class="cx-attr" href="${href}">`, "</a>"] : ['<div class="cx-attr">', "</div>"];
+    // The data calls it Element; the game and the Teams menu call it Energy
+    return `${open}<span class="chip-icon">${filterIcon(group, value)}</span><div><small>${t(groupLabel(group))}</small><span>${esc(group === "Rank" ? t("Rank {n}", { n: value }) : value)}</span></div>${close}`;
   };
   // The frame's own weapon, else its 6-star signature, else the 5-star one the site recommends. With none, the card shows only the type
   const weapon = frameWeapon(ch.name);
@@ -4181,7 +4204,7 @@ function characterPage(ch) {
     <div class="cx-page">${PHYLOTREE.includes(ch.name) ? '<img class="cx-phylo" src="assets/factions/Phylotree.svg" alt="" decoding="async">' : ""}
       <aside class="cx-side"><div class="slot">${pic(ch.portrait, `alt="${esc(ch.name)}"`)}</div>
         <div class="cx-attrs">${attr("Rank", rank)}${attr("Class", type)}${attr("Element", element)}${attr("Effect", effect)}</div>
-        <div class="cx-gear">${gear}${teamLinks(element, effect)}</div>${relatedFrames(ch)}</aside>
+        <div class="cx-gear">${gear}</div>${relatedFrames(ch)}</aside>
       <div class="cx-main">${BETA_PREVIEW[ch.name]?.groups === "all" ? betaNote(ch) : ""}${comboSection(ch)}<h2 class="grp">${t("Skills")}</h2>${skillsPanel(ch)}${damageSection(ch)}${betaGear(ch)}</div>
     </div>${charPicker(ch)}`;
 }
@@ -5200,7 +5223,7 @@ if (matchMedia("(hover:hover)").matches) {
   });
   for (const type of ["pointerdown", "scroll", "pagechange"]) addEventListener(type, () => { tip.hidden = true; }, true);
 } else {
-  // Touch screens have no hover: tapping an icon opens a sheet with the same text, and a link when it has a page (except the C.U.B. skills of a build card, where a tap switches them off)
+  // Touch screens have no hover: tapping an icon opens a sheet with the same text, and a link when it has a page; a link with only a name just opens its page (except the C.U.B. skills of a build card, where a tap switches them off)
   const sheet = document.createElement("div");
   sheet.id = "sheet";
   sheet.hidden = true;
@@ -5220,9 +5243,11 @@ if (matchMedia("(hover:hover)").matches) {
   addEventListener("click", e => {
     const el = e.target.closest("[data-tip]");
     if (!el || el.matches(".portrait") || el.matches(".kit > .cell > .slot") && !el.closest(".ed-live") || el.closest(".fcard.side, #edPicker") || el.matches(".ed-live [data-ed-drop], [data-ed-page], [data-ed-order-add], [data-ed-order-remove]")) return;
+    const href = el.getAttribute("href");
+    // A link whose tip is only its name has nothing more to show: follow it
+    if (href && !el.dataset.info) return;
     e.preventDefault();
     e.stopPropagation();
-    const href = el.getAttribute("href");
     title.textContent = el.dataset.tip;
     setTipInfo(info, el.dataset.info || "");
     info.hidden = !el.dataset.info;

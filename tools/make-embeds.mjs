@@ -109,7 +109,7 @@ for (const [kind, { items, label }] of Object.entries(TEAM_LISTS)) for (const it
 const builtByName = new Map(characters.map(ch => [ch.name, ch]));
 const constructRoster = Object.keys(CONSTRUCTS).map(name => builtByName.get(name) || ({ name, portrait: constructPortrait(name), builds: [] }));
 const newestConstructs = [...constructRoster].sort((a, b) => releaseOf(b.name) - releaseOf(a.name));
-add("constructs", "Constructs", `${plural(constructRoster.length, "construct")} of ${GAME}, filtered by element, class, rank and effect\nNewest: ${newestConstructs.slice(0, 3).map(c => c.name).join(" · ")}`, portrait(newestConstructs[0]), { links: constructLinks(newestConstructs.map(c => c.name)) });
+add("constructs", "Constructs", `${plural(constructRoster.length, "construct")} of ${GAME}, filtered by Energy, class, rank and Effect\nNewest: ${newestConstructs.slice(0, 3).map(c => c.name).join(" · ")}`, portrait(newestConstructs[0]), { links: constructLinks(newestConstructs.map(c => c.name)) });
 for (const ch of constructRoster) {
   const [, element, type, rank, effect] = CONSTRUCTS[ch.name];
   // As frameWeapon in app.js: its own row, or one listed for it in FIVE_STAR_WEAPON_OWNERS, the 6-star one first
