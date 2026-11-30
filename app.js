@@ -5223,7 +5223,7 @@ if (matchMedia("(hover:hover)").matches) {
   });
   for (const type of ["pointerdown", "scroll", "pagechange"]) addEventListener(type, () => { tip.hidden = true; }, true);
 } else {
-  // Touch screens have no hover: tapping an icon opens a sheet with the same text, and a link when it has a page; a link with only a name just opens its page (except the C.U.B. skills of a build card, where a tap switches them off)
+  // Touch screens have no hover: tapping an icon opens a sheet with the same text, and a link when it has a page; buttons and form choices just act, and a link with only a name just opens its page (except the C.U.B. skills of a build card, where a tap switches them off)
   const sheet = document.createElement("div");
   sheet.id = "sheet";
   sheet.hidden = true;
@@ -5244,8 +5244,8 @@ if (matchMedia("(hover:hover)").matches) {
     const el = e.target.closest("[data-tip]");
     if (!el || el.matches(".portrait") || el.matches(".kit > .cell > .slot") && !el.closest(".ed-live") || el.closest(".fcard.side, #edPicker") || el.matches(".ed-live [data-ed-drop], [data-ed-page], [data-ed-order-add], [data-ed-order-remove]")) return;
     const href = el.getAttribute("href");
-    // A link whose tip is only its name has nothing more to show: follow it
-    if (href && !el.dataset.info) return;
+    // A control (button, a choice in a form) does what it says on a tap, as on a computer; a link whose tip is only its name has nothing more to show: follow it
+    if (el.closest("button, label, input, select, textarea, summary") || href && !el.dataset.info) return;
     e.preventDefault();
     e.stopPropagation();
     title.textContent = el.dataset.tip;
