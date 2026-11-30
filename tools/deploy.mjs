@@ -27,6 +27,9 @@ const stageOnly = process.argv.includes("--stage-only");
 if (!stageOnly) ["tools/update-prices.mjs", "tools/update-calculator.mjs", "tools/update-timeline.mjs", "tools/make-sitemap.mjs"].forEach(refresh);
 run("node", ["tools/make-catalog.mjs"]);
 run("node", ["tools/check-assets.mjs"]);
+// Black copies of the white preview icons for WhatsApp, which paints transparency white (assets/whatsapp/, committed).
+// Before the copy, so new ones go up now. Without Python, the copies already there are used
+if (spawnSync("python", ["tools/whatsapp-icons.py"], { cwd: ROOT, stdio: "inherit" }).status) console.warn("AVISO  tools/whatsapp-icons.py falhou: ícones brancos novos aparecem como um quadrado branco no WhatsApp.");
 rmSync(STAGE, { recursive: true, force: true });
 // The Portuguese translation is not finished: data/pt/ stays out and the published i18n.js is switched off (English only, no language button).
 // Nor is the damage calculator: its two data files stay out and the published app.js has it switched off
@@ -41,8 +44,6 @@ if (appJs.split("const DAMAGE_ENABLED = false;").length !== 2) { console.error("
 const liveJs = appJs.replace("const MODES_DRAFT = true;", "const MODES_DRAFT = false;");
 if (liveJs.split("const MODES_DRAFT = false;").length !== 2) { console.error("ERRO   app.js sem a linha \"const MODES_DRAFT = false;\": o deploy parou para não publicar as páginas de modos em construção."); process.exit(1); }
 writeFileSync(join(STAGE, "app.js"), liveJs);
-// Opaque copies of the link-preview pictures (WhatsApp shows transparency as white). Without Python, make-embeds warns and uses the originals
-if (spawnSync("python", ["tools/embed-images.py"], { cwd: ROOT, stdio: "inherit" }).status) console.warn("AVISO  tools/embed-images.py falhou: os embeds vão com as imagens transparentes.");
 run("node", ["tools/make-embeds.mjs"]);
 if (stageOnly) process.exit(0);
 run("npx", ["wrangler", "pages", "deploy", ".deploy", "--project-name", "dominiko", "--branch", "main", "--commit-dirty=true"]);

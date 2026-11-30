@@ -2,8 +2,6 @@
 .netlify
 .wrangler
 .deploy
-# Opaque copies of the link-preview pictures, written by tools/embed-images.py
-.embed-cache
 
 # Source art (PSD) and local backups: not part of the site
 Dominik - arquivos fonte/

@@ -4,7 +4,7 @@
 // how the address gets served. The text comes from the site data, so new teams and characters get theirs by themselves.
 // tools/deploy.mjs runs it after copying the site. A page missing from this list would answer with 404.html.
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
@@ -300,27 +300,16 @@ const fingerprint = file => fingerprints.get(file) ?? fingerprints.set(file, cre
 const canonicalTag = path => [/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${SITE}/${encodeURI(path)}">`];
 // The bullets are for the card: search results and the text of the page go without them
 const plain = text => text.replace(/▸ /g, "");
-// WhatsApp paints a transparent picture on white, so the white icons came out as a blank square. tools/embed-images.py
-// writes an opaque JPG of each picture to .embed-cache/ (tools/deploy.mjs runs it first); it goes up as embed/<same path>.jpg
-const CACHE = join(ROOT, ".embed-cache");
-const opaque = new Map(), missingOpaque = new Set();
-function cardPicture(picture) {
-  if (/\.jpe?g$/i.test(picture)) return picture;
-  if (opaque.has(picture)) return opaque.get(picture);
-  const rel = `${picture.replace(/^assets\//, "").replace(/\.\w+$/, "")}.jpg`, cached = join(CACHE, rel);
-  let result = picture;
-  if (existsSync(cached) && statSync(cached).mtimeMs >= statSync(join(ROOT, picture)).mtimeMs) {
-    mkdirSync(dirname(join(STAGE, "embed", rel)), { recursive: true });
-    copyFileSync(cached, join(STAGE, "embed", rel));
-    result = `embed/${rel}`;
-  } else missingOpaque.add(picture);
-  opaque.set(picture, result);
-  return result;
+// The address of a picture: replaced art gets a new one by itself (fingerprint above).
+// A white icon with a black copy in assets/whatsapp/ (tools/whatsapp-icons.py) goes through /embed/<path>, where
+// functions/embed/[[path]].js gives WhatsApp, which paints transparency white, the black one
+function pictureUrl(picture) {
+  const rel = picture.replace(/^assets\//, ""), black = `assets/whatsapp/${rel}`;
+  if (rel !== picture && existsSync(join(ROOT, black))) return `${SITE}/embed/${encodeURI(rel)}?v=${fingerprint(picture).slice(0, 4)}${fingerprint(black).slice(0, 4)}`;
+  return `${SITE}/${encodeURI(picture)}?v=${fingerprint(picture)}`;
 }
-// The address of a picture: replaced art gets a new one by itself (fingerprint above). Files under embed/ are read from the cache
-const pictureUrl = picture => `${SITE}/${encodeURI(picture)}?v=${fingerprint(picture.startsWith("embed/") ? join(".embed-cache", picture.slice(6)) : picture)}`;
 function pageHtml(path, { title, description, picture, canonical, links }) {
-  const text = clip(description), card = cardPicture(picture);
+  const text = clip(description);
   const tags = [
     [/<title>[^<]*<\/title>/, `<title>${attr(title)} - Dominik</title>`],
     canonicalTag(canonical),
@@ -331,14 +320,14 @@ function pageHtml(path, { title, description, picture, canonical, links }) {
     meta("property", "og:description", text),
     meta("property", "og:url", `${SITE}/${path}`),
     // Discord keeps a preview picture per URL, so the address carries a fingerprint of the file: replaced art gets a new address by itself
-    meta("property", "og:image", pictureUrl(card)),
+    meta("property", "og:image", pictureUrl(picture)),
     meta("property", "og:image:alt", title),
     // These describe the logo of the home page
     ...["type", "width", "height"].map(field => [new RegExp(`<meta property="og:image:${field}" content="[^"]*">\\r?\\n`), ""])
   ];
   return tags.reduce((html, [pattern, value]) => swap(html, pattern, value), template);
 }
-// tools/embed-images.py asks for the pictures with --list, before any page is written
+// tools/whatsapp-icons.py asks for the pictures with --list, before any page is written
 if (process.argv.includes("--list")) {
   process.stdout.write(JSON.stringify([...new Set([DEFAULT_IMAGE, ...[...pages.values()].map(page => page.picture)])]));
   process.exit(0);
@@ -353,15 +342,11 @@ const teamLinks = Object.entries(TEAM_LISTS).flatMap(([kind, { items }]) => item
 const toolLinks = ["constructs", "teams", "assets", "assets/memories", "assets/weapons", "assets/resonances", "assets/cubs", "assets/classes", "editor", "calculator", "timeline", ...["modes", "one-time", ...modeLinks.map(([, path]) => path)].filter(path => pages.has(path)), "updates"].map(path => [pages.get(path).title, path]);
 const homeText = template.match(/<meta property="og:description" content="([^"]*)">/)[1].replace(/&#10;/g, "\n").replace(/&amp;/g, "&");
 const homeTitle = template.match(/<title>([^<]*)<\/title>/)[1].replace(/&amp;/g, "&");
-const homeCard = cardPicture(DEFAULT_IMAGE);
-const homeTags = [body(homeTitle, plain(homeText), [...teamLinks, ...toolLinks]), meta("property", "og:image", pictureUrl(homeCard)),
-  // The opaque copy is a JPG of another size
-  ...homeCard === DEFAULT_IMAGE ? [] : ["type", "width", "height"].map(field => [new RegExp(`<meta property="og:image:${field}" content="[^"]*">\\r?\\n`), ""])];
+const homeTags = [body(homeTitle, plain(homeText), [...teamLinks, ...toolLinks]), meta("property", "og:image", pictureUrl(DEFAULT_IMAGE))];
 writeFileSync(join(STAGE, "index.html"), homeTags.reduce((html, [pattern, value]) => swap(html, pattern, value), template));
 // The picture of each character's card, the one of its construct page: a community team's card shows its focus character
 // (server/team-page.js reads this file, as the teams have no file of their own)
-const characterCards = Object.fromEntries(Object.keys(CONSTRUCTS).map(name => [name, pictureUrl(cardPicture(pages.get(`constructs/${constructId(name)}`).picture))]));
+const characterCards = Object.fromEntries(Object.keys(CONSTRUCTS).map(name => [name, pictureUrl(pages.get(`constructs/${constructId(name)}`).picture)]));
 mkdirSync(join(STAGE, "embed"), { recursive: true });
 writeFileSync(join(STAGE, "embed", "characters.json"), JSON.stringify(characterCards));
 console.log(`${pages.size} páginas com embed próprio em .deploy`);
-if (missingOpaque.size) console.warn(`AVISO  ${missingOpaque.size} imagens de embed sem cópia opaca (o WhatsApp mostra a transparência em branco): rode python tools/embed-images.py`);
