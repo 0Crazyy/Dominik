@@ -18,6 +18,7 @@ const MATRIX_TANK = ["Resonant Echo", "Domain Deconstruction", "Boundary's Annih
 const MATRIX_SUPPORT = ["Glorious Spear", "Superconducting Axial Ray", "Honed Gel", "Stellar Magnetic Rail", "Peaceful Radiant"];
 const MATRIX_CLASS = {
   Attacker: ["Glorious Afterglow"],
+  Annihilator: ["Glorious Afterglow"],
   Breaker: [...MATRIX_TANK, "Glorious Afterglow"],
   Tank: MATRIX_TANK,
   Support: MATRIX_SUPPORT,
