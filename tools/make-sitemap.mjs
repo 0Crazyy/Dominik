@@ -12,7 +12,7 @@ const { PAGES, CONSTRUCTS } = vm.runInNewContext(`${readFileSync(join(ROOT, "dat
 // Same address as constructId in app.js
 const constructId = name => name.split(":").at(-1).trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
 const pages = ["", "constructs", "calculator", "timeline", "editor", "updates", "credits", "privacy",
-  "modes", "modes/warzone", "teams", "assets", "assets/memories", "assets/weapons", "assets/resonances", "assets/cubs",
+  "modes", "modes/warzone", "teams", "assets", "assets/memories", "assets/weapons", "assets/resonances", "assets/cubs", "assets/classes",
   ...Object.keys(PAGES), ...Object.keys(CONSTRUCTS).map(name => `constructs/${constructId(name)}`)];
 const urls = pages.map(page => `  <url><loc>${SITE}/${page}</loc></url>`).join("\n");
 writeFileSync(join(ROOT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);

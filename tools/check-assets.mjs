@@ -154,11 +154,26 @@ function check() {
   }
   const light = new Set(listFiles(join(SITE, "assets-web")));
   for (const path of used.keys()) {
-    if (exact.has(path) && !path.startsWith("assets/embed-icon") && !light.has(path.replace("assets/", "assets-web/").replace(/\.[^./]+$/, ".webp"))) {
+    // SVGs are vectors served as they are: optimize-images makes no WebP copy of them
+    if (exact.has(path) && !path.startsWith("assets/embed-icon") && !/\.svg$/i.test(path) && !light.has(path.replace("assets/", "assets-web/").replace(/\.[^./]+$/, ".webp"))) {
       warnings.push(`sem cópia leve: ${path}; rode node tools/optimize-images.mjs`);
     }
   }
   return { errors, warnings, total: used.size };
+}
+
+// The pages served by functions/ set the security headers themselves (server/security-headers.js): they must be the "/*" rule of _headers
+async function checkHeaders() {
+  const { SECURITY_HEADERS } = await import(new URL("../server/security-headers.js", import.meta.url));
+  const rule = read("_headers").split(/\r?\n/), start = rule.indexOf("/*"), found = {};
+  for (const line of rule.slice(start + 1)) {
+    if (!/^\s+\S/.test(line)) break;
+    const at = line.indexOf(":");
+    found[line.slice(0, at).trim()] = line.slice(at + 1).trim();
+  }
+  const names = new Set([...Object.keys(found), ...Object.keys(SECURITY_HEADERS)]);
+  return [...names].filter(n => found[n] !== SECURITY_HEADERS[n])
+    .map(n => `cabeçalho ${n} difere entre _headers e server/security-headers.js; mude os dois juntos`);
 }
 
 if (!existsSync(join(SITE, "app.js"))) {
@@ -167,6 +182,7 @@ if (!existsSync(join(SITE, "app.js"))) {
 }
 try {
   const { errors, warnings, total } = check();
+  errors.push(...await checkHeaders());
   warnings.forEach(w => console.warn(`AVISO  ${w}`));
   errors.forEach(e => console.error(`ERRO   ${e}`));
   console.log(`${total} imagens verificadas: ${errors.length} erro(s), ${warnings.length} aviso(s).`);

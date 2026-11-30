@@ -3,21 +3,23 @@
 // POST { team, body }: adds one under the logged in account. Links are refused (spam), and the pace is limited per account.
 // DELETE { id }: the author erases it for good; an admin hides it (status removed) and the action is logged.
 import { textLinks } from "../../server/team.js";
-import { HOUR, isAdmin, json, logAdmin, needUser, readJson } from "../../server/session.js";
+import { HOUR, isAdmin, json, logAdmin, needUser, readJson, stripInvisible } from "../../server/session.js";
 
 const MAX_LENGTH = 500, MAX_LISTED = 200;
 const PER_MINUTE = 3, PER_HOUR = 30, PER_TEAM = 5; // comments one account can write (PER_TEAM: under one team, per hour)
 
-const clean = raw => typeof raw === "string" ? raw.replace(/[^\S\n]+/g, " ").replace(/\p{Cc}/gu, c => c === "\n" ? c : "").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim() : "";
+// Invisible characters go too: a bidi override would turn the text around it, so what shows is not what was written
+const clean = raw => typeof raw === "string" ? stripInvisible(raw).replace(/[^\S\n]+/g, " ").replace(/\p{Cc}/gu, c => c === "\n" ? c : "").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim() : "";
 
 export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ error: "off" }, 503);
   const id = Number(new URL(request.url).searchParams.get("team"));
   if (!Number.isInteger(id)) return json({ error: "bad" }, 400);
-  // Only the comments of a team that is on the site: a removed team takes its comments down with it
+  // Only the comments of a team that is on the site: a removed team takes its comments down with it.
+  // A banned account's comments are out of sight too, and come back if the ban is lifted
   const { results } = await env.DB.prepare(`SELECT c.id, c.user_id, c.body, c.created, COALESCE(u.name, 'Deleted account') AS author
       FROM comments c JOIN teams t ON t.id = c.team_id AND t.status = 'approved' LEFT JOIN users u ON u.id = c.user_id
-      WHERE c.team_id = ? AND c.status = 'visible' ORDER BY c.created LIMIT ${MAX_LISTED}`).bind(id).all();
+      WHERE c.team_id = ? AND c.status = 'visible' AND COALESCE(u.banned, 0) = 0 ORDER BY c.created LIMIT ${MAX_LISTED}`).bind(id).all();
   return json({ comments: results.map(r => ({ id: r.id, user: r.user_id, author: r.author, body: r.body, created: r.created })) }, 200, { "cache-control": "no-store" });
 }
 

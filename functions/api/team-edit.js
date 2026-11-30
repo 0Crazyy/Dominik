@@ -2,8 +2,12 @@
 // Its author can edit it, and so can an admin (the action is logged). The team keeps its id, likes and date.
 // Same rules as /api/submit: the team is rebuilt from catalog names and checked, links are refused. No Turnstile: the
 // sender is logged in and the team already exists, so there is nothing new to flood.
-import { teamProblem, cleanTeam } from "../../server/team.js";
-import { isAdmin, json, logAdmin, needUser, readJson, sha } from "../../server/session.js";
+// Two limits keep edits from getting around the rules, for authors (an admin's edit is logged instead):
+// - "reported": a team with open reports can't change until an admin looks at them, or the admin would judge the new text
+// - "limit": moving a team to another page counts there like a new team (PER_PAGE_DAY), so 5 a day on Fire can't be moved
+//   to Dark to make room for 5 more
+import { PER_PAGE_DAY, teamProblem, cleanTeam } from "../../server/team.js";
+import { DAY, isAdmin, json, logAdmin, needUser, readJson, sha } from "../../server/session.js";
 
 const MAX_BODY = 30000;
 
@@ -14,15 +18,23 @@ export async function onRequestPost({ request, env }) {
   const id = Number(body?.id);
   if (!body || !Number.isInteger(id)) return json({ error: "bad" }, 400);
 
-  const row = await env.DB.prepare("SELECT user_id, status FROM teams WHERE id = ?").bind(id).first();
+  const row = await env.DB.prepare(`SELECT user_id, status, page,
+      (SELECT COUNT(*) FROM reports r WHERE r.team_id = t.id AND r.resolved IS NULL) AS reports
+      FROM teams t WHERE id = ?`).bind(id).first();
   if (!row) return json({ error: "gone" }, 404);
-  const mine = Boolean(row.user_id) && row.user_id === user.id;
-  if (!mine && !isAdmin(env, user)) return json({ error: "forbidden" }, 403);
+  const mine = Boolean(row.user_id) && row.user_id === user.id, admin = isAdmin(env, user);
+  if (!mine && !admin) return json({ error: "forbidden" }, 403);
   if (row.status !== "approved") return json({ error: "state", status: row.status }, 409);
+  if (!admin && row.reports) return json({ error: "reported" }, 409);
 
   const team = cleanTeam(body.team);
   const problem = teamProblem(team);
   if (problem) return json({ error: problem }, 400);
+  if (!admin && team.page !== row.page) {
+    const here = await env.DB.prepare("SELECT COUNT(*) AS n FROM teams WHERE user_id = ? AND page = ? AND created > ? AND id != ?")
+      .bind(user.id, team.page, Date.now() - DAY, id).first();
+    if (here.n >= PER_PAGE_DAY) return json({ error: "limit" }, 429);
+  }
 
   const hash = await sha(JSON.stringify(team));
   try {

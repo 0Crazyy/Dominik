@@ -112,5 +112,25 @@ export const logAdmin = (env, adminId, action, target, detail = "") => env.DB.ba
     .bind(adminId, action, target, String(detail).slice(0, 300), Date.now())
 ]);
 
-// The name shown for an account: the Discord name, without control characters, cut to the size of the old author field
-export const cleanName = raw => String(raw || "").replace(/\p{Cc}/gu, "").replace(/\s+/g, " ").trim().slice(0, 32) || "Unnamed";
+// Characters that print nothing or turn the text around them (zero-width spaces, bidi overrides, soft hyphen).
+// The zero-width joiner stays: emoji like 👨‍👩‍👧 are built with it
+export const stripInvisible = s => s.replace(/(?!‍)\p{Cf}/gu, "");
+// The name shown for an account: the Discord name, without control or invisible characters, cut to the size of the old author field
+export const cleanName = raw => stripInvisible(String(raw || "").normalize("NFKC").replace(/\p{Cc}/gu, "")).replace(/\s+/g, " ").trim().slice(0, 32) || "Unnamed";
+
+// Letters of other alphabets drawn like Latin ones, and digits that pass for letters
+const LOOKALIKE = {
+  а: "a", в: "b", е: "e", ё: "e", к: "k", м: "m", н: "h", о: "o", р: "p", с: "c", т: "t", у: "y", х: "x", і: "i", ї: "i", ј: "j",
+  ѕ: "s", ԁ: "d", һ: "h", ӏ: "l", ԛ: "q", ԝ: "w", α: "a", β: "b", ε: "e", η: "n", ι: "i", κ: "k", ν: "v", ο: "o", ρ: "p", τ: "t",
+  υ: "u", χ: "x", ɡ: "g", ı: "i", "0": "o", "1": "l", "|": "l"
+};
+// What two names that look alike have in common: no accents, case, spaces or punctuation, look-alike letters as Latin.
+// Stored in users.name_key, so no account can show a name that reads like another's (the owner's, an admin's)
+export function nameKey(name) {
+  const key = [...String(name).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()].map(c => LOOKALIKE[c] || c).join("").replace(/[^\p{L}\p{N}]/gu, "");
+  return key || String(name).toLowerCase();
+}
+// Whether another account already shows a name that looks like this one. Accounts not seen since name_key exists have it empty:
+// for them only the plain name, in any case, counts
+export const nameTaken = (env, id, name) => env.DB.prepare(`SELECT 1 FROM users WHERE id != ?1
+    AND (name_key = ?2 OR (name_key IS NULL AND lower(name) = lower(?3))) LIMIT 1`).bind(id, nameKey(name), name).first();

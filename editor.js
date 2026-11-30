@@ -6,8 +6,23 @@
 const EDITOR_KEY = "dominik-editor";
 const ED_BARS = ["blue", "red", "gold"];
 const ED_SLOTS = ["Blue", "Red", "Yellow"];
-const ED_TAGS = ["Budget", "Warzone", "PPC", "General"]; // keep in step with TAGS in server/team.js
-const ED_LIMITS = { name: 60, order: 120, desc: 3000, rotation: 3000 };
+// Tags are free text, written by whoever publishes: up to 5, 2 to 24 letters, numbers, spaces and - + & '. The same rules
+// are in server/team.js (cleanTag): keep the two alike. The seeds are suggested next to the tags the site's teams use
+const ED_TAG_MAX = 5, ED_TAG_LEN = 24;
+const ED_TAG_SEEDS = ["Budget", "Warzone", "PPC", "General", "F2P", "Boss", "Beginner"];
+// One tag as it is kept: only the allowed characters, single spaces, no more than ED_TAG_LEN long; "" when too short
+function edTag(raw) {
+  const tag = typeof raw === "string" ? raw.normalize("NFKC").replace(/[^\p{L}\p{N} '+&-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, ED_TAG_LEN).trim() : "";
+  return [...tag].length >= 2 ? tag : "";
+}
+// A list of tags without repeats (case aside) and no longer than ED_TAG_MAX
+function edTagList(raw) {
+  const out = [];
+  for (const tag of (Array.isArray(raw) ? raw : []).map(edTag))
+    if (tag && out.length < ED_TAG_MAX && !out.some(t => t.toLowerCase() === tag.toLowerCase())) out.push(tag);
+  return out;
+}
+const ED_LIMITS = { name: 60, sub: 90, order: 120, desc: 3000, rotation: 3000 };
 const ED_MAIN = [0, 1, 2, 4], ED_SUB = [3, 5]; // 4 pieces of the main set (slots 1, 2, 3, 5) and 2 of the sub set (slots 4, 6)
 const ED_CUB_SKILL_ORDER = [0, 1, 2, 3, 4, 5];
 // Resonance picker art when no character is picked: Lucia: Lotus's Basic Attack, and a plain white card for the rest
@@ -140,7 +155,7 @@ const edBlankCard = () => ({
   wh: "", matrix: ["", "", ""], cubSkills: ED_CUB_SKILL_ORDER.slice(), cubOff: ED_CUB_SKILL_ORDER.map(() => false),
   res: "Any ATK", core: "Signature Move", leap: false, desc: "", rotation: ""
 });
-const edBlank = () => ({ v: 1, page: "", name: "", order: "", captain: 1, starter: 0, focus: -1, tags: [], desc: "", cards: ED_BARS.map(edBlankCard) });
+const edBlank = () => ({ v: 1, page: "", name: "", sub: "", order: "", captain: 1, starter: 0, focus: -1, tags: [], desc: "", cards: ED_BARS.map(edBlankCard) });
 
 // A YouTube video as its 11-character id, from the id itself or a link to a video on YouTube; anything else gives "".
 // Only the id is kept, so nothing typed goes into an address. youtubeId() of server/team.js does the same: keep the two alike
@@ -163,6 +178,22 @@ function edYoutubeId(value) {
   return ED_YOUTUBE_ID.test(id) ? id : "";
 }
 
+// An image from a site that keeps direct links for good, as "host/path" (no scheme), from a direct link or an Imgur page
+// link; anything else gives "". GUIDE_IMAGE in app.js checks the same shape before drawing it: keep the two alike
+const ED_IMAGE_REF = /^(?:i\.imgur\.com\/[A-Za-z0-9]{5,10}|i\.ibb\.co\/[A-Za-z0-9]{4,12}\/[A-Za-z0-9_.-]{1,80}|i\.postimg\.cc\/[A-Za-z0-9]{4,12}\/[A-Za-z0-9_.-]{1,80}|files\.catbox\.moe\/[A-Za-z0-9]{4,12}|image\.prntscr\.com\/image\/[A-Za-z0-9_-]{6,40})\.(?:png|jpe?g|gif|webp)$/i;
+function edImageRef(value) {
+  if (typeof value !== "string") return "";
+  let url;
+  try { url = new URL(/^https?:\/\//i.test(value.trim()) ? value.trim() : `https://${value.trim()}`); } catch { return ""; }
+  if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.port) return "";
+  let host = url.hostname.toLowerCase(), path = url.pathname;
+  // An Imgur page link (imgur.com/AbC123x) points at one image: its direct link works with any image extension
+  if ((host === "imgur.com" || host === "www.imgur.com" || host === "m.imgur.com") && /^\/[A-Za-z0-9]{5,10}$/.test(path)) { host = "i.imgur.com"; path += ".png"; }
+  if (host === "i.imgur.com" && /^\/[A-Za-z0-9]{5,10}$/.test(path)) path += ".png";
+  const ref = host + path;
+  return ED_IMAGE_REF.test(ref) ? ref : "";
+}
+
 // Whatever comes from a link, from storage or from the API passes through here: unknown names are dropped and text is
 // cut to size. cleanTeam() of server/team.js does the same to teams sent for review: keep the two alike
 function edClean(raw) {
@@ -176,12 +207,14 @@ function edClean(raw) {
     ...team,
     page: pick(r.page, CATALOG.pages.map(p => p.path)),
     name: text(r.name, ED_LIMITS.name),
+    // A short line under the name in the lists of teams
+    sub: text(r.sub, ED_LIMITS.sub),
     order: text(r.order, ED_LIMITS.order),
     captain: pick(r.captain, [0, 1, 2], team.captain),
     starter: pick(r.starter, [0, 1, 2], team.starter),
     // The character the team is shown by on the site: a slot, or -1 to pick the most invested one (edFocus)
     focus: pick(r.focus, [0, 1, 2], -1),
-    tags: ED_TAGS.filter(tag => Array.isArray(r.tags) && r.tags.includes(tag)),
+    tags: edTagList(r.tags),
     desc: text(r.desc, ED_LIMITS.desc),
     cards: team.cards.map((blank, i) => {
       const c = cards[i] && typeof cards[i] === "object" ? cards[i] : {};
@@ -370,13 +403,8 @@ function edCards(team) {
 const edTheme = team => PAGE_THEME[team.page] || ED_NEUTRAL;
 
 /* form pieces, used by the Team box and by the panel a card opens */
-const edOptions = (list, value, blank) => (blank === undefined ? "" : `<option value="">${esc(blank)}</option>`) + list.map(item => {
-  const [v, label] = Array.isArray(item) ? item : [item, item];
-  return `<option value="${esc(v)}"${v === value ? " selected" : ""}>${esc(label)}</option>`;
-}).join("");
 const edGroupBy = (list, key) => list.reduce((out, item) => ((out[key(item)] ||= []).push(item), out), {});
 const edField = (label, control, wide) => `<label class="ed-field${wide ? " wide" : ""}"><span>${label}</span>${control}</label>`;
-const edSelect = (name, options) => `<select name="${name}">${options}</select>`;
 
 const edShortName = card => card.char ? card.char.split(":")[0] : "";
 const ED_ORDER_SEP = " → ";
@@ -396,8 +424,8 @@ function edOrderBody(team) {
       aria-label="${esc(t("Add {name} to the rotation", { name: ch ? edShortName(c) : t("{slot} slot", { slot: ED_SLOTS[i] }) }))}"${tipAttr(ch ? edShortName(c) : "", t("Add to the rotation"))}>
       ${ch ? pic(ch.portrait) : `<span class="ed-order-empty" aria-hidden="true">+</span>`}<span>${esc(ch ? edShortName(c) : ED_SLOTS[i])}</span></button>`;
   }).join("");
-  return `<div class="ed-order-line" aria-live="polite">${chips || `<span class="ed-order-hint">${t("Tap a character below to build the order they swap in.")}</span>`}</div>
-    <div class="ed-order-bar"><div class="ed-order-adds">${adds}</div>
+  return `<div class="ed-order-line" aria-live="polite">${chips || `<span class="ed-order-hint">${strong(t("**Tap a character** below to build the **order they swap in**."))}</span>`}</div>
+    <div class="ed-order-bar"><span class="ed-order-label">${t("Add")}</span><div class="ed-order-adds">${adds}</div>
     <button type="button" class="ed-order-tool" data-ed-order-undo${tokens.length ? "" : " disabled"}>↶ ${t("Undo")}</button>
     <button type="button" class="ed-order-tool" data-ed-order-clear${tokens.length ? "" : " disabled"}>${t("Clear")}</button></div>`;
 }
@@ -407,19 +435,83 @@ function edPageBody(team) {
     <small>${esc(t(kind))}</small><div class="ed-page-options">${list.map(p => `<button type="button" class="ed-page-option${p.path === team.page ? " on" : ""}"
       data-ed-page="${esc(p.path)}" aria-pressed="${p.path === team.page}"${tipAttr(p.name, t(kind))}>${menuIcon(dir(kind), p.name)}<span>${esc(p.name)}</span></button>`).join("")}</div></div>`).join("");
 }
-const edTagsBody = team => ED_TAGS.map(tag => `<button type="button" class="ed-tag${team.tags.includes(tag) ? " on" : ""}"
-  data-ed-tag="${tag}" aria-pressed="${team.tags.includes(tag)}">${tag}</button>`).join("");
+// The tag field: the team's tags as chips, then a box to type in. Typing lists the tags other teams already use
+// (most used first), and Enter or a comma adds what is typed as it is, the way Tenor tags a GIF
+const edTagsBody = team => `${team.tags.map((tag, i) => `<span class="ed-tag-chip">${esc(tag)}<button type="button" data-ed-tag-remove="${i}"
+    aria-label="${esc(t("Remove the tag {tag}", { tag }))}">×</button></span>`).join("")}${team.tags.length < ED_TAG_MAX
+  ? `<input id="edTagInput" class="ed-tag-input" maxlength="${ED_TAG_LEN}" autocomplete="off" role="combobox" aria-autocomplete="list"
+    aria-expanded="false" aria-controls="edTagList" aria-label="${t("Add a tag")}" placeholder="${team.tags.length ? t("Add a tag") : t("Type a tag, like Warzone or Budget")}">`
+  : `<small class="ed-tag-full">${t("{n} tags at most", { n: ED_TAG_MAX })}</small>`}`;
+// Every tag the teams on the site use, with how many use it, most used first; the seeds come after them
+function edTagPool() {
+  const count = new Map();
+  const add = (tag, n) => { const key = tag.toLowerCase(), had = count.get(key); count.set(key, { tag: had?.tag || tag, n: (had?.n || 0) + n }); };
+  for (const comp of Object.values(typeof COMPS === "object" ? COMPS : {}))
+    for (const v of comp.variants || []) for (const tag of v.tags || []) add(tag, 1);
+  for (const tag of ED_TAG_SEEDS) add(tag, 0);
+  return [...count.values()].sort((a, b) => b.n - a.n || a.tag.localeCompare(b.tag));
+}
+let edTagActive = -1;
+// The suggestions under the box: tags that start with what is typed, then those that only contain it, leaving out the team's own;
+// a new tag ("Add …") comes last when no suggestion is exactly what is typed
+function edTagOptions(typed) {
+  const query = typed.trim().toLowerCase(), have = new Set(edDraft.tags.map(t => t.toLowerCase()));
+  const pool = edTagPool().filter(o => !have.has(o.tag.toLowerCase()));
+  const starts = o => o.tag.toLowerCase().startsWith(query);
+  const found = query ? [...pool.filter(starts), ...pool.filter(o => !starts(o) && o.tag.toLowerCase().includes(query))] : pool;
+  const list = found.slice(0, 8);
+  const fresh = edTag(typed);
+  if (fresh && !have.has(fresh.toLowerCase()) && !list.some(o => o.tag.toLowerCase() === fresh.toLowerCase())) list.push({ tag: fresh, fresh: true });
+  return list;
+}
+function edTagMenu(show = true) {
+  const input = $("#edTagInput"), menu = $("#edTagList");
+  if (!menu) return;
+  const options = input && show ? edTagOptions(input.value) : [];
+  if (edTagActive >= options.length) edTagActive = options.length - 1;
+  menu.hidden = !options.length;
+  input?.setAttribute("aria-expanded", String(!!options.length));
+  if (edTagActive >= 0) input?.setAttribute("aria-activedescendant", `edTagOpt${edTagActive}`);
+  else input?.removeAttribute("aria-activedescendant");
+  menu.innerHTML = options.map((o, i) => `<li id="edTagOpt${i}" role="option" class="ed-tag-option${i === edTagActive ? " on" : ""}" data-ed-tag-pick="${esc(o.tag)}"
+    aria-selected="${i === edTagActive}">${o.fresh ? `<span>${t("Add")} <b>${esc(o.tag)}</b></span><small>${t("new tag")}</small>`
+    : `<span>${esc(o.tag)}</span>${o.n ? `<small>${esc(tn(o.n, "{n} team", "{n} teams"))}</small>` : ""}`}</li>`).join("");
+}
+// Adds a tag to the draft, written the way the site already has it when it is an existing one
+function edAddTag(raw) {
+  const tag = edTag(raw);
+  if (!tag) return;
+  const known = edTagPool().find(o => o.tag.toLowerCase() === tag.toLowerCase());
+  edSetTags([...edDraft.tags, known?.tag || tag]);
+}
+// Saves the tags and draws the field again, keeping the typing box focused
+function edSetTags(tags) {
+  edDraft = edClean({ ...edDraft, tags });
+  edSave();
+  edStatus("");
+  edTagActive = -1;
+  $("#edTags").innerHTML = edTagsBody(edDraft);
+  // Focusing the new box opens the suggestions again, for the next tag
+  $("#edTagInput")?.focus();
+}
 // Leader and Starter list the characters by name, so this part is drawn again when a character changes
+// Leader, Starter and Focus as rows of buttons: each position by its character's portrait, or by the game's orb icon of its
+// color while empty. They are radio buttons, so edRead() reads them as it read the old selects
 function edRolesBody(team) {
-  const picks = [0, 1, 2].map(i => [String(i), edShortName(team.cards[i]) || t("{slot} slot", { slot: ED_SLOTS[i] })]);
+  const label = i => edShortName(team.cards[i]) || t("{slot} slot", { slot: ED_SLOTS[i] });
+  const face = i => { const ch = edChar(team.cards[i].char); return pic(ch ? ch.portrait : MEMORY_RES(`${ED_SLOTS[i]} Orb`)); };
+  const pick = (key, value, current, inner, name, slot = "") => `<label class="ed-role-pick${slot}"${tipAttr(name, "")}>
+    <input type="radio" name="${key}" value="${value}"${value === current ? " checked" : ""} aria-label="${esc(name)}">${inner}</label>`;
+  const group = (key, title, auto) => `<div class="ed-field ed-role" role="radiogroup" aria-labelledby="edRole-${key}"><span id="edRole-${key}">${t(title)}</span>
+    <div class="ed-role-picks">${auto ? pick(key, -1, team[key], `<span class="ed-role-auto" aria-hidden="true">${t("Auto")}</span>`, t("Automatic: most invested")) : ""}
+    ${[0, 1, 2].map(i => pick(key, i, team[key], face(i), label(i), ` ed-${ED_BARS[i]}${team.cards[i].char ? "" : " ed-empty"}`)).join("")}</div></div>`;
   return `<h2 class="ed-team-heading">${t("Battle positions")}</h2>
-      ${edField("Leader", edSelect("captain", edOptions(picks, String(team.captain))))}
-      ${edField("Starter", edSelect("starter", edOptions(picks, String(team.starter))))}
-      ${edField("Focus", edSelect("focus", edOptions([["-1", t("Automatic: most invested")], ...picks], String(team.focus))))}`;
+      ${group("captain", "Leader")}${group("starter", "Starter")}${group("focus", "Focus", true)}`;
 }
 /* The guide: the team's own text, written in a small Markdown editor below the cards and shown at the bottom of the team's page
    (guideHtml() in app.js draws it, here for Preview too). Links stay out, as in every text of a team; videos go in with the
-   YouTube button, as a [video:id] line, so only YouTube videos can be shown */
+   YouTube button, as a [video:id] line, so only YouTube videos can be shown, and images with the Image button, as an
+   [img:host/path] line, only from the image sites of edImageRef() */
 const ED_GUIDE_TOOLS = [
   ["h", "Heading", `<b class="md-glyph">H</b>`],
   ["b", "Bold", `<b class="md-glyph">B</b>`],
@@ -432,25 +524,33 @@ const ED_GUIDE_TOOLS = [
   ["ul", "Bulleted list", `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="2.5" cy="3.5" r="1.5"/><circle cx="2.5" cy="8" r="1.5"/><circle cx="2.5" cy="12.5" r="1.5"/><path d="M6 2.7h9v1.6H6zm0 4.5h9v1.6H6zm0 4.5h9v1.6H6z"/></svg>`],
   ["ol", "Numbered list", `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.2 1.5h1.9v4H2V2.6h-.8zM1 8.6c0-.9.6-1.4 1.4-1.4s1.4.5 1.4 1.2c0 .6-.4 1-1 1.5l-.5.4h1.5v1H1v-.9l1.3-1.1c.3-.3.4-.5.4-.7s-.1-.4-.3-.4-.4.2-.4.5zM6 2.7h9v1.6H6zm0 4.5h9v1.6H6zm0 4.5h9v1.6H6z"/></svg>`],
   "|",
-  ["yt", "YouTube video", `<svg class="md-yt" viewBox="0 0 24 17" aria-hidden="true"><path d="M23.5 2.7A3 3 0 0 0 21.4.5C19.5 0 12 0 12 0S4.5 0 2.6.5A3 3 0 0 0 .5 2.7C0 4.6 0 8.5 0 8.5s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8z"/><path fill="#fff" d="m9.6 12.1 6.2-3.6-6.2-3.6z"/></svg>`]
+  ["img", "Image", `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h14v12H1zm1.5 1.5v7.4l3.2-3.4 2.6 2.7 1.8-1.8 3.4 3.4V3.5zM11 4.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>`],
+  ["yt", "YouTube video",`<svg class="md-yt" viewBox="0 0 24 17" aria-hidden="true"><path d="M23.5 2.7A3 3 0 0 0 21.4.5C19.5 0 12 0 12 0S4.5 0 2.6.5A3 3 0 0 0 .5 2.7C0 4.6 0 8.5 0 8.5s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8z"/><path fill="#fff" d="m9.6 12.1 6.2-3.6-6.2-3.6z"/></svg>`]
 ];
-function edGuideBody(team) {
-  const tools = ED_GUIDE_TOOLS.map(tool => tool === "|" ? `<span class="md-sep" aria-hidden="true"></span>`
+// The Notes of each position use the same editor with the text tools only: the card's box is small, so no headings, images or videos
+const ED_NOTES_TOOLS = ["b", "i", "s", "|", "quote", "code", "|", "ul", "ol"].map(key => key === "|" ? key : ED_GUIDE_TOOLS.find(tool => tool[0] === key));
+/* A Markdown box: Write/Preview and the formatting buttons above a textarea. "notes" marks the boxes of the positions,
+   whose preview is drawn as the card shows it (guideHtml() without media) */
+function edMdEditor({ tools, notes, textarea }) {
+  const buttons = tools.map(tool => tool === "|" ? `<span class="md-sep" aria-hidden="true"></span>`
     : `<button type="button" class="md-tool" data-md="${tool[0]}" aria-label="${t(tool[1])}"${tipAttr(t(tool[1]))}>${tool[2]}</button>`).join("");
-  return `<section class="ed-guide" aria-labelledby="edGuideTitle">
-    <div class="ed-guide-head"><h2 id="edGuideTitle" class="ed-guide-title">${t("Team guide")}</h2>
-      <p>${t("How the team works, step by step. It shows below the cards on the team's page.")}</p></div>
-    <div class="md-editor">
+  return `<div class="md-editor${notes ? " md-notes-editor" : ""}">
       <div class="md-bar" role="toolbar" aria-label="${t("Formatting")}">
         <button type="button" class="md-mode on" data-md-mode="write" aria-pressed="true">${t("Write")}</button>
         <button type="button" class="md-mode" data-md-mode="preview" aria-pressed="false">${t("Preview")}</button>
-        <span class="md-tools">${tools}</span>
+        <span class="md-tools">${buttons}</span>
       </div>
-      <textarea name="desc" class="md-text" maxlength="${ED_LIMITS.desc}" aria-labelledby="edGuideTitle"
-        placeholder="${t("How the team plays, where it shines, and what to swap in")}">${esc(team.desc)}</textarea>
-      <div class="md-preview guide-body" hidden></div>
-    </div>
-    <p class="ed-hint">${t("Optional. ## for a heading, **bold**, *italic*, - for a list. Links are not allowed; add videos with the YouTube button.")}</p>
+      ${textarea}
+      <div class="md-preview ${notes ? "md-notes" : "guide-body"}" hidden></div>
+    </div>`;
+}
+function edGuideBody(team) {
+  return `<section class="ed-guide" aria-labelledby="edGuideTitle">
+    <div class="ed-guide-head"><h2 id="edGuideTitle" class="ed-guide-title">${t("Team guide")}</h2>
+      <p>${t("How the team works, step by step. It shows below the cards on the team's page.")}</p></div>
+    ${edMdEditor({ tools: ED_GUIDE_TOOLS, textarea: `<textarea name="desc" class="md-text" maxlength="${ED_LIMITS.desc}" aria-labelledby="edGuideTitle"
+        placeholder="${t("How the team plays, where it shines, and what to swap in")}">${esc(team.desc)}</textarea>` })}
+    <p class="ed-hint">${t("Optional. ## for a heading, **bold**, *italic*, - for a list. Links are not allowed; add images and videos with their buttons.")}</p>
   </section>`;
 }
 // A toolbar button applied to the guide's text: around the selection, or at the start of each selected line
@@ -468,18 +568,32 @@ function edGuideTool(kind, area) {
     const block = lines.map((line, n) => (prefix || `${n + 1}. `) + line).join("\n");
     text = value.slice(0, start) + block + value.slice(to);
     caret = [start + block.length, start + block.length];
-  } else if (kind === "yt") {
-    const link = prompt(t("Paste the link of a YouTube video"));
-    if (link === null || !link.trim()) return;
-    const id = edYoutubeId(link);
-    if (!id || ED_YOUTUBE_ID.test(link.trim())) return edStatus("That is not a link to a YouTube video.");
-    // The video goes on a line of its own, after the line the cursor is on, which stays as it was
+  } else if (kind === "yt" || kind === "img") {
+    let line;
+    if (kind === "yt") {
+      const link = prompt(t("Paste the link of a YouTube video"));
+      if (link === null || !link.trim()) return;
+      const id = edYoutubeId(link);
+      if (!id || ED_YOUTUBE_ID.test(link.trim())) return edStatus("That is not a link to a YouTube video.");
+      line = `[video:${id}]`;
+    } else {
+      const link = prompt(t("Paste the direct link of an image on Imgur, ImgBB, Postimages, Catbox or Lightshot"));
+      if (link === null || !link.trim()) return;
+      const ref = edImageRef(link);
+      if (!ref) {
+        if (/(^|\/\/|\.)(prnt\.sc|prntscr\.com)\//i.test(link.trim())) return edStatus("Lightshot: right-click the image and copy the image address.");
+        if (/(^|\/\/|\.)ibb\.co\//i.test(link.trim())) return edStatus("ImgBB: use the Direct link of the image.");
+        return edStatus("That is not a direct link to an image on Imgur, ImgBB, Postimages, Catbox or Lightshot.");
+      }
+      line = `[img:${ref}]`;
+    }
+    // The video or image goes on a line of its own, after the line the cursor is on, which stays as it was
     const end = value.indexOf("\n", to) < 0 ? value.length : value.indexOf("\n", to);
-    const before = value.slice(0, end), block = (before ? "\n" : "") + `[video:${id}]` + (value.slice(end) ? "" : "\n");
+    const before = value.slice(0, end), block = (before ? "\n" : "") + line + (value.slice(end) ? "" : "\n");
     text = before + block + value.slice(end);
     caret = [end + block.length, end + block.length];
   } else return;
-  if (text.length > ED_LIMITS.desc) return edStatus("The guide is too long for that.");
+  if (text.length > area.maxLength) return edStatus("The text is too long for that.");
   area.value = text;
   area.focus();
   area.setSelectionRange(...caret);
@@ -493,7 +607,7 @@ addEventListener("click", e => {
   if (mode) {
     const show = mode.dataset.mdMode === "preview";
     box.querySelectorAll("[data-md-mode]").forEach(b => { b.classList.toggle("on", b === mode); b.setAttribute("aria-pressed", String(b === mode)); });
-    if (show) preview.innerHTML = guideHtml(area.value) || `<p class="empty">${t("Nothing to preview yet.")}</p>`;
+    if (show) preview.innerHTML = guideHtml(area.value, !box.classList.contains("md-notes-editor")) || `<p class="empty">${t("Nothing to preview yet.")}</p>`;
     area.hidden = show;
     preview.hidden = !show;
     $(".md-tools", box).classList.toggle("off", show);
@@ -501,19 +615,19 @@ addEventListener("click", e => {
   }
   if (!area.hidden) edGuideTool(tool.dataset.md, area);
 });
+// The Team box in four rows: name and the battle positions side by side; the subtitle; the tags; the battle positions side by side; the rotation across the whole width
 function edTeamBody(team) {
   return `<legend>${t("Team")}</legend><div class="ed-team-layout">
-    <section class="ed-team-info" aria-label="${t("Team details")}">
-      <label class="ed-team-name"><span>${t("Team name")}</span>
-        <input name="name" maxlength="${ED_LIMITS.name}" value="${esc(team.name)}" placeholder="Rosetta Darkflow" autocomplete="off"></label>
-      <div class="ed-team-block"><h2 class="ed-team-heading">${t("Tags")}</h2><div id="edTags" class="ed-tags">${edTagsBody(team)}</div></div>
-      <input type="hidden" name="page" value="${esc(team.page)}">
-      <div class="ed-team-block"><h2 class="ed-team-heading">${t("Team rotation")}</h2>
-        <input type="hidden" name="order" value="${esc(team.order)}"><div id="edOrder">${edOrderBody(team)}</div></div>
-    </section>
-    <div class="ed-team-side">
-      <section id="edRoles" class="ed-team-roles" aria-label="${t("Battle positions")}">${edRolesBody(team)}</section>
-    </div>
+    <label class="ed-team-name"><span class="ed-team-heading">${t("Team name")}</span>
+      <input name="name" maxlength="${ED_LIMITS.name}" value="${esc(team.name)}" placeholder="${t("Team name")}" autocomplete="off"></label>
+    <label class="ed-team-block ed-team-sub"><span class="ed-team-heading">${t("Subtitle")}</span>
+      <input name="sub" maxlength="${ED_LIMITS.sub}" value="${esc(team.sub)}" placeholder="${t("A short line shown under the name in the list of teams (optional)")}" autocomplete="off"></label>
+    <div class="ed-team-block ed-team-tags"><h2 class="ed-team-heading">${t("Tags")}</h2><div class="ed-tag-field"><div id="edTags" class="ed-tags">${edTagsBody(team)}</div>
+      <ul id="edTagList" class="ed-tag-list" role="listbox" aria-label="${t("Tags")}" hidden></ul></div></div>
+    <input type="hidden" name="page" value="${esc(team.page)}">
+    <section id="edRoles" class="ed-team-roles" aria-label="${t("Battle positions")}">${edRolesBody(team)}</section>
+    <div class="ed-team-block ed-team-rotation"><h2 class="ed-team-heading">${t("Team rotation")}</h2>
+      <input type="hidden" name="order" value="${esc(team.order)}"><div id="edOrder">${edOrderBody(team)}</div></div>
   </div>`;
 }
 // The Team Builder opens on step 1, the choice of the team's element or Effect page, until the draft has one.
@@ -522,41 +636,49 @@ let edChoosing = false;
 function edChooseBody(team) {
   return `<section class="ed-choose" aria-label="${t("Team page")}">
     <h2>${t("Which element or Effect is your team for?")}</h2>
-    <p class="sub">${t("The team is published on that page. You can change it later.")}</p>
+    <p class="sub">${strong(t("The team is published **on that page**. You can **change it later**."))}</p>
     <div class="ed-page-groups ed-page-step">${edPageBody(team)}</div>
     ${team.page ? `<p><button type="button" class="ed-pill" data-ed="back">← ${t("Back to the team")}</button></p>` : ""}
   </section>`;
 }
-// Step 2: the chosen page with a button to change it, and the share actions, kept small at the top
-function edTopBar(team) {
+// Step 2: one header. The actions, with Publish last, line up with the row under the title: the chosen page
+// with Change and the how-to. Publish sends right away: the verification runs out of sight and only shows up, floating at
+// the bottom of the screen, when Cloudflare asks the visitor to click it, so it never pushes the page down
+function edHead(team) {
   const page = CATALOG.pages.find(p => p.path === team.page);
   const dir = page?.kind === "Energy" ? "energy-type" : "effects";
-  return `<div class="ed-topbar">
-      <div class="ed-topbar-page">${page ? menuIcon(dir, page.name) : ""}<span><small>${esc(t(page?.kind || "Page"))}</small><b>${esc(page?.name || "")}</b></span>
-        <button type="button" class="ed-pill" data-ed="choose">${t("Change")}</button></div>
-      <div class="ed-topbar-actions" role="group" aria-label="${t("Share and send")}">
-        ${edEditing
-          ? `<button type="button" class="ed-pill ed-pill-main" data-ed="save-edit">${t("Save changes")}</button>
-        <button type="button" class="ed-pill" data-ed="stop-edit">${t("Stop editing")}</button>`
-          : `<button type="button" class="ed-pill ed-pill-main" data-ed="send">${t("Publish")}</button>`}
+  const help = edHelpOpen();
+  return `<header class="ed-head">
+      <div class="ed-head-title">
+        <h1>${t("Team Builder")}</h1>
+        <div class="ed-head-meta">
+          <div class="ed-head-page">${page ? menuIcon(dir, page.name) : ""}<span><small>${esc(t(page?.kind || "Page"))}</small><b>${esc(page?.name || "")}</b></span>
+            <button type="button" class="ed-pill" data-ed="choose">${t("Change")}</button></div>
+          <button type="button" class="ed-link" data-ed-help aria-expanded="${help}" aria-controls="edHelp">${t("How to use the Team Builder")}</button>
+        </div>
+      </div>
+      <div class="ed-head-actions" role="group" aria-label="${t("Share and send")}">
         <button type="button" class="ed-pill" data-ed="link">${t("Copy link")}</button>
         <button type="button" class="ed-pill ed-pill-icon" data-export>${pic("assets/icons/export.png")}${t("Export image")}</button>
         <button type="button" class="ed-pill ed-pill-danger" data-ed="reset">${t("Start over")}</button>
+        <span class="ed-head-sep" aria-hidden="true"></span>
+        ${edEditing
+          ? `<button type="button" class="ed-pill" data-ed="stop-edit">${t("Stop editing")}</button>
+        <button type="button" class="ed-cta" data-ed="save-edit">${t("Save changes")}</button>`
+          : `<button type="button" class="ed-cta" data-ed="send"${tipAttr(t("Publish"), t("Your team goes on its page right away, under your Discord name. Admins take down teams that break the rules."))}>${t("Publish")}</button>`}
       </div>
-    </div>
-    <div id="edSend" class="ed-send" hidden>
-      <p class="ed-hint">${t("Your team goes on its page right away, under your Discord name. Admins take down teams that break the rules.")}</p>
       <label class="ed-trap" aria-hidden="true">Website<input id="edWebsite" tabindex="-1" autocomplete="off"></label>
-      <div id="edCaptcha"></div>
-      <button type="button" class="tool ed-primary" data-ed="confirm" disabled>${t("Publish team")}</button>
-    </div>`;
+    </header>
+    <div id="edCaptcha" class="ed-captcha" role="dialog" aria-label="${t("Verification")}"><p>${t("Confirm you are human to publish the team.")}</p></div>
+    <div id="edHelp" class="ed-help-box"${help ? "" : " hidden"}>
+      <ol class="ed-help">${ED_HELP.map(line => `<li>${strong(esc(t(line)))}</li>`).join("")}</ol></div>`;
 }
 // Reads the form back into a team. Fields the page doesn't show right now keep what the team had
 function edRead(form) {
   const value = (key, old) => form.elements[key] ? form.elements[key].value : old;
   const radio = (key, old) => form.elements[key]?.value === "" ? old : Number(form.elements[key]?.value ?? old);
   return edClean({
-    page: value("page", edDraft.page), name: value("name", edDraft.name), order: value("order", edDraft.order),
+    page: value("page", edDraft.page), name: value("name", edDraft.name), sub: value("sub", edDraft.sub), order: value("order", edDraft.order),
     captain: radio("captain", edDraft.captain), starter: radio("starter", edDraft.starter), focus: radio("focus", edDraft.focus), tags: edDraft.tags,
     desc: value("desc", edDraft.desc),
     cards: edDraft.cards.map((c, i) => {
@@ -1064,7 +1186,7 @@ function edRotTurnsBody(i) {
     }).join("")}</ol></section>`).join("");
   const steps = turns.flatMap(turn => turn.steps).length;
   const preview = ch && steps ? `<div class="rotation ed-rot-preview"><h3>${t("On the card")}</h3>${rotationBox({ name: ch.name, rotation: { order: edDraft.order, turns: edTurns(c.rotation), source: null } })}</div>` : "";
-  return `${body || `<p class="ed-hint">${t("Tap a move above to start the rotation.")}</p>`}
+  return `${body || `<p class="ed-hint">${strong(t("**Tap a move** above to start the rotation."))}</p>`}
     <div class="ed-rot-actions"><button type="button" class="tool" data-rot-act="turn" data-rot-i="${i}">+ ${t("Turn")}</button>
       ${turns.length ? `<button type="button" class="tool ed-rot-clear" data-rot-act="clear" data-rot-i="${i}">${t("Clear rotation")}</button>` : ""}</div>${preview}`;
 }
@@ -1086,7 +1208,10 @@ function edDetailBody() {
     return `<fieldset class="ed-card ed-detail ed-${ED_BARS[i]}">
       <legend>${ED_SLOTS[i]} · ${esc(ch?.name || t("No character"))}</legend>
       <div class="ed-tabs">${tab("notes", "Notes")}${tab("rotation", "Rotation")}</div><div class="ed-detail-fields">
-    <div data-ed-pane="notes"${edTab[i] === "notes" ? "" : " hidden"}>${edField(t("Notes"), `<textarea name="c${i}.desc" rows="8" maxlength="${ED_LIMITS.desc}" placeholder="${t("Why this build, and what to change at other ranks")}">${esc(c.desc)}</textarea>`)}</div>
+    <div data-ed-pane="notes"${edTab[i] === "notes" ? "" : " hidden"}><div class="ed-field"><span id="edNotes${i}">${t("Notes")}</span>
+      ${edMdEditor({ tools: ED_NOTES_TOOLS, notes: true, textarea: `<textarea name="c${i}.desc" class="md-text" rows="8" maxlength="${ED_LIMITS.desc}" aria-labelledby="edNotes${i}"
+        placeholder="${t("Why this build, and what to change at other ranks")}">${esc(c.desc)}</textarea>` })}
+      <p class="ed-hint">${t("Optional. **bold**, *italic*, - for a list, > for a quote.")}</p></div></div>
     <div data-ed-pane="rotation"${edTab[i] === "rotation" ? "" : " hidden"}>${edRotBody(i)}</div>
       </div></fieldset>`;
   }).join("");
@@ -1210,6 +1335,8 @@ const ED_ERRORS = {
   duplicate: "This exact team is already on the site.",
   limit: "You published 5 teams on this page in the last 24 hours. Try another page or come back later.",
   "hour-limit": "You published 10 teams in the last hour. Wait a little and try again.",
+  "day-limit": "You published 20 teams in the last 24 hours. Come back later.",
+  reported: "This team has open reports, so it can't be changed until an admin looks at them.",
   login: "Log in with Discord to publish.",
   origin: "The site could not read this team. Reload the page and send again.",
   off: "Publishing teams is not available right now.",
@@ -1230,10 +1357,14 @@ function edProblem(team) {
   return "";
 }
 // What the form needs from the server: whether sending is open, the key of the verification and a time stamp
-let edConfig = null, edCaptcha = null, edToken = "", edWidget;
+let edConfig = null, edCaptcha = null, edToken = "", edWidget, edWidgetBox = null, edBusy = false;
 const edLoadConfig = () => fetch("/api/submit").then(r => r.json()).catch(() => ({ open: false }));
-const edSendButton = on => { const b = $('[data-ed="confirm"]'); if (b) b.disabled = !on; };
+const edSendButton = on => { const b = $('[data-ed="send"]'); if (b) b.disabled = !on; };
+const edDone = () => { edBusy = false; edSendButton(true); $("#edCaptcha")?.classList.remove("on"); };
+// Publish: checks the team, then runs the verification and sends as soon as it passes. The widget stays out of sight
+// unless Cloudflare wants a click, and then floats at the bottom of the screen (.ed-captcha.on)
 async function edOpenSend() {
+  if (edBusy) return;
   // The draft stays saved in this browser, so the login can take the visitor away and bring them back to it
   // The account known when the page loaded can be out of date: ask again before sending the visitor to Sign in,
   // which shows their own account page when they are in fact logged in
@@ -1245,41 +1376,48 @@ async function edOpenSend() {
   const problem = edProblem(edDraft);
   if (problem) return edStatus(ED_ERRORS[problem]);
   const config = await edConfig;
-  if (!config.open || !$("#edSend")) return edStatus(ED_ERRORS.off);
-  $("#edSend").hidden = false;
-  edStatus("");
+  const box = $("#edCaptcha");
+  if (!config.open || !box) return edStatus(ED_ERRORS.off);
+  edBusy = true;
+  edSendButton(false);
+  edStatus("Verifying...");
   try {
     await (edCaptcha ||= loadScript("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"));
   } catch {
     edCaptcha = null;
+    edDone();
     return edStatus(ED_ERRORS.network);
   }
-  const box = $("#edCaptcha");
-  if (!box || box.childElementCount) return;
   edToken = "";
-  edWidget = window.turnstile.render(box, { sitekey: config.siteKey, theme: "dark", language: LANG === "pt" ? "pt-br" : "en",
-    callback: token => { edToken = token; edSendButton(true); },
-    "expired-callback": () => { edToken = ""; edSendButton(false); },
-    "error-callback": () => { edToken = ""; edSendButton(false); edStatus(ED_ERRORS.captcha); } });
+  // The page is drawn again after some changes, which drops the old widget with its box
+  if (edWidgetBox !== box) {
+    if (edWidgetBox) try { window.turnstile.remove(edWidget); } catch { /* already gone with its box */ }
+    edWidgetBox = box;
+    edWidget = window.turnstile.render(box, { sitekey: config.siteKey, theme: "dark", language: LANG === "pt" ? "pt-br" : "en",
+      execution: "execute", appearance: "interaction-only",
+      "before-interactive-callback": () => box.classList.add("on"),
+      "after-interactive-callback": () => box.classList.remove("on"),
+      callback: token => { edToken = token; box.classList.remove("on"); edSend(); },
+      "expired-callback": () => { edToken = ""; },
+      "error-callback": () => { edToken = ""; edDone(); edStatus(ED_ERRORS.captcha); } });
+  } else window.turnstile.reset(edWidget);
+  window.turnstile.execute(box);
 }
 async function edSend() {
-  const problem = edProblem(edDraft);
-  if (problem) return edStatus(ED_ERRORS[problem]);
-  edSendButton(false);
   edStatus("Sending...");
   const { stamp } = await edConfig;
   const body = { team: edDraft, website: $("#edWebsite").value, stamp, token: edToken };
   const result = await fetch("/api/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
     .then(r => r.json()).catch(() => ({ error: "network" }));
-  // A verification is good for one try: a new one runs and turns the button back on
+  // A verification is good for one try: the next click on Publish runs a new one
   edToken = "";
-  try { window.turnstile.reset(edWidget); } catch { /* the widget is gone: the next click on Submit draws it again */ }
   // Published: open the team's own page, asking for the list again so it is there
   if (result.ok) {
     markFresh();
     location.href = buildHref(result.page, `c-${result.id}`, result.name);
     return;
   }
+  edDone();
   if (result.error === "login") { location.href = signInHref("/editor"); return; }
   // A new time stamp starts the 10 seconds the server waits for again, so the message says to wait
   if (result.error === "stale") { edConfig = edLoadConfig(); return edStatus(ED_ERRORS.restamped); }
@@ -1302,15 +1440,15 @@ async function edSaveEdit() {
   edStatus(ED_ERRORS[result.error] || ED_ERRORS.network);
 }
 
-const ED_HELP = [
-  "Click any equipment slot to search and choose from its icons. Right-click an equipped item to remove it.",
-  "Click one C.U.B. skill and then another to swap their positions, or drag it onto the other. Right-click a C.U.B. skill, or press and hold it on a touch screen, to grey it out as not unlocked. Drag Leader and Starter to another card.",
-  "Drag a portrait onto another card, or use the arrows between the cards, to swap two positions with all their equipment.",
-  "Use the Memory Resonances button on the memory box to set each memory's Upper and Bottom resonance.",
-  "Choose None in a selector to clear its slot. Selecting a character already on the team moves it to the chosen slot.",
-  "Each position has Notes and Rotation tabs below the cards. Build a rotation by tapping moves, or switch to \"Edit as text\".",
-  "The team stays saved in this browser, and you can share it as a link or an image.",
-  "You can also publish it on the site: log in with Discord, and it shows up on its page right away, under your name."
+const ED_HELP = [ // the steps of the how-to, in the order a team is built; **text** shows in bold
+  "Click any **equipment slot** to search and choose from its icons. **Right-click** an equipped item to remove it.",
+  "Choose **None** in a selector to clear its slot. Selecting a character already on the team **moves it** to the chosen slot.",
+  "Use the **Memory Resonances** button on the memory box to set each memory's **Upper** and **Bottom** resonance.",
+  "Click one **C.U.B. skill** and then another to swap their positions, or drag it onto the other. **Right-click** a C.U.B. skill, or press and hold it on a touch screen, to grey it out as not unlocked. Drag **Leader** and **Starter** to another card.",
+  "**Drag a portrait** onto another card, or use the **arrows** between the cards, to swap two positions with all their equipment.",
+  "Each position has **Notes** and **Rotation** tabs below the cards. Build a rotation by tapping moves, or switch to **\"Edit as text\"**.",
+  "The team stays **saved in this browser**, and you can share it as a **link** or an **image**.",
+  "You can also **publish** it on the site: **log in with Discord**, and it shows up on its page right away, under your name."
 ];
 // The how-to opens by itself on the first visit only; after that it stays the way the visitor left it
 const ED_HELP_KEY = "dominik-editor-help";
@@ -1321,10 +1459,14 @@ function edHelpOpen() {
     return kept === null || kept === "open";
   } catch { return false; }
 }
-addEventListener("toggle", e => {
-  if (!e.target.matches?.("[data-ed-help]")) return;
-  try { localStorage.setItem(ED_HELP_KEY, e.target.open ? "open" : "closed"); } catch { /* storage blocked: it opens closed next time */ }
-}, true);
+addEventListener("click", e => {
+  const button = e.target.closest?.("[data-ed-help]"), box = $("#edHelp");
+  if (!button || !box) return;
+  const open = box.hidden;
+  box.hidden = !open;
+  button.setAttribute("aria-expanded", String(open));
+  try { localStorage.setItem(ED_HELP_KEY, open ? "open" : "closed"); } catch { /* storage blocked: it opens closed next time */ }
+});
 
 function teamBuilder() {
   edImport();
@@ -1335,9 +1477,7 @@ function teamBuilder() {
   queueMicrotask(() => { edWire(); edPaint(); edStatus(message); });
   const head = `<h1>${t("Team Builder")}</h1>`;
   if (edChoosing || !edDraft.page) return `${head}${edChooseBody(edDraft)}<div id="edStatus" class="ed-status" role="status" aria-live="polite"></div>`;
-  return `${head}${edTopBar(edDraft)}
-    <details class="ed-help-box" data-ed-help${edHelpOpen() ? " open" : ""}><summary>${t("How to use the Team Builder")}</summary>
-    <ul class="ed-help">${ED_HELP.map(line => `<li>${esc(t(line))}</li>`).join("")}</ul></details>
+  return `${edHead(edDraft)}
     <form id="edForm" class="ed" autocomplete="off">
       <fieldset id="edTeam" class="ed-team">${edTeamBody(edDraft)}</fieldset>
       <div id="edStatus" class="ed-status" role="status" aria-live="polite"></div>
@@ -1368,7 +1508,7 @@ addEventListener("input", e => {
   if (set && el.value) (set[2] === "main" ? ED_MAIN : ED_SUB).forEach(s => { edDraft.cards[set[1]].mem[s] = el.value; });
   edSave();
   edStatus("");
-  edRefresh(el.tagName === "SELECT");
+  edRefresh(el.tagName === "SELECT" || el.type === "radio");
   const rot = el.name.match(/^c(\d)\.rotation$/);
   if (rot) $(`#edRotTurns${rot[1]}`).innerHTML = edRotTurnsBody(Number(rot[1]));
 });
@@ -1705,7 +1845,6 @@ addEventListener("click", e => {
       edStatus("");
       route();
     }
-    if (button.dataset.ed === "confirm") edSend();
     if (button.dataset.ed === "link") edCopyLink();
     return;
   }
@@ -1745,15 +1884,11 @@ addEventListener("click", e => {
     form.elements[name].value = value;
     form.elements[name].dispatchEvent(new Event("input", { bubbles: true }));
   };
-  const tag = e.target.closest("[data-ed-tag]");
-  if (tag) {
-    const tags = edDraft.tags.includes(tag.dataset.edTag) ? edDraft.tags.filter(t => t !== tag.dataset.edTag) : [...edDraft.tags, tag.dataset.edTag];
-    edDraft = edClean({ ...edDraft, tags });
-    edSave();
-    edStatus("");
-    $("#edTags").innerHTML = edTagsBody(edDraft);
-    return;
-  }
+  const removeTag = e.target.closest("[data-ed-tag-remove]"), pickTag = e.target.closest("[data-ed-tag-pick]");
+  if (removeTag) return edSetTags(edDraft.tags.filter((_, i) => i !== Number(removeTag.dataset.edTagRemove)));
+  if (pickTag) return edAddTag(pickTag.dataset.edTagPick);
+  // A click on the empty part of the field goes to the typing box
+  if (e.target.id === "edTags") return $("#edTagInput")?.focus();
   const add = e.target.closest("[data-ed-order-add]"), remove = e.target.closest("[data-ed-order-remove]");
   const undo = e.target.closest("[data-ed-order-undo]"), clear = e.target.closest("[data-ed-order-clear]");
   if (!add && !remove && !undo && !clear) return;
@@ -1844,5 +1979,46 @@ addEventListener("keydown", e => {
   if (input && e.key === "Enter") {
     e.preventDefault();
     input.closest(".ed-rot-free").querySelector("[data-rot-act]").click();
+  }
+});
+
+/* The tag field: typing opens the suggestions; arrows move in them, Enter or a comma adds, Backspace on an empty box removes the last tag */
+addEventListener("input", e => {
+  if (e.target.id !== "edTagInput") return;
+  // A comma typed or pasted adds what comes before it
+  if (e.target.value.includes(",")) {
+    const parts = e.target.value.split(","), rest = parts.pop();
+    edSetTags([...edDraft.tags, ...parts]);
+    const input = $("#edTagInput");
+    if (input) { input.value = rest; edTagMenu(); }
+    return;
+  }
+  edTagActive = e.target.value.trim() ? 0 : -1;
+  edTagMenu();
+});
+addEventListener("focusin", e => { if (e.target.id === "edTagInput") edTagMenu(); });
+addEventListener("focusout", e => {
+  if (e.target.id !== "edTagInput") return;
+  // A click on a suggestion lands after the box loses focus: wait for it before closing the list
+  setTimeout(() => { if (document.activeElement?.id !== "edTagInput") edTagMenu(false); }, 150);
+});
+addEventListener("keydown", e => {
+  if (e.target.id !== "edTagInput") return;
+  const input = e.target, count = $("#edTagList")?.children.length || 0;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    if (!count) return;
+    edTagActive = (edTagActive + (e.key === "ArrowDown" ? 1 : -1) + count) % count;
+    edTagMenu();
+  } else if (e.key === "Enter" || (e.key === "Tab" && input.value.trim())) {
+    // Enter never sends the form; with a suggestion picked it adds that one, else what is typed
+    e.preventDefault();
+    const picked = $(`#edTagOpt${edTagActive}`)?.dataset.edTagPick;
+    edAddTag(picked || input.value);
+  } else if (e.key === "Backspace" && !input.value && edDraft.tags.length) {
+    edSetTags(edDraft.tags.slice(0, -1));
+  } else if (e.key === "Escape") {
+    edTagActive = -1;
+    edTagMenu(false);
   }
 });

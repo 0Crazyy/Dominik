@@ -2,8 +2,21 @@
 // Everything in a team is a name from the catalog or a short text, so a stored team can never carry an image path or markup.
 import { CATALOG } from "./catalog.js";
 
-export const TAGS = ["Budget", "Warzone", "PPC", "General"]; // keep in step with ED_TAGS in editor.js
-export const LIMITS = { name: 60, order: 120, desc: 3000, rotation: 3000, author: 32 };
+// Tags are free text: up to 5, 2 to 24 letters, numbers, spaces and - + & '. Same as edTag()/edTagList() in editor.js: keep them alike
+export const TAG_MAX = 5, TAG_LEN = 24;
+export function cleanTag(raw) {
+  const tag = typeof raw === "string" ? raw.normalize("NFKC").replace(/[^\p{L}\p{N} '+&-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, TAG_LEN).trim() : "";
+  return [...tag].length >= 2 ? tag : "";
+}
+export function cleanTags(raw) {
+  const out = [];
+  for (const tag of (Array.isArray(raw) ? raw : []).map(cleanTag))
+    if (tag && out.length < TAG_MAX && !out.some(t => t.toLowerCase() === tag.toLowerCase())) out.push(tag);
+  return out;
+}
+// Teams of one account that can go up on one page in 24 hours: /api/submit, and /api/team-edit when a team moves to another page
+export const PER_PAGE_DAY = 5;
+export const LIMITS = { name: 60, sub: 90, order: 120, desc: 3000, rotation: 3000, author: 32 };
 const BLANK = { rank: "SS", res: "Any ATK", core: "Signature Move" };
 const UPPER_RESONANCES = [
   "Red Orb", "Yellow Orb", "Blue Orb", "Basic Attack", "Ex- Precision Action", "Ex- Enhanced Power",
@@ -48,11 +61,12 @@ export function cleanTeam(raw) {
     v: 1,
     page: pick(r.page, CATALOG.pages.map(p => p.path)),
     name: text(r.name, LIMITS.name),
+    sub: text(r.sub, LIMITS.sub),
     order: text(r.order, LIMITS.order),
     captain: pick(r.captain, [0, 1, 2], 1),
     starter: pick(r.starter, [0, 1, 2], 0),
     focus: pick(r.focus, [0, 1, 2], -1),
-    tags: TAGS.filter(tag => Array.isArray(r.tags) && r.tags.includes(tag)),
+    tags: cleanTags(r.tags),
     desc: text(r.desc, LIMITS.desc),
     cards: [0, 1, 2].map(i => {
       const c = cards[i] && typeof cards[i] === "object" ? cards[i] : {};
@@ -94,6 +108,22 @@ export function cleanTeam(raw) {
     })
   };
 }
+// The character a team is shown by: the one chosen in the Team Builder, or else the most invested, the leader winning a tie.
+// Same as edFocus and edInvestment in editor.js: change both together. "" when the team has no character
+export function teamFocus(team) {
+  const cards = Array.isArray(team?.cards) ? team.cards : [];
+  const known = c => c && CATALOG.characters.some(x => x.name === c.char);
+  if (known(cards[team.focus])) return cards[team.focus].char;
+  const filled = list => Array.isArray(list) ? list.filter(Boolean).length : 0;
+  const investment = c => !known(c) ? -1 : CATALOG.ranks.indexOf(c.rank) * 1000 + (filled(c.mem) + filled(c.matrix)) * 20
+    + (c.cub && Array.isArray(c.cubOff) ? c.cubOff.filter(off => !off).length : 0) * 10 + (Number(c.weaponRank) || 0) * 2 + (c.wh ? 1 : 0);
+  let best = "", top = -1;
+  for (const i of [team.captain, 0, 1, 2]) {
+    const score = investment(cards[i]);
+    if (score > top) { top = score; best = cards[i].char; }
+  }
+  return best;
+}
 // The name part of a team's address (/energy/fire/5/lucia-burn-team). Only the number finds the team; this part just reads well,
 // and server/team-page.js sends an old or wrong one on to the current one. Keep in step with teamSlug in app.js
 export const teamSlug = name => String(name || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
@@ -102,11 +132,17 @@ export const cleanAuthor = raw => typeof raw === "string" ? raw.replace(/\s+/g, 
 
 // Links are what spam is sent for, and nothing in a build needs one
 const LINK = /https?:|www\.|discord\.gg|t\.me\/|\b[\w-]+\.(com|net|org|gg|io|ru|xyz|top|shop|site|online|info|link|ly|app|dev)\b/i;
+// A guide's image line, [img:i.imgur.com/AbC12.png], as the Team Builder writes it. Same shape as GUIDE_IMAGE in app.js and
+// ED_IMAGE_REF in editor.js (keep the three alike): only these lines may name a site, the rest of the text still can't
+const IMAGE_LINE = /^\[img:(?:i\.imgur\.com\/[A-Za-z0-9]{5,10}|i\.ibb\.co\/[A-Za-z0-9]{4,12}\/[A-Za-z0-9_.-]{1,80}|i\.postimg\.cc\/[A-Za-z0-9]{4,12}\/[A-Za-z0-9_.-]{1,80}|files\.catbox\.moe\/[A-Za-z0-9]{4,12}|image\.prntscr\.com\/image\/[A-Za-z0-9_-]{6,40})\.(?:png|jpe?g|gif|webp)]$/i;
 // Whether one text holds a link
 export const textLinks = text => LINK.test(text);
+// The same for a guide text, leaving out its image lines
+const guideLinks = text => text.split("\n").some(line => !IMAGE_LINE.test(line.trim()) && LINK.test(line));
 // Whether any text of a clean team holds a link
 export const teamLinks = (team, author = "") =>
-  [team.name, team.order, team.desc, author, ...team.cards.flatMap(c => [c.desc, c.rotation])].some(t => LINK.test(t));
+  [team.name, team.order, author, ...team.tags].some(t => LINK.test(t))
+  || [team.desc, ...team.cards.flatMap(c => [c.desc, c.rotation])].some(guideLinks);
 // Why a clean team can't be sent: a code the Team Builder turns into a message, or "" when it can
 export function teamProblem(team, author = "") {
   if (!team.page) return "page";

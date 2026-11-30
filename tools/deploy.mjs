@@ -41,6 +41,8 @@ if (appJs.split("const DAMAGE_ENABLED = false;").length !== 2) { console.error("
 const liveJs = appJs.replace("const MODES_DRAFT = true;", "const MODES_DRAFT = false;");
 if (liveJs.split("const MODES_DRAFT = false;").length !== 2) { console.error("ERRO   app.js sem a linha \"const MODES_DRAFT = false;\": o deploy parou para não publicar as páginas de modos em construção."); process.exit(1); }
 writeFileSync(join(STAGE, "app.js"), liveJs);
+// Opaque copies of the link-preview pictures (WhatsApp shows transparency as white). Without Python, make-embeds warns and uses the originals
+if (spawnSync("python", ["tools/embed-images.py"], { cwd: ROOT, stdio: "inherit", shell: true }).status) console.warn("AVISO  tools/embed-images.py falhou: os embeds vão com as imagens transparentes.");
 run("node", ["tools/make-embeds.mjs"]);
 if (stageOnly) process.exit(0);
 run("npx", ["wrangler", "pages", "deploy", ".deploy", "--project-name", "dominiko", "--branch", "main", "--commit-dirty=true"]);

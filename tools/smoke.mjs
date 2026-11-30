@@ -24,7 +24,7 @@ const SIZES = {
 };
 // Default run: one page of each kind gets a screenshot, since all of them together would be too many to look at
 const SHOT_PAGES = ["/", "/constructs", "/energy/fire", "/constructs/fortunaster", "/calculator", "/timeline", "/assets/memories", "/privacy", "/account", "/modes/warzone", "/modes/phantom-pain-cage", "/one-time"];
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".xml": "application/xml", ".txt": "text/plain" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".xml": "application/xml", ".txt": "text/plain" };
 
 // The rules _headers gives every page. The strict Content-Security-Policy there blocks things only on the published site, so it has to apply here too
 const siteHeaders = () => {
@@ -321,9 +321,9 @@ const FLOWS = {
     await page.locator(".ed-choose [data-ed-page]").first().click();
     step = "checking fresh empty editor";
     await page.waitForSelector("#edStage .card .rank[data-ed-drop]",{state:"attached"});
-    await page.waitForSelector('.ed-topbar [data-ed="choose"]');
+    await page.waitForSelector('.ed-head [data-ed="choose"]');
     // "Change" goes back to step 1 and "Back to the team" returns, keeping the page
-    await page.click('.ed-topbar [data-ed="choose"]');
+    await page.click('.ed-head [data-ed="choose"]');
     await page.click('.ed-choose [data-ed="back"]');
     await page.waitForSelector("#edStage .card");
     const emptyState = await page.evaluate(() => localStorage.getItem("dominik-editor"));

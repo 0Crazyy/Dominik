@@ -66,6 +66,7 @@ nav a.on{background:var(--side-on);box-shadow:inset 3px 0 0 var(--red);color:#ff
 .ico-teams{--art:url(assets-web/icons/teams.webp);width:24px;height:24px}
 .ico-cubs{--art:url(assets-web/icons/cubs.webp?v=2)}
 .ico-resonance{--art:url(assets-web/icons/resonance.webp?v=2)}
+.ico-classes{--art:url(assets-web/classes/Attacker.webp)}
 .ico-memories{--art:url(assets-web/icons/memories.webp?v=2)}
 .ico-weapons{--art:url(assets-web/icons/weapons.webp?v=4)}
 /* Game modes: the white icons of the game, also used by the Planner */
@@ -269,11 +270,14 @@ h2.grp::after{content:"";flex:1;height:1px;background:var(--line)}
 .yt-facade:is(:hover,:focus-visible) .yt-play path:not(.yt-arrow){fill:var(--red);fill-opacity:1}
 .yt-facade:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
 .yt-frame{position:absolute;inset:0;width:100%;height:100%;border:0}
+.guide-img img{display:block;max-width:100%;max-height:520px;height:auto;background:#000;border:1px solid var(--line);border-radius:6px}
+.guide-img-gone{display:inline-block;padding:10px 14px;border:1px dashed var(--line);border-radius:6px;color:var(--mute);font-size:13px}
 /* The captain's portrait fills the full height of the row, however tall its text gets, with a line between it and the text */
 .brow-art{flex:none;align-self:stretch;width:88px;min-height:76px;background:rgba(0,0,0,.3);border-right:1px solid var(--line)}
 .brow-art img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
 .brow-tx{flex:1 1 0;display:grid;align-content:center;gap:4px;min-width:0;padding:8px 0}
 .brow-tx b{font:700 16px "Quantico";overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow-sub{margin-top:-2px;font-size:13px;color:#c4c4ca;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brow-by{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brow-tx small{font-size:13px;color:var(--mute)}
 .brow-tx em{font-style:normal;color:#c4c4ca}
@@ -387,6 +391,15 @@ h2.grp::after{content:"";flex:1;height:1px;background:var(--line)}
 .slot .n{position:absolute;right:0;bottom:0;padding:1px 3px 0 8px;background:#000000b3;clip-path:polygon(8px 0,100% 0,100% 100%,0 100%);color:#fff;font-size:max(8px,calc(10*var(--u)));font-weight:700}
 .desc{text-align:justify;font-size:calc(13*var(--u));line-height:1.5;color:#dcdaf0;background:#ffffff0d;padding:calc(12*var(--u));height:calc(240*var(--u));overflow-y:auto}
 p.desc{white-space:pre-line;text-align:left}
+.md-notes{text-align:left;overflow-wrap:anywhere}
+.md-notes>*{margin:0 0 .6em}
+.md-notes>:last-child{margin-bottom:0}
+.md-notes :is(h3,h4){font:700 1.1em "Quantico";color:#ff6b75}
+.md-notes :is(ul,ol){padding-left:1.5em}
+.md-notes li::marker{color:var(--red)}
+.md-notes blockquote{padding:.3em .7em;border-left:3px solid var(--red);background:#00000033;color:#c9c9ce}
+.md-notes code{padding:0 4px;background:#00000040;border-radius:3px;font:.92em ui-monospace,Consolas,monospace}
+.md-notes hr{border:0;border-top:1px solid #ffffff26}
 /* Notes and Rotation tabs of a card: together they take the height of the text box, so all the cards stay level */
 .note-tabs{display:flex;gap:calc(4*var(--u));height:calc(30*var(--u))}
 .note-tabs button{flex:1;padding:0;background:#ffffff0d;border:0;border-bottom:2px solid #0000;color:#dcdaf0;font:600 calc(12*var(--u)) "Quantico";cursor:pointer}
@@ -1299,14 +1312,63 @@ a.empty-link:hover{border-color:var(--red);background:#ffffff08;color:var(--txt)
 .ed .ed-gold{border-top-color:#ffc400}
 .ed-grid{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .ed .ed-team{border-radius:8px;box-shadow:0 10px 24px #0003}
-.ed-team-layout{clear:both;display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);gap:16px;align-items:start}
-.ed-team-info{min-width:0;padding:2px 0}
-.ed-team-info{display:grid;gap:16px}
-.ed-team-name{display:grid;gap:5px;min-width:0}
-.ed-team-name>span{color:var(--mute);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
-.ed .ed-team-name input{height:46px;font-size:20px;font-weight:700}
+/* The Team box. On a phone, one column: name, tags, battle positions, rotation. On a wider screen the name and the three
+   battle positions share the first line, each position with its label inside the box; the tags follow, then the rotation */
+.ed-team-layout{clear:both;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+.ed-team-name{display:grid;gap:8px;min-width:0}
+.ed .ed-team-name input[name]{height:44px;font-size:19px;font-weight:700}
 .ed-team-block{display:grid;gap:8px;min-width:0}
-.ed-team-block>.ed-team-heading{margin:0}
+.ed-team-block>.ed-team-heading,.ed-team-name>.ed-team-heading{margin:0}
+/* Leader, Starter and Focus: a row of round buttons, one per position (edRolesBody) */
+.ed-role{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+.ed-role-picks{display:flex;align-items:center;gap:8px}
+.ed-role-pick{--slot:#9a9aa0;position:relative;display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:50%;cursor:pointer;opacity:.5;transition:opacity .15s,box-shadow .15s}
+.ed-role-pick.ed-blue{--slot:#19c4ff}.ed-role-pick.ed-red{--slot:#ff5a5a}.ed-role-pick.ed-gold{--slot:#ffc400}
+.ed-role-pick input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.ed-role-pick img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:50%;pointer-events:none}
+.ed-role-pick:hover{opacity:.85}
+.ed-role-pick:has(input:checked){opacity:1;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--slot)}
+.ed-role-pick:has(input:focus-visible){outline:2px solid #fff;outline-offset:4px}
+.ed-role-pick.ed-empty{background:#000;border-radius:50%}
+.ed-role-pick.ed-empty img{object-fit:contain;transform:scale(1.25)}
+.ed-role-pick:has(.ed-role-auto){width:auto;padding:0 9px;border-radius:999px;border:1px solid var(--line)}
+.ed-role-auto{font:700 11px "Quantico";color:#e8e8ec;pointer-events:none}
+.ed-team-rotation{grid-column:1/-1;padding-top:16px;border-top:1px solid var(--line)}
+@media(min-width:761px){
+  .ed-team-layout{grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,220px));gap:16px 10px}
+  .ed-team-name{grid-row:1;grid-column:1}
+  .ed-team-name>.ed-team-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .ed .ed-team-name input[name]{height:52px}
+  .ed .ed-team-roles{display:contents}
+  .ed-team-roles>.ed-team-heading{display:none}
+  .ed-team-roles .ed-field{grid-row:1;position:relative;gap:0}
+  .ed-team-roles .ed-field>span{position:absolute;top:7px;left:12px;color:var(--mute);font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;pointer-events:none}
+  .ed .ed-team-roles .ed-role{display:flex;align-items:center;justify-content:space-between;gap:8px;height:52px;padding:0 10px 0 12px}
+  .ed-team-roles .ed-role>span{position:static}
+  .ed-team-roles .ed-role-picks{gap:6px}
+  .ed-team-roles .ed-role-pick{width:32px;height:32px}
+  .ed .ed-team-sub{grid-row:2;grid-column:1/-1;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px}
+  .ed .ed-team-sub input{width:100%;max-width:760px}
+  .ed-team-tags{grid-row:3;grid-column:1/-1;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px}
+  .ed-team-tags>.ed-team-heading,.ed-team-sub>.ed-team-heading{grid-column:auto}
+  .ed-team-rotation{grid-row:4}
+}
+/* The tag field: chips and a typing box inside one input-like box, with the suggestions in a list that floats under it */
+.ed-tag-field{position:relative;min-width:0;max-width:760px}
+.ed-team-tags .ed-tags{min-height:44px;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:4px;gap:6px;cursor:text}
+.ed-team-tags .ed-tags:focus-within{border-color:#ffffff73}
+.ed-tag-chip{display:inline-flex;align-items:center;gap:2px;height:30px;padding:0 4px 0 12px;background:#cf142433;border:1px solid var(--red);border-radius:999px;color:#fff;font:600 13px "Quantico";cursor:default}
+.ed-tag-chip button{display:grid;place-items:center;width:22px;height:22px;padding:0;background:none;border:0;border-radius:50%;color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.ed-tag-chip button:hover{background:#ffffff26}
+.ed .ed-tags .ed-tag-input{flex:1 1 160px;width:auto;height:30px;padding:0 6px;background:none;border:0}
+.ed .ed-tags .ed-tag-input:focus{outline:none}
+.ed-tag-full{padding:0 6px;color:var(--mute);font-size:12px}
+.ed-tag-list{position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:0;max-height:300px;overflow:auto;margin:0;padding:4px;list-style:none;background:#1c1c1f;border:1px solid var(--line);border-radius:6px;box-shadow:0 12px 30px #000b}
+.ed-tag-list[hidden]{display:none}
+.ed-tag-option{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border-radius:4px;color:#dcdce0;font:600 14px "Quantico";cursor:pointer}
+.ed-tag-option small{color:var(--mute);font-size:12px;white-space:nowrap}
+.ed-tag-option b{color:#fff}
+.ed-tag-option.on,.ed-tag-option:hover{background:#cf142433;color:#fff}
 /* "Team guide" below the cards, a panel like the Team box: Write/Preview pills and the formatting buttons over the text */
 .ed-guide{margin-top:28px;padding:14px 18px 18px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--red)}
 .ed-guide-head{margin-bottom:12px}
@@ -1328,11 +1390,14 @@ a.empty-link:hover{border-color:var(--red);background:#ffffff08;color:var(--txt)
 .ed .md-editor textarea.md-text{display:block;height:auto;min-height:320px;padding:12px 14px;border:0;border-radius:0;background:#121214;font:15px/1.55 var(--prose)}
 .ed .md-editor .md-text[hidden]{display:none}
 .md-preview{min-height:320px;padding:14px 16px;background:#121214}
+.ed .md-notes-editor textarea.md-text,.md-notes-editor .md-preview{min-height:225px}
+.md-notes-editor .md-preview{font-size:14px;line-height:1.5;color:#dcdaf0}
+.md-notes-editor .md-tools{margin-left:6px}
 .ed-guide>.ed-hint{margin-top:8px}
 .ed-tags,.ed-page-options,.ed-order-adds,.ed-order-line,.ed-order-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.ed-tag,.ed-order-tool{padding:7px 14px;background:var(--bg);border:1px solid var(--line);border-radius:999px;color:#dcdce0;font:600 12px "Quantico";cursor:pointer}
-.ed-tag:hover,.ed-order-tool:hover:not(:disabled),.ed-page-option:hover,.ed-order-add:hover:not(:disabled){border-color:#fff;color:#fff}
-.ed-tag.on,.ed-page-option.on{background:#cf142433;border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);color:#fff}
+.ed-order-tool{padding:7px 14px;background:var(--bg);border:1px solid var(--line);border-radius:999px;color:#dcdce0;font:600 12px "Quantico";cursor:pointer}
+.ed-order-tool:hover:not(:disabled),.ed-page-option:hover,.ed-order-add:hover:not(:disabled){border-color:#fff;color:#fff}
+.ed-page-option.on{background:#cf142433;border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);color:#fff}
 .ed-order-tool:disabled,.ed-order-add:disabled{opacity:.4;cursor:default}
 .ed-page-groups{display:flex;flex-wrap:wrap;gap:12px 22px}
 .ed-page-group{display:grid;gap:5px;min-width:0}
@@ -1349,9 +1414,17 @@ a.empty-link:hover{border-color:var(--red);background:#ffffff08;color:var(--txt)
 .ed-order-chip img{width:40px;height:40px;object-fit:cover;object-position:top;border-radius:50%}
 .ed-order-chip b{position:absolute;top:2px;left:4px;font-size:10px;color:var(--mute)}
 .ed-order-chip span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-order-bar{margin-top:8px}
+.ed-order-label{color:var(--mute);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.ed .ed-order-add{display:inline-flex;align-items:center;gap:7px;width:auto;height:34px;padding:0 12px 0 3px;border-radius:4px;border-left:3px solid var(--slot);font-size:12px}
+.ed .ed-order-add.ed-blue{--slot:#19c4ff}.ed .ed-order-add.ed-red{--slot:#ff5a5a}.ed .ed-order-add.ed-gold{--slot:#ffc400}
+.ed .ed-order-add img,.ed .ed-order-add .ed-order-empty{width:26px;height:26px;font-size:14px}
+.ed-order-adds{gap:6px}
+.ed-order-bar .ed-order-tool:first-of-type{margin-left:auto}
 .ed-team-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .ed-team-fields>.ed-field.wide{grid-column:1/-1}
-.ed-team-roles{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px;padding:14px;background:var(--bg);border:1px solid var(--line);border-left:2px solid var(--red);border-radius:6px}
+.ed-team-roles{grid-column:1/-1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;padding-top:16px;border-top:1px solid var(--line)}
+
 .ed-team-heading{grid-column:1/-1;margin:0 0 2px;color:var(--mute);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 .ed-field{display:grid;align-content:start;gap:5px;min-width:0;font-size:13px;color:#dcdce0}
 .ed-field.wide,.ed-grid>.wide,.ed-hint{grid-column:1/-1}
@@ -1387,7 +1460,7 @@ a.empty-link:hover{border-color:var(--red);background:#ffffff08;color:var(--txt)
 .ed-picker-empty{grid-column:1/-1;margin:4px 0;color:var(--mute);font-size:12px}
 .ed-picker-empty[hidden]{display:none}
 /* the cards as drop targets */
-.ed-live p.desc:empty{display:none}
+.ed-live .desc:empty{display:none}
 /* The card itself does nothing in the editor: only its slots, tags and buttons show the hand */
 .ed-live .card{transition:opacity .18s;cursor:default}
 /* The name always takes two lines, so the card keeps its height whichever construct is picked */
@@ -1492,20 +1565,19 @@ a.empty-link:hover{border-color:var(--red);background:#ffffff08;color:var(--txt)
 @media(min-width:981px){#edDetail{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ed-tools{flex-wrap:wrap;align-items:center;gap:8px}
 .ed-tools .tool:disabled{cursor:default}
-.ed-send{display:grid;gap:12px;justify-items:start;max-width:420px;margin:0 0 16px;padding:14px 18px 18px;background:var(--panel);border:1px solid var(--line)}
-.ed-send[hidden]{display:none}
-.ed-send .ed-field{width:100%}
-.ed-send .tool:disabled{opacity:.5;cursor:default}
 /* Bots fill in every field they find; people never see this one */
 .ed-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-@media(max-width:760px){.ed-team-layout{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){.ed fieldset{padding:12px 12px 14px}.ed-team-fields,.ed-team-roles{grid-template-columns:minmax(0,1fr)}.ed-team-fields>.ed-field.wide{grid-column:auto}.ed-team-roles{padding:12px}.ed :is(select,input:not([type=radio]),textarea){font-size:16px}}
+@media(max-width:760px){.ed-team-layout{grid-template-columns:minmax(0,1fr)}.ed-team-roles{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.ed fieldset{padding:12px 12px 14px}.ed-team-fields,.ed-team-roles{grid-template-columns:minmax(0,1fr)}.ed-team-fields>.ed-field.wide{grid-column:auto}.ed :is(select,input:not([type=radio]),textarea){font-size:16px}}
 @media(max-width:600px){#edDetail{display:flex;grid-template-columns:1fr;gap:12px;padding-inline:max(0px,calc((100% - var(--ed-slide-width,84%))/2));overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}#edDetail::-webkit-scrollbar{display:none}.ed-detail{flex:0 0 var(--ed-slide-width,84%);scroll-snap-align:center;scroll-snap-stop:always}.ed-live .ed-memory-group{flex:0 0 min(100%,222px);margin-inline:max(0px,calc(50% - 111px))}.ed-res-menu-row{grid-template-columns:minmax(58px,.55fr) repeat(2,minmax(0,1fr));gap:4px}.ed-res-menu-row>button{min-height:42px;padding:4px;font-size:10px}}
 
 /* ---------- construct page ---------- */
 /* .acard .slot img is taller than .slot .stars, so the star bar covered the weapon art of the cards */
 .acard .slot .stars{height:auto}
-.cx-page{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:start;margin-top:14px}
+.cx-page{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:start;margin-top:14px;position:relative;isolation:isolate}
+/* Phylotree frames: the faction emblem, faded in the middle of the page like the game's character screen (PHYLOTREE in assets-data.js) */
+.cx-page>.cx-phylo{position:absolute;z-index:-1;top:-50px;left:50%;width:min(640px,100%);height:auto;transform:translateX(-50%);opacity:.15;pointer-events:none;user-select:none}
+@media(max-width:900px){.cx-page>.cx-phylo{width:min(480px,100%)}}
 .cx-side{display:grid;gap:12px;min-width:0;position:sticky;top:20px}
 .cx-side>.slot{aspect-ratio:1}
 .cx-main{min-width:0}
@@ -1533,12 +1605,28 @@ a.empty-link:hover{border-color:var(--red);background:#ffffff08;color:var(--txt)
 .cx-related>div{display:flex;flex-wrap:wrap;gap:8px}
 .cx-related .slot{width:56px;height:56px;border-radius:4px;transition:border-color .2s}
 .cx-related .slot:hover{border-color:var(--red)}
-.cx-jump{justify-content:space-between;width:100%;font:inherit;color:var(--txt);cursor:pointer;text-align:left}
-.cx-jump b{font-size:15px}
-.cx-jump span{color:var(--red);font-size:18px}
-.cx-jump:hover{border-color:#5a5a62}
-#cxBuilds{scroll-margin-top:16px}
-@media(max-width:760px){#cxBuilds{scroll-margin-top:72px}} /* below the sticky top bar of phones */
+/* Links to the element and Effect pages of Teams */
+a.acard.cx-team{display:flex;gap:12px;padding:10px 14px;color:var(--txt)}
+.cx-team .chip-icon,.cx-team .chip-icon img{width:30px;height:30px}
+.cx-team b{flex:1;min-width:0;font-size:15px}
+.cx-team>span[aria-hidden]{color:var(--red);font-size:20px}
+/* Character picker on top of a construct page: one portrait per character, the current one in red */
+.cpk{position:relative;margin:28px 0 0;padding:10px 40px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.cpk-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 4px}
+.cpk.closed .cpk-grid{display:none}
+.cpk.closed{padding-block:6px;min-height:34px}
+.cpk-toggle{position:absolute;top:6px;right:6px;width:28px;height:28px;display:grid;place-items:center;background:none;border:1px solid var(--line);border-radius:4px;color:var(--mute);cursor:pointer;font-size:12px}
+.cpk-toggle:hover{color:var(--txt);border-color:#5a5a62}
+.cpk.closed .cpk-toggle span{display:inline-block;transform:rotate(180deg)}
+.cpk-item{display:flex;flex-direction:column;align-items:center;gap:3px;width:84px;color:var(--mute)}
+.cpk-item .slot{width:76px;height:76px;border-radius:4px;border:2px solid transparent;transition:border-color .2s}
+.cpk-item .slot img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+/* Long names ("BLACK★ROCK SHOOTER") wrap instead of being cut */
+.cpk-name{width:calc(100% + 12px);font-size:11px;font-weight:700;line-height:1.2;text-align:center;overflow-wrap:break-word}
+.cpk-item:hover .slot{border-color:#5a5a62}
+.cpk-item:hover{color:var(--txt)}
+.cpk-item.on .slot{border-color:var(--red);box-shadow:0 0 0 1px var(--red),0 0 12px #e0303080}
+@media(max-width:760px){.cpk{padding:10px 8px 10px}.cpk-grid{padding-top:26px}.cpk-item{width:64px}.cpk-item .slot{width:58px;height:58px}.cpk-name{font-size:10px}}
 /* Basic combo: steps (icon over its caption) joined by arrows, each row of the game's tip card on its own line */
 .cx-combo{display:grid;gap:14px;padding:16px 18px;background:var(--panel);border:1px solid var(--line)}
 .cb-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 8px}
@@ -1602,11 +1690,6 @@ a.empty-link:hover{border-color:var(--red);background:#ffffff08;color:var(--txt)
 .beta-item .effect ul{padding-left:18px}
 .cx-sk-body ul{padding-left:18px}
 .cx-sk-body .sv{color:#ff6b6b;font-weight:700}
-.cx-builds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:20px;align-items:start}
-.cx-builds h3{margin-bottom:10px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
-.cx-builds .builds{max-width:none}
-.cx-more{display:inline-block;margin-top:10px;font-size:13px;font-weight:700;color:var(--txt)}
-.cx-more:hover{text-decoration:underline}
 @media(max-width:900px){.cx-page{grid-template-columns:minmax(0,1fr)}.cx-side{position:static;grid-template-columns:minmax(0,160px) minmax(0,1fr);align-items:start}.cx-side>.slot{grid-row:span 2}.cx-gear{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.cx-related{grid-column:1/-1}}
 @media(max-width:560px){.cx-side{grid-template-columns:minmax(0,1fr)}.cx-side>.slot{grid-row:auto;max-width:220px}.cx-skills{grid-template-columns:minmax(0,1fr)}.cx-sk-rail{position:static;display:flex;flex-wrap:wrap;gap:10px}.cx-sk-rail button{width:60px}.cx-sk-rail .ic{width:44px;height:44px}.cx-sk-rail small{font-size:9px}.cx-skill{padding:14px 16px}.cx-sk-top{grid-template-columns:56px minmax(0,1fr);gap:12px}.cx-sk-top .cx-level{grid-column:1/-1}}
 @media(max-width:760px){.cx-skill{scroll-margin-top:72px}} /* below the sticky top bar of phones */
@@ -1694,38 +1777,55 @@ a.ctile:hover{border-color:color-mix(in srgb,var(--c) 60%,#fff0);transform:trans
 .cub-skill .effect{margin-top:4px}
 
 /* Team Builder intro: one tip per line */
-.ed-help-box{max-width:1100px;margin:6px 0 18px}
-.ed-help-box[open]{padding:12px 18px 14px;background:var(--panel);border:1px solid var(--line)}
-.ed-help-box summary{display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--mute);font-size:14px;font-weight:700;list-style:none}
-.ed-help-box summary::-webkit-details-marker{display:none}
-.ed-help-box summary::before{content:"▸";color:var(--red);transition:transform .2s}
-.ed-help-box[open] summary::before{transform:rotate(90deg)}
-.ed-help-box summary:hover{color:var(--txt)}
-.ed-help{display:grid;gap:8px 28px;margin:12px 0 2px;padding:0 0 0 18px;list-style:none;font-family:var(--prose);font-size:15px;line-height:1.5;color:#c4c4ca}
-.ed-help li{position:relative}
-.ed-help li::before{content:"";position:absolute;left:-14px;top:.65em;width:5px;height:5px;background:var(--red);transform:rotate(45deg)}
-@media(min-width:1100px){.ed-help{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ed-help-box{margin:-4px 0 18px;padding:12px 18px 14px;background:var(--panel);border:1px solid var(--line);border-left:2px solid var(--red);border-radius:6px}
+.ed-help-box[hidden]{display:none}
+.ed-help{display:grid;gap:8px 28px;margin:0;padding:0 0 0 30px;list-style:none;counter-reset:ed-help;font-family:var(--prose);font-size:15px;line-height:1.5;color:#c4c4ca}
+.ed-help li{position:relative;counter-increment:ed-help}
+.ed-help b{color:#fff;font-weight:700}
+.ed-help li::before{content:counter(ed-help);position:absolute;left:-30px;top:.1em;display:grid;place-items:center;width:20px;height:20px;background:var(--red);border-radius:3px;color:#fff;font:700 12px/1 "Quantico"}
+/* two columns read top to bottom: 1 to 4 on the left, 5 to 8 on the right (4 rows for the 8 steps of ED_HELP in editor.js) */
+@media(min-width:1100px){.ed-help{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,auto);grid-auto-flow:column}}
 .ed-page-option{grid-template-rows:34px 2.4em;align-content:start;height:76px}
 .ed-page-option>span{display:grid;align-items:center;overflow:hidden}
-.ed-team-side{display:grid;gap:16px;min-width:0}
-/* Team Builder step 2: the chosen page on the left, the share actions on the right, both small */
-.ed-topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid var(--line)}
-.ed-topbar-page{display:flex;align-items:center;gap:10px;min-width:0}
-.ed-topbar-page img{width:30px;height:30px;object-fit:contain}
-.ed-topbar-page>span{display:grid;line-height:1.2}
-.ed-topbar-page small{color:var(--mute);font-size:10px;letter-spacing:.06em;text-transform:uppercase}
-.ed-topbar-page b{font-size:15px}
-.ed-topbar-actions{display:flex;flex-wrap:wrap;gap:6px}
+/* Team Builder step 2: title and actions on one line, the chosen page and the how-to under the title.
+   The publish box floats under the header (position:absolute), so the Turnstile widget never moves the page */
+.ed-head{position:relative;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid var(--line)}
+.ed-head-title{display:grid;gap:8px;min-width:0}
+.ed-head h1{margin:0;line-height:1}
+.ed-head-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+.ed-head-page{display:flex;align-items:center;gap:12px;min-width:0}
+.ed-head-page img{width:40px;height:40px;object-fit:contain}
+.ed-head-page>span{display:grid;line-height:1.2}
+.ed-head-page small{color:var(--mute);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.ed-head-page b{font-size:19px}
+.ed-head-page .ed-pill{margin-left:6px;height:42px;padding:0 18px;font-size:14px}
+.ed-link{padding:2px 0;background:none;border:0;color:var(--mute);font:600 13px "Quantico";cursor:pointer;text-decoration:underline;text-decoration-color:#9a9aa055;text-underline-offset:3px;transition:color .15s}
+.ed-link:hover{color:#fff;text-decoration-color:var(--red)}
+.ed-link[aria-expanded=true]{color:var(--txt)}
+/* bottom-aligned with the page row under the title; -2px centers the 46px Publish on that 42px row (Change sets its height) */
+.ed-head-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:-2px}
+.ed-head-sep{width:1px;height:30px;margin:0 6px;background:var(--line)}
+.ed-head-actions .ed-pill{height:42px;padding:0 18px;font-size:14px}
+.ed-head-actions .ed-pill-icon img{width:18px;height:18px}
+.ed-cta{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 34px;background:var(--red);border:1px solid var(--red);border-radius:4px;color:#fff;font:700 16px "Quantico";letter-spacing:.02em;cursor:pointer;box-shadow:0 4px 14px #cf142440;transition:background .15s,box-shadow .15s}
+.ed-cta:hover:not(:disabled){background:#e3192b;box-shadow:0 4px 18px #cf142466}
+.ed-cta:disabled{opacity:.45;cursor:default;box-shadow:none}
+.ed-captcha{position:fixed;z-index:61;left:50%;bottom:84px;min-width:300px;max-width:92vw;display:none;gap:10px;justify-items:center;padding:14px 18px;background:#1c1c1f;border:1px solid var(--line);border-top:3px solid var(--red);border-radius:6px;box-shadow:0 14px 36px #000c;transform:translateX(-50%)}
+.ed-captcha.on{display:grid}
+.ed-captcha p{margin:0;color:var(--txt);font:600 13px "Quantico"}
+@media(max-width:760px){.ed-head{gap:12px}.ed-head-actions{width:100%;margin-bottom:0}.ed-head-actions .ed-cta{margin-left:auto}.ed-head-sep{display:none}}
+@media(max-width:560px){.ed-head h1{font-size:28px}.ed-head-actions .ed-pill{flex:1 1 0;padding:0 8px;font-size:13px}.ed-head-actions .ed-cta{flex:1 1 100%;order:-1;margin:0}}
 .ed-pill{padding:5px 11px;background:none;border:1px solid var(--line);border-radius:4px;color:var(--mute);font:600 12px "Quantico";cursor:pointer;transition:color .15s,border-color .15s,background .15s}
 .ed-pill-icon{display:inline-flex;align-items:center;gap:6px}
 .ed-pill-icon img{width:15px;height:15px;object-fit:contain;opacity:.75;transition:opacity .15s}
 .ed-pill-icon:hover:not(:disabled) img{opacity:1}
 .ed-pill:hover:not(:disabled){border-color:#fff;color:#fff}
 .ed-pill:disabled{opacity:.45;cursor:default}
-.ed-pill-main{border-color:var(--red);color:#fff}
-.ed-pill-main:hover:not(:disabled){background:var(--red);border-color:var(--red)}
 .ed-pill-danger:hover:not(:disabled){background:#cf142426;border-color:var(--red)}
-.ed-topbar+.ed-send{margin:0 0 14px auto}
+/* header pills sit on the page's element-tinted background: a dark fill and a light border keep them readable on any tint, still below Publish */
+.ed-head .ed-pill{background:#0000006b;border-color:#ffffff40;color:#e8e8ec}
+.ed-head .ed-pill:hover:not(:disabled){background:#000000a0;border-color:#fff;color:#fff}
+.ed-head .ed-pill-danger:hover:not(:disabled){background:#cf142440;border-color:var(--red)}
 /* Team Builder step 1: the element or Effect of the team, with bigger buttons */
 .ed-choose{display:grid;gap:10px;padding:20px 22px 22px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--red)}
 .ed-choose h2{font-size:20px}
@@ -1947,8 +2047,6 @@ a.ctile:hover{border-color:color-mix(in srgb,var(--c) 60%,#fff0);transform:trans
 .signin-option{display:flex;align-items:center;justify-content:center;gap:12px;min-height:46px;padding:8px 16px;background:#5865f2;border:1px solid #7983f5;border-radius:6px;color:#fff;font:700 15px "Quantico";text-decoration:none;transition:background .15s}
 .signin-option:hover{background:#4752c4}
 .signin-option img{width:22px;height:22px;object-fit:contain}
-.account-initial{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font:700 13px "Quantico"}
-.account-initial.big{width:56px;height:56px;font-size:24px}
 .account-me span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .team-actions{display:contents}
 /* A build page's title, with the like button at its right */
@@ -2004,26 +2102,81 @@ a.ctile:hover{border-color:color-mix(in srgb,var(--c) 60%,#fff0);transform:trans
 .privacy-page section p::before{content:"";position:absolute;left:0;top:.7em;width:5px;height:5px;background:var(--red)}
 .privacy-page>.sub:last-child{margin:20px 0 0;font-size:14px}
 @media (max-width:600px){.privacy-page{font-size:15px}.privacy-page section{padding:14px 14px 16px}}
-.adm-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:8px}
-.adm-tabs{display:flex;flex-wrap:wrap;gap:6px}
-.adm-bar select,.adm-bar input{padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:4px;color:var(--txt);font:14px var(--prose)}
-.adm-bar input{flex:1 1 220px}
-.adm-message{min-height:1.4em;margin-bottom:8px;color:#ffd75a;font-family:var(--prose)}
-.adm-list{display:grid;gap:10px;padding:0;list-style:none}
-.adm-item{padding:14px 16px;background:var(--panel);border:1px solid var(--line);font-family:var(--prose);font-size:14.5px;line-height:1.5}
-.adm-item a{color:#fff;text-decoration:underline}
-.adm-head strong{font:700 16px "Quantico"}
-.adm-head small,.adm-item>small{display:block;color:var(--mute)}
-.adm-log small{display:inline}
-.adm-tag{padding:1px 7px;border-radius:999px;background:#ffffff1a;font-style:normal;font-size:12px}
-.adm-chars{margin-top:4px;color:#dcdce0}
-.adm-reports{margin:8px 0 0;padding:8px 12px 8px 28px;background:#3a1418;border-left:3px solid var(--red);color:#ffd0d4}
-.adm-item details{margin-top:8px}
-.adm-item details p{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
-.adm-item summary{cursor:pointer;color:var(--mute)}
-.adm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.adm-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;min-height:70px;margin:14px 0 16px}
+.adm-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 14px;background:var(--panel);border:1px solid var(--line);border-left:3px solid #5a5a62;border-radius:4px;color:var(--txt);text-align:left;cursor:pointer}
+.adm-tile:hover{background:#222224;border-color:#5a5a62}
+.adm-tile b{font:700 24px/1.1 "Quantico"}
+.adm-tile small{color:var(--mute);font:13px var(--prose)}
+.adm-tile.bad{border-left-color:var(--red)}
+.adm-tile.bad b{color:#ff8a94}
+.adm-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.adm-tabs .tool{display:inline-flex;align-items:center;gap:7px}
+.adm-badge{min-width:20px;padding:0 6px;border-radius:999px;background:#ffffff1f;font-size:11.5px;line-height:18px;text-align:center}
+.tool.on .adm-badge{background:#0b0b0c26}
+.adm-badge.bad,.tool.on .adm-badge.bad{background:var(--red);color:#fff}
+.adm-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:10px 12px;background:#ffffff08;border:1px solid var(--line);border-radius:4px}
+.adm-field{display:flex;flex-direction:column;gap:3px;color:var(--mute);font:12px var(--prose)}
+.adm-field select,.adm-field input{padding:7px 10px;background:var(--panel);border:1px solid var(--line);border-radius:4px;color:var(--txt);font:14px var(--prose)}
+.adm-search{flex:1 1 220px}
+.adm-message{min-height:1.4em;margin:8px 0;color:#ffd75a;font-family:var(--prose)}
+.adm-list{display:grid;margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.adm-row{background:var(--panel);border-top:1px solid var(--line);font-family:var(--prose);font-size:14px;line-height:1.45}
+.adm-row:first-child{border-top:0}
+.adm-row.open{background:#202023}
+.adm-row a{color:#fff;text-decoration:underline;text-decoration-color:#ffffff59}
+.adm-row a:hover{text-decoration-color:#fff}
+.adm-line{display:flex;align-items:center;gap:12px;min-width:0;padding:8px 12px}
+[data-adm-line]{cursor:pointer}
+[data-adm-line]:hover{background:#ffffff08}
+.adm-toggle{flex:none;width:26px;height:26px;padding:0;background:none;border:1px solid var(--line);border-radius:4px;color:var(--mute);font-size:15px;line-height:1;cursor:pointer;transition:transform .15s}
+.adm-row.open .adm-toggle{transform:rotate(90deg);color:var(--txt)}
+.adm-faces{display:flex;flex:none;gap:3px}
+.adm-faces img,.adm-face-blank{display:block;width:38px;height:38px;object-fit:cover;object-position:top;background:#0b0b0c;border:1px solid var(--line);border-radius:3px}
+.adm-main{flex:1 1 160px;min-width:0}
+.adm-main strong{display:block;overflow:hidden;font:700 15px "Quantico";text-overflow:ellipsis;white-space:nowrap}
+.adm-main small{display:block;color:var(--mute);font-size:12.5px}
+.adm-main .gi{margin:0 3px 0 0;vertical-align:-2px}
+.adm-id{color:var(--mute);font-weight:400}
+.adm-tag{padding:1px 7px;border-radius:999px;background:#ffffff1a;font:600 11.5px var(--prose);font-style:normal;color:var(--txt)}
+.adm-tag.bad{background:#3a1418;color:#ffb3ba}
+.adm-tag.good{background:#123323;color:#9be8bf}
+.adm-count{flex:none;padding:2px 9px;border:1px solid #6b2a30;border-radius:999px;background:#3a1418;color:#ffb3ba;font:600 12px "Quantico"}
+.adm-actions{display:flex;flex-wrap:wrap;gap:6px}
 .adm-actions:empty{display:none}
+.adm-line>.adm-actions{flex:none;justify-content:flex-end}
+.adm-actions .tool{padding:6px 11px;font-size:12.5px}
 .adm-actions .ed-danger{background:none;color:#ff8a94;border-color:#6b2a30}
+.adm-more{display:grid;gap:8px;padding:2px 12px 12px 50px}
+.adm-reports{margin:0;padding:8px 12px 8px 28px;background:#3a1418;border-left:3px solid var(--red);color:#ffd0d4}
+.adm-chars{color:#dcdce0}
+.adm-texts{display:grid;gap:6px;max-height:280px;overflow:auto;padding:8px 12px;background:#0b0b0c66;border-left:3px solid var(--line)}
+.adm-texts p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.adm-none{color:var(--mute)}
+.adm-ugrid{display:grid;grid-template-columns:minmax(0,1fr) 64px 72px 110px 110px 200px;gap:16px}
+.adm-ugrid>.adm-actions{justify-content:flex-end}
+.adm-cell{display:flex;flex-direction:column;font-size:13px}
+.adm-cell small{color:var(--mute);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.adm-cell b{font-weight:600}
+.adm-cell b.bad{color:#ff8a94}
+.adm-lgrid{display:grid;grid-template-columns:160px minmax(80px,170px) 120px minmax(0,1fr);gap:12px}
+.adm-lgrid small{color:var(--mute)}
+.adm-act{justify-self:start;padding:1px 8px;border-radius:999px;background:#ffffff1a;font:600 12px "Quantico"}
+.adm-act.bad{background:#3a1418;color:#ffb3ba}
+.adm-act.good{background:#123323;color:#9be8bf}
+.adm-link{padding:0;background:none;border:0;color:#fff;font:inherit;text-decoration:underline;text-decoration-color:#ffffff59;cursor:pointer}
+.adm-foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:10px;color:var(--mute);font:13px var(--prose)}
+@media (max-width:760px){
+  .adm-line{flex-wrap:wrap}
+  .adm-line{gap:8px 10px}
+  .adm-faces img,.adm-face-blank{width:30px;height:30px}
+  .adm-main{flex:1 1 0}
+  .adm-line>.adm-actions{justify-content:flex-start;width:100%}
+  .adm-more{padding-left:12px}
+  .adm-ugrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+  .adm-ugrid>.adm-main,.adm-ugrid>.adm-actions{grid-column:1/-1}
+  .adm-lgrid{grid-template-columns:auto minmax(0,1fr);gap:4px 10px}
+  .adm-ugrid>.adm-actions{justify-content:flex-start;padding-left:0}
+}
 /* Comments under a community team */
 .comments{margin-top:32px;max-width:720px;margin-inline:auto}
 .comments h2{font-size:20px;margin-bottom:12px}
@@ -2212,3 +2365,41 @@ h2.grp a:hover{color:#fff}
 .ot-item:has(input:checked) .ot-name{color:var(--mute);text-decoration:line-through}
 .ot-item:has(input:checked) .ot-gain{opacity:.45}
 @media(max-width:760px){.mode-head{flex-direction:column;align-items:flex-start;gap:12px;padding:18px}.mode-head-art{width:60px;height:60px}.mode-head h1{font-size:28px}.ot-prog{flex-basis:100%;margin-left:0}.ot-totals{position:static}.ppc-table{max-width:none;max-height:360px}}
+/* Classes page (/assets/classes) and the class card of a construct page, which links to it */
+a.cx-attr{color:inherit;transition:border-color .2s}
+a.cx-attr:hover{border-color:var(--red)}
+.cls-list{display:grid;gap:14px}
+.cls{padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:6px;scroll-margin-top:16px}
+.cls:target{border-color:var(--red)}
+.cls-head{display:flex;align-items:center;gap:14px}
+.cls-head .chip-icon,.cls-head .chip-icon img{width:48px;height:48px}
+.cls-head h2{margin:0 0 4px;font-size:20px}
+.cls-head p{margin:0;color:var(--mute);line-height:1.5}
+.cls small{display:block;margin:14px 0 8px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.cls-frames{display:flex;flex-wrap:wrap;gap:8px}
+.cls-frames .slot{width:56px;height:56px;border-radius:4px;transition:border-color .2s}
+.cls-frames .slot:hover{border-color:var(--red)}
+@media(max-width:760px){.cls{scroll-margin-top:72px}}
+.cls-mech{margin-top:14px;padding:12px 14px;background:#0000002e;border:1px solid var(--line);border-radius:6px}
+.cls-mech h3{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.cls-mech p{margin:0 0 6px;line-height:1.55}
+.cls .cls-mech small{margin:8px 0 0;text-transform:none;letter-spacing:0;font-weight:400}
+.cls-mech small a{color:var(--txt);text-decoration:underline}
+/* Under the title of a Teams page: the game's text for the Energy or Effect, and what changes its damage */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.type-info{display:grid;gap:12px;margin:0 0 22px;max-width:900px}
+.ti-text{margin:0;color:var(--mute);line-height:1.6}
+.ti-pairs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}
+.ti-pairs small{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.ti-link{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;color:var(--txt);font-size:13px;font-weight:700}
+.ti-link:hover{border-color:#5a5a62}
+.ti-link .chip-icon,.ti-link .chip-icon img{width:20px;height:20px}
+.ti-rule{padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.ti-rule h2{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.ti-rule p{margin:0 0 4px;font-size:14px;line-height:1.5}
+.ti-rule>small{display:block;margin-top:8px;font-size:12px;color:var(--mute)}
+.ti-factors{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.ti-factors li{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:4px;font-size:12.5px;font-weight:700}
+.ti-factors .on{background:#3d8bff1f;color:#cfe0ff}
+.ti-factors .on b{color:#5aa0ff}
+.ti-factors .off{background:#ffffff0a;color:var(--mute);text-decoration:line-through}
