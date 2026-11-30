@@ -473,6 +473,8 @@ function card(c) {
   // A skill icon leads to the character's skills; "Any ATK" is not a skill of theirs
   const skillSlot = src => slot(src, "", "", undefined, src?.includes("/Skill - ") ? skillHref(c.name) : "");
   const resonance = src => src ? resonanceHref(iconName(src)) : "";
+  // The memory resonances also say which one they are under the icon, as several skills look alike from a distance
+  const resName = src => `<small class="res-name">${src ? esc(t(iconName(src))) : ""}</small>`;
   return `<article class="card c-${c.bar}" tabindex="0" role="button" aria-label="${esc(t("Expand {name}", { name: c.name }))}"><div class="cin">
     <h3><a href="${characterHref(c.name)}">${esc(c.name)}</a></h3>
     <div class="top">${c.symbol && CONSTRUCTS[c.name] ? `<a class="sym slot" href="${classHref(CONSTRUCTS[c.name][2])}"${tipAttr(iconName(c.symbol))}>${pic(c.symbol)}</a>` : `<div class="sym slot"${tipAttr(c.symbol && iconName(c.symbol))}>${c.symbol ? pic(c.symbol) : t("Class")}</div>`}
@@ -483,7 +485,7 @@ function card(c) {
       <div class="wp">${slot(c.weapon, weaponType, c.weapon ? (c.wh ? whOverlay : starOverlay(weaponRank(weapon, c.weapon, c.weaponRank))) + harmonyArrows(resonanceCount(c)) : "", weapon, weapon && weaponHref(weapon), weaponEffect)}${weaponArt(c)}</div>
       <div class="mxw">
         <div class="mx">${n(3, i => numbered((c.matrix || [])[i], i + 1, resonance((c.matrix || [])[i]))).join("")}</div>
-        <div class="res"><span>6×</span>${skillSlot(c.resonance)}<span>6×</span>${skillSlot(c.core)}</div>
+        <div class="res"><span>6×</span>${skillSlot(c.resonance)}${resName(c.resonance)}<span>6×</span>${skillSlot(c.core)}${resName(c.core)}</div>
       </div>
     </div>
     <div class="box kit">${slot(c.construct, "C.U.B.", cubStars(c.construct), undefined, cub)}${n(6, i => numbered(cardSkills(c)[i], i + 1, cub, (c.skillsOff || [])[i])).join("")}</div>
@@ -614,12 +616,6 @@ function closeFocus(instant) {
   setTimeout(showSources, Math.max(0, time - FOCUS_FADE_MS));
   setTimeout(finish, time);
 }
-// C.U.B. skills of a build card can be switched off to see which ones the build leaves out: right click on a mouse, a tap on a touch screen.
-// It only changes the page (the exported image keeps what the build says), and the capture phase keeps the tap from opening the card or the C.U.B. link
-const cubSkillCell = e => e.target.closest(".kit > .cell:has(.slot)");
-const flipCubSkill = (e, cell) => { e.preventDefault(); e.stopPropagation(); cell.classList.toggle("off"); };
-$("#main").addEventListener("contextmenu", e => { const cell = cubSkillCell(e); if (cell && !cell.closest(".ed-live")) flipCubSkill(e, cell); });
-$("#main").addEventListener("click", e => { const cell = cubSkillCell(e); if (cell && !cell.closest(".ed-live") && matchMedia("(hover:none)").matches) flipCubSkill(e, cell); }, true);
 $("#main").addEventListener("click", e => {
   setNav(false);
   const c = e.target.closest(".comp .card");
@@ -5223,7 +5219,7 @@ if (matchMedia("(hover:hover)").matches) {
   });
   for (const type of ["pointerdown", "scroll", "pagechange"]) addEventListener(type, () => { tip.hidden = true; }, true);
 } else {
-  // Touch screens have no hover: tapping an icon opens a sheet with the same text, and a link when it has a page; buttons and form choices just act, and a link with only a name just opens its page (except the C.U.B. skills of a build card, where a tap switches them off)
+  // Touch screens have no hover: tapping an icon opens a sheet with the same text, and a link when it has a page; buttons and form choices just act, and a link with only a name just opens its page
   const sheet = document.createElement("div");
   sheet.id = "sheet";
   sheet.hidden = true;
@@ -5242,7 +5238,7 @@ if (matchMedia("(hover:hover)").matches) {
   };
   addEventListener("click", e => {
     const el = e.target.closest("[data-tip]");
-    if (!el || el.matches(".portrait") || el.matches(".kit > .cell > .slot") && !el.closest(".ed-live") || el.closest(".fcard.side, #edPicker") || el.matches(".ed-live [data-ed-drop], [data-ed-page], [data-ed-order-add], [data-ed-order-remove]")) return;
+    if (!el || el.matches(".portrait") ||el.closest(".fcard.side, #edPicker") || el.matches(".ed-live [data-ed-drop], [data-ed-page], [data-ed-order-add], [data-ed-order-remove]")) return;
     const href = el.getAttribute("href");
     // A control (button, a choice in a form) does what it says on a tap, as on a computer; a link whose tip is only its name has nothing more to show: follow it
     if (el.closest("button, label, input, select, textarea, summary") || href && !el.dataset.info) return;

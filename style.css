@@ -313,7 +313,7 @@ h2.grp::after{content:"";flex:1;height:1px;background:var(--line)}
 .mem .slot.named .n{padding-left:3px;background:none;clip-path:none;writing-mode:horizontal-tb}
 /* Cards share the width of the panel. --u is 1px on a card of 360px or more and shrinks with narrower cards, so all of its fixed sizes shrink together */
 .comp{display:flex;align-items:stretch;padding:15px 0;view-transition-name:comp}
-.comp-tools{display:flex;justify-content:flex-end;margin-top:12px}
+.comp-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px}
 .tool{padding:8px 14px;background:var(--panel);border:1px solid var(--line);border-radius:4px;color:var(--txt);font:600 13px "Quantico";cursor:pointer}
 .tool:hover{background:#4a4a4f}
 .tool:disabled{opacity:.6;cursor:wait}
@@ -374,9 +374,11 @@ h2.grp::after{content:"";flex:1;height:1px;background:var(--line)}
 .mx{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(8*var(--u))}
 .mx .slot,.kit .cell .slot{aspect-ratio:1}
 .cell{display:grid;gap:2px;min-width:0;text-align:center;font-size:calc(11*var(--u));font-weight:700}
-.res{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;grid-template-columns:1fr 1fr;align-content:center;justify-items:center;gap:2px 4px;padding:calc(4*var(--u));background:#0000002b;font-size:calc(12*var(--u));font-weight:700}
+.res{display:grid;grid-auto-flow:column;grid-template-rows:auto auto auto;grid-template-columns:1fr 1fr;align-content:center;justify-items:center;gap:2px 4px;padding:calc(4*var(--u));background:#0000002b;font-size:calc(12*var(--u));font-weight:700}
 .res .slot{width:100%;max-width:calc(58*var(--u));aspect-ratio:1;background:#00000033;border:0}
 .res img{object-fit:contain}
+.res-name{max-width:100%;min-height:2.3em;font-size:calc(11*var(--u));font-weight:600;line-height:1.15;color:#d8e2ea;text-align:center;overflow-wrap:anywhere}
+.ed-live .res-name{display:none}
 .kit{display:grid;grid-template-columns:1.2fr repeat(6,1fr);gap:calc(9*var(--u))}
 .slot{position:relative;display:grid;place-items:center;background:#0000004b;border:1px solid #ffffff30;color:#ffffff80;font-size:11px;overflow:hidden}
 .slot img{width:100%;height:100%;object-fit:cover;display:block}
@@ -2083,7 +2085,9 @@ a.ctile:hover{border-color:color-mix(in srgb,var(--c) 60%,#fff0);transform:trans
 .like-btn.on{background:var(--red);border-color:var(--red);color:#fff}
 .like-btn.on:hover{background:#e0263a}
 .like-btn:disabled{opacity:.6;cursor:wait}
-.comp-tools .ed-danger{background:none;color:var(--mute)}
+/* Delete stands apart from the other buttons, in red, so it is not pressed by mistake for Edit */
+.comp-tools .ed-danger{margin-left:20px;background:#2a0f13;color:#ff8a94;border-color:#8a2a34}
+.comp-tools .ed-danger:hover,.comp-tools .ed-danger:focus-visible{background:#5a141c;color:#fff;border-color:var(--red)}
 /* The likes of a row, at its right end */
 .brow-votes{flex:none;display:grid;align-content:center;justify-items:end;gap:2px;min-width:64px;padding-left:14px;border-left:1px solid var(--line)}
 .brow-votes small{font:700 10px "Quantico";letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
