@@ -2081,6 +2081,11 @@ a.ctile:hover{border-color:color-mix(in srgb,var(--c) 60%,#fff0);transform:trans
 h2.grp a{color:inherit}
 h2.grp a:hover{color:#fff}
 .home-links.modes .hl-img img{width:40px;height:40px;object-fit:contain}
+/* A mode whose page is not out yet: greyed, no link, no hover, no arrow */
+.home-link.soon{cursor:default;opacity:.5}
+.home-link.soon .hl-img img{filter:grayscale(1)}
+.home-link.soon:hover{border-color:var(--line);background:var(--panel)}
+.home-dir .home-link.soon::after{content:none}
 .mode-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
 .mode-tile{display:flex;gap:16px;align-items:flex-start;padding:18px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--red);transition:border-color .15s,background-color .15s}
 .mode-tile:hover,.mode-tile:focus-visible{border-color:var(--red);background:#1c1516}

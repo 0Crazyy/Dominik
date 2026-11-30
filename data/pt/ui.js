@@ -59,6 +59,7 @@ Object.assign(I18N_PT, {
   "{n} day in this patch": ["{n} dia neste patch", "{n} dias neste patch"],
   "In {n} build": ["Em {n} build", "Em {n} builds"],
   "No teams yet": "Nenhum time ainda",
+  "Soon": "Breve",
   "No builds yet": "Nenhuma build ainda",
   "Search {n} build": ["Buscar em {n} build", "Buscar em {n} builds"],
   "{n} construct, newest first": ["{n} construct, do mais novo ao mais antigo", "{n} constructs, do mais novo ao mais antigo"],

@@ -30,8 +30,11 @@ const ED_MATRIX_DEFAULT = {
   Amplifier: ["Superconducting Axial Ray", "Glorious Spear"], Overlinker: ["Superconducting Axial Ray", "Glorious Spear"], Support: ["Superconducting Axial Ray", "Glorious Spear"]
 };
 const ED_SIGNATURE_MEMORY_SLOTS = [0, 1, 2, 4];
-const edMatrixOptions = ch => CATALOG.matrix.filter(name =>
-  ED_MATRIX_COMMON.includes(name) || (ED_MATRIX_CLASS[ch?.class] || []).includes(name));
+// Vanguard (the uniframes) has three of its own and only three of the common ones, as the game's menu shows for Camu: Crocotta
+// (the wiki lists the common ones as "for all Classes except Vanguard"). Every other class takes the common ones and its own
+const ED_MATRIX_VANGUARD = ["Matrix Outburst", "Overload Signal", "Limit Break", "Shock Saturation", "Nsec Transmission", "Shock Echo"];
+const edMatrixOptions = ch => CATALOG.matrix.filter(name => ch?.class === "Vanguard" ? ED_MATRIX_VANGUARD.includes(name)
+  : ED_MATRIX_COMMON.includes(name) || (ED_MATRIX_CLASS[ch?.class] || []).includes(name));
 // How often each weapon resonance appears in the site's own builds, overall and per class: the most used lead the menu
 let edMatrixUse = null, edMemUse = null;
 const edSiteCards = () => Object.values(COMPS).flatMap(comp => [...(comp.cards || []), ...(comp.variants || []).flatMap(v => v.cards || [])]);
@@ -206,7 +209,8 @@ function edClean(raw) {
         weaponRank: weapon ? weapon.rank : "",
         mem: list(c.mem, 6, CATALOG.memories),
         memRes,
-        wh: pick(c.wh, CATALOG.harmony),
+        // Only a 6-star weapon takes a Weapon Harmony, as in the game
+        wh: weapon && weapon.rank !== "6" ? "" : pick(c.wh, CATALOG.harmony),
         matrix: list(c.matrix, 3, matrixOptions),
         cubSkills: edSkillOrder(c.cubSkills),
         // Which C.U.B. skills the owner has not unlocked at SSS+, by skill (not by position)
@@ -902,7 +906,7 @@ function edWire() {
     const wp = el.querySelectorAll(".wp > .slot");
     if (ch && edWeaponOptions(ch.name).length) mark(wp[0], "weapon");
     else if (!ch) mark(wp[0], "char");
-    mark(wp[1], "wh");
+    if (!c.weaponRank || c.weaponRank === "6") mark(wp[1], "wh");
     el.querySelectorAll(".mem .slot").forEach((s, k) => {
       mark(s, "mem", k);
       s.setAttribute("aria-label", t("Memory {n}", { n: k + 1 }));

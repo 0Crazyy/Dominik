@@ -824,10 +824,14 @@ function homeLinks() {
     ["Team Builder", "/editor", "editor", t("Put a team together, see its cards and share it as a link or an image.")]
   ];
   // Game modes use their art from the game, like the Planner does
-  const modeLink = ([name, href, art, text]) => `<a class="home-link" href="${href}"><span class="hl-art hl-img">${pic(art)}</span><span class="hl-tx"><b>${t(name)}</b><small>${text}</small></span></a>`;
+  // Modes whose page is not out yet still show, greyed and without a link, as "Soon"
+  const modeLink = ([name, href, art, text]) => {
+    const inner = `<span class="hl-art hl-img">${pic(art)}</span><span class="hl-tx"><b>${t(name)}</b><small>${href ? text : t("Soon")}</small></span>`;
+    return href ? `<a class="home-link" href="${href}">${inner}</a>` : `<div class="home-link soon" aria-disabled="true">${inner}</div>`;
+  };
   const modes = [
-    ...ROUND_MODES.filter(mode => modeLive(mode.key)).map(mode => [mode.name, modeHref(mode.key), mode.art, t(mode.weekly ? "Weekly" : "Every 14 days")]),
-    ...MODES_DRAFT ? [["One-Time Rewards", "/one-time", `${CALC_ART}/black-card.png`, t("Checklist of rewards paid once")]] : []
+    ...ROUND_MODES.map(mode => [mode.name, modeLive(mode.key) && modeHref(mode.key), mode.art, t(mode.weekly ? "Weekly" : "Every 14 days")]),
+    ["One-Time Rewards", MODES_DRAFT && "/one-time", `${CALC_ART}/black-card.png`, t("Checklist of rewards paid once")]
   ];
   // On wide screens the three groups sit side by side as columns; narrower screens stack them
   return `<div class="home-dir">

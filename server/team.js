@@ -25,7 +25,11 @@ const MATRIX_CLASS = {
   Amplifier: MATRIX_SUPPORT,
   Overlinker: MATRIX_SUPPORT
 };
-const matrixFor = ch => CATALOG.matrix.filter(name => MATRIX_COMMON.includes(name) || (MATRIX_CLASS[ch?.class] || []).includes(name));
+// Vanguard (the uniframes) has three of its own and only three of the common ones, as the game's menu shows for Camu: Crocotta
+// (the wiki lists the common ones as "for all Classes except Vanguard"). Every other class takes the common ones and its own
+const MATRIX_VANGUARD = ["Matrix Outburst", "Overload Signal", "Limit Break", "Shock Saturation", "Nsec Transmission", "Shock Echo"];
+const matrixFor = ch => CATALOG.matrix.filter(name => ch?.class === "Vanguard" ? MATRIX_VANGUARD.includes(name)
+  : MATRIX_COMMON.includes(name) || (MATRIX_CLASS[ch?.class] || []).includes(name));
 const CUB_SKILL_ORDER = [0, 1, 2, 3, 4, 5];
 const LEGACY_RESONANCE = { "ALL ATK": "Any ATK", Signature: "Signature Move", Core: "Core Passive", Class: "Class Skill" };
 const weaponGroups = Object.values(CATALOG.sharedWeapons);
@@ -76,7 +80,8 @@ export function cleanTeam(raw) {
         weaponRank,
         mem: list(c.mem, 6, CATALOG.memories),
         memRes,
-        wh: pick(c.wh, CATALOG.harmony),
+        // Only a 6-star weapon takes a Weapon Harmony, as in the game (same rule as edClean in editor.js)
+        wh: weaponRank && weaponRank !== "6" ? "" : pick(c.wh, CATALOG.harmony),
         matrix: list(c.matrix, 3, matrixFor(ch)),
         cubSkills,
         cubOff: CUB_SKILL_ORDER.map(k => Array.isArray(c.cubOff) && c.cubOff[k] === true),

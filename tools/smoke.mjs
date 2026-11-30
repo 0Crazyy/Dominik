@@ -520,6 +520,11 @@ const FLOWS = {
     if (!attackerResonances.includes("Glorious Afterglow") || attackerResonances.includes("Glorious Spear")
       || attackerResonances.includes("Domain Deconstruction"))
       throw new Error("as ressonâncias de arma não respeitaram a classe Attacker");
+    // Vanguard has its own three and three of the common ones, as the game's menu shows for Camu: Crocotta
+    // eslint-disable-next-line no-undef -- runs in the page, where editor.js and the catalog are loaded
+    const vanguardResonances = await page.evaluate(() => edMatrixOptions(CATALOG.characters.find(c => c.class === "Vanguard")).join(", "));
+    if (vanguardResonances !== "Limit Break, Matrix Outburst, Nsec Transmission, Overload Signal, Shock Echo, Shock Saturation")
+      throw new Error(`as ressonâncias de arma de Vanguard vieram erradas: ${vanguardResonances}`);
     await page.locator("[data-ed-picker-close]").click();
     await cards.nth(0).locator(".mx .slot").first().click();
     const originalWeaponResonance = (await state()).cards[0].matrix[0];

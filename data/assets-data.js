@@ -1210,8 +1210,11 @@ const RESONANCE_EFFECTS = {
   "Gravity Barrier": "Gains a shield equal to 20% of own max HP upon deployment.",
   "Honed Gel": "Increases the healing amount of the next healing effect by 50%, CD for 8s.",
   "Incandescence": "Weapon's final ATK increases by 15% at the start of battle. No duration limit.",
+  "Limit Break": "Full ATK increases by 10%.", // Vanguard only, like Matrix Outburst and Overload Signal (in-game menu of Camu: Crocotta)
   "Matrix Lightning": "Movement Speed greatly increases and all enemies' Extra DMG Reduction decreases by 10% in Matrix.",
+  "Matrix Outburst": "Extra DMG Bonus increases by 15% in Matrix.",
   "Nsec Transmission": "Max dodge increases by 400.",
+  "Overload Signal": "An Entrance Skill grants 1 additional Signal Orb. Extra DMG Bonus of Signal Orb Skills increases by 10% for 8s.",
   "Peaceful Radiant": "When using a healing skill or effect, increases the healing effect by 30% for 5s, CD for 8s.",
   "Resonant Echo": "The duration of effect inflicted by Tank class skill increases to 8s. Repeated triggering refreshes the duration.",
   "Shock Echo": "When taking damage, releases a shockwave that deals damage equal to 50% of own ATK, pushing enemies away and reducing enemies' Movement Speed by 35% for 5s, CD for 8s.",
