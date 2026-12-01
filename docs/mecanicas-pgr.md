@@ -186,7 +186,7 @@ Lido em 2026-11-28 a partir de grayravens.com/wiki/Guides. A maioria das página
 
 **Evolução e shards (Evolution, 2025-06).**
 - Shards por nó: **3** de S a SS, **9** de SS a SSS, **18** de SSS a SSS+. Do S ao SSS+: 30 + 90 + 180 = 300 shards.
-- Cópia repetida: 30 shards (S Omniframe) ou 18 (A Omniframe e Uniframe). Um A Omniframe precisa de 20 shards de A para S.
+- Cópia repetida: 30 Inver-Shards para frame Rank S, 18 para Rank A (confirmado pelo usuário, 2026-12). Os Inver-Shards até o SSS+ são os mesmos para todo frame; só muda quanto cada cópia dá. Frames Rank A também estão na loja do Pain Cage, mas não compensa gastar Phantom Pain Scars neles (usuário, 2026-12).
 - Lojas: 30 shards de S Omniframe com Phantom Pain Scars (loja da Pain Cage) e 30 de Uniframe na loja da guilda, ou seja, SS de graça. O A Omniframe estreante tem 30 shards na loja do evento.
 - **Passivas intermediárias** (todo frame depois de "A New Divide", primeiro Karenina: Scire): rank + nós, como S5 (rank S com 5 nós = 15 shards), SS3, SSS3 e SSS6. A tabela da página para S Omniframe usa S5 → SS → SS3 → SSS → SSS3 → SSS6 → SSS+.
 - Custo em Black Cards com a garantia máxima (tabela da wiki): S Omniframe 15.000 por cópia, 11 cópias até SSS+ (165.000; 150.000 com os shards da Pain Cage). S Uniframe 2.500 por cópia, 18 cópias até SSS+. A Omniframe 2.500 por cópia.

@@ -121,7 +121,7 @@ const SITE_NOTICE = {
 };
 const NOTICE_KEY = "dominik-site-notice";
 const noticeClosed = () => { try { return localStorage.getItem(NOTICE_KEY) === SITE_NOTICE.version; } catch { return false; } };
-const siteNotice = () => noticeClosed() ? "" : `<div id="noticeBox"><p class="notice" role="note"><span>${esc(t(SITE_NOTICE.text))}</span><button type="button" class="notice-x" data-notice-close aria-label="${t("Close")}">×</button></p></div>`;
+const siteNotice = () => noticeClosed() ? "" : `<div id="noticeBox" data-nosnippet><p class="notice" role="note"><span>${esc(t(SITE_NOTICE.text))}</span><button type="button" class="notice-x" data-notice-close aria-label="${t("Close")}">×</button></p></div>`;
 
 // Rank badge of a card: its own, or SSS on free frames and SS on the rest
 const rankArt = c => c.rank || (TL_FREE[c.name] ? "assets/rank/SSS.png" : "assets/rank/SS.png");
@@ -403,7 +403,9 @@ menu.onclick = e => {
 function weaponArt(c) {
   if (!c.wh) return slot("", "");
   const [x, y, zoom] = WH_FRAME[c.wh] || [50, 50, 1];
-  return `<a class="slot" href="${esc(memoryHref(c.wh))}"${tipAttr(c.wh)}>${pic(memFile(c.wh, "WH", "png"), `alt="" style="transform-origin:${x}% ${y}%;transform:scale(${zoom})"`)}<span class="wh-bar">${pic(WH_BAR, 'alt=""')}<b>WEAPON HARMONY</b></span></a>`;
+  // The tip shows the set bonus, as on the memory slots: the harmonized memory counts 2 pieces (Harmony Absorption) on top of the worn ones
+  const worn = (c.memories || []).filter(piece => piece && (piece.startsWith("assets/") ? iconName(piece) : piece) === c.wh).length;
+  return `<a class="slot" href="${esc(memoryHref(c.wh))}"${tipAttr(c.wh, MEMORY_EFFECTS[c.wh] ? memoryInfo(c.wh, worn + 2) : "")}>${pic(memFile(c.wh, "WH", "png"), `alt="" style="transform-origin:${x}% ${y}%;transform:scale(${zoom})"`)}<span class="wh-bar">${pic(WH_BAR, 'alt=""')}<b>WEAPON HARMONY</b></span></a>`;
 }
 // A rotation step shows the icon of the first button it names, from the character's skills. The 1st Orb has no fixed color, so no icon
 // The standard moves of a rotation, also the buttons of the Team Builder. press: written as "Tap X" or "Hold X". word: what the step text is searched for. art: the skill icon of the character, if the move has one. icon: a picture shared by every character
@@ -789,13 +791,18 @@ function cubList() {
 const heroChars = () => HOME_BELT.map(name => ({ name, portrait: constructPortrait(name), href: characterHref(name) }));
 function heroBelt() {
   const chars = heroChars();
-  const link = (c, copy) => `<a href="${c.href}"${copy ? ` tabindex="-1" aria-hidden="true"` : ""}>
-    <img src="assets/home/${slug(c.name.replace(":", ""))}.jpg" data-full="${esc(c.portrait)}" alt="" loading="lazy" decoding="async">
-    <span class="hero-name">${esc(c.name)}</span></a>`;
-  // The list runs twice so the loop has no visible seam; the track moves exactly half its width
   // data-start is a random point in the loop (5s per character), so each visit begins somewhere else; the loop itself runs in the belt code below
-  const start = (Math.random() * chars.length * 5).toFixed(1);
-  return `<div class="hero-art" role="navigation" aria-label="${t("Constructs")}"><div class="hero-track" style="--n:${chars.length}" data-start="${start}">${chars.map(c => link(c)).join("")}${chars.map(c => link(c, true)).join("")}</div></div>`;
+  const start = (Math.random() * chars.length * 5).toFixed(1), first = Math.floor(start / 5);
+  // The pictures on screen when the page opens (a wide screen fits about 11) load at once, and the first ones before anything else:
+  // one of them is the largest thing on the home page, and a lazy picture waits for layout before it even starts
+  const link = (c, i) => {
+    const at = i - first, load = at >= 0 && at < 12 ? at < 3 ? ` fetchpriority="high"` : "" : ` loading="lazy"`;
+    return `<a href="${c.href}"${i >= chars.length ? ` tabindex="-1" aria-hidden="true"` : ""}>
+    <img src="assets/home/${slug(c.name.replace(":", ""))}.jpg" data-full="${esc(c.portrait)}" alt=""${load} decoding="async">
+    <span class="hero-name">${esc(c.name)}</span></a>`;
+  };
+  // The list runs twice so the loop has no visible seam; the track moves exactly half its width
+  return `<div class="hero-art" role="navigation" aria-label="${t("Constructs")}"><div class="hero-track" style="--n:${chars.length}" data-start="${start}">${[...chars, ...chars].map(link).join("")}</div></div>`;
 }
 // A link tile of the home and of the Assets page. Constructs, Memories, Weapons, Weapon Resonance and C.U.B.s use the drawn art, like the side menu; the rest are the symbols in index.html
 const HOME_ART_ICONS = new Set(["constructs", "memories", "weapons", "resonance", "cubs", "classes"]);
@@ -1089,7 +1096,7 @@ function team(path, pick) {
     const like = likeButton(v);
     return `${crumbs(main ? [...trail, [main.name, characterHref(main.name)]] : trail)}<div class="build-head"><div class="build-head-tx"><h1>${esc(name)}</h1>
       ${by ? `<p class="brow-by">${by}</p>` : ""}${tags ? `<p class="brow-tags build-tags">${tags}</p>` : ""}</div>${like ? `<div class="build-head-acts">${like}</div>` : ""}</div>
-      <div id="compBox">${compBody(shown)}</div>${teamGuide(v, name)}`;
+      <div id="compBox">${compBody(shown)}</div>${v?.team ? teamEffectsHtml(v.team) : ""}${teamGuide(v, name)}`;
   }
   const head = `${crumbs(trail)}<h1>${list}</h1>${typeInfo(kind, list)}`;
   // The whole box opens the Team Builder
@@ -1726,11 +1733,18 @@ const creditsPage = () => `<div class="credits-page"><h1>${t("Credits")}</h1><p 
       <ul>${CREDITS.map(creditRow).join("")}</ul>
     </section>
   </div>
-  <p class="legal">${t("Dominik is an independent, unofficial project and is not affiliated with Kuro Games. Punishing: Gray Raven and its characters and art belong to their respective owners.")}</p>
   <section class="made-with">
     <p class="contact-label">${t("Made with:")}</p>
     <ul>${MADE_WITH.map(({ name, info, art }) => `<li${tipAttr(name, t(info))}>${pic(art, `alt="${esc(name)}"`)}<span>${esc(name)}</span></li>`).join("")}</ul>
   </section></div>`;
+// The footer of every page (route()): logo, links and the notice. Privacy lives only here, not in the side menu
+const siteFooter = () => {
+  const out = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  return `<footer class="site-foot">
+  <div class="foot-row"><a class="foot-logo" href="/">${pic("assets/logo.webp")}<span>Dominik</span></a>
+    <div class="foot-links">${out(DISCORD_INVITE, "Discord")}${out(KOFI, "Ko-fi")}<a href="/credits">${t("Credits")}</a><a href="mailto:info.dominik@proton.me">${t("Contact")}</a><a href="/privacy">${t("Privacy")}</a></div></div>
+  <p class="legal">© ${new Date().getFullYear()} Dominik. ${t("Dominik is an independent, unofficial project and is not affiliated with Kuro Games. Punishing: Gray Raven and its characters and art belong to their respective owners.")}</p></footer>`;
+};
 
 /* ---------- Updates: posts written in Markdown (data/updates-data.js), which only loads when the page opens ---------- */
 let updatesState = "";
@@ -3076,7 +3090,7 @@ const loadScript = src => new Promise((done, fail) => {
 function loadEditor() {
   if (editorLoad) return editorLoad;
   editorState = "loading";
-  return editorLoad = loadScript("data/catalog-data.js").then(() => loadScript("editor.js"))
+  return editorLoad = loadScript("data/catalog-data.js").then(() => loadScript("data/team-effects-data.js")).then(() => loadScript("editor.js"))
     .then(() => { editorState = "ready"; }, () => { editorState = "failed"; throw new Error("editor.js failed to load"); });
 }
 function editorPage() {
@@ -3107,6 +3121,8 @@ function addCommunity(list) {
     // focus: the character the team is shown by (chosen in the Team Builder, or else the most invested one)
     COMPS[comp].variants.push({ id, name: team.name.trim() || t("Untitled team"), sub: team.sub.trim(), slug: teamSlug(team.name), author: author || undefined, date, cards,
       focus: team.cards[edFocus(team)]?.char || "",
+      // The team as the Team Builder keeps it, for the Team Effects box (teamEffectsHtml() in editor.js)
+      team,
       desc: team.desc.trim(), tags: team.tags,
       teamId: item.id, user: typeof item.user === "string" ? item.user : "", likes: Number(item.likes) || 0 });
     added++;
@@ -3964,8 +3980,78 @@ function highlight(safe) {
   return safe.split(/(<b class="sv">.*?<\/b>%?)/).map((part, i) => i % 2 ? part
     : part.replace(SK_VALUE, m => `<b class="hl">${m}</b>`).split(/(<[^>]+>)/).map((chunk, j) => j % 2 ? chunk : chunk.replace(SK_TERM, m => `<b class="hl">${m}</b>`)).join("")).join("");
 }
-// "Move: how to cast it" lines become a heading with the condition beside it, "- " lines a list, the rest paragraphs
-function skillBody(text, scale, level) {
+// A heading is a short line with no full stop: "Move: Tap Basic Attack", "Move — Tap Basic Attack", "Move - Form + Tap" or a bare name.
+// Returns [name, condition] for a heading (line without color marks), else null
+function skillHeading(line) {
+  const split = line.match(/^(.+?)(?::\s+|\s?[—–]\s+)(.+)$/) || line.match(/^(.+?)\s-\s((?:Tap|Press|During|In|Upon|Not|Successful)\b.*|.*\s\+\s.*)$/);
+  if (line.length <= 110 && !/[.!:,)]$/.test(line) && !/\.\s/.test(line.replace(/^Lv\.\s*\d+/, "")) && !/^[a-z]/.test(line) && (split || line.split(" ").length <= 6)) {
+    return split ? [split[1], split[2]] : [line, ""];
+  }
+  return null;
+}
+// What reaching a rank of the rank skills ("SS3") costs, from docs/mecanicas-pgr.md (Evolution): each rank has 10 nodes, at
+// 3 Frame Shards each from S, 9 from SS and 18 from SSS, the same for every frame. A duplicate gives
+// 30 Inver-Shards for an S-rank frame, 18 for an A-rank one. The tip shows the copies, or the Inver-Shards
+const RANK_SHARDS = { S: [0, 3], SS: [30, 9], SSS: [120, 18], "SSS+": [300, 0] };
+function rankCostInfo(frame, label) {
+  const [, rank, phase = 0] = label.match(/^(S+\+?)(\d*)$/) || [];
+  const start = CONSTRUCTS[frame]?.[3];
+  if (!RANK_SHARDS[rank] || (start !== "S" && start !== "A")) return "";
+  const shards = RANK_SHARDS[rank][0] + phase * RANK_SHARDS[rank][1];
+  const each = start === "S" ? 30 : 18;
+  // Copies are the duplicates past the one owned. The Phantom Pain Cage shop sells 30 limited Inver-Shards of an S-rank frame,
+  // which count first: the levels up to SS (S5, SS) need no copy, so the tip leaves the copies out. Not of Uniframes (modes-data.js).
+  // A-rank frames are in that shop too, but Phantom Pain Scars are not worth spending on them, so their copies count every shard
+  const uniframe = (CHARACTER_SKILLS[frame] || []).some(([type]) => type === "Uniframe Skill");
+  const free = start === "S" && !uniframe ? 30 : 0;
+  if (free && shards <= free) {
+    return `${t("{s} Inver-Shards", { s: shards })}\n\n${t("The Phantom Pain Cage shop gives 30 limited Inver-Shards, enough for SS.")}`;
+  }
+  const copies = Math.ceil((shards - free) / each);
+  return t(copies === 1 ? "1 copy, or {s} Inver-Shards" : "{n} copies, or {s} Inver-Shards", { n: copies, s: shards });
+}
+// The skills and moves of a frame that its red text names: "Core Passive - Reflective Nebula", "Reflective Nebula", or a move
+// heading inside a skill ("Astral Edge"). Keyed by the escaped text, as it sits inside the rendered mark
+const skillRefCache = new Map();
+const SKILL_REF_CHARS = 700;
+function skillRefs(frame) {
+  if (skillRefCache.has(frame)) return skillRefCache.get(frame);
+  const refs = new Map(), skills = CHARACTER_SKILLS[frame] || [];
+  const clip = s => s.length > SKILL_REF_CHARS ? `${s.slice(0, SKILL_REF_CHARS).replace(/\s+\S*$/, "")} …` : s;
+  const add = (key, ref) => { if (!refs.has(esc(key))) refs.set(esc(key), { ...ref, text: clip(ref.text) }); };
+  for (const [type, name, text] of skills) {
+    const ref = { type, name, title: `${type} - ${name}`, text: unmark(t(text)), whole: true };
+    add(`${type} - ${name}`, ref);
+    add(name, ref);
+  }
+  // Moves come after the skill names, so a skill keeps its name when a move of another skill shares it
+  for (const [type, name, text] of skills) {
+    const lines = unmark(t(text)).split("\n").map(line => line.trim()).filter(Boolean);
+    const heads = lines.map(line => /^[-•]/.test(line) ? null : skillHeading(line));
+    heads.forEach((head, i) => {
+      if (!head || /^Lv\.?\s*\d/.test(head[0])) return;
+      let end = i + 1;
+      while (end < lines.length && !heads[end]) end++;
+      add(head[0], { type, name, title: head[0], text: lines.slice(i, end).join("\n") });
+    });
+  }
+  skillRefCache.set(frame, refs);
+  return refs;
+}
+// Red text naming a skill or move of the same frame shows it on hover (a tap opens it on touch screens), and a click goes to that skill.
+// A skill naming itself stays plain
+function linkSkillRefs(html, ctx) {
+  const refs = skillRefs(ctx.frame), hint = matchMedia("(hover:hover)").matches ? `\n\n${t("Click to go to the skill.")}` : "";
+  return html.replace(/<b class="hl">([^<]+)<\/b>/g, (whole, safe) => {
+    // The game's type names differ from the site's ("Core Passive" for Core), so "Type - Name" also tries the name alone
+    const ref = refs.get(safe) || (safe.includes(" - ") ? refs.get(safe.slice(safe.indexOf(" - ") + 3)) : null);
+    if (!ref || (ref.whole && ref.type === ctx.type && ref.name === ctx.name)) return whole;
+    return `<b class="hl sk-ref" tabindex="0" role="button" data-sk-ref="${esc(ref.type)}" data-sk-ref-name="${esc(ref.name)}"${tipAttr(ref.title, ref.text + hint)}>${safe}</b>`;
+  });
+}
+// "Move: how to cast it" lines become a heading with the condition beside it, "- " lines a list, the rest paragraphs.
+// ref ({ frame, type, name }, the skill shown) turns on the tips: rank costs and the skills its red text names
+function skillBody(text, scale, level, ref) {
   const out = [];
   let list = [];
   const flush = () => { if (list.length) out.push(`<ul>${list.join("")}</ul>`); list = []; };
@@ -3973,18 +4059,21 @@ function skillBody(text, scale, level) {
   const marked = hasMarks(text);
   const fmt = line => {
     const safe = scale ? scaleLine(esc(toPlaceholders(line)), level, scale) : esc(toPlaceholders(line));
-    return marked ? fromPlaceholders(safe) : highlight(safe);
+    const html = marked ? fromPlaceholders(safe) : highlight(safe);
+    return ref ? linkSkillRefs(html, ref) : html;
   };
   for (const raw of text.split("\n")) {
     const kept = raw.trim(), line = unmark(kept);
     if (!line) continue;
     if (/^[-•]\s*/.test(line)) { list.push(`<li>${fmt(kept.replace(/^[-•]\s*/, ""))}</li>`); continue; }
     flush();
-    // A heading is a short line with no full stop: "Move: Tap Basic Attack", "Move — Tap Basic Attack", "Move - Form + Tap" or a bare name
-    const split = line.match(/^(.+?)(?::\s+|\s?[—–]\s+)(.+)$/) || line.match(/^(.+?)\s-\s((?:Tap|Press|During|In|Upon|Not|Successful)\b.*|.*\s\+\s.*)$/);
-    if (line.length <= 110 && !/[.!:,)]$/.test(line) && !/\.\s/.test(line.replace(/^Lv\.\s*\d+/, "")) && !/^[a-z]/.test(line) && (split || line.split(" ").length <= 6)) {
-      const [, name, cond] = split || [null, line, ""];
-      out.push(`<h4>${esc(name)}${cond ? `<span class="sep">: </span><span class="cond">${esc(cond)}</span>` : ""}</h4>`);
+    const head = skillHeading(line);
+    if (head) {
+      const [name, cond] = head;
+      // "Lv. 1: Unlocked at SS3 Rank": the shards and copies that rank takes
+      const rank = ref && cond.match(/^Unlocked at (\S+) Rank$/)?.[1], cost = rank && rankCostInfo(ref.frame, rank);
+      const tip = cost ? ` tabindex="0"${tipAttr(t("{rank} Rank", { rank }), cost)}` : "";
+      out.push(`<h4>${esc(name)}${cond ? `<span class="sep">: </span><span class="cond"${tip}>${esc(cond)}</span>` : ""}</h4>`);
     } else out.push(`<p>${fmt(kept)}</p>`);
   }
   flush();
@@ -4021,7 +4110,7 @@ function skillCard(ch, [type, name, effect], i) {
   const scales = SKILL_SCALES.has(type), level = skillLevelOf(ch, type);
   const slider = scales ? `<label class="cx-level">Lv <b>${level}</b><input type="range" min="1" max="${SKILL_MAX}" value="${level}" data-sk-level="${esc(type)}" aria-label="${esc(t("{name} level", { name }))}"></label>` : "";
   const cn = BETA_PREVIEW[ch.name]?.cn?.[name];
-  return `<section class="cx-skill" id="cxSk-${i}" data-sk-type="${esc(type)}"><div class="cx-sk-top">${thumb(skillIcon(ch.name, type, name))}<div><p class="kind">${esc(type)}</p><h3>${esc(name)}${cn ? ` <small class="cn" lang="zh">${esc(cn)}</small>` : ""}</h3></div>${slider}</div><div class="cx-sk-body">${skillBody(t(effect), scales && scaleRule(ch, type), level)}</div></section>`;
+  return `<section class="cx-skill" id="cxSk-${i}" data-sk-type="${esc(type)}" data-sk-name="${esc(name)}"><div class="cx-sk-top">${thumb(skillIcon(ch.name, type, name))}<div><p class="kind">${esc(type)}</p><h3>${esc(name)}${cn ? ` <small class="cn" lang="zh">${esc(cn)}</small>` : ""}</h3></div>${slider}</div><div class="cx-sk-body">${skillBody(t(effect), scales && scaleRule(ch, type), level, { frame: ch.name, type, name })}</div></section>`;
 }
 // Skills from a CN test server (BETA_PREVIEW): a warning that they may change and that the translation is unofficial
 function betaNote(ch) {
@@ -4100,7 +4189,29 @@ $("#main").addEventListener("input", e => {
   skillLevels.set(skillKey(skillChar, type), level);
   $("b", e.target.parentNode).textContent = level;
   const skill = CHARACTER_SKILLS[skillChar.name].find(s => s[0] === type);
-  $(".cx-sk-body", card).innerHTML = skillBody(t(skill[2]), scaleRule(skillChar, type), level);
+  $(".cx-sk-body", card).innerHTML = skillBody(t(skill[2]), scaleRule(skillChar, type), level, { frame: skillChar.name, type, name: skill[1] });
+});
+// A skill named in red text (linkSkillRefs): open its tab and scroll to it, with a short flash so the eye finds it
+function jumpToSkill(type, name) {
+  if (!skillChar) return;
+  const tab = skillGroups(skillChar).find(([, list]) => list.some(s => s[0] === type && s[1] === name))?.[0];
+  if (tab && tab !== skillTab) document.querySelector(`[data-sk-tab="${CSS.escape(tab)}"]`)?.click();
+  const card = [...document.querySelectorAll("#cxSkillBody .cx-skill")].find(c => c.dataset.skType === type && c.dataset.skName === name);
+  if (!card) return;
+  card.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" });
+  card.classList.remove("flash");
+  void card.offsetWidth;
+  card.classList.add("flash");
+}
+$("#main").addEventListener("click", e => {
+  const el = e.target.closest("[data-sk-ref]");
+  if (el) jumpToSkill(el.dataset.skRef, el.dataset.skRefName);
+});
+$("#main").addEventListener("keydown", e => {
+  const el = (e.key === "Enter" || e.key === " ") && e.target.closest?.("[data-sk-ref]");
+  if (!el) return;
+  e.preventDefault();
+  jumpToSkill(el.dataset.skRef, el.dataset.skRefName);
 });
 // The skill rail of a construct page. A #link would follow <base href="/"> to the home page, so it scrolls instead
 $("#main").addEventListener("click", e => {
@@ -4376,7 +4487,7 @@ function dmgRanks(name) {
   const items = levels.length
     ? levels.map(l => `<li class="${reached(l.rank) ? "on" : "locked"}"><details data-dmg-rank-lv="${esc(`${l.skill} ${l.level}`)}"${s.rankOpen?.has(`${l.skill} ${l.level}`) ? " open" : ""}><summary>${badge(l.rank)}
         <b>${esc(l.skill)} <small>Lv. ${l.level}</small></b>${counted(l.rank) ? `<span class="dmg-in" title="${esc(t("The calculator counts this level's damage bonuses"))}">DMG</span>` : ""}</summary>
-        <div class="cx-sk-body dmg-rank-text">${skillBody(l.text, false)}</div></details></li>`)
+        <div class="cx-sk-body dmg-rank-text">${skillBody(l.text, false, undefined, { frame: name, type: null, name: l.skill })}</div></details></li>`)
     : kit.options.filter(o => o.group === "rank").map(o => `<li class="${reached(o.rank) ? "on" : "locked"}"><div class="dmg-rank-plain">${badge(o.rank)}<span>${esc(o.label.slice(o.label.indexOf(": ") + 2))}</span></div></li>`);
   if (!items.length) return "";
   const ranks = levels.length ? levels.map(l => l.rank) : kit.options.filter(o => o.group === "rank").map(o => o.rank);
@@ -5161,7 +5272,7 @@ function route(patch = false) {
   const html = kind === "assets" ? assetsPage(key, pick) : kind === "constructs" ? (key || part ? (character ? characterPage(character) : `<p class="empty">${t("Page not found.")}</p>`) : charactersPage()) : kind === "credits" ? creditsPage() : kind === "account" ? accountPage() : kind === "admin" ? adminPage() : kind === "privacy" ? privacyPage() : kind === "updates" ? updatesPage() : kind === "calculator" ? calculatorPage() : kind === "timeline" ? timelinePage() : kind === "editor" ? editorPage()
     : kind === "teams" ? (key ? `<p class="empty">${t("Page not found.")}</p>` : teamsPage()) : kind === "modes" ? modesPage(key, part) : kind === "one-time" ? oneTimePage(key) : kind === "user" ? userPage(key || "") : path ? team(path, pick) : home();
   // One box around the page, centered on wide screens; each kind of page sets its width in style.css (.page[data-page])
-  const page = `${siteNotice()}<div class="page" data-page="${esc(TEAM_LISTS[kind] && key ? "team" : kind || "home")}">${html}</div>`;
+  const page = `${siteNotice()}<div class="page" data-page="${esc(TEAM_LISTS[kind] && key ? "team" : kind || "home")}">${html}</div>${siteFooter()}`;
   if (patch) {
     const next = document.createElement("template");
     next.innerHTML = page;
@@ -5172,9 +5283,7 @@ function route(patch = false) {
   if (kind === "calculator") { showCalc(); centerStop(false); syncRail(); }
   const heading = kind && $("h1", main)?.textContent;
   document.title = heading ? `${heading} - Dominik` : SITE_TITLE;
-  const navPath = { "assets/memory": "assets/memories", "assets/weapon": "assets/weapons", "assets/resonance": "assets/resonances", "assets/cub": "assets/cubs", "assets/skill": "constructs" }[path] || path;
-  document.querySelectorAll("#side a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "/" + navPath));
-  showGroups();
+  markNav();
   const picker = $(".picker");
   if (!picker) return;
   // The search and the filters only hide and reorder rows
@@ -5275,6 +5384,16 @@ let pageUrl = "";
 function dropOldHash() {
   if (location.hash.startsWith("#/")) history.replaceState(null, "", location.hash.slice(1));
 }
+// Lights the side menu entry of the page in the address bar
+function markNav() {
+  const [kind, key] = location.pathname.split("/").filter(Boolean);
+  const path = key ? `${kind}/${key}` : kind || "";
+  const navPath = { "assets/memory": "assets/memories", "assets/weapon": "assets/weapons", "assets/resonance": "assets/resonances", "assets/cub": "assets/cubs", "assets/skill": "constructs" }[path] || path;
+  document.querySelectorAll("#side a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "/" + navPath));
+  showGroups();
+}
+// Each page change gets a number, so a change still waiting for its frame is dropped when a newer one comes
+let pageTicket = 0;
 function pageChanged() {
   dropOldHash();
   const oldUrl = pageUrl;
@@ -5289,7 +5408,14 @@ function pageChanged() {
   else if (!fromDetail || !DETAIL_PAGE.test(pageUrl)) buildReturn = "";
   // Coming back from a detail page, or from a build to its list, returns to the same place on the page
   const fromBuild = /\/(energy|effect|special)\/[^/]+(\/[^/]+|\?team=)/.test(oldUrl);
-  swap(() => { route(); scrollTo(0, fromDetail || fromBuild ? scrollSaved.get(pageUrl) || 0 : 0); toClass(); });
+  // The click answers at once (menu entry lit, mobile menu closed); the new page is drawn only after that frame is painted,
+  // since the view transition holds the screen until the whole page is ready, and the browser counts that wait against the click (INP)
+  markNav();
+  const ticket = ++pageTicket, url = pageUrl;
+  requestAnimationFrame(() => setTimeout(() => {
+    if (ticket !== pageTicket) return;
+    swap(() => { route(); scrollTo(0, fromDetail || fromBuild ? scrollSaved.get(url) || 0 : 0); toClass(); });
+  }));
 }
 // A class link (/assets/classes#tank) opens the Classes page at that class
 function toClass() {

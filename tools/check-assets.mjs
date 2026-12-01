@@ -107,6 +107,50 @@ function check() {
     // The color marks of tools/fetch-colors.mjs ([r]...[/r], [b]...[/b]) are only in skills-data.js
     if (skill?.[1] !== title || skill?.[2].replace(/\[\/?[rb]\]/g, "") !== text) errors.push(`LEADER_SKILLS["${name}"] difere de skills-data.js`);
   }
+  // Team Effects (data/team-effects-data.js): each source exists, kind and to are known values, and each text is a piece of
+  // the game's text as the site has it (never rewritten). Entries still marked draft are only counted
+  {
+    const fx = vm.runInNewContext(`${read("data/assets-data.js")}\n${read("data/skills-data.js")}\n${read("data/team-effects-data.js")}\n;({ TEAM_EFFECTS, MEMORY_EFFECTS, WEAPONS, WEAPON_HARMONY, RESONANCE_EFFECTS, CUB_SKILLS, LEADER_SKILLS, CHARACTER_SKILLS })`);
+    const flat = s => String(s).replace(/\[\/?[rb]\]/g, "").replace(/\s+/g, " ");
+    const weaponText = Object.fromEntries(fx.WEAPONS.map(w => [w[1], w[4]]));
+    const sources = {
+      leader: key => fx.LEADER_SKILLS[key]?.[1], weapon: key => weaponText[key], harmony: key => fx.WEAPON_HARMONY[key]?.[1],
+      resonance: key => fx.RESONANCE_EFFECTS[key], memory: (key, pcs) => fx.MEMORY_EFFECTS[key]?.[pcs / 2 - 1], cub: (key, i) => fx.CUB_SKILLS[key]?.[i]?.[1],
+      class: key => fx.CHARACTER_SKILLS[key]?.find(([type]) => type === "Class")?.[2],
+      // The other skills: the entry's own skill type, every text of that type the frame has
+      skill: key => fx.CHARACTER_SKILLS[key] && fx.CHARACTER_SKILLS[key]
+    };
+    let drafts = 0;
+    const checkList = (group, label, list, source) => {
+      if (source === undefined) return errors.push(`team-effects-data.js: ${label} não existe nos dados do site`);
+      const skills = group === "skill" ? source : null;
+      for (const e of list) {
+        if (skills) {
+          source = skills.filter(([type]) => type === e.skill).map(([, , text]) => text).join("\n");
+          if (!source) { errors.push(`team-effects-data.js: ${label}: skill "${e.skill}" não existe`); continue; }
+          if (e.rank !== undefined && !["S", "S5", "SS", "SS3", "SS6", "SSS", "SSS3", "SSS6", "SSS+"].includes(e.rank)) errors.push(`team-effects-data.js: ${label}: rank desconhecido "${e.rank}"`);
+        }
+        if (!["passive", "active", "conditional"].includes(e.kind) || !["team", "self", "enemy"].includes(e.to)) errors.push(`team-effects-data.js: ${label} com kind/to inválido: ${e.kind}/${e.to}`);
+        if (!flat(source).includes(flat(e.text))) errors.push(`team-effects-data.js: ${label}: texto que não está no texto do jogo: "${e.text.slice(0, 60)}"`);
+        if (e.draft) drafts++;
+        // Each buff: a known stat, a known class, and a number the sentence writes (a Class buff: the Class text, as
+        // "regarded as Dark" takes the 20% of the sentence before it)
+        if (!Array.isArray(e.buffs)) { errors.push(`team-effects-data.js: ${label} sem buffs (rode tools/team-effects-draft.mjs)`); continue; }
+        for (const b of e.buffs) {
+          if (!/^(?:ATK|DEF|DMG|Element DMG|CRIT DMG|CRIT Rate|Extra DMG Bonus|Extra DMG Reduction|All Elemental DMG|All Resistance|(?:Physical|Fire|Ice|Lightning|Dark|Nihil) (?:DMG|Resistance)|(?:Ignition|Plasma Beam|Glaciation|Darkflow|Ultima Slash|Disruption|Raydiance) (?:DMG|Resistance))$/.test(b.stat)) errors.push(`team-effects-data.js: ${label}: atributo desconhecido "${b.stat}"`);
+          if (b.class && !/^(?:Attacker|Tank|Amplifier|Support|Vanguard|Annihilator|Breaker|Originator|Overlinker)$/.test(b.class)) errors.push(`team-effects-data.js: ${label}: classe desconhecida "${b.class}"`);
+          if (!new RegExp(String.raw`(?<![\d.])${String(Math.abs(b.value)).replace(".", "\\.")}(?![\d.]*\d)`).test(group === "class" ? flat(source) : e.text)) errors.push(`team-effects-data.js: ${label}: o valor ${b.value} de ${b.stat} não está na frase`);
+        }
+      }
+    };
+    for (const [group, entries] of Object.entries(fx.TEAM_EFFECTS)) for (const [key, value] of Object.entries(entries)) {
+      if (group === "memory") for (const [pcs, list] of Object.entries(value)) checkList(group, `memory/${key} ${pcs} peças`, list, sources.memory(key, Number(pcs)));
+      else if (group === "cub") value.forEach((list, i) => checkList(group, `cub/${key} skill ${i + 1}`, list, sources.cub(key, i)));
+      else if (sources[group]) checkList(group, `${group}/${key}`, value, sources[group](key));
+      else errors.push(`team-effects-data.js: grupo desconhecido "${group}"`);
+    }
+    if (drafts) warnings.push(`team-effects-data.js: ${drafts} efeitos ainda em rascunho (draft: true), só aparecem no site local; revise e tire a marca`);
+  }
   for (const { head, role, name } of vm.runInNewContext(`${read("data/timeline-data.js")}\n;TIMELINE`)) {
     use(head, `linha do tempo: ${name}`);
     if (role !== "Overlinker") use(`assets/classes/${role === "Tank" ? "Tanque" : role}.png`, `linha do tempo: ${name}`);

@@ -405,6 +405,10 @@ const FLOWS = {
         throw new Error("as posições de Notes e Rotation não se empilharam no celular");
       if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
         throw new Error("as caixas fixas de Notes e Rotation causaram rolagem horizontal");
+      // O menu de ressonâncias continua aberto depois da escolha e cobre as abas de baixo: fecha pelo × antes do rotation
+      step = "closing the resonance menu on mobile";
+      await page.locator("#edPicker [data-ed-picker-close]").tap();
+      if (!await page.locator("#edPicker").isHidden()) throw new Error("o × não fechou o menu de ressonâncias no celular");
       await buildRotation();
       return;
     }

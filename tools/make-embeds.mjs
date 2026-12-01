@@ -322,6 +322,8 @@ function pageHtml(path, { title, description, picture, canonical, links }) {
     // Discord keeps a preview picture per URL, so the address carries a fingerprint of the file: replaced art gets a new address by itself
     meta("property", "og:image", pictureUrl(picture)),
     meta("property", "og:image:alt", title),
+    // The site name for Google belongs to the home page only
+    [/<script type="application\/ld\+json">.*<\/script>\r?\n/, ""],
     // These describe the logo of the home page
     ...["type", "width", "height"].map(field => [new RegExp(`<meta property="og:image:${field}" content="[^"]*">\\r?\\n`), ""])
   ];

@@ -404,6 +404,195 @@ function edCards(team) {
 // The page's colors (PAGE_THEME in app.js); gray while no page is picked
 const edTheme = team => PAGE_THEME[team.page] || ED_NEUTRAL;
 
+/* ---------- Team Effects: what the team's equipment does, from data/team-effects-data.js, in a box under the cards
+   (Team Builder and team pages). Character skills are not in it yet. Entries not reviewed (draft) only show on this
+   computer's local site, so a guessed kind never goes out ---------- */
+const FX_KINDS = [["passive", "Passive", "Always on."], ["active", "Active", "Set off by something you do: a skill, QTE, 3-Ping or entering battle."],
+  ["conditional", "Conditional", "Only in a certain state: in Matrix, on a target with an effect, for a class."]];
+const FX_DRAFTS = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+// The order stats are listed in; debuffs on the enemy follow the same list
+const FX_STAT_ORDER = ["ATK", "DMG", "Extra DMG Bonus", "All Elemental DMG", ...CUB_ELEMENTS.map(e => `${e} DMG`), ...[...EFFECT, ...SPECIAL_EFFECT].map(e => `${e} DMG`),
+  "CRIT Rate", "CRIT DMG", "DEF", "All Resistance", ...CUB_ELEMENTS.map(e => `${e} Resistance`), ...[...EFFECT, ...SPECIAL_EFFECT].map(e => `${e} Resistance`), "Extra DMG Reduction"];
+// Every effect of the team as { kind, to, texts, buffs, source, art, info, owners: [{ slot, count }], draft }: the sentences of
+// one source with the same kind and target make one entry. The same source worn by two characters is one entry with both
+// owners; a resonance worn twice by one character counts 2
+function teamEffects(team) {
+  const fx = typeof TEAM_EFFECTS === "object" ? TEAM_EFFECTS : null, found = new Map();
+  if (!fx) return [];
+  // stack: what two copies of the same buff share. The same buff under one stack is not added twice (two Amplifiers give
+  // ATK +20%, not +40%); by default each source is its own stack
+  const add = (entries, slot, source, art, info, swap, stack = source) => {
+    const counted = new Set();
+    for (const e of entries || []) {
+      if (e.draft && !FX_DRAFTS) continue;
+      const text = swap ? swapElement(e.text, swap) : e.text, key = `${e.kind}|${e.to}|${source}`;
+      const item = found.get(key) || found.set(key, { kind: e.kind, to: e.to, texts: [], buffs: [], source, stack, art, info, owners: [], draft: false }).get(key);
+      // The same sentence on two rank levels counts twice (Watanabe's "+10%" at SS3 and again at SSS)
+      const said = `${e.rank || ""}|${text}`;
+      if (!item.texts.includes(said)) { item.texts.push(said); item.buffs.push(...(e.buffs || [])); }
+      item.draft ||= Boolean(e.draft);
+      // One owner per source, however many sentences it has
+      if (counted.has(key)) continue;
+      counted.add(key);
+      const owner = item.owners.find(o => o.slot === slot);
+      if (owner) owner.count++;
+      else item.owners.push({ slot, count: 1 });
+    }
+  };
+  const tankBreakers = team.cards.filter(c => ["Tank", "Breaker"].includes(edChar(c.char)?.class)).length;
+  team.cards.forEach((c, slot) => {
+    const ch = edChar(c.char);
+    if (!ch) return;
+    if (slot === team.captain && LEADER_SKILLS[ch.name]) add(fx.leader[ch.name], slot, LEADER_SKILLS[ch.name][0], ch.portrait, LEADER_SKILLS[ch.name][1]);
+    // The class of each frame (its Class skill): one stack per class, so two Amplifiers don't add up
+    add(fx.class?.[ch.name], slot, `${ch.name} · ${t(ch.class)}`, ch.skillArt?.Class || ch.symbol, "", "", `class:${ch.class}`);
+    // The other skills: a rank skill's level only from the rank it unlocks at, a Leap skill only with the Leap on the card
+    const reached = rank => CATALOG.ranks.indexOf(c.rank) >= CATALOG.ranks.indexOf(rank);
+    // solo: only with exactly one Tank or Breaker in the team ("if there is only one Tank/Breaker member")
+    const skillFx = (fx.skill?.[ch.name] || []).filter(e => (!e.rank || reached(e.rank)) && (!e.leap || c.leap) && (!e.solo || tankBreakers === 1));
+    // One stack per frame: its reductions are one effect, made stronger by its own ranks ("adds")
+    for (const [type, list] of Object.entries(edGroupBy(skillFx, e => e.skill))) add(list, slot, `${ch.name} · ${t(type)}`, ch.skillArt?.[type] || "", "", "", `frame:${slot}`);
+    // Memory sets: a Weapon Harmony on a memory adds 2 pieces of it (Harmony Absorption), as on the card
+    const pieces = new Map();
+    for (const name of c.mem) if (name) pieces.set(name, (pieces.get(name) || 0) + 1);
+    if (c.wh) pieces.set(c.wh, (pieces.get(c.wh) || 0) + 2);
+    for (const [name, count] of pieces) {
+      const art = memSet(name)[0], sets = MEMORY_EFFECTS[name] || [];
+      for (const pcs of [2, 4]) if (count >= pcs) add(fx.memory[name]?.[pcs], slot, t("{name} {n}-piece", { name, n: pcs }), art.startsWith("assets/") ? art : "", sets[pcs / 2 - 1]);
+    }
+    const weapon = CATALOG.weapons.find(w => w.owner === c.weapon && w.ranks.some(r => r.rank === c.weaponRank));
+    if (weapon) {
+      const row = WEAPONS.find(w => w[1] === weapon.name);
+      add(fx.weapon[weapon.name], slot, weapon.name, weapon.ranks.find(r => r.rank === c.weaponRank)?.art || "", row?.[4]);
+      // The Harmony skill comes with harmonizing the signature weapon (level 2 of its Harmonization)
+      const harmony = c.wh && WEAPON_HARMONY[weapon.name];
+      if (harmony) add(fx.harmony[weapon.name], slot, harmony[0], `${CHARS}/${harmony[2]}`, harmony[1]);
+    }
+    for (const name of c.matrix) if (name) add(fx.resonance[name], slot, name, WEAPON_RES(name), RESONANCE_EFFECTS[name]);
+    const cub = c.cub && CATALOG.characters.find(other => other.construct === c.cub);
+    if (cub) {
+      const folder = c.cub.split("/").at(-2), skills = CUB_SKILLS[folder] || [];
+      skills.forEach(([name, text], index) => {
+        if (c.cubOff[index]) return;
+        // The Active skill takes the element of whoever carries the C.U.B.
+        const active = index === 0 && CUB_ACTIVE.includes(folder), element = active ? ch.element : "";
+        add(fx.cub[folder]?.[index], slot, active ? swapElement(name, element) : name, cubActiveFor(cub.skills[index], element) || cub.construct, active ? swapElement(text, element) : text, element);
+      });
+    }
+  });
+  return [...found.values()];
+}
+/* The team's buffs summed, in three parts: what every member gets, what each character gets on top of that, and the debuffs
+   on the enemy. Each part maps "stat|flat" to { stat, flat, total: { kind: n }, from: { kind: [lines] }, draft }.
+   A source counts once per part, however many wear it ("This effect does not stack"); a negative value is a debuff; a buff
+   for one class goes to the teammates of that class; a buff in an enemy sentence that raises a stat is the wearer's own */
+// The elements and Effects a team's page is about: an Energy page keeps its element and that element's Effects (Fire: Fire and
+// Ignition), an Effect page keeps the Effect and its element (Darkflow: Darkflow and Dark). null while no page is picked
+function fxPageTypes(path) {
+  const name = path ? pageName(path) : "";
+  if (!name) return null;
+  if (path.startsWith("energy/")) return new Set([name, ENERGY_EFFECT[name], ENERGY_SPECIAL[name]].filter(Boolean));
+  return new Set([name, ...ENERGY.filter(e => ENERGY_EFFECT[e] === name || ENERGY_SPECIAL[e] === name)]);
+}
+// A buff of an element or Effect the page is not about ("Dark DMG" on a Fire team) does nothing for the team: left out
+const FX_TYPED = new RegExp(String.raw`^(${[...ENERGY, ...EFFECT, ...SPECIAL_EFFECT].join("|")}) (?:DMG|Resistance)$`);
+function teamBuffs(team) {
+  const whole = new Map(), enemy = new Map(), chars = team.cards.map(() => new Map()), types = fxPageTypes(team.page);
+  // A buff: stacks[kind] maps a stack to the strongest value under it, and the total is their sum (two Amplifiers: one ATK +20%)
+  const put = (part, b, item) => {
+    // "Element DMG": the element of the frame the effect comes from (the Amplifier's element)
+    const stat = b.stat === "Element DMG" ? `${edChar(team.cards[item.owners[0].slot].char).element} DMG` : b.stat;
+    const type = stat.match(FX_TYPED)?.[1];
+    if (types && type && !types.has(type)) return;
+    const value = b.value * (b.max || 1), line = `${item.source}: ${fxValue(value, b.flat)}${b.max ? ` (${fxValue(b.value, b.flat)} × ${b.max})` : ""}`;
+    if (value < 0) return reduce(stat, b, item, value, line);
+    const key = `${stat}|${b.flat ? 1 : 0}`, kind = item.kind;
+    const row = part.get(key) || part.set(key, { stat, flat: !!b.flat, total: {}, stacks: {}, from: {}, draft: false }).get(key);
+    const stacks = row.stacks[kind] ||= new Map(), had = stacks.get(item.stack);
+    if (had === undefined || value > had) stacks.set(item.stack, value);
+    row.total[kind] = [...stacks.values()].reduce((sum, n) => sum + n, 0);
+    (row.from[kind] ||= []).push(`${line}${had === undefined ? "" : ` (${t("does not add up with the same class")})`}`);
+    row.draft ||= item.draft;
+  };
+  /* A reduction on the enemy only renews, whatever applies it and whatever its effect is called: the strongest prevails (a Tank
+     swapping to a Breaker leaves one "Extra DMG Reduction decreases" in the game). Each stack (a frame, a memory, a resonance)
+     has its base, the strongest it applies, and a frame's ranks add to its own ("adds": Watanabe's Scorching Invasion −25%,
+     −10% at SS3 and −10% at SSS, makes −45%). cuts: stat → { stat, flat, draft, stacks: Map(stack → { base: { kind: [value,
+     line] }, adds: [value, lines] }) } */
+  const cuts = new Map();
+  const reduce = (stat, b, item, value, line) => {
+    const cut = cuts.get(stat) || cuts.set(stat, { stat, flat: !!b.flat, draft: false, stacks: new Map() }).get(stat);
+    const stack = cut.stacks.get(item.stack) || cut.stacks.set(item.stack, { base: {}, adds: [] }).get(item.stack);
+    if (b.adds) stack.adds.push([value, line, item.kind]);
+    else if (!stack.base[item.kind] || value < stack.base[item.kind][0]) stack.base[item.kind] = [value, line];
+    cut.draft ||= item.draft;
+  };
+  for (const item of teamEffects(team)) {
+    // The same buff of one source lands once in each part, even when two characters wear the source
+    const done = new Set();
+    item.buffs.forEach((b, i) => {
+      const once = (id, part) => {
+        if (done.has(`${id}|${i}`)) return;
+        done.add(`${id}|${i}`);
+        put(part, b, item);
+      };
+      if (b.value < 0) once("enemy", enemy);
+      else if (item.to === "team" && b.class) team.cards.forEach((c, slot) => { if (edChar(c.char)?.class === b.class) once(slot, chars[slot]); });
+      else if (item.to === "team") once("whole", whole);
+      else for (const { slot } of item.owners) once(slot, chars[slot]);
+    });
+  }
+  // Each reduction: per kind, the strongest stack (its base plus its own adds); the others are listed as renewed over.
+  // A weaker one that needs more to happen adds nothing: an Active −15% next to a Passive −25% goes, an Active −25% next to a
+  // Passive −15% stays (it is the most it reaches)
+  for (const cut of cuts.values()) {
+    const row = { stat: cut.stat, flat: cut.flat, total: {}, from: {}, draft: cut.draft };
+    let best = 0;
+    for (const [kind] of FX_KINDS) {
+      // Up to this kind: the strongest base of a kind as sure or surer, and the adds of those kinds (a Conditional "+15%" only
+      // raises the Conditional value)
+      const upTo = FX_KINDS.slice(0, FX_KINDS.findIndex(([k]) => k === kind) + 1).map(([k]) => k);
+      const options = [...cut.stacks.values()].map(s => {
+        const base = upTo.map(k => s.base[k]).filter(Boolean).sort((a, b) => a[0] - b[0])[0];
+        if (!base || !s.base[kind] && !s.adds.some(([, , k]) => k === kind)) return null;
+        const adds = s.adds.filter(([, , k]) => upTo.includes(k));
+        return { value: base[0] + adds.reduce((sum, [v]) => sum + v, 0), lines: [base[1], ...adds.map(([, l]) => l)] };
+      }).filter(Boolean);
+      if (!options.length) continue;
+      options.sort((a, b) => a.value - b.value);
+      if (Math.abs(options[0].value) <= best) continue;
+      best = Math.abs(options[0].value);
+      row.total[kind] = options[0].value;
+      row.from[kind] = [...options[0].lines, ...options.slice(1).flatMap(o => o.lines.map(l => `${l} (${t("renewed over by the stronger one")})`))];
+    }
+    if (Object.keys(row.total).length) enemy.set(cut.stat, row);
+  }
+  return { whole, enemy, chars };
+}
+const fxValue = (n, flat) => `${n < 0 ? "−" : "+"}${Math.round(Math.abs(n) * 100) / 100}${flat ? "" : "%"}`;
+function teamEffectsHtml(team) {
+  const { whole, enemy, chars } = teamBuffs(team);
+  if (!whole.size && !enemy.size && !chars.some(part => part.size)) return "";
+  const { c1, c2, cp } = edTheme(team);
+  const order = row => (i => i < 0 ? FX_STAT_ORDER.length : i)(FX_STAT_ORDER.indexOf(row.stat)) * 2 + (row.flat ? 1 : 0);
+  const rows = part => [...part.values()].sort((a, b) => order(a) - order(b)).map(row => `<li class="fx-stat-row${row.draft ? " fx-draft" : ""}">
+      <span class="fx-stat">${esc(t(row.stat))}${row.flat ? ` <small>${t("flat")}</small>` : ""}</span>
+      <span class="fx-vals">${FX_KINDS.filter(([kind]) => kind in row.total).map(([kind, label]) =>
+        `<span class="fx-v fx-${kind}"${tipAttr(t(label), row.from[kind].join("\n\n"))}>${fxValue(row.total[kind], row.flat)}<span class="vh"> ${t(label)}</span></span>`).join("")}</span></li>`).join("");
+  const list = part => part.size ? `<ul class="fx-stats">${rows(part)}</ul>` : `<p class="empty">${t("None")}</p>`;
+  const people = team.cards.map((c, slot) => ({ ch: edChar(c.char), slot })).filter(({ ch }) => ch).map(({ ch, slot }) => `<div class="fx-char ed-${ED_BARS[slot]}">
+      <p class="fx-char-name">${pic(ch.portrait)}<b>${esc(ch.name)}</b></p>${list(chars[slot])}</div>`).join("");
+  const legend = FX_KINDS.map(([kind, label, hint]) => `<span class="fx-v fx-${kind}"${tipAttr(t(label), t(hint))}>${t(label)}</span>`).join("");
+  return `<section class="team-fx" aria-labelledby="teamFxTitle" style="--c1:${c1};--c2:${c2};--cp:${cp}">
+    <div class="team-fx-head"><h2 id="teamFxTitle">${t("Team Effects")}</h2><p class="fx-legend">${legend}</p></div>
+    <p class="team-fx-sub">${t("Total buffs from the classes, rank skills, Leader Skill, memories, weapons, resonances and C.U.B.s, and every reduction on the enemy, for the team's Energy or Effect. Reductions only renew: the strongest counts. Bonuses to a single skill are not counted. Hover or tap a value to see where it comes from.")}</p>
+    <div class="fx-parts">
+      <div class="fx-part fx-whole"><h3>${t("Whole team")}</h3>${list(whole)}</div>
+      <div class="fx-part fx-enemy"><h3>${t("Enemy debuffs")}</h3>${list(enemy)}</div>
+      <div class="fx-part fx-people"><h3>${t("Per character")}</h3><div class="fx-char-grid">${people}</div></div>
+    </div></section>`;
+}
+
 /* form pieces, used by the Team box and by the panel a card opens */
 const edGroupBy = (list, key) => list.reduce((out, item) => ((out[key(item)] ||= []).push(item), out), {});
 const edField = (label, control, wide) => `<label class="ed-field${wide ? " wide" : ""}"><span>${label}</span>${control}</label>`;
@@ -1085,6 +1274,8 @@ function edRender(follow) {
   const detail = $("#edDetail"), seen = () => detail?.getBoundingClientRect();
   const before = seen(), working = before && before.top < innerHeight && before.bottom > 0 && before.top > stage.getBoundingClientRect().top;
   stage.innerHTML = edStageBody();
+  const effects = $("#edEffects");
+  if (effects) effects.innerHTML = teamEffectsHtml(edDraft);
   edWire();
   edPaint();
   const box = $(".comp", stage), card = box?.children[at];
@@ -1493,6 +1684,7 @@ function teamBuilder() {
           <div id="edDetail">${edDetailBody()}</div>
         </div>
       </div>
+      <div id="edEffects">${teamEffectsHtml(edDraft)}</div>
       ${edGuideBody(edDraft)}
     </form>`;
 }

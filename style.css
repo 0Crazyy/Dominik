@@ -116,6 +116,16 @@ nav button[aria-expanded=true] i{transform:rotate(180deg)}
 .page:is([data-page=updates],[data-page=credits]){--page-w:900px}
 .page:is([data-page=privacy],[data-page=account]){--page-w:760px}
 .page:is([data-page=modes],[data-page=one-time]){--page-w:1280px}
+/* Notice at the bottom of every page, aligned with the page box */
+.site-foot{max-width:1800px;margin:56px auto 0;padding-top:20px;border-top:1px solid var(--line)}
+.foot-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px}
+.foot-logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.04em;color:var(--txt);text-decoration:none}
+.foot-logo img{width:36px;height:36px;object-fit:contain}
+.foot-links{display:flex;flex-wrap:wrap;gap:8px 24px}
+.foot-links a{font-size:14px;color:var(--mute);text-decoration:none}
+.foot-links a:hover,.foot-links a:focus-visible{color:var(--txt)}
+.site-foot .legal{max-width:none;margin-top:14px;font-size:12px}
+@media (max-width:700px){.foot-row{flex-direction:column;align-items:flex-start}.foot-links{gap:8px 18px}}
 #menuBtn{display:none}
 .wpn-detail:not(:has(img)){grid-template-columns:minmax(0,1fr)}
 .wpn-detail>.slot:not(:has(img)){display:none}
@@ -239,6 +249,34 @@ h2.grp::after{content:"";flex:1;height:1px;background:var(--line)}
 .build-tags{margin:10px 0 18px}
 /* A community team's guide, below its cards: Guide and Comments tabs over one panel (guideHtml in app.js). Videos are buttons until played */
 /* The site's own look: the red top edge of the Team Builder panels, pill tabs on a dark strip, headings marked by a red bar */
+/* Team Effects: the box under the cards of a team (team pages and Team Builder), teamEffectsHtml() in editor.js */
+.team-fx{margin:28px 0 0;max-width:1100px;padding:14px 18px 18px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--c1,var(--red))}
+.team-fx-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.team-fx-head h2{font:700 20px "Quantico";color:#fff}
+.fx-legend{display:flex;flex-wrap:wrap;gap:6px}
+.team-fx-sub{margin:4px 0 14px;font:13px var(--prose);color:var(--mute)}
+.fx-parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fx-people{grid-column:1/-1}
+.fx-part{min-width:0;padding:10px 12px 12px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.fx-part h3{margin-bottom:8px;font:700 13px "Quantico";color:#fff;letter-spacing:.1em;text-transform:uppercase}
+.fx-enemy h3{color:#ff8a8a}
+.fx-part .empty{font-size:13px}
+.fx-stats{display:grid;gap:4px;padding:0;list-style:none}
+.fx-stat-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.fx-stat-row.fx-draft{border-style:dashed}
+.fx-stat{font:600 13px var(--prose);color:var(--txt)}
+.fx-stat small{color:var(--mute);font-size:11px}
+.fx-vals{display:flex;flex-wrap:wrap;gap:4px}
+.fx-v{display:inline-block;min-width:44px;padding:2px 8px;border:1px solid;border-radius:999px;font:700 12px "Quantico";text-align:center;cursor:default}
+.fx-passive{color:#8fd3ff;border-color:#8fd3ff66;background:#8fd3ff14}
+.fx-active{color:#ffb35a;border-color:#ffb35a66;background:#ffb35a14}
+.fx-conditional{color:#c79bff;border-color:#c79bff66;background:#c79bff14}
+.fx-char-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fx-char{min-width:0;padding:8px;border:1px solid var(--line);border-top:3px solid var(--slot,#5a5a62);border-radius:6px}
+.fx-char.ed-blue{--slot:#19c4ff}.fx-char.ed-red{--slot:#ff5a5a}.fx-char.ed-gold{--slot:#ffc400}
+.fx-char-name{display:flex;align-items:center;gap:8px;margin-bottom:8px;font:700 13px "Quantico";color:#fff;overflow-wrap:anywhere}
+.fx-char-name img{width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid var(--slot,#5a5a62)}
+@media (max-width:900px){.fx-parts,.fx-char-grid{grid-template-columns:minmax(0,1fr)}}
 .guide-box{margin:36px 0 0;max-width:1100px}
 .guide-tabs{display:flex;gap:6px;padding:8px;background:var(--bg);border:1px solid var(--line);border-top:3px solid var(--red);border-bottom:0}
 .guide-tab{min-height:34px;padding:0 16px;background:transparent;border:1px solid var(--line);border-radius:999px;color:var(--mute);font:600 13px "Quantico";cursor:pointer}
@@ -1724,6 +1762,14 @@ a.empty-link:hover{border-color:var(--red);background:#ffffff08;color:var(--txt)
 .cx-sk-body .hl{color:#ff6549;font-weight:600}
 .cx-sk-body h4{font-weight:700}
 .cx-sk-body .cond{display:inline;margin:0;padding:0;border:0;font-size:inherit;font-weight:700;color:#4aa3ff}
+/* Tips on skill text: rank costs on "Unlocked at SS3 Rank", and red names of other skills, which also go to them on a click */
+.cx-sk-body .cond[data-tip],.cx-sk-body .sk-ref{text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:3px}
+.cx-sk-body .cond[data-tip]{cursor:help}
+.cx-sk-body .sk-ref{cursor:pointer}
+.cx-sk-body .sk-ref:hover{color:#ff8a73}
+.cx-skill.flash{animation:sk-flash 1.6s ease-out}
+@keyframes sk-flash{from{box-shadow:0 0 0 2px #ff6549}to{box-shadow:0 0 0 2px transparent}}
+@media(prefers-reduced-motion:reduce){.cx-skill.flash{animation:none}}
 .cx-sk-body .sep{color:#fff}
 .cx-sk-body ul{padding-left:0;list-style:none}
 .cx-sk-body li{padding-left:12px;text-indent:-12px}
