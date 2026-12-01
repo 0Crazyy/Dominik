@@ -1693,17 +1693,18 @@ function charactersPage() {
 }
 // Credits page. No art = the first letter of the name in a circle; art goes in assets/credits
 const CREDITS = [
-  { name: "blacknovatech", text: "creator of Huaxu, for the assets", href: "https://huaxu.app/na/wiki", art: "assets/credits/blacknovatech.png", support: "https://ko-fi.com/blacknova" },
-  { name: "sidewayz.", text: "for helping with the site's overall design", art: "assets/credits/sidewayz.png" },
-  { name: "GRAY RAVENS wiki", text: "for skills and the patch history", href: "https://grayravens.com/wiki", art: "assets/credits/grayravens.png" },
-  { name: "Weisstersire", text: "for the CN Beta translation doc", href: "https://x.com/Weisstersire2", art: "assets/credits/weisstersire.png" }
+  { name: "sidewayz.", text: "An extremely skilled graphic designer; this site wouldn't be possible without him. Co-designed the layout and look with me, remastered game icons in higher resolution (skills, classes, energies), co-made the Tickets Income spreadsheet behind the Planner, and helps with the site overall.", art: "assets/credits/sidewayz.png" },
+  { name: "blacknovatech", text: "Creator of Huaxu, the foundation this site is built on. Game art and icons, skill text colors, Leap skills, weapon, memory and C.U.B. effects, and War Zone records. Huaxu also inspired some of the site's designs.", href: "https://huaxu.app/na/wiki", art: "assets/credits/blacknovatech.png", support: "https://ko-fi.com/blacknova" },
+  { name: "GRAY RAVENS wiki", text: "Skill texts, weapon and memory stats, resonances, game mode rules and Leap dates.", href: "https://grayravens.com/wiki", art: "assets/credits/grayravens.png" },
+  { name: "Weisstersire", text: "CN Beta translation doc, the source of every CN beta preview on the site.", href: "https://x.com/Weisstersire2", art: "assets/credits/weisstersire.png" }
 ];
 const KOFI = "https://ko-fi.com/ofcrazy";
 const DISCORD_INVITE = "https://discord.gg/cMmqgRaKGq";
 const creditRow = ({ name, text, href, art, support }) => `<li><span class="credit-art">${art ? pic(art) : esc(name[0].toUpperCase())}</span>
-  <span>${href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>` : `<strong>${esc(name)}</strong>`} ${esc(t(text))}${support ? ` · <a href="${esc(support)}" target="_blank" rel="noopener noreferrer">${t("Support on Ko-fi")}</a>` : ""}</span></li>`;
+  <span class="credit-body"><span class="credit-name">${href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>` : `<strong>${esc(name)}</strong>`}${support ? `<a class="tool contact-kofi icon-only credit-kofi" href="${esc(support)}" target="_blank" rel="noopener noreferrer" aria-label="${t("Support on Ko-fi")}" title="${t("Support on Ko-fi")}">${pic("assets/credits/kofi.png")}</a>` : ""}</span>
+  <span class="credit-desc">${esc(t(text))}</span></span></li>`;
 const MADE_WITH = [
-  { name: "Claude", info: "AI coding assistant. It wrote code around the designs and organised existing data, like builds, skills and the patch history. The layout, the look and the art direction were made by hand.", art: "assets/credits/made-with/claude.png" },
+  { name: "Claude", info: "AI coding assistant. It wrote code around the designs and organised existing data from the sources above, like skills, stats and the patch history. The layout, the look and the art direction were made by hand.", art: "assets/credits/made-with/claude.png" },
   { name: "VSC", info: "Visual Studio Code, the editor where the site is written.", art: "assets/credits/made-with/vscode.png" },
   { name: "Cloudflare", info: "Hosts the site and runs the Team Builder's submissions and short links.", art: "assets/credits/made-with/cloudflare.png" },
   { name: "Node.js", info: "Runs the development tools: checks, image optimisation and data updates.", art: "assets/credits/made-with/nodejs.png" }

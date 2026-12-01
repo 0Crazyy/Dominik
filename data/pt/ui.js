@@ -188,13 +188,17 @@ Object.assign(I18N_PT, {
   "Dominik is an independent, unofficial project and is not affiliated with Kuro Games. Punishing: Gray Raven and its characters and art belong to their respective owners.":
     "Dominik é um projeto de fã não oficial e não tem ligação com a Kuro Games. Punishing: Gray Raven, seus personagens e sua arte pertencem aos respectivos donos.",
   "Made with:": "Feito com:",
-  "creator of Huaxu, for the assets": "criador do Huaxu, pelos recursos",
-  "for helping with the site's overall design": "pela ajuda com o design geral do site",
-  "for skills and the patch history": "pelas skills e pelo histórico de patches",
-  "for the CN Beta translation doc": "pelo doc de tradução do beta CN",
+  "Creator of Huaxu, the foundation this site is built on. Game art and icons, skill text colors, Leap skills, weapon, memory and C.U.B. effects, and War Zone records. Huaxu also inspired some of the site's designs.":
+    "Criador do Huaxu, a base sobre a qual este site foi construído. Artes e ícones do jogo, cores dos textos das skills, skills Leap, efeitos de armas, memórias e C.U.B.s, e o histórico do War Zone. O Huaxu também inspirou alguns designs do site.",
+  "An extremely skilled graphic designer; this site wouldn't be possible without him. Co-designed the layout and look with me, remastered game icons in higher resolution (skills, classes, energies), co-made the Tickets Income spreadsheet behind the Planner, and helps with the site overall.":
+    "Designer gráfico extremamente habilidoso; este site não seria possível sem ele. Fez comigo o layout e o visual, remasterizou ícones do jogo em maior resolução (skills, classes, energias), fez comigo a planilha Tickets Income do Planner e ajuda com o site em geral.",
+  "Skill texts, weapon and memory stats, resonances, game mode rules and Leap dates.":
+    "Textos das skills, stats de armas e memórias, ressonâncias, regras dos modos de jogo e datas das Leap.",
+  "CN Beta translation doc, the source of every CN beta preview on the site.":
+    "Doc de tradução do beta CN, a fonte de toda prévia do beta CN no site.",
   "for the guides behind several builds": "pelos guias por trás de várias builds",
-  "AI coding assistant. It wrote code around the designs and organised existing data, like builds, skills and the patch history. The layout, the look and the art direction were made by hand.":
-    "Assistente de programação com IA. Escreveu código em torno dos designs e organizou dados já existentes, como builds, skills e o histórico de patches. O layout, o visual e a direção de arte foram feitos à mão.",
+  "AI coding assistant. It wrote code around the designs and organised existing data from the sources above, like skills, stats and the patch history. The layout, the look and the art direction were made by hand.":
+    "Assistente de programação com IA. Escreveu código em torno dos designs e organizou dados já existentes das fontes acima, como skills, stats e o histórico de patches. O layout, o visual e a direção de arte foram feitos à mão.",
   "Visual Studio Code, the editor where the site is written.": "Visual Studio Code, o editor onde o site é escrito.",
   "Hosts the site and runs the Team Builder's submissions and short links.": "Hospeda o site e cuida dos envios e dos links curtos do Montador de Times.",
   "Runs the development tools: checks, image optimisation and data updates.": "Roda as ferramentas de desenvolvimento: verificações, otimização de imagens e atualização de dados.",
