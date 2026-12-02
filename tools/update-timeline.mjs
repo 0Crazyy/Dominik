@@ -46,14 +46,16 @@ const PATCH_NAMES = {
   "2025-10-10": "Ideal Cage", "2025-11-13": "Where Nightmares Dwell", "2025-12-23": "Sightline Breach", "2026-03-16": "A Better Tomorrow"
 };
 
-// Dates of the tab that the other sources correct: the Chinese wiki (战双大事记) and grayravens.com/wiki/Patches. Aegis follows the wiki alone
-const CN_DATES = { "2024-08-26": "2024-09-26", "2025-10-10": "2025-09-25", "2026-03-16": "2026-03-17" };
+// Dates of the tab that the other sources correct: the Chinese wiki (战双大事记), grayravens.com/wiki/Patches and the CN news
+// (pns.kurogames.com/news). Aegis follows the wiki alone; Wintry Shackles follows the CN news, where grayravens.com says 2022-12-24
+const CN_DATES = { "2022-12-24": "2022-12-29", "2024-08-26": "2024-09-26", "2025-10-10": "2025-09-25", "2026-03-16": "2026-03-17" };
 
 // The Global release of each China release date, for the Global view of the page. Before the Where Nightmares Dwell patch the servers
 // ran on separate schedules, and from the Stars Ensnared patch on, Global took several China patches at once (integration patches).
 // Source: the "CN Release" and "GL Release" of grayravens.com/wiki/Patches, checked against the RESUME tab of the PGR Global Tickets
 // Income sheet (1r8iFS0PIB6KDwWg35MxwjZ0MBaIOjW1GYO5_qcvOYR4). The base game came to Global on 2021-07-16. The wiki gives 2025-09-19 for
 // the Through the Tide Home group where the sheet says 18/09/25. From SYNC_DATE on, both servers get a patch on the same day
+// Blazing Simulacrum reached Global on 2024-09-27 (maintenance 02:00-09:00 UTC in the official update note, pgr.kurogame.net/news/1380)
 const SYNC_DATE = "2025-11-13";
 const GLOBAL_DATES = {
   "2019-12-05": "2021-07-16", "2019-12-24": "2021-08-03", "2020-02-06": "2021-09-09",
@@ -63,9 +65,9 @@ const GLOBAL_DATES = {
   "2021-04-08": "2022-09-16", "2021-05-20": "2022-10-18", "2021-07-01": "2022-11-17",
   "2021-09-30": "2023-01-19", "2021-11-11": "2023-03-01", "2022-01-27": "2023-05-11",
   "2022-04-21": "2023-07-13", "2022-07-08": "2023-09-26", "2022-08-18": "2023-11-09",
-  "2022-09-29": "2023-12-12", "2022-11-17": "2024-01-18", "2022-12-24": "2024-02-23",
+  "2022-09-29": "2023-12-12", "2022-11-17": "2024-01-18", "2022-12-29": "2024-02-23",
   "2023-02-09": "2024-04-08", "2023-03-23": "2024-05-09", "2023-04-27": "2024-06-14",
-  "2023-06-08": "2024-07-15", "2023-07-20": "2024-08-21", "2023-08-24": "2024-09-29",
+  "2023-06-08": "2024-07-15", "2023-07-20": "2024-08-21", "2023-08-24": "2024-09-27",
   "2023-09-28": "2024-10-31", "2023-11-09": "2024-12-04", "2023-12-21": "2025-01-10",
   "2024-02-01": "2025-01-10", "2024-04-18": "2025-02-20", "2024-05-30": "2025-02-20",
   "2024-07-11": "2025-04-02", "2024-09-26": "2025-04-02", "2024-11-07": "2025-05-14",
@@ -73,7 +75,13 @@ const GLOBAL_DATES = {
   "2025-04-10": "2025-06-25", "2025-05-22": "2025-08-06", "2025-07-03": "2025-09-19",
   "2025-09-25": "2025-09-19",
   // China patches with no new S-Rank frame, here for the Leaps (LEAPS below). Woven Prologue reached Global in the Through the Tide Home group
-  "2021-12-16": "2023-04-07", "2022-03-10": "2023-06-15", "2022-06-02": "2023-08-22", "2025-08-21": "2025-09-19"
+  "2021-12-16": "2023-04-07", "2022-03-10": "2023-06-15", "2022-06-02": "2023-08-22", "2025-08-21": "2025-09-19",
+  // Evernight Beat (Roland: Flambeau), for the Uniframes (EXTRA_DATES)
+  "2021-08-12": "2022-12-22",
+  // When Day Breaks (Bridget: Ardeo), one of the China patches of the Stars Ensnared integration patch
+  "2024-03-14": "2025-01-10",
+  // Crescent Sun (Yata: Fulgor), in the Shaper's Ripples integration patch
+  "2024-08-22": "2025-04-02"
 };
 function globalDate(date, name) {
   const gl = date >= SYNC_DATE ? date : GLOBAL_DATES[date];
@@ -96,7 +104,10 @@ const LEAPS = {
 
 // A-Rank frames and collabs are not in the sheet tab, so their China release dates are written by hand: [date, patch].
 // Source: the patch blocks of https://punishing-gray-raven.fandom.com/wiki/Characters ("China Server Release" and the constructs of each).
-// Kurumi Tokisaki has no block there yet, so it takes the start of its patch in calculator-data.js
+// Those blocks follow the Global patches, so a frame of a merged China patch takes the date of the first one: the update notices of the
+// official CN site (pns.kurogames.com/news, from Nov 2021 on) settle the date and patch of each frame they list, as Bridget, Yata and Discord.
+// Kurumi Tokisaki has no block there yet, so it takes the start of its patch in calculator-data.js. Uniframes (role Vanguard) come
+// from grayravens.com/wiki/Patches; the page shows them only with its "Vanguards" option on
 const EXTRA_DATES = {
   "Lee: Palefire": ["2019-12-05", "Base Game"], "Bianca: Zero": ["2019-12-05", "Base Game"], "Karenina: Blast": ["2019-12-05", "Base Game"],
   "Watanabe: Nightblade": ["2019-12-05", "Base Game"], "Liv: Lux": ["2019-12-05", "Base Game"], "Lucia: Dawn": ["2019-12-05", "Base Game"],
@@ -107,12 +118,16 @@ const EXTRA_DATES = {
   "Wanshi: Hypnos": ["2021-02-25", "Echo Aria"], "No.21: XXI": ["2021-05-20", "Inscription of Labyrinth"],
   "Bambinata: Vitrum": ["2022-08-18", "Left Unsaid"], "Hanying: Zitherwoe": ["2023-02-09", "The Floating Reverie"],
   "Noctis: Indomitus": ["2023-04-27", "Sands of Wrath"], "BLACK★ROCK SHOOTER": ["2023-08-24", "Blazing Simulacrum"],
-  "Teddy: Decryptor": ["2023-12-21", "Stars Ensnared"], "Bridget: Ardeo": ["2023-12-21", "Stars Ensnared"],
-  "Yata: Fulgor": ["2024-07-11", "Shaper's Ripples"], "Jetavie: Daybreak": ["2025-03-06", "Dream Till the Timeless End"],
-  "Discord: Secator": ["2025-07-03", "Through the Tide Home"],
+  // CN update notices: Bridget pns.kurogames.com/news/672, Yata /1223, Jetavie /2224, Discord /3100. Patch names: grayravens.com/wiki/Patches
+  "Teddy: Decryptor": ["2023-12-21", "Source Beacon"], "Bridget: Ardeo": ["2024-03-14", "When Day Breaks"],
+  "Yata: Fulgor": ["2024-08-22", "Crescent Sun"], "Jetavie: Daybreak": ["2025-03-06", "Begin Anew"],
+  "Discord: Secator": ["2025-08-21", "Woven Prologue"],
   "2B": ["2021-01-07", "Untold Naraka"], "9S": ["2021-01-07", "Untold Naraka"], "A2": ["2021-01-07", "Untold Naraka"],
   "Vergil": ["2025-05-22", "Lamento di Phantasma"], "Dante": ["2025-05-22", "Lamento di Phantasma"],
-  "Kurumi Tokisaki": ["2026-09-24", "Anchored in Faith"]
+  "Kurumi Tokisaki": ["2026-09-24", "Anchored in Faith"],
+  "Camu: Crocotta": ["2020-07-23", "Grand Blue"], "Qu: Pavo": ["2020-10-22", "Lost Chapter"], "Selena: Tempest": ["2021-02-25", "Echo Aria"],
+  "Roland: Flambeau": ["2021-08-12", "Evernight Beat"], "Pulao: Dragontoll": ["2021-12-16", "Reveries With A Whale"],
+  "Haicma: Starveil": ["2022-03-10", "The Ark Beyond"], "Noan: Arca": ["2022-06-02", "Cinder Burns"]
 };
 
 // The sheet as CSV. Every value comes quoted, so a quote only ever opens or closes one

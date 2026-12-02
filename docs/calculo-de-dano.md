@@ -34,7 +34,7 @@ Fatores **multiplicativos entre si**; buffs do **mesmo fator somam** entre si (r
 - **Físico:** ATK base × escala da skill × (1+ATK%) [com Final ATK somado ao stat] × (1+Phys DMG%) × (1+Base DMG↑) × (1+Extra DMG Bonus) × (1+CRIT DMG↑ se crítico) × (1−DEF efetiva) × (1−Phys Res) × (1−Extra DMG Reduction).
 - **Elemental:** mesmos fatores, trocando DEF por resistência elemental (sem DEF); lista da wiki: ATK base, escala, ATK↑, Final ATK, Elemental DMG↑, Extra DMG Bonus, Basic DMG↑, Resistência, Extra DMG Reduction. **Sem CRIT e sem variação** (wiki Gray Ravens e wiki Bilibili concordam).
 - **Final ATK:** valor fixo somado ao ATK (CUB "+60 ATK"; resistências de arma como Incandescence 15% e Glorious Afterglow 30% usam **ATK artificial de 500**, "pode estar desatualizado"). Não é afetado por ATK%.
-- **CRIT:** 100 de CRIT Stat = +3% de CRIT Rate. Crítico = exatamente 2× antes de "CRIT DMG↑" (wiki 2024; reconfirmar). ~~Variação 95%–105%~~: **removida pelo jogo em 2026-08-17** (ver seção de patch notes); usar dano fixo.
+- **CRIT:** 100 de CRIT Stat = +3% de CRIT Rate. Crítico = exatamente 2× antes de "CRIT DMG↑" (wiki 2024; reconfirmar). ~~Variação 95%–105%~~: **removida pelo jogo em 2026-08-19** (ver seção de patch notes); usar dano fixo.
 - **DEF (só físico):** `Protection = DEF/(1−DEF)`; redução de DEF multiplica a Protection; `DEF novo = P/(1+P)`. Valores medidos: Trial Zone Nightmare ≈ 71,3%; Pain Cage Ultimate ≈ 60%.
 - **Resistência / Extra DMG Reduction do alvo:** soma dentro do fator, por isso debuffs valem mais que buffs. Barra de armadura: +20% Phys Res. Valores variam por inimigo/dificuldade e só existem por **teste empírico**.
 
@@ -102,7 +102,7 @@ Abas: List, Main, Special Challenge, Babylonia, **Warzone area and effects**. A 
 Arquivo exportado pelo usuário: HTML do DiscordChatExporter (o nome começa com "B★RS - … pgr-update-notes [1183606993404039220].html"). **Pedir ao usuário que salve em uma pasta fora do projeto**, para um script de extração em `tools/` ler; assim os dados de frame/efeito/memória não precisam ser digitados à mão.
 
 **Correções à fórmula da wiki (2024):**
-- **2026-08-17 (Steering By Light):** *"Removed damage variance from the Physical DMG calculation. Physical DMG will no longer vary, including both CRIT and non-CRIT DMG."* → **a variação de 95%–105% da wiki não existe mais**; o dano físico é determinístico. Não implementar variância. A regra "crítico = exatamente 2×" também precisa de confirmação (a frase diz que o crítico passou a ser fixo, não diz o valor).
+- **2026-08-19 (Steering By Light; aviso publicado em 2026-08-17):** *"Removed damage variance from the Physical DMG calculation. Physical DMG will no longer vary, including both CRIT and non-CRIT DMG."* → **a variação de 95%–105% da wiki não existe mais**; o dano físico é determinístico. Não implementar variância. A regra "crítico = exatamente 2×" também precisa de confirmação (a frase diz que o crítico passou a ser fixo, não diz o valor).
 - **2025-02-18:** removida a penalidade de dano de Omniframe + Uniframe no mesmo time (não modelar). A resistência "Domain Deconstruction" (arma de Tank) passou a reduzir **todas** as resistências, não uma só (Corrosion = −8% All Res, ver `RESONANCE_EFFECTS`).
 - **2025-03-31 / 2025-11:** os efeitos derivados (Ignition, Plasma Beam, Glaciation, Ultima Slash, Darkflow, Raydiance, Disruption) ganharam interface própria: "Effect DMG" tem cor própria, e a pausa em batalha tem "Status Overview" com buffs/debuffs ativos (fonte para validar números no jogo). **2026-03-13:** o jogo ganhou a tela "Stat Description" (a origem dos prints do usuário).
 - **2026-07-15:** *"Trial of Simulacrums: damage is rebalanced"* e o modo Shrouded Requiem tem números próprios → **modos especiais com multiplicadores próprios ficam fora do escopo** (marcar como "não calculado").
@@ -128,7 +128,7 @@ Arquivo exportado pelo usuário: HTML do DiscordChatExporter (o nome começa com
 Páginas lidas: "【伤害公式与原理】深入了解伤害机制" (autoria 也许刚才小树酱, 2020-12 / atualizada 2021-09; a wiki japonesa `punigray.wikiru.jp` tem a mesma página, com cópia autorizada) e "伤害计算器" (planilha-calculadora, 2021). **São de 2021**: servem para o núcleo (que não mudou) e precisam de reverificação onde a data pesa. Um comentário de 2026-07-14 na calculadora pergunta "como se calcula o dano de efeito?" e ninguém respondeu: **a fórmula de dano dos efeitos (Ignition etc.) não é pública em lugar nenhum que achei**, só a matriz oficial dos prints.
 
 **Fórmula (confirma e completa as outras fontes):** `Dano final = ATK total × multiplicador total de skill × coeficiente total de bônus`.
-- **Elemental não crita e não varia; físico varia ±5% e crita (dobra).** Casa com a wiki Gray Ravens (a lista de fatores elementais não tem CRIT). A variação ±5% saiu em 2026-08-17. **Falta confirmar** se o crítico físico ainda dobra.
+- **Elemental não crita e não varia; físico varia ±5% e crita (dobra).** Casa com a wiki Gray Ravens (a lista de fatores elementais não tem CRIT). A variação ±5% saiu em 2026-08-19. **Falta confirmar** se o crítico físico ainda dobra.
 - **ATK e Extra DMG Bonus valem para todo dano; CRIT DMG só para físico.**
 - **Bônus do mesmo tipo somam; de tipos diferentes multiplicam; mesmo nome não acumula (só estende a duração do trecho que não se sobrepõe).** Exemplo oficial da wiki: `(1+15% ATK)(1+20% elemental)(1+20% extra)(1−24% res elem)(1−4% extra red) = 1,2082`.
 - **Redução de resistência:** coeficiente `(1 + bônus − resistência do monstro)`; o que importa é o "estoque" somado (diluição) e a regra "redução de resistência > aumento de dano".
@@ -156,7 +156,7 @@ Páginas lidas: "【伤害公式与原理】深入了解伤害机制" (autoria �
 **Código exato da calculadora (2021)** — confirma a fórmula e mostra duas esquisitices a **não copiar**:
 ```js
 sum = ATK * mult * (1 + ATK%) * (1 + extraDMG) * (1 - extraRed);
-// físico: sum*(1+phys)*(1+critDMGbonus)*(1-DEFres)*(1-physRes) ; crítico = 2× ; variação ±5% (removida em 2026-08-17)
+// físico: sum*(1+phys)*(1+critDMGbonus)*(1-DEFres)*(1-physRes) ; crítico = 2× ; variação ±5% (removida em 2026-08-19)
 // elemental: sum*(1+elemDMG)*(1-elemRes)   // sem crítico, sem variação, sem DEF
 // redução de DEF: P = d/(1-d)*(1-redução); novo = P/(1+P)
 ```
@@ -205,7 +205,7 @@ Entram em `ENEMY_PRESETS` com `patch: 2021` e aviso "medido pela comunidade em 2
   - **Gravação de rotação (2026-11-20, `C:\Users\fabio\Videos\NVIDIA\PGR`, 30 s, alvo "Gardener (Basic)" do treino, Selena sozinha, líder ligado, Glaciation ativado, medidor de Glaciation em 0 o vídeo todo = nenhum golpe de efeito):**
     - Red Orb 3-ping (Slurring, 360%) = **11701**. O motor, com o alvo "boneco nível 80 (2021)", dá ≈ 11674 (ATK 1957) ou 11650 (ATK 1953 do jogo): erro de 0,2–0,4%. O fator do alvo medido (DEF × Extra DMG Reduction) é 0,875–0,877, contra 0,873 do boneco de 2021.
     - O 3-ping seguinte (Harmonics) veio em 4 golpes de **2923** (4 × 90% = 360%): o texto "deals X%" é o total, dividido entre os golpes.
-    - **Crítico = exatamente 2×** confirmado depois da mudança de 2026-08-17: 41604 = 2 × 20802, 18486 = 2 × 9243, 51988 = 2 × 25994, 33150 = 2 × 16575 (sem bônus de CRIT DMG ativo).
+    - **Crítico = exatamente 2×** confirmado depois da mudança de 2026-08-19: 41604 = 2 × 20802, 18486 = 2 × 9243, 51988 = 2 × 25994, 33150 = 2 × 16575 (sem bônus de CRIT DMG ativo).
     - **Comandos do usuário:** 3-Ping, 3-Ping, segurar ataque (Matrix), orbe azul, Signature (Rainy Prelude), segurar esquiva, 6 Concerto Orbs, segurar esquiva, orbe azul, Signature (Note of Termination). **Sem CUB.**
     - **Echoing Melody com 2 notas** = 2 golpes de 640% (20802; 41604 crítico) = 1280% = 320% × (1 + 100% das notas) × 2 do Burana 4p. **Confirma** que o "dano dobra" do Burana é × 2 à parte (como Base DMG daria 960%).
     - **Rhythmic Piercing logo depois** = golpes de 9243 = 284,44% = 2560% / 9 = 640% × (1 + 100%, passado pela Orpheus' Lullaby) × 2 do Burana. **Confirma** o repasse do bônus de notas da arma.
@@ -250,7 +250,7 @@ Físico:    ATK × escala × (1+ATK%) × (1+全伤) × (1+dano físico)     × (
 - **Resistência pode ficar negativa** (vira aumento de dano). O motor **não** deve limitar `(1 − res + redução)` a 1; só o físico tem teto ("破甲上限100%", a DEF não passa de 0).
 - **Elemental ignora os 20% da barra amarela**; o físico sofre. Confirma a nota de 2021 (barra = +20% Phys Res) e diz que ela **não** afeta o elemental. Preset de alvo ganha `armorBar: boolean` que só pesa no ramo físico.
 - "Duas passivas de Tank não acumulam" (mesmo nome = não acumula), mas 4 peças de Voltaire mais Tank sim. Confirma a regra "mesma origem só renova".
-- O post ainda cita ±5% de variação física e crítico = 2× ("双倍暴伤"). A variação saiu em 2026-08-17; **o crítico 2× continua sendo o valor publicado mais recente** (fecha a incerteza 0 parcialmente: falta só um teste in-game depois de 2026-08-17).
+- O post ainda cita ±5% de variação física e crítico = 2× ("双倍暴伤"). A variação saiu em 2026-08-19; **o crítico 2× continua sendo o valor publicado mais recente** (fecha a incerteza 0 parcialmente: falta só um teste in-game depois de 2026-08-19).
 - O post **não** separa "Base DMG↑" nem "Final ATK": é uma simplificação para iniciantes. A wiki Gray Ravens continua sendo a referência desses dois fatores.
 
 **Bilibili Wiki, "从意识讲解防御、抗性、减免是什么" (2020-11-28):** escreve a DEF como `(1 − (DEF do alvo − DEF reduzida))`, ou seja, **redução subtraindo**. Conflita com a página de 2021 do mesmo wiki (redução multiplica a "Protection"). A de 2021 é mais nova e mais detalhada, e a calculadora de 2021 usa a forma multiplicativa: **manter a multiplicativa** e anotar o conflito; o teste de DEF da fase 6 (2 peças de Catherine) decide.
@@ -271,7 +271,7 @@ Físico:    ATK × escala × (1+ATK%) × (1+全伤) × (1+dano físico)     × (
 
 | # | Incerteza | Estado |
 |---|---|---|
-| 0 | Weakness, DEF, Final ATK, crítico | Weakness = redução de resistência (fechado). Crítico 2× é o mais recente publicado; falta teste pós 2026-08-17. DEF: conflito 2020 × 2021, fica a multiplicativa. |
+| 0 | Weakness, DEF, Final ATK, crítico | Weakness = redução de resistência (fechado). Crítico 2× é o mais recente publicado; falta teste pós 2026-08-19. DEF: conflito 2020 × 2021, fica a multiplicativa. |
 | 1 | Fórmula de 2024 ainda vale | Sim no essencial (TapTap 2025-02 bate). "Vulnerabilidade" = Extra DMG Reduction negativo. |
 | 2 | Efeitos derivados | Aberto: sem fórmula pública. |
 | 3 | DEF/resistência de chefes atuais | Aberto: só medições de 2021. |

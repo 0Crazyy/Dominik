@@ -5,7 +5,7 @@ import js from "@eslint/js";
 import globals from "globals";
 
 // The site has no modules: index.html loads these as plain scripts, so they all share their top-level names
-const DATA = ["data/assets-data.js", "data/calculator-data.js", "data/timeline-data.js", "data/skills-data.js", "data/catalog-data.js", "data/team-effects-data.js", "data/home-splashes.js", "data/updates-data.js", "data/modes-data.js", "data/damage-formulas.js", "data/damage-data.js"];
+const DATA = ["data/assets-data.js", "data/calculator-data.js", "data/timeline-data.js", "data/skills-data.js", "data/catalog-data.js", "data/team-effects-data.js", "data/home-splashes.js", "data/updates-data.js", "data/modes-data.js", "data/roadmap-data.js", "data/patch-notes-index.js", "data/patch-history.js", "data/damage-formulas.js", "data/damage-data.js"];
 const SCRIPTS = [...DATA, "i18n.js", "app.js", "editor.js", "admin-panel.js"];
 const declared = SCRIPTS.flatMap(file =>
   [...readFileSync(new URL(file, import.meta.url), "utf8").matchAll(/^(const|let|function)\s+([\w$]+)/gm)].map(m => [m[2], m[1] === "let" ? "writable" : "readonly", file]));
@@ -16,7 +16,7 @@ const twice = declared.filter(([name, , file]) => declared.some(([other, , where
 if (twice.length) throw new Error(`Name declared in more than one script: ${[...new Set(twice.map(([name, , file]) => `${name} (${file})`))].join(", ")}`);
 
 export default [
-  { ignores: ["drafts/", "node_modules/", "assets/", "assets-web/", ".deploy/", ".smoke/", ".wrangler/", ".netlify/"] },
+  { ignores: ["drafts/", "data/notes/", "node_modules/", "assets/", "assets-web/", ".deploy/", ".smoke/", ".wrangler/", ".netlify/"] },
   js.configs.recommended,
   // { rank, ...plan } is how the code drops a field from a copy
   { rules: { "no-unused-vars": ["error", { ignoreRestSiblings: true }] } },

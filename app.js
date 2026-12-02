@@ -1819,6 +1819,37 @@ function updatesPage() {
   </article>`).join("")}</div>`;
 }
 
+/* ---------- Roadmap: a summary of every CN and Global patch (data/roadmap-data.js, which also draws the page and only loads here) ---------- */
+let roadmapState = "";
+function loadRoadmap() {
+  if (roadmapState) return;
+  roadmapState = "loading";
+  loadScript("data/roadmap-data.js").then(() => { roadmapState = "ready"; }, () => { roadmapState = "failed"; }).then(() => route());
+}
+function roadmapPage() {
+  const head = `<h1>${t("Roadmap")}</h1><p class="sub">${t("Every patch of the Global and China servers in short: new characters, Leaps and the changes to game systems and modes.")}</p>`;
+  loadRoadmap();
+  if (roadmapState !== "ready") return `${head}<p class="empty">${t(roadmapState === "failed" ? "Could not load this page. Reload the page to try again." : "Loading...")}</p>`;
+  if (location.hash === "#cn") roadmapServer = "cn";
+  return head + roadmapView();
+}
+
+/* ---------- Patch History: the full update notes of each patch (data/patch-history.js draws the page; the notes are in data/notes/) ---------- */
+let patchHistoryState = "";
+function loadPatchHistory() {
+  if (patchHistoryState) return;
+  patchHistoryState = "loading";
+  Promise.all(["data/roadmap-data.js", "data/patch-notes-index.js", "data/patch-history.js"].map(src => roadmapState === "ready" && src.includes("roadmap") ? null : loadScript(src)))
+    .then(() => { patchHistoryState = roadmapState = "ready"; }, () => { patchHistoryState = "failed"; }).then(() => route());
+}
+function patchHistoryPage() {
+  const head = `<h1>${t("Patch History")}</h1><p class="sub">${t("The full update notes of every patch of the Global and China servers.")}</p>`;
+  loadPatchHistory();
+  if (patchHistoryState !== "ready") return `${head}<p class="empty">${t(patchHistoryState === "failed" ? "Could not load this page. Reload the page to try again." : "Loading...")}</p>`;
+  if (location.hash.startsWith("#cn")) patchServer = "cn";
+  return head + patchView();
+}
+
 /* ---------- BC calculator: the BC Planner tab of the spreadsheet, with patch income from calculator-data.js ---------- */
 const CALC_SHEET = "https://docs.google.com/spreadsheets/d/1h1fmMIC0zn_XPgAP8iVCEoNGgFV_DQ2-S44JNqErXFw/edit";
 const CALC_ART = "assets/calculator";
@@ -2053,10 +2084,10 @@ function patchTime(patch, today) {
     cycles: FORTNIGHTLY.map(mode => ({ ...mode, total: fortnights(start, end, mode.reset), left: fortnights(now, end, mode.reset) })) };
 }
 // Weeklies of the sheet that are kept apart, so one can be marked as done. The rest of the weekly income stays together
-const WEEKLY_MODES = [{ key: "warzone", name: "Warzone", art: `${CALC_ART}/mode-warzone.png` }, { key: "ppc", name: "Phantom Pain Cage", art: `${CALC_ART}/mode-ppc.png` }];
+const WEEKLY_MODES = [{ key: "warzone", name: "Warzone", art: `assets/icons/warzone.png` }, { key: "ppc", name: "Phantom Pain Cage", art: `${CALC_ART}/mode-ppc.png` }];
 const ROUND_MODES = [...WEEKLY_MODES.map(mode => ({ ...mode, weekly: true })), ...FORTNIGHTLY];
 // Trade Vouchers a week of Warzone pays by squad and result, from the game's Grade Reward screen (levels 80-120, 2026-12).
-// Elite can't be demoted and Legend can't be promoted. The spreadsheet counts one fixed amount instead.
+// Elite can't be demoted and Legend can't be promoted. The spreadsheet counts Elite's week (285) in every patch.
 // The third value is what the squad's Mission Rewards (score milestones, reset every run) pay in Trade Vouchers, from the
 // GRAY RAVENS wiki (War Zone, "Mission Rewards", one tab per squad) and the "Weekly Income" spreadsheet, which adds the same amounts
 const WARZONE_GRADES = [
@@ -2067,18 +2098,21 @@ const WARZONE_GRADES = [
 ];
 // One week of a squad and result: its grade reward plus all its Mission Rewards
 const warzonePay = ([, pay, missions], result) => pay[result] === undefined ? null : pay[result] + missions;
-// The vouchers of one week for a choice kept as "Hero|defending", or null for the spreadsheet's own count. The Planner offers only
-// Defending, the result a player keeps week after week: a choice saved with another result goes back to the spreadsheet
-const warzoneWeek = choice => {
+// The squad of a choice kept as "Hero|defending". The Planner offers only Defending, the result a player keeps week after week;
+// anything else (an old saved choice, or none) counts as Elite, the spreadsheet's own amount
+const warzoneGrade = choice => {
   const [squad, result] = (choice || "").split("|");
-  const grade = WARZONE_GRADES.find(([name]) => name === squad);
-  return result === "defending" && grade ? warzonePay(grade, "defending") : null;
+  return result === "defending" && WARZONE_GRADES.find(([name]) => name === squad) || WARZONE_GRADES[0];
 };
+const warzoneWeek = choice => warzonePay(warzoneGrade(choice), "defending");
+// The vouchers a Warzone round ticked as done still pays: its grade reward comes only when the round closes on Sunday, while the
+// Mission Rewards were already paid
+const warzoneAfterDone = choice => warzoneWeek(choice) - warzoneGrade(choice)[2];
 // A patch with the Warzone rank picked in the Planner: its weeks of vouchers replace the spreadsheet's, in the mode, the weekly
 // income and the total alike, so every count after this (income left, rounds, plans) follows
 function withWarzone(patch) {
   const week = warzoneWeek(calc.warzone), mode = patch.weeklyModes?.warzone;
-  if (week === null || patch.collab || !mode) return patch;
+  if (patch.collab || !mode) return patch;
   const total = week * mondays(dayNumber(patch.start), dayNumber(patch.end)), shift = total - (mode.voucher || 0);
   return { ...patch, gains: { ...patch.gains, voucher: (patch.gains.voucher || 0) + shift },
     weekly: { ...patch.weekly, voucher: (patch.weekly?.voucher || 0) + shift }, weeklyModes: { ...patch.weeklyModes, warzone: { ...mode, voucher: total } } };
@@ -2097,14 +2131,20 @@ function roundPay(patch, mode, time) {
   return pay && rounds ? Object.fromEntries(Object.entries(pay).map(([c, n]) => [c, n / rounds])) : null;
 }
 // The round running now began before today, so "left" no longer counts it, but it can still be played: unticked, it is added back.
-// A round that began today is already in "left": ticked, it is taken out. A round from before the patch is not in it at all
+// A round that began today is already in "left": ticked, it is taken out. A round from before the patch is not in it at all.
+// A ticked Warzone round keeps its grade reward (warzoneAfterDone), as if unticked: only its missions were paid. Once Warzone
+// closes on Sunday the round can't be played and its grade reward is paid, so it leaves "left" whole, ticked or not
 function roundShift(patch, today) {
   const time = patchTime(patch, today), now = dayNumber(today), shift = {};
   for (const mode of ROUND_MODES) {
     const day = roundDay(mode.key, now), pay = time && day >= dayNumber(patch.start) && roundPay(patch, mode, time);
-    if (!pay) continue;
-    const times = calc.owned.done?.[mode.key] === day ? (day === now ? -1 : 0) : (day < now ? 1 : 0);
-    for (const [c, n] of Object.entries(pay)) shift[c] = (shift[c] || 0) + Math.round(n * times);
+    if (!pay || mode.key === "warzone" && Date.now() >= (day + 6) * 864e5 + WARZONE_HOURS.close * 36e5) continue;
+    const open = day < now ? 1 : 0, times = calc.owned.done?.[mode.key] === day ? (day === now ? -1 : 0) : open;
+    const kept = mode.key === "warzone" && times !== open ? { voucher: warzoneAfterDone(calc.warzone) } : {};
+    for (const [c, n] of Object.entries(pay)) {
+      const stays = Math.min(kept[c] || 0, n);
+      shift[c] = (shift[c] || 0) + Math.round((n - stays) * times + stays * open);
+    }
   }
   return shift;
 }
@@ -2391,7 +2431,7 @@ function ownedBox(now) {
   const short = n => new Date(n * 864e5).toLocaleDateString(loc("en-GB"), { day: "numeric", month: "short", timeZone: "UTC" });
   const round = ({ key, name, weekly }) => {
     const from = roundDay(key, day), dates = t("Round: {from} – {to}", { from: short(from), to: short(from + (weekly ? 6 : 13)) });
-    return `<label class="calc-check" title="${esc(dates)} · ${esc(localTimes(t("resets at 05:00 UTC"), false))}"><input type="checkbox" data-round="${key}"${calc.owned.done?.[key] === from ? " checked" : ""}><span>${esc(name)}<small>${esc(dates)}</small></span></label>`;
+    return `<label class="calc-check" title="${esc(dates)} · ${esc(localTimes(resetHourText(key, new Date((from + (weekly ? 7 : 14)) * 864e5).toISOString().slice(0, 10)), false))}"><input type="checkbox" data-round="${key}"${calc.owned.done?.[key] === from ? " checked" : ""}><span>${esc(name)}<small>${esc(dates)}</small></span></label>`;
   };
   const modes = ROUND_MODES.filter(mode => roundPay(now, mode, patchTime(now, today)));
   return `<p class="calc-label">${t("Already bought")}</p><p class="calc-hint">${strong(t("Only what these still pay from today on is added, in {patch}. Set the **Tactical Assessment level**, the **passes** and the **day each was bought** in the patch card.", { patch: esc(now.patch) }))}</p>
@@ -2455,9 +2495,9 @@ function calculatorPage() {
           <div class="calc-start">${currencyGrid(calc.balance, (c, value) => numberBox(`data-balance="${c.key}"`, value, coinTip(c), c.key === "shard" ? 25 : 250))}</div>
           ${ownedBox(runningPatch(patches, today))}
           <div class="calc-checks">${option("calibration", "Calibration mode", "Counts each weapon at double cost")}${option("useVouchers", "Buy missing Shards with Vouchers", "120 Vouchers per 6★ Weapon Resonance Shard", CURRENCIES.find(c => c.key === "shard").art)}</div>
-          <label class="calc-field calc-warzone"><span class="has-icon">${calcIcon(`${CALC_ART}/mode-warzone.png`)}${t("Warzone rank")}</span>
-            <select data-warzone aria-label="${t("Warzone rank")}"><option value="">${t("As in the spreadsheet")}</option>${WARZONE_GRADES.map(grade =>
-              `<option value="${grade[0]}|defending"${calc.warzone === `${grade[0]}|defending` ? " selected" : ""}>${esc(t("{squad} · {n}", { squad: t(grade[0]), n: amount(warzonePay(grade, "defending")) }))}</option>`).join("")}</select>
+          <label class="calc-field calc-warzone"><span class="has-icon">${calcIcon(`assets/icons/warzone.png`)}${t("Warzone rank")}</span>
+            <select data-warzone aria-label="${t("Warzone rank")}">${WARZONE_GRADES.map(grade =>
+              `<option value="${grade[0]}|defending"${warzoneGrade(calc.warzone) === grade ? " selected" : ""}>${esc(t("{squad} · {n}", { squad: t(grade[0]), n: amount(warzonePay(grade, "defending")) }))}</option>`).join("")}</select>
             <small>${t("Trade Vouchers a week for keeping your place in the squad (Defending), with its Mission Rewards")}</small></label>
           <button class="tool calc-clear" type="button" data-calc-clear>${t("Clear all")}</button>
         </section>
@@ -2485,9 +2525,9 @@ function calculatorPage() {
           ["Current patch", t("Dailies shrink with the days left, weeklies with the Monday resets left, Norman Revival Plan and Clash Reflection with their own resets left (every other Thursday, taking turns), and timed events leave after their last day. Today's dailies and running events count in full, even if you already collected them. Every reset happens at 05:00 UTC.")],
           ["Daily passes", t(`Monthly Pass A and C and the Weapon Resonance bundle pay part when bought and the rest once a day for 30 days. A second copy of the same pass adds 30 more days, not more per day. Days that don't fit move to the next patch. Serum and other rewards the calculator doesn't track are left out.`)],
           ["Tactical Assessment", t(`Basic Intel is free and counts in every patch. Encrypted and Top-Secret Pass pay their rewards over levels 1 to {top}. Type the level you have reached in each patch's card: Basic Intel and a pass bought in that patch pay only the levels above it, so use 0 for a patch you start from scratch.`, { top: INTEL_TOP })],
-          ["Already bought", t("A daily pass bought before today pays only its days still to come, and they run before any copy planned now: set the day in its row in the first patch card. A round of Warzone, Phantom Pain Cage, Norman Revival Plan or Clash Reflection that already reset can still be played, so it counts as income left until you tick it as done.")],
+          ["Already bought", t("A daily pass bought before today pays only its days still to come, and they run before any copy planned now: set the day in its row in the first patch card. A round of Warzone, Phantom Pain Cage, Norman Revival Plan or Clash Reflection that already reset can still be played, so it counts as income left until you tick it as done. A Warzone round ticked as done still counts its rank reward, which arrives only when it closes on Sunday at 18:00 UTC; from then on the round leaves the income, done or not.")],
           ["Patch income", t("Only the highest difficulty of each mode counts.")],
-          ["Warzone rank", t("Warzone pays Trade Vouchers by your squad and where you finish in it, every week. The spreadsheet counts one fixed amount; pick your squad under the starting balance to count what it pays for keeping your place in it (Defending) instead (the game's Grade Reward screen, levels 80 to 120), plus the Trade Vouchers of the squad's Mission Rewards, which pay for reaching score goals in each run.")],
+          ["Warzone rank", t("Warzone pays Trade Vouchers by your squad and where you finish in it, every week. Pick your squad under the starting balance to count what it pays for keeping your place in it (Defending, from the game's Grade Reward screen, levels 80 to 120), plus the Trade Vouchers of the squad's Mission Rewards, which pay for reaching score goals in each run. Elite is the amount the spreadsheet counts.")],
           ["RC prices", t("From Codashop ({us} · {br}) on {date}: the cheapest mix of its packs, at the lowest price each pack is listed for. They change often, so treat them as an estimate.", { us: `<a href="${RC_STORE.USD}" target="_blank" rel="noopener noreferrer">US</a>`, br: `<a href="${RC_STORE.BRL}" target="_blank" rel="noopener noreferrer">${t("Brazil")}</a>`, date: RC_PRICES_DATE })]
         ])}</section>`)}
         ${calcMore("Predicted patches", `<section class="calc-card">
@@ -2571,7 +2611,7 @@ $("#main").addEventListener("input", e => {
   else if (option) calc[option] = el.checked;
   else if ("warzone" in el.dataset) {
     // The income of every patch card changes with it
-    calc.warzone = warzoneWeek(el.value) === null ? "" : el.value;
+    calc.warzone = `${warzoneGrade(el.value)[0]}|defending`;
     saveCalc();
     return redrawCalc();
   }
@@ -2743,8 +2783,10 @@ addEventListener("pointerup", () => {
 /* ---------- patch card: the patch running now on the home, with its dates, resets and income, and the next one, from calculator-data.js ---------- */
 // Full sprites of a patch's frame, from the game (api.huaxu.app, the "image" of each character). A frame without one shows its Awaken portrait
 const FRAME_SPRITES = { "Leia: Fortunaster": "assets/characters/leia-fortunaster/Sprite - Leia Fortunaster.webp" };
-// Weekly hours of the Warzone, in UTC: open from Monday 7:00 to Sunday 20:00 (the schedule in data/modes-data.js, which the home doesn't load)
-const WARZONE_HOURS = { open: 7, close: 20 };
+// Weekly hours of the Warzone, in UTC: open from Monday 5:00 to Sunday 18:00 (the schedule in data/modes-data.js, which the home doesn't load).
+// Global patch notes: Soaring Beyond set the Battle Phase to Monday 7:00 - Sunday 20:00 UTC, and Through the Tide Home moved the server
+// reset 2 hours earlier from 2025-09-22, War Zone included (docs/patch-notes-global.md). 18:00 UTC is 15:00 in Brasília
+const WARZONE_HOURS = { open: 5, close: 18 };
 const HOUR = 36e5, DAY = 864e5;
 // The moment a patch ends: the hour of its poster ("endTime", UTC) on its last day, or else the daily reset after that day
 const patchEndsAt = p => p.endTime ? Date.parse(`${p.end}T${p.endTime}:00Z`) : (dayNumber(p.end) + 1) * DAY + 5 * HOUR;
@@ -2785,7 +2827,7 @@ function patchTimers(current, now = Date.now()) {
   const warzoneOpen = now >= at(monday, WARZONE_HOURS.open) && now < at(monday + 6, WARZONE_HOURS.close);
   const fortnightly = FORTNIGHTLY.map(mode => {
     const resetDay = modeRound(mode.key).end + 1, iso = new Date(resetDay * DAY).toISOString().slice(0, 10);
-    return { name: t("{mode} reset", { mode: mode.name }), at: at(resetDay, RESET_HOUR_OVERRIDES[mode.key]?.[iso] ?? 5), art: mode.art,
+    return { name: t("{mode} reset", { mode: mode.name }), at: at(resetDay, resetHour(mode.key, iso)), art: mode.art,
       href: modeLive(mode.key) && modeHref(mode.key), mode: mode.key, deadline: true };
   });
   const time = current && patchTime(current, calcToday());
@@ -2794,7 +2836,7 @@ function patchTimers(current, now = Date.now()) {
     { name: t("Daily reset"), at: at(today + 1, 5), seconds: true, art: `${CALC_ART}/mode-daily.png` },
     { name: t("Weekly reset"), at: at(monday + 7, 5), art: `${CALC_ART}/mode-event.png`, cls: "pc-weekly" },
     { name: t(warzoneOpen ? "Warzone closes" : "Warzone opens"), at: warzoneOpen ? at(monday + 6, WARZONE_HOURS.close) : at(now < at(monday, WARZONE_HOURS.open) ? monday : monday + 7, WARZONE_HOURS.open),
-      art: `${CALC_ART}/mode-warzone.png`, href: modeLive("warzone") && modeHref("warzone"), mode: "warzone", deadline: warzoneOpen },
+      art: `assets/icons/warzone.png`, href: modeLive("warzone") && modeHref("warzone"), mode: "warzone", deadline: warzoneOpen },
     { name: t("{mode} reset", { mode: "Phantom Pain Cage" }), at: at(monday + 7, 5), art: `${CALC_ART}/mode-ppc.png`, href: modeLive("ppc") && modeHref("ppc"), mode: "ppc", deadline: true },
     ...fortnightly
   ].filter(Boolean).map(timer => {
@@ -2897,12 +2939,15 @@ function modeRound(key) {
   return { start, end: next - 1, left: next - today };
 }
 // One-off opening times announced by the game (UTC hour), by mode and reset date. Remove the entry once the date has passed.
+// Each one is added only when the site owner says so
 const RESET_HOUR_OVERRIDES = { clash: { "2026-12-03": 8 } };
+const resetHour = (key, iso) => RESET_HOUR_OVERRIDES[key]?.[iso] ?? 5;
+const resetHourText = (key, iso) => t("resets at {hour}:00 UTC", { hour: String(resetHour(key, iso)).padStart(2, "0") });
 const modeRoundText = key => {
   const round = modeRound(key);
   // The next reset at 05:00 UTC (or the announced hour), shown at the visitor's own date and hour
   const resetDay = (round.end + 1) * 864e5;
-  const hour = RESET_HOUR_OVERRIDES[key]?.[new Date(resetDay).toISOString().slice(0, 10)] ?? 5;
+  const hour = resetHour(key, new Date(resetDay).toISOString().slice(0, 10));
   const reset = new Date(resetDay + hour * 36e5);
   const when = `<time datetime="${reset.toISOString()}">${esc(reset.toLocaleString(loc("en-US"), { weekday: "short", month: "short", day: "numeric", ...CLOCK }))}</time>`;
   return t("{from} to {to} · next reset {date} (in {n})", { from: modeDate(round.start), to: modeDate(round.end), date: when, n: tn(round.left, "{n} day") });
@@ -3724,7 +3769,8 @@ function privacyPage() {
 }
 
 /* ---------- Meta timeline: who held each class of an element or Effect, from timeline-data.js ---------- */
-const TL_ROLES = ["Attacker", "Tank", "Breaker", "Support", "Amplifier", "Overlinker", "Annihilator", "Originator", "Observer"];
+// Vanguard (Uniframes) only shows with the "Vanguards" option on
+const TL_ROLES = ["Attacker", "Vanguard", "Tank", "Breaker", "Support", "Amplifier", "Overlinker", "Annihilator", "Originator", "Observer"];
 // Each class here is the next step of the one before it, so a newer frame of any of them replaces the older ones
 const TL_LINES = [["Tank", "Breaker"], ["Support", "Amplifier", "Overlinker"], ["Annihilator", "Originator"]];
 const roleLine = role => TL_LINES.find(line => line.includes(role)) || [role];
@@ -3733,10 +3779,10 @@ const TL_VIEWS = {
   effect: { field: "effect", rank: "S", name: "S-rank Effect", groups: () => [...EFFECT, ...SPECIAL_EFFECT], dir: "effects", rule: "class and Effect", plural: "Effects" },
   elementA: { field: "element", rank: "A", name: "A-rank Energy", groups: () => ENERGY, dir: "energy-type", rule: "class and Energy", plural: "Energies", by: "Energy" }
 };
-// The characters a tab counts: its rank, and collabs only when the option is on
+// The characters a tab counts: its rank, and collabs and Uniframes only when their option is on
 // On the Global calendar a frame takes its Global date. `cn` keeps the China date, which orders frames that arrive on the same day
 // Frames announced but not out yet (UPCOMING in tools/update-timeline.mjs) show too: their release day is ahead of today
-const tlFrames = view => TIMELINE.filter(c => c.rank === view.rank && (timelineCollabs || !c.collab)).map(c => ({ ...c, cn: c.date, date: timelineServer === "global" ? c.gl : c.date, leap: timelineServer === "global" ? c.leapGl : c.leap })).sort((x, y) => x.date.localeCompare(y.date) || x.cn.localeCompare(y.cn));
+const tlFrames = view => TIMELINE.filter(c => c.rank === view.rank && (timelineCollabs || !c.collab) && (timelineVanguards || c.role !== "Vanguard")).map(c => ({ ...c, cn: c.date, date: timelineServer === "global" ? c.gl : c.date, leap: timelineServer === "global" ? c.leapGl : c.leap })).sort((x, y) => x.date.localeCompare(y.date) || x.cn.localeCompare(y.cn));
 const TL_ZOOMS = [1, 2, 4, 8, 16];
 const TL_MONTHS = LANG === "pt" ? ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"] : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 // Effects with no color of their own on the home page
@@ -3745,12 +3791,15 @@ const TL_SKIP = "Lee: Entropy", TL_SKIP_NOTE = () => `${timelineServer === "glob
 // Frames the community moved on from before anything newer of their class took their place, and what took it over, by what the tab
 // groups by. The reign ends on the release date of that frame. the Tanks below: judged from what teams use today
 const TL_PRACTICAL = {
-  "Bianca: Stigmata": { effect: "Rosetta: Arete" },
+  // Stigmata and Scire: the dates of the community's CN and Global "meta lifespan" sheets (by email, 2026-12)
+  "Bianca: Stigmata": { effect: "Selena: Pianissimo" },
+  // Only with "Vanguards" on: the same sheets end Ember's reign with Roland's patch
+  "Karenina: Ember": { element: "Roland: Flambeau" },
   // A Tank kept after a Breaker (see timelineLanes), except where the Breaker took over in practice
   "Watanabe: Epitaph": { element: "Kamui: Aeternion", effect: "Karenina: Effulgence" },
   "Hanying: Solacetune": { element: "Karenina: Effulgence" },
   "Wanshi: Lucid Dreamer": { element: "Leia: Fortunaster", effect: "Leia: Fortunaster" },
-  "Karenina: Scire": { element: "Rosetta: Arete", effect: "Kamui: Aeternion" }
+  "Karenina: Scire": { element: "Rosetta: Arete", effect: "Lilith: Daemonissa" }
 };
 // Frames Kuro lets anyone get without pulling, and how
 const TL_FREE = {
@@ -3762,13 +3811,18 @@ const TL_FREE = {
   "Teddy: Spectre": "Service Shop",
   "Nirvatia: Dirge": "Service Shop and Journal of Promise",
   "Helentine: Lacrimosa": "Service Shop and Journal of Promise",
-  "Adelyde: Anabasis": "Service Shop and Journal of Promise"
+  "Adelyde: Anabasis": "Service Shop and Journal of Promise",
+  // From the CN update notices (docs/patch-notes-cn.md) and, for the NieR pair, the community patch sheet (版本顺序统计: "（送）A2、（送）9S")
+  "Camu: Crocotta": "a level 52 mission in Grand Blue",
+  "Dante": "the Lamento di Phantasma collab story",
+  "A2": "the NieR:Automata collab",
+  "9S": "the NieR:Automata collab"
 };
 const TL_CN_HISTORY = "https://wiki.biligame.com/zspms/%E6%88%98%E5%8F%8C%E5%A4%A7%E4%BA%8B%E8%AE%B0";
 // The first patch both servers got on the same day
 const TL_SYNC = "2025-11-13";
 let timelineView = "element", timelineGroup = "", timelineRole = "", timelineRank = "lasted", timelineOrder = "desc", timelineLeapBy = "until", timelineClassTab = "replaced", timelineRankAll = false, timelineNow = false, timelineCollabs = false, timelineZoom = 1;
-let timelineServer = "cn", timelinePractical = false;
+let timelineServer = "cn", timelinePractical = false, timelineVanguards = false;
 const TL_ROW = 46, TL_RANKED = 6;
 const monthYear = iso => new Date(`${iso}T00:00`).toLocaleDateString(loc("en-GB"), { month: "short", year: "numeric" });
 const roleArt = role => CLASS_ART[role] || classIcon(role);
@@ -3778,7 +3832,8 @@ function timelineLanes(view, group) {
   return TL_ROLES.map(role => ({ role, reigns: frames.filter(c => c.role === role).map(c => {
     // Two frames of a class line that reach Global the same day (an integration patch): the one released later in China counts as the newer
     // In practical meta a Breaker does not push out the Tank before it: teams kept using them (Epitaph, Solacetune, Lucid Dreamer)
-    const later = other => (other.date > c.date || other.date === c.date && other.cn > c.cn) && roleLine(role).includes(other.role);
+    // A Vanguard ends at the next Attacker or Vanguard of its group, and replaces no one (Uniframes stopped after Noan: Arca)
+    const later = other => (other.date > c.date || other.date === c.date && other.cn > c.cn) && (roleLine(role).includes(other.role) || role === "Vanguard" && other.role === "Attacker");
     const kept = other => timelinePractical && (role === "Tank" && other.role === "Breaker");
     const real = frames.find(later);
     let next = frames.find(other => later(other) && !kept(other)), practical = false;
@@ -3817,10 +3872,29 @@ function timelineShown(view) {
   })).filter(({ lanes }) => lanes.length);
 }
 // The day each class first appeared, and the day the Global server caught up with this one
+// Game systems that changed how teams were built, on both calendars: [China date, Global date, label, tab field (all tabs when empty)].
+// Source: the CN update notices (docs/patch-notes-cn.md); Global dates from GLOBAL_DATES in tools/update-timeline.mjs. Effects debut
+// in the patch the community sheet names (版本顺序统计), which is not the release of the first frame the site files under them
+const TL_EVENTS = [
+  ["2021-12-16", "2023-04-07", "Leap system", ""],
+  // Only with "Vanguards" on: from this patch Uniframes could join Omniframe teams, with a penalty lifted on 2024-05-30
+  ["2021-12-16", "2023-04-07", "Uniframes join Omniframe teams", "vanguards"],
+  ["2023-12-21", "2025-01-10", "Effects debut", "effect"],
+  ["2024-02-01", "2025-01-10", "{effect} debut|Disruption", "effect"],
+  ["2024-03-14", "2025-01-10", "{effect} debut|Ignition", "effect"],
+  ["2024-04-18", "2025-02-20", "{effect} debut|Ultima Slash, Plasma Beam", "effect"],
+  ["2024-05-30", "2025-02-20", "{effect} debut|Glaciation", "effect"],
+  ["2024-09-26", "2025-04-02", "{effect} debut|Darkflow", "effect"],
+  ["2025-07-03", "2025-09-19", "{effect} debut|Raydiance", "effect"]
+];
 function timelineMarks(view) {
   const frames = tlFrames(view);
   const debuts = TL_ROLES.filter(role => frames.some(c => c.role === role)).map(role => ({ date: frames.find(c => c.role === role).date, text: t("{role} debut", { role }) })).filter(mark => mark.date > frames[0].date);
-  return [...debuts, { date: TL_SYNC, text: t("Global/CN sync") }].sort((x, y) => x.date.localeCompare(y.date));
+  const events = TL_EVENTS.filter(([, , , field]) => field === "vanguards" ? timelineVanguards : !field || field === view.field).map(([cn, gl, label]) => {
+    const [text, effect] = label.split("|");
+    return { date: timelineServer === "global" ? gl : cn, text: t(text, { effect }) };
+  }).filter(mark => mark.date > frames[0].date);
+  return [...debuts, ...events, { date: TL_SYNC, text: t("Global/CN sync") }].sort((x, y) => x.date.localeCompare(y.date));
 }
 function timelineChart(view) {
   const start = tlFrames(view)[0].date, first = dayNumber(start), marks = timelineMarks(view);
@@ -3962,7 +4036,7 @@ function timelineBody() {
   const leapPanel = leaps.length ? `<div class="tl-leapbox"><h3><i class="tl-leap-ico" aria-hidden="true"></i>${t("Time until Leap")}</h3><div class="tl-stats">${nextLeapStat}${stat(t("Average"), days(mean(leaps)))}${gap ? stat(t("Between Leaps"), days(gap), t("Average time from one Leap to the next")) : ""}${afterLeap.length ? stat(t("Lasted after Leap"), days(mean(afterLeap)), t("Average time from the Leap until replaced, over {n} replaced frames: {names}", { n: afterLeap.length, names: afterLeap.map(r => r.name).join(", ") })) : ""}</div></div>` : "";
   // Next frame of each class, estimated like the next Leap: the latest release of the class (an announced frame counts) plus the
   // average time between its releases. A class that took over counts the releases of the line before it; a retired class gets none
-  const releaseRows = averages.map(row => {
+  const releaseRows = averages.filter(row => row.name !== "Vanguard").map(row => {
     if (row.retired) return { ...row };
     const line = roleLine(row.name), pooled = line.slice(0, line.indexOf(row.name) + 1);
     const out = [...new Set(reigns.filter(r => pooled.includes(r.role)).map(r => r.date))].sort().map(dayNumber);
@@ -4006,14 +4080,15 @@ function timelineNotes(view) {
   return `<div class="tl-help">
     ${block("The rule", `<p class="tl-rule">${rule}</p>${lines}`, "wide")}
     ${block("What counts", list([
-      t("Uniframes are not counted, and collabs only when you turn on \"Collabs\"."),
+      t("Uniframes count only when you turn on \"Vanguards\", and collabs only when you turn on \"Collabs\"."),
+      timelineVanguards && t("A Vanguard is replaced by the next Attacker or Vanguard of its Energy, and replaces no one."),
       view.field === "effect" && t("Frames with no Effect are left out."),
       timelineCollabs && t("Collabs are counted like any other frame."),
       view.rank === "S" && t("The numbers above leave out the {gap}. The watch is a guide, not a release date.", { gap: t(TL_SKIP_NOTE()) }),
       view.rank === "S" && t("A replacement already announced counts in the averages, up to the release day of the new frame."),
       timelineServer === "global" && t("On Global, frames of a class that arrive on the same day count as one release, and the one released later in China replaces the other."),
       timelinePractical && t("Practical meta also counts as replaced the frames the community stopped using."),
-      t("Practical meta ends the reign of Bianca: Stigmata and the Tanks Epitaph, Solacetune, Lucid Dreamer and Scire when the frame that replaced them in teams came out. Other Breakers do not replace the Tanks before them, which teams kept using. It is a judgment of what teams use today, not a rule of the game.")
+      t("Practical meta ends the reign of Bianca: Stigmata, the Tanks Epitaph, Solacetune, Lucid Dreamer and Scire, and, with \"Vanguards\" on, Karenina: Ember when the frame that replaced them in teams came out. Other Breakers do not replace the Tanks before them, which teams kept using. It is a judgment of what teams use today, not a rule of the game.")
     ]), "tall")}
     ${block("Reading the chart", list([
       t("\"Free\" marks frames you can get without pulling."),
@@ -4028,7 +4103,7 @@ function timelineNotes(view) {
 }
 const timelineSub = () => t(timelineServer === "global" ? "How long each character held their place in the meta on the Global server, where several patches of the Chinese server arrive at once." : "How long each character held their place in the meta on the Chinese server, the first to get each frame.");
 // Collabs, In place and Practical meta sit above the tabs, outside the body that is redrawn, so a click refreshes them by hand
-const timelineOpts = () => `<button class="tool tog collab${timelineCollabs ? " on" : ""}" type="button" data-tl-collab aria-pressed="${timelineCollabs}" title="${t("Count collab frames too")}">Collabs</button><button class="tool tog place${timelineNow ? " on" : ""}" type="button" data-tl-now aria-pressed="${timelineNow}" title="${t("Only characters not replaced yet")}">${t("In place")}</button><button class="tool tog practical${timelinePractical ? " on" : ""}" type="button" data-tl-practical aria-pressed="${timelinePractical}" title="${esc(t("Count as replaced the frames the community stopped using, even with nothing newer of their kind"))}">${t("Practical meta")}</button>`;
+const timelineOpts = () => `<button class="tool tog collab${timelineCollabs ? " on" : ""}" type="button" data-tl-collab aria-pressed="${timelineCollabs}" title="${t("Count collab frames too")}">Collabs</button><button class="tool tog vanguard${timelineVanguards ? " on" : ""}" type="button" data-tl-vanguard aria-pressed="${timelineVanguards}" title="${t("Count Uniframes (Vanguard class) too")}">Vanguards</button><button class="tool tog place${timelineNow ? " on" : ""}" type="button" data-tl-now aria-pressed="${timelineNow}" title="${t("Only characters not replaced yet")}">${t("In place")}</button><button class="tool tog practical${timelinePractical ? " on" : ""}" type="button" data-tl-practical aria-pressed="${timelinePractical}" title="${esc(t("Count as replaced the frames the community stopped using, even with nothing newer of their kind"))}">${t("Practical meta")}</button>`;
 function timelinePage() {
   const tab = key => `<button class="tool${timelineView === key ? " on" : ""}" type="button" data-tl-view="${key}">${t(TL_VIEWS[key].name)}</button>`;
   return `<h1>${t("Meta Timeline")}</h1><p class="sub" id="timelineSub">${timelineSub()}</p>
@@ -4036,11 +4111,11 @@ function timelinePage() {
 }
 $("#main").addEventListener("click", e => {
   const view = e.target.closest("[data-tl-view]"), group = e.target.closest("[data-tl-group]"), now = e.target.closest("[data-tl-now]");
-  const collab = e.target.closest("[data-tl-collab]"), zoom = e.target.closest("[data-tl-zoom]");
+  const collab = e.target.closest("[data-tl-collab]"), vanguard = e.target.closest("[data-tl-vanguard]"), zoom = e.target.closest("[data-tl-zoom]");
   const role = e.target.closest("[data-tl-role]"), rank = e.target.closest("[data-tl-rank]");
   const classTab = e.target.closest("[data-tl-classtab]"), order = e.target.closest("[data-tl-order]"), leapBy = e.target.closest("[data-tl-leapby]");
   const rankAll = e.target.closest("[data-tl-rank-all]"), practical = e.target.closest("[data-tl-practical]"), server = e.target.closest("[data-tl-server]");
-  if (!view && !group && !now && !collab && !zoom && !role && !rank && !classTab && !order && !leapBy && !rankAll && !practical && !server) return;
+  if (!view && !group && !now && !collab && !vanguard && !zoom && !role && !rank && !classTab && !order && !leapBy && !rankAll && !practical && !server) return;
   if (rankAll) timelineRankAll = !timelineRankAll;
   if (practical) timelinePractical = !timelinePractical;
   if (server) {
@@ -4061,6 +4136,7 @@ $("#main").addEventListener("click", e => {
   if (leapBy) timelineLeapBy = leapBy.dataset.tlLeapby;
   if (now) timelineNow = !timelineNow;
   if (collab) timelineCollabs = !timelineCollabs;
+  if (vanguard) { timelineVanguards = !timelineVanguards; if (timelineRole === "Vanguard") timelineRole = ""; }
   if (zoom) timelineZoom = TL_ZOOMS[Math.max(0, Math.min(TL_ZOOMS.length - 1, TL_ZOOMS.indexOf(timelineZoom) + Number(zoom.dataset.tlZoom)))];
   $("#timelineOpts").innerHTML = timelineOpts();
   $("#timelineBody").innerHTML = timelineBody();
@@ -5468,7 +5544,7 @@ function route(patch = false) {
     history.replaceState(null, "", `${characterHref(character.name)}${location.search}`);
     pageUrl = location.href;
   }
-  const html = kind === "assets" ? assetsPage(key, pick) : kind === "constructs" ? (key || part ? (character ? characterPage(character) : `<p class="empty">${t("Page not found.")}</p>`) : charactersPage()) : kind === "credits" ? creditsPage() : kind === "account" ? accountPage() : kind === "admin" ? adminPage() : kind === "privacy" ? privacyPage() : kind === "updates" ? updatesPage() : kind === "calculator" ? calculatorPage() : kind === "timeline" ? timelinePage() : kind === "editor" ? editorPage()
+  const html = kind === "assets" ? assetsPage(key, pick) : kind === "constructs" ? (key || part ? (character ? characterPage(character) : `<p class="empty">${t("Page not found.")}</p>`) : charactersPage()) : kind === "credits" ? creditsPage() : kind === "account" ? accountPage() : kind === "admin" ? adminPage() : kind === "privacy" ? privacyPage() : kind === "updates" ? updatesPage() : kind === "roadmap" ? roadmapPage() : kind === "patch-history" ? patchHistoryPage() : kind === "calculator" ? calculatorPage() : kind === "timeline" ? timelinePage() : kind === "editor" ? editorPage()
     : kind === "teams" ? (key ? `<p class="empty">${t("Page not found.")}</p>` : teamsPage()) : kind === "modes" ? modesPage(key, part) : kind === "one-time" ? oneTimePage(key) : kind === "user" ? userPage(key || "") : path ? team(path, pick) : home();
   // One box around the page, centered on wide screens; each kind of page sets its width in style.css (.page[data-page])
   const page = `${siteNotice()}<div class="page" data-page="${esc(TEAM_LISTS[kind] && key ? "team" : kind || "home")}">${html}</div>${siteFooter()}`;

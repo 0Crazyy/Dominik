@@ -8,7 +8,7 @@
 const MODES_INFO = {
   warzone: {
     unlock: "Clear Normal Stage 3-12 of the Main Story",
-    schedule: "Weekly, from Monday 7:00 UTC to Sunday 20:00 UTC",
+    schedule: "Weekly, from Monday 5:00 UTC to Sunday 18:00 UTC",
     summary: "Endless waves against the clock in two zones a week, each with its own Environment Affix and Full-Realm Support. Players compete for the highest total score.",
     source: "https://grayravens.com/wiki/War_Zone",
     sections: [
@@ -69,10 +69,10 @@ The cumulative score rewards add more: in Advanced, 20 at 900,000 and 30 at 1,50
   clash: {
     unlock: "Commandant level 80",
     schedule: "Every 14 days, taking turns with the Norman Revival Plan",
-    summary: "Fourteen fights in a row with one fixed team: the characters carry what is left of them from one stage to the next.",
+    summary: "Fifteen fights in a row with one fixed team: the characters carry what is left of them from one stage to the next.",
     source: "https://grayravens.com/wiki/Clash_Reflection",
     sections: [
-      { title: "How it works", body: `- Each season lasts **14 days** and brings a new zone of **14 stages**, with its own enemies and up to 3 affixes per battle. Some affixes are only flavor text.
+      { title: "How it works", body: `- Each season lasts **14 days** and brings a new zone of **15 stages** (14 until Steering By Light), with its own enemies and up to 3 affixes per battle. Some affixes are only flavor text.
 - One team, chosen at the start, cannot be changed. Equipment cannot be swapped between the battles of a series either, so having several memory sets and weapons leveled helps.
 - **Low Power Zone** is for levels 80 to 89, **High Power Zone** for level 90 and above. The High zone has harder bosses and more rewards.
 - Some past zones move to the **Spill Point** when their season ends.` },

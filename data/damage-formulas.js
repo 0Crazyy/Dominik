@@ -4,7 +4,7 @@
    - Bilibili wiki "伤害公式与原理" (2021) and its damage calculator
    - TapTap "战双伤害机制讲解" (2025-02-19)
    - The in-game "DMG Boost Description" screen (which factors each damage type takes)
-   - Patch notes 2026-08-17: Physical DMG no longer varies
+   - Patch notes of Steering By Light (notice of 2026-08-17, patch on 2026-08-19): Physical DMG no longer varies
 
    Energy hit:
      scale × (baseATK × (1 + ATK%) + finalATK) × (1 + DMG of its element) × (1 + Base DMG of its skill)
@@ -183,8 +183,8 @@ function hitDamage(hit, ctx) {
 
   if (physical && energyHit) {
     add("DEF", 1 - defAfterReduction(target.def ?? 0, of("defDown")));
-    // A CRIT doubles the hit before CRIT DMG bonuses (Gray Ravens wiki, TapTap 2025). Physical DMG has no variance
-    // since 2026-08-17.
+    // A CRIT doubles the hit before CRIT DMG bonuses (Gray Ravens wiki, TapTap 2025). Physical DMG has no variance since the
+    // Steering By Light patch, 2026-08-19 (CN update notice, pns.kurogames.com/news/5306; docs/patch-notes-cn.md).
     const critMult = 2 * (1 + of("critDmg"));
     const rate = Math.min(1, Math.max(0, (ctx.critStat ?? 0) * CRIT_PER_STAT + of("critRate")));
     const mode = ctx.crit ?? "average";

@@ -130,7 +130,7 @@ function check() {
           if (!source) { errors.push(`team-effects-data.js: ${label}: skill "${e.skill}" não existe`); continue; }
           if (e.rank !== undefined && !["S", "S5", "SS", "SS3", "SS6", "SSS", "SSS3", "SSS6", "SSS+"].includes(e.rank)) errors.push(`team-effects-data.js: ${label}: rank desconhecido "${e.rank}"`);
         }
-        if (!["passive", "active", "conditional"].includes(e.kind) || !["team", "self", "enemy"].includes(e.to)) errors.push(`team-effects-data.js: ${label} com kind/to inválido: ${e.kind}/${e.to}`);
+        if (!["passive", "active"].includes(e.kind) || !["team", "self", "enemy"].includes(e.to)) errors.push(`team-effects-data.js: ${label} com kind/to inválido: ${e.kind}/${e.to}`);
         if (!flat(source).includes(flat(e.text))) errors.push(`team-effects-data.js: ${label}: texto que não está no texto do jogo: "${e.text.slice(0, 60)}"`);
         if (e.draft) drafts++;
         // Each buff: a known stat, a known class, and a number the sentence writes (a Class buff: the Class text, as

@@ -18,8 +18,8 @@ const d = vm.runInNewContext(`${read("data/assets-data.js")}\n${read("data/skill
 const HEADER = `/* Effects of a team's equipment, shown in the "Team Effects" box under the cards (Team Builder and team pages).
    Loaded with the Team Builder (loadEditor() in app.js); teamEffects() in editor.js reads it.
    text: a sentence of the game's text as it is in data/assets-data.js, without color marks. Never rewritten.
-   kind: "passive" (always on), "active" (set off by something the player does: a skill, QTE, 3-Ping, entering battle,
-     with a duration) or "conditional" (needs a state: in Matrix, a target with an effect, a class of teammate).
+   kind: "passive" (always on) or "active" (not always on: set off by a skill, QTE, 3-Ping, entering battle, or only in a
+     state such as Matrix or a target with an effect).
    to: "team" (the whole team, or the character in control), "self" (who wears it) or "enemy" (a debuff).
    buffs: the general buffs the sentence gives, summed in the box: { stat, value } plus flat: true (a number, not a %),
      class (only teammates of that class get it) and max (stacks up to that many times: the box counts all of them).
@@ -68,7 +68,7 @@ const TEAM = new RegExp(String.raw`\ball (?:team )?members\b|\ball characters\b|
 const ENEMY = /\b(?:enem(?:y|ies)|target'?s?)\b[^.]*\b(?:Resistance|Rigidity|Immobiliz|Slow|reduc|Corrosion|Corruption|Vulnerab|Movement Speed)|\binflicts?\b|\bapplying\b/i;
 
 function guess(text) {
-  const kind = CONDITION.test(text) ? "conditional" : ACTIVE.test(text) ? "active" : "passive";
+  const kind = CONDITION.test(text) || ACTIVE.test(text) ? "active" : "passive";
   const to = TEAM.test(text) ? "team" : ENEMY.test(text) && !/\bdeal(?:s|ing)\b/i.test(text.split(/[,;]/)[0]) ? "enemy" : "self";
   return { kind, to, text, draft: true };
 }
@@ -149,44 +149,44 @@ const CLASS_REVIEWED = {
   // Tank and Breaker (two spellings in the game)
   "Attacks reduce the target's Extra DMG Reduction by 20% for 5s.": ["active", "enemy", [B("Extra DMG Reduction", -20)]],
   "Attacks reduce targets' Extra DMG Reduction by 20% for 5s.": ["active", "enemy", [B("Extra DMG Reduction", -20)]],
-  "- When any team member triggers Matrix, gains Hypermatrix Deduction for 4s.": ["conditional", "enemy", []],
-  "During Hypermatrix Deduction, this effect is enhanced to 30% when caused by Breaker Omniframes.": ["conditional", "enemy", [B("Extra DMG Reduction", -30)]],
+  "- When any team member triggers Matrix, gains Hypermatrix Deduction for 4s.": ["active", "enemy", []],
+  "During Hypermatrix Deduction, this effect is enhanced to 30% when caused by Breaker Omniframes.": ["active", "enemy", [B("Extra DMG Reduction", -30)]],
   // Support
   "Healing amount increases by 20%.": ["passive", "self", []],
   // Amplifier: the bonus goes to whoever switches in, so the whole team
   "All switched-in members gain an extra 20% ATK and 20% Elemental DMG Bonus of the Amplifier's element for 10s.": ["active", "team", [B("ATK", 20), B("Element DMG", 20)]],
   "All switched-in members gain an extra 10% ATK and 10% Elemental DMG Bonus of the Amplifier's element for 10s.": ["active", "team", [B("ATK", 10), B("Element DMG", 10)]],
   "All switched-in members gain an extra 20% ATK and 20% Elemental DMG Bonus of the Amplifier's element for 10s, as well as an extra 20% Raydiance DMG for 10s.": ["active", "team", [B("ATK", 20), B("Element DMG", 20), B("Raydiance DMG", 20)]],
-  "If the team has the Glaciation effect, Helentine: Lacrimosa's corresponding element will be regarded as Ice.": ["conditional", "team", [B("Ice DMG", 20)]],
-  "When there is the Joker's Mark, Lilith: Daemonissa's corresponding element will be regarded as Lightning.": ["conditional", "team", [B("Lightning DMG", 20)]],
-  "If there is at least 1 Darkflow stack, Vera: Geiravor’s corresponding element will be regarded as Dark.": ["conditional", "team", [B("Dark DMG", 20)]],
-  "If the team has the Ignition effect, Veronica: Aegis' corresponding element will be regarded as Fire.": ["conditional", "team", [B("Fire DMG", 20)]],
+  "If the team has the Glaciation effect, Helentine: Lacrimosa's corresponding element will be regarded as Ice.": ["active", "team", [B("Ice DMG", 20)]],
+  "When there is the Joker's Mark, Lilith: Daemonissa's corresponding element will be regarded as Lightning.": ["active", "team", [B("Lightning DMG", 20)]],
+  "If there is at least 1 Darkflow stack, Vera: Geiravor’s corresponding element will be regarded as Dark.": ["active", "team", [B("Dark DMG", 20)]],
+  "If the team has the Ignition effect, Veronica: Aegis' corresponding element will be regarded as Fire.": ["active", "team", [B("Fire DMG", 20)]],
   // Overlinker (Adelyde)
   "All switched-in members gain 20% ATK and a 20% DMG Bonus matching the Overlinker's damage type for 10s.": ["active", "team", [B("ATK", 20), B("Element DMG", 20)]],
-  "If the team carries the Ultima Slash effect, Adelyde's damage type is treated as Physical for this bonus.": ["conditional", "team", [B("Physical DMG", 20)]],
-  "If the team has only one character across the Support, Amplifier, and Overlinker classes, triggering Matrix with any team members grants Overlink Ascension for 4s.": ["conditional", "team", []],
-  "While Overlink Ascension is active, the team's Dark DMG Boost (All Sources) increases by 25%.": ["conditional", "team", [B("Dark DMG", 25)]],
-  "If the team carries the Ultima Slash effect, the team's Physical DMG Boost (All Sources) increases by 25% instead.": ["conditional", "team", [B("Physical DMG", 25)]],
+  "If the team carries the Ultima Slash effect, Adelyde's damage type is treated as Physical for this bonus.": ["active", "team", [B("Physical DMG", 20)]],
+  "If the team has only one character across the Support, Amplifier, and Overlinker classes, triggering Matrix with any team members grants Overlink Ascension for 4s.": ["active", "team", []],
+  "While Overlink Ascension is active, the team's Dark DMG Boost (All Sources) increases by 25%.": ["active", "team", [B("Dark DMG", 25)]],
+  "If the team carries the Ultima Slash effect, the team's Physical DMG Boost (All Sources) increases by 25% instead.": ["active", "team", [B("Physical DMG", 25)]],
   // Annihilator and Originator: conversions, no number of their own
   "Elemental Resistance Reduction and DMG Increase applied by any member will become universally effective for all elements.": ["passive", "team", []],
   "Elemental Resistance Reduction and Elemental DMG Bonus effects applied by team members are converted into All Elemental Resistance Reduction and All Elemental DMG Bonus effects, respectively.": ["passive", "team", []],
   // Chaos: Nihil's Blessing lowers the damage of the member it picks; no buff
-  "- When Chaos is in the team, if exactly one of the other members is a non-Nihil-type character, and is not an Attacker, Annihilator, or Vanguard, that character gains the Nihil's Blessing effect: They are treated as a Nihil-type character, and all Elemental DMG they deal is converted into Nihil DMG.": ["conditional", "team", []],
-  "Their Base DMG efficiency against Equilibrium Field increases to 200%. 6 seconds after entry, that character enters Fading Wish State, reducing their DMG dealt by 40%. 10 seconds after entry, that character transitions into Dimming Mercy State, reducing their DMG dealt by 60%.": ["conditional", "team", []],
-  "Leaving the field clears these States.": ["conditional", "team", []],
+  "- When Chaos is in the team, if exactly one of the other members is a non-Nihil-type character, and is not an Attacker, Annihilator, or Vanguard, that character gains the Nihil's Blessing effect: They are treated as a Nihil-type character, and all Elemental DMG they deal is converted into Nihil DMG.": ["active", "team", []],
+  "Their Base DMG efficiency against Equilibrium Field increases to 200%. 6 seconds after entry, that character enters Fading Wish State, reducing their DMG dealt by 40%. 10 seconds after entry, that character transitions into Dimming Mercy State, reducing their DMG dealt by 60%.": ["active", "team", []],
+  "Leaving the field clears these States.": ["active", "team", []],
   // Vanguard
   "Gains 20% Extra DMG Bonus and a shield that absorbs DMG up to 20% of max HP for 10s when the character is deployed.": ["active", "self", [B("Extra DMG Bonus", 20)]],
-  // Observer (Ishmael): each part needs the class the Observation Notes give, so all of it is conditional
-  "Gains different abilities based on Observation Notes:": ["conditional", "self", []],
-  "- When Ishmael is Tank: Attacks reduce the target’s Extra DMG Reduction by 20% for 5s.": ["conditional", "enemy", [B("Extra DMG Reduction", -20)]],
-  "- When Ishmael is Breaker: Attacks reduce targets' Extra DMG Reduction by 20% for 5s.": ["conditional", "enemy", [B("Extra DMG Reduction", -20)]],
-  "When any team member triggers Matrix, gains Hypermatrix Deduction for 4s.": ["conditional", "enemy", []],
-  "While Hypermatrix Deduction is active, this effect increases to 30% if it's triggered by the Observer.": ["conditional", "enemy", [B("Extra DMG Reduction", -30)]],
-  "- When Ishmael is Amplifier: All switched-in members gain an extra 20% ATK.": ["conditional", "team", [B("ATK", 20)]],
-  "Ishmael: Parhelion's DMG Bonus of the corresponding element increases by 20% for 10s.": ["conditional", "self", [B("Element DMG", 20)]],
-  "- When Ishmael is Dark Overlinker: All switched-in members gain 20% extra ATK.": ["conditional", "team", [B("ATK", 20)]],
-  "When there's only one Support/Amplifier/Overlinker on the team, all members gain Overlink Ascension for 4s upon triggering Matrix.": ["conditional", "team", []],
-  "While Overlink Ascension is active, all team members gain 25% Nihil DMG Bonus from all sources.": ["conditional", "team", [B("Nihil DMG", 25)]]
+  // Observer (Ishmael): each part needs the class the Observation Notes give
+  "Gains different abilities based on Observation Notes:": ["active", "self", []],
+  "- When Ishmael is Tank: Attacks reduce the target’s Extra DMG Reduction by 20% for 5s.": ["active", "enemy", [B("Extra DMG Reduction", -20)]],
+  "- When Ishmael is Breaker: Attacks reduce targets' Extra DMG Reduction by 20% for 5s.": ["active", "enemy", [B("Extra DMG Reduction", -20)]],
+  "When any team member triggers Matrix, gains Hypermatrix Deduction for 4s.": ["active", "enemy", []],
+  "While Hypermatrix Deduction is active, this effect increases to 30% if it's triggered by the Observer.": ["active", "enemy", [B("Extra DMG Reduction", -30)]],
+  "- When Ishmael is Amplifier: All switched-in members gain an extra 20% ATK.": ["active", "team", [B("ATK", 20)]],
+  "Ishmael: Parhelion's DMG Bonus of the corresponding element increases by 20% for 10s.": ["active", "self", [B("Element DMG", 20)]],
+  "- When Ishmael is Dark Overlinker: All switched-in members gain 20% extra ATK.": ["active", "team", [B("ATK", 20)]],
+  "When there's only one Support/Amplifier/Overlinker on the team, all members gain Overlink Ascension for 4s upon triggering Matrix.": ["active", "team", []],
+  "While Overlink Ascension is active, all team members gain 25% Nihil DMG Bonus from all sources.": ["active", "team", [B("Nihil DMG", 25)]]
 };
 const classEntry = text => CLASS_REVIEWED[text] ? (([kind, to, buffs]) => ({ kind, to, text, buffs }))(CLASS_REVIEWED[text]) : guess(text);
 
@@ -262,15 +262,11 @@ function skillEntries(skills) {
           }
         }
         if (!e.buffs.length) continue;
-        // Reductions are applied by using skills: active, unless the sentence needs a state
+        // Reductions are applied by using skills: active
         if (!RANK_TYPES[type] && e.kind === "passive") e.kind = "active";
-        // "If the team has the Plasma Beam effect", "When carrying the Ultima Slash effect", "When there is [Dark Transformation]":
-        // the team's page already says which Effect it carries (fxPageTypes in editor.js), so that is no condition here
-        const TEAM_EFFECT = /\b(?:if|when) (?:the team )?(?:carries|carrying|has|there is) (?:the )?(?:[A-Z][\w ]*? effect|\[[^\]]+\])/gi;
-        // "...and there is only one Tank/Breaker member in the team": the page counts them (solo: true), so no condition either
+        // "...and there is only one Tank/Breaker member in the team": the page counts them (solo: true)
         const SOLO = /\b(?:and |if )?(?:there is |has )?only (?:one|1) (?:Tank|Armor)\/Breaker member(?: in the team)?/gi;
         if (SOLO.test(e.text)) e.solo = true;
-        if (!RANK_TYPES[type] && e.kind === "conditional" && !CONDITION.test(e.text.replace(TEAM_EFFECT, "").replace(SOLO, ""))) e.kind = "active";
         const at = RANK_TYPES[type] ? rank : tiedRank || "";
         // The Resistance reductions follow the rules checked with the user in game (Watanabe: Epitaph: −25%, +10% at SS3 and at
         // SSS, the Leap's "instead of"; only the strongest prevails): written as reviewed. The rest stays a draft

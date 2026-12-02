@@ -1,8 +1,10 @@
 # Mecânicas do Punishing: Gray Raven (referência para o site)
 
-Pesquisa de 2026-11-18. Cada item cita a fonte e a data da página. O que não tem fonte fica marcado **sem fonte**. Datas antigas importam: o jogo mudou muito desde 2021 (efeitos derivados, classes novas, remoção da variação de dano em 2026-08-17).
+Pesquisa de 2026-11-18. Cada item cita a fonte e a data da página. O que não tem fonte fica marcado **sem fonte**. Datas antigas importam: o jogo mudou muito desde 2021 (efeitos derivados, classes novas, remoção da variação de dano em 2026-08-19).
 
 Fórmula de dano e números de alvo ficam em [calculo-de-dano.md](calculo-de-dano.md); aqui fica o funcionamento do combate e dos sistemas.
+
+**Quando cada regra mudou:** [patch-notes-cn.md](patch-notes-cn.md) traz os avisos oficiais de cada patch do CN (desde 2019-12), e [patch-notes-global.md](patch-notes-global.md) as notas do Global (desde 2022-03, com as datas de cada mudança no Global, as versões juntadas nos patches de integração e o que só o Global teve, como os horários do Warzone e do reset). As mudanças de regra vêm no texto original. Ele tem uma tabela "Marcos de sistema" para achar o patch, e cada seção traz a regra no texto do jogo. Exemplos: o que o Annihilator converte, Tanks fora de campo, o Warzone semanal, o "超频" dos bosses do Cage e o pity de arma. Quando uma regra daqui divergir de lá, vale o aviso mais recente; para o que o site mostra hoje, vale o Global.
 
 ## Fontes
 

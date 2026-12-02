@@ -245,7 +245,7 @@ const modeLinks = MODE_LIST.filter(([key]) => MODES_LIVE.includes(key)).map(([, 
 // The /modes index is the page of the Game Modes group of the side menu, so it is always published, with the modes already live
 const allModes = MODES_LIVE.length === MODE_LIST.length;
 add("modes", "Game Modes", `Rules, effects and rewards of the ${GAME} modes that come back every week or two${allModes ? ", and a checklist of the rewards you only get once" : ""}\n▸ ${modeLinks.map(([name]) => name).join(" · ")}`,
-  image("assets/calculator/mode-warzone.png"), { links: [...modeLinks, ...allModes ? [["One-Time Rewards", "one-time"]] : []] });
+  image("assets/icons/warzone.png"), { links: [...modeLinks, ...allModes ? [["One-Time Rewards", "one-time"]] : []] });
 const modeExtra = {
   warzone: `Zones: ${some(WARZONE_ZONES.list.map(z => z.area), 6)}\nFull-Realm Support: ${some(WARZONE_SUPPORTS.list.map(s => s.name), 6)}`,
   ppc: `Ultimate bosses: ${some(PPC_BOSSES.list.map(b => b.name.replace(/"/g, "")), 6)}`
@@ -259,6 +259,8 @@ const oneTimeBc = ONE_TIME.flatMap(set => set.items).reduce((sum, item) => sum +
 if (MODES_LIVE.length === MODE_LIST.length) add("one-time", "One-Time Rewards", `Checklist of the ${GAME} rewards paid only once: ${oneTimeBc.toLocaleString("en-US")} Black Cards and more from the story, challenges and starting missions\n▸ ${ONE_TIME.map(set => set.title).join(" · ")}`,
   image("assets/calculator/black-card.png"), { links: [["Game Modes", "modes"]] });
 add("updates", "Updates", "Changes made to Dominik, post by post: new pages, tools, builds and fixes", DEFAULT_IMAGE);
+add("roadmap", "Roadmap", `Every patch of the ${GAME} Global and China servers in short: new characters, Leaps and the changes to game systems and modes`, DEFAULT_IMAGE);
+add("patch-history", "Patch History", `The full update notes of every ${GAME} patch, Global and China`, DEFAULT_IMAGE);
 add("privacy", "Privacy", "How Dominik handles your data: what logging in with Discord shares, the cookies, how long things are kept, and your rights under the LGPD and the GDPR", DEFAULT_IMAGE);
 add("account", "Account", "Your Dominik account: your teams, and your data to download or erase", DEFAULT_IMAGE);
 add("admin", "Admin panel", "Moderation of the teams published on Dominik.", DEFAULT_IMAGE);
@@ -341,7 +343,7 @@ for (const [path, page] of pages) {
 }
 // The home page keeps its own card and gets the links of the teams menu, which app.js builds
 const teamLinks = Object.entries(TEAM_LISTS).flatMap(([kind, { items }]) => items.map(item => [`${item} Teams`, `${kind}/${slug(item)}`]));
-const toolLinks = ["constructs", "teams", "assets", "assets/memories", "assets/weapons", "assets/resonances", "assets/cubs", "assets/classes", "editor", "calculator", "timeline", ...["modes", "one-time", ...modeLinks.map(([, path]) => path)].filter(path => pages.has(path)), "updates"].map(path => [pages.get(path).title, path]);
+const toolLinks = ["constructs", "teams", "assets", "assets/memories", "assets/weapons", "assets/resonances", "assets/cubs", "assets/classes", "editor", "calculator", "timeline", ...["modes", "one-time", ...modeLinks.map(([, path]) => path)].filter(path => pages.has(path)), "roadmap", "patch-history", "updates"].map(path => [pages.get(path).title, path]);
 const homeText = template.match(/<meta property="og:description" content="([^"]*)">/)[1].replace(/&#10;/g, "\n").replace(/&amp;/g, "&");
 const homeTitle = template.match(/<title>([^<]*)<\/title>/)[1].replace(/&amp;/g, "&");
 const homeTags = [body(homeTitle, plain(homeText), [...teamLinks, ...toolLinks]), meta("property", "og:image", pictureUrl(DEFAULT_IMAGE))];

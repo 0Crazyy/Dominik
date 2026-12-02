@@ -407,12 +407,13 @@ const edTheme = team => PAGE_THEME[team.page] || ED_NEUTRAL;
 /* ---------- Team Effects: what the team's equipment does, from data/team-effects-data.js, in a box under the cards
    (Team Builder and team pages). Character skills are not in it yet. Entries not reviewed (draft) only show on this
    computer's local site, so a guessed kind never goes out ---------- */
-const FX_KINDS = [["passive", "Passive", "Always on."], ["active", "Active", "Set off by something you do: a skill, QTE, 3-Ping or entering battle."],
-  ["conditional", "Conditional", "Only in a certain state: in Matrix, on a target with an effect, for a class."]];
+const FX_KINDS = [["passive", "Passive", "Always on, so they are summed."], ["active", "Active", "Not always on: set off by a skill, QTE, 3-Ping or entering battle, or only in a certain state, like Matrix or a target with an effect. Each one is shown on its own, since they rarely run at the same time."]];
+// Stats that do not change the damage dealt: left out of the box (a DEF reduction on the enemy still counts)
+const FX_NOT_DAMAGE = new Set(["DEF"]);
 const FX_DRAFTS = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 // The order stats are listed in; debuffs on the enemy follow the same list
 const FX_STAT_ORDER = ["ATK", "DMG", "Extra DMG Bonus", "All Elemental DMG", ...CUB_ELEMENTS.map(e => `${e} DMG`), ...[...EFFECT, ...SPECIAL_EFFECT].map(e => `${e} DMG`),
-  "CRIT Rate", "CRIT DMG", "DEF", "All Resistance", ...CUB_ELEMENTS.map(e => `${e} Resistance`), ...[...EFFECT, ...SPECIAL_EFFECT].map(e => `${e} Resistance`), "Extra DMG Reduction"];
+  "CRIT Rate", "CRIT DMG", "DEF", "All Resistance", "All Elemental Resistance", ...CUB_ELEMENTS.map(e => `${e} Resistance`), ...[...EFFECT, ...SPECIAL_EFFECT].map(e => `${e} Resistance`), "Extra DMG Reduction"];
 // Every effect of the team as { kind, to, texts, buffs, source, art, info, owners: [{ slot, count }], draft }: the sentences of
 // one source with the same kind and target make one entry. The same source worn by two characters is one entry with both
 // owners; a resonance worn twice by one character counts 2
@@ -430,7 +431,7 @@ function teamEffects(team) {
       // The same sentence on two rank levels counts twice (Watanabe's "+10%" at SS3 and again at SSS)
       const said = `${e.rank || ""}|${text}`;
       // Each buff keeps its sentence and kind: a reduction on the enemy shows the condition in its tip (teamBuffs)
-      if (!item.texts.includes(said)) { item.texts.push(said); item.buffs.push(...(e.buffs || []).map(b => ({ ...b, text, kind: e.kind }))); }
+      if (!item.texts.includes(said)) { item.texts.push(said); item.buffs.push(...(e.buffs || []).map(b => ({ ...b, text, kind: e.kind, rank: e.rank }))); }
       item.draft ||= Boolean(e.draft);
       // One owner per source, however many sentences it has
       if (counted.has(key)) continue;
@@ -484,7 +485,9 @@ function teamEffects(team) {
   return [...found.values()];
 }
 /* The team's buffs summed, in three parts: what every member gets, what each character gets on top of that, and the debuffs
-   on the enemy. Each part maps "stat|flat" to { stat, flat, total: { kind: n }, from: { kind: [lines] }, draft }.
+   on the enemy. Each part maps "stat|flat" to { stat, flat, chips: { kind: [{ value, per, max, lines }] }, draft }: the
+   Passive buffs make one chip, their sum; each Active source is its own chip, since a 2s buff and a 10s one rarely run
+   together; a buff that stacks keeps its value per stack and the number of stacks (per × max), shown as "+3% ×5".
    A source counts once per part, however many wear it ("This effect does not stack"); a negative value is a debuff; a buff
    for one class goes to the teammates of that class; a buff in an enemy sentence that raises a stat is the wearer's own */
 // The elements and Effects a team's page is about: an Energy page keeps its element and that element's Effects (Fire: Fire and
@@ -499,31 +502,43 @@ function fxPageTypes(path) {
 const FX_TYPED = new RegExp(String.raw`^(${[...ENERGY, ...EFFECT, ...SPECIAL_EFFECT].join("|")}) (?:DMG|Resistance)$`);
 function teamBuffs(team) {
   const whole = new Map(), enemy = new Map(), chars = team.cards.map(() => new Map()), types = fxPageTypes(team.page);
-  // A buff: stacks[kind] maps a stack to the strongest value under it, and the total is their sum (two Amplifiers: one ATK +20%)
+  // An Annihilator "makes the elemental resistance reductions and DMG bonuses the other members apply count for all elements,
+  // without changing the DMG type; Physical effects are not converted" (CN notice of Stars Ensnared, docs/patch-notes-cn.md)
+  const annihilator = team.cards.some(c => edChar(c.char)?.class === "Annihilator");
+  // A buff: stacks[kind] maps a stack to the strongest value under it (two Amplifiers: one ATK +20%)
   const put = (part, b, item) => {
     // "Element DMG": the element of the frame the effect comes from (the Amplifier's element)
-    const stat = b.stat === "Element DMG" ? `${edChar(team.cards[item.owners[0].slot].char).element} DMG` : b.stat;
+    const own = b.stat === "Element DMG" ? `${edChar(team.cards[item.owners[0].slot].char).element} DMG` : b.stat;
+    let stat = own;
+    // Not the Annihilator's own buffs: the notice speaks of what the other members apply
+    const fromAnnihilator = item.owners.every(o => edChar(team.cards[o.slot].char)?.class === "Annihilator");
+    const elemental = annihilator && !fromAnnihilator && stat.match(/^(?:Fire|Lightning|Ice|Dark|Nihil) (DMG|Resistance)$/);
+    if (elemental) stat = `All Elemental ${elemental[1]}`;
     const type = stat.match(FX_TYPED)?.[1];
     if (types && type && !types.has(type)) return;
-    const value = b.value * (b.max || 1), line = `${item.source}: ${fxValue(value, b.flat)}${b.max ? ` (${fxValue(b.value, b.flat)} × ${b.max})` : ""}`;
+    // The rank a skill's level unlocks at tells apart two lines of one skill (Watanabe's SSS-Rank at SS3 and at SSS)
+    const value = b.value * (b.max || 1);
+    let line = `${item.source}${b.rank ? ` (${b.rank})` : ""}: ${fxValue(value, b.flat)}${b.max ? ` (${fxValue(b.value, b.flat)} × ${b.max})` : ""}${elemental ? ` (${t("{stat}, made all-elemental by the Annihilator", { stat: t(own) })})` : ""}`;
     if (value < 0) return reduce(stat, b, item, value, line);
+    if (FX_NOT_DAMAGE.has(stat)) return;
     const key = `${stat}|${b.flat ? 1 : 0}`, kind = item.kind;
-    const row = part.get(key) || part.set(key, { stat, flat: !!b.flat, total: {}, stacks: {}, from: {}, draft: false }).get(key);
-    const stacks = row.stacks[kind] ||= new Map(), had = stacks.get(item.stack);
-    if (had === undefined || value > had) stacks.set(item.stack, value);
-    row.total[kind] = [...stacks.values()].reduce((sum, n) => sum + n, 0);
-    (row.from[kind] ||= []).push(`${line}${had === undefined ? "" : ` (${t("does not add up with the same class")})`}`);
+    // An Active buff has its sentence in the tip: what sets it off and how long it lasts (Da Vinci's +20% lasts 2s)
+    if (kind === "active" && b.text) line += ` (${b.text})`;
+    const row = part.get(key) || part.set(key, { stat, flat: !!b.flat, stacks: { passive: new Map(), active: new Map() }, draft: false }).get(key);
+    const stacks = row.stacks[kind], had = stacks.get(item.stack);
+    if (had) line += ` (${t("does not add up with the same class")})`;
+    if (!had || value > had.value) stacks.set(item.stack, { value, per: b.max ? b.value : 0, max: b.max || 0, lines: [...had?.lines || [], line] });
+    else had.lines.push(line);
     row.draft ||= item.draft;
   };
   /* A reduction on the enemy only renews, whatever applies it and whatever its effect is called: the strongest prevails (a Tank
      swapping to a Breaker leaves one "Extra DMG Reduction decreases" in the game). Each stack (a frame, a memory, a resonance)
      has its base, the strongest it applies, and a frame's ranks add to its own ("adds": Watanabe's Scorching Invasion −25%,
-     −10% at SS3 and −10% at SSS, makes −45%). It is one value, shown as Active whatever the kind of its sources (a Conditional
-     next to it reads as a second reduction); a source that needs a state has its sentence in the tip (Breaker's −30% during
-     Hypermatrix Deduction). cuts: stat → { stat, flat, draft, stacks: Map(stack → { base: [value, line], adds: [[value, line]] }) } */
+     −10% at SS3 and −10% at SSS, makes −45%). It is one value, shown as Active; each base has its sentence in the tip, so a
+     source that needs a state says so (Breaker's −30% during Hypermatrix Deduction). cuts: stat → { stat, flat, draft, stacks: Map(stack → { base: [value, line], adds: [[value, line]] }) } */
   const cuts = new Map();
   const reduce = (stat, b, item, value, line) => {
-    if (b.kind === "conditional" && b.text) line += ` (${b.text})`;
+    if (!b.adds && b.text) line += ` (${b.text})`;
     const cut = cuts.get(stat) || cuts.set(stat, { stat, flat: !!b.flat, draft: false, stacks: new Map() }).get(stat);
     const stack = cut.stacks.get(item.stack) || cut.stacks.set(item.stack, { base: null, adds: [] }).get(item.stack);
     if (b.adds) stack.adds.push([value, line]);
@@ -545,14 +560,20 @@ function teamBuffs(team) {
       else for (const { slot } of item.owners) once(slot, chars[slot]);
     });
   }
+  // Passive: one chip, the sum of its stacks. Active: one chip per stack, the strongest first
+  for (const row of [whole, ...chars].flatMap(part => [...part.values()])) {
+    const passive = [...row.stacks.passive.values()];
+    row.chips = { passive: passive.length ? [{ value: passive.reduce((sum, c) => sum + c.value, 0), lines: passive.flatMap(c => c.lines) }] : [],
+      active: [...row.stacks.active.values()].sort((a, b) => b.value - a.value) };
+  }
   // Each reduction: the strongest stack (its base plus its own adds); the others are listed as renewed over
   for (const cut of cuts.values()) {
     const options = [...cut.stacks.values()].filter(s => s.base)
       .map(s => ({ value: s.base[0] + s.adds.reduce((sum, [v]) => sum + v, 0), lines: [s.base[1], ...s.adds.map(([, l]) => l)] }))
       .sort((a, b) => a.value - b.value);
     if (!options.length) continue;
-    enemy.set(cut.stat, { stat: cut.stat, flat: cut.flat, draft: cut.draft, total: { active: options[0].value },
-      from: { active: [...options[0].lines, ...options.slice(1).flatMap(o => o.lines.map(l => `${l} (${t("renewed over by the stronger one")})`))] } });
+    enemy.set(cut.stat, { stat: cut.stat, flat: cut.flat, draft: cut.draft, chips: { active: [{ value: options[0].value,
+      lines: [...options[0].lines, ...options.slice(1).flatMap(o => o.lines.map(l => `${l} (${t("renewed over by the stronger one")})`))] }] } });
   }
   return { whole, enemy, chars };
 }
@@ -561,18 +582,19 @@ function teamEffectsHtml(team) {
   const { whole, enemy, chars } = teamBuffs(team);
   if (!whole.size && !enemy.size && !chars.some(part => part.size)) return "";
   const { c1, c2, cp } = edTheme(team);
+  // A buff that stacks shows its value per stack and how many stacks: "+3% ×5"
+  const chip = (kind, label, c, flat) => `<span class="fx-v fx-${kind}"${tipAttr(t(label), c.lines.join("\n\n"))}>${c.max ? `${fxValue(c.per, flat)}<small class="fx-max">×${c.max}</small>` : fxValue(c.value, flat)}<span class="vh"> ${t(label)}</span></span>`;
   const order = row => (i => i < 0 ? FX_STAT_ORDER.length : i)(FX_STAT_ORDER.indexOf(row.stat)) * 2 + (row.flat ? 1 : 0);
   const rows = part => [...part.values()].sort((a, b) => order(a) - order(b)).map(row => `<li class="fx-stat-row${row.draft ? " fx-draft" : ""}">
       <span class="fx-stat">${esc(t(row.stat))}${row.flat ? ` <small>${t("flat")}</small>` : ""}</span>
-      <span class="fx-vals">${FX_KINDS.filter(([kind]) => kind in row.total).map(([kind, label]) =>
-        `<span class="fx-v fx-${kind}"${tipAttr(t(label), row.from[kind].join("\n\n"))}>${fxValue(row.total[kind], row.flat)}<span class="vh"> ${t(label)}</span></span>`).join("")}</span></li>`).join("");
+      <span class="fx-vals">${FX_KINDS.flatMap(([kind, label]) => (row.chips[kind] || []).map(c => chip(kind, label, c, row.flat))).join("")}</span></li>`).join("");
   const list = part => part.size ? `<ul class="fx-stats">${rows(part)}</ul>` : `<p class="empty">${t("None")}</p>`;
   const people = team.cards.map((c, slot) => ({ ch: edChar(c.char), slot })).filter(({ ch }) => ch).map(({ ch, slot }) => `<div class="fx-char ed-${ED_BARS[slot]}">
       <p class="fx-char-name">${pic(ch.portrait)}<b>${esc(ch.name)}</b></p>${list(chars[slot])}</div>`).join("");
   const legend = FX_KINDS.map(([kind, label, hint]) => `<span class="fx-v fx-${kind}"${tipAttr(t(label), t(hint))}>${t(label)}</span>`).join("");
   return `<section class="team-fx" aria-labelledby="teamFxTitle" style="--c1:${c1};--c2:${c2};--cp:${cp}">
     <div class="team-fx-head"><h2 id="teamFxTitle">${t("Team Effects")}</h2><p class="fx-legend">${legend}</p></div>
-    <p class="team-fx-sub">${t("Total buffs from the classes, rank skills, Leader Skill, memories, weapons, resonances and C.U.B.s, and every reduction on the enemy, for the team's Energy or Effect. Reductions only renew: the strongest counts. Bonuses to a single skill are not counted. Hover or tap a value to see where it comes from.")}</p>
+    <p class="team-fx-sub">${t("Buffs from the classes, rank skills, Leader Skill, memories, weapons, resonances and C.U.B.s, and every reduction on the enemy, for the team's Energy or Effect. Passive buffs are summed; each Active one is shown on its own, since they rarely run at the same time. Reductions only renew: the strongest counts. Bonuses to a single skill are not counted. Hover or tap a value to see where it comes from.")}</p>
     <div class="fx-parts">
       <div class="fx-part fx-whole"><h3>${t("Whole team")}</h3>${list(whole)}</div>
       <div class="fx-part fx-enemy"><h3>${t("Enemy debuffs")}</h3>${list(enemy)}</div>
