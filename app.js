@@ -804,8 +804,8 @@ function heroBelt() {
   // The list runs twice so the loop has no visible seam; the track moves exactly half its width
   return `<div class="hero-art" role="navigation" aria-label="${t("Constructs")}"><div class="hero-track" style="--n:${chars.length}" data-start="${start}">${[...chars, ...chars].map(link).join("")}</div></div>`;
 }
-// A link tile of the home and of the Assets page. Constructs, Memories, Weapons, Weapon Resonance and C.U.B.s use the drawn art, like the side menu; the rest are the symbols in index.html
-const HOME_ART_ICONS = new Set(["constructs", "memories", "weapons", "resonance", "cubs", "classes"]);
+// A link tile of the home and of the Assets page. The game data and the tools (Planner, Meta Timeline, Team Builder) use the drawn art, like the side menu; the rest are the symbols in index.html
+const HOME_ART_ICONS = new Set(["constructs", "memories", "weapons", "resonance", "cubs", "classes", "planner", "timeline", "builder"]);
 const homeLink = ([name, href, icon, text]) => `<a class="home-link" href="${href}"><span class="hl-art">${
     HOME_ART_ICONS.has(icon)
       ? `<span class="ico ico-art ico-${icon}" aria-hidden="true"></span>`
@@ -827,9 +827,9 @@ function dataLinks() {
 // Below the team grid, and quieter than it: the tools, then the game data
 function homeLinks() {
   const tools = [
-    ["Planner", "/calculator", "calculator", t("Plan your Black Cards across patches and check your pull odds.")],
+    ["Planner", "/calculator", "planner", t("Plan your Black Cards across patches and check your pull odds.")],
     ["Meta Timeline", "/timeline", "timeline", t("See how long each frame held its place and who may be replaced next.")],
-    ["Team Builder", "/editor", "editor", t("Put a team together, see its cards and share it as a link or an image.")]
+    ["Team Builder", "/editor", "builder", t("Put a team together, see its cards and share it as a link or an image.")]
   ];
   // Game modes use their art from the game, like the Planner does
   // Modes whose page is not out yet still show, greyed and without a link, as "Soon"
@@ -839,7 +839,7 @@ function homeLinks() {
   };
   const modes = [
     ...ROUND_MODES.map(mode => [mode.name, modeLive(mode.key) && modeHref(mode.key), mode.art, t(mode.weekly ? "Weekly" : "Every 14 days")]),
-    ["One-Time Rewards", MODES_DRAFT && "/one-time", `${CALC_ART}/black-card.png`, t("Checklist of rewards paid once")]
+    ["One-Time Rewards", MODES_DRAFT && "/one-time", "assets/icons/one-time.png", t("Checklist of rewards paid once")]
   ];
   // On wide screens the three groups sit side by side as columns; narrower screens stack them
   return `<div class="home-dir">
@@ -925,6 +925,7 @@ function home() {
       </div>
       ${heroBelt()}
     </section>
+    ${homePatch()}
     ${homeGrid()}
     ${homeLinks()}`;
 }
@@ -2000,7 +2001,7 @@ function saveCalc() {
 }
 // "owned" is what was bought or done before today: the day each daily pass was bought, and the rounds already played ("done").
 // The Tactical Assessment level and paid tiers are typed in each patch's card (plans[id])
-const newCalc = () => ({ balance: {}, plans: {}, owned: {}, pick: "", tab: "plan", hidePasses: true, calibration: false, useVouchers: true, fate: {}, pullKind: Object.keys(PULL_ODDS)[0], pullsBy: {}, doneEvents: {} });
+const newCalc = () => ({ balance: {}, plans: {}, owned: {}, pick: "", tab: "plan", hidePasses: true, calibration: false, useVouchers: true, warzone: "", fate: {}, pullKind: Object.keys(PULL_ODDS)[0], pullsBy: {}, doneEvents: {} });
 let calc = { ...newCalc(), ...readCalc() };
 // Plans saved while patches were folding cards still carry which ones were open
 delete calc.open;
@@ -2054,6 +2055,29 @@ function patchTime(patch, today) {
 // Weeklies of the sheet that are kept apart, so one can be marked as done. The rest of the weekly income stays together
 const WEEKLY_MODES = [{ key: "warzone", name: "Warzone", art: `${CALC_ART}/mode-warzone.png` }, { key: "ppc", name: "Phantom Pain Cage", art: `${CALC_ART}/mode-ppc.png` }];
 const ROUND_MODES = [...WEEKLY_MODES.map(mode => ({ ...mode, weekly: true })), ...FORTNIGHTLY];
+// Trade Vouchers a week of Warzone pays by squad and result, from the game's Grade Reward screen (levels 80-120, 2026-12).
+// Elite can't be demoted and Legend can't be promoted. The spreadsheet counts one fixed amount instead
+const WARZONE_GRADES = [
+  ["Elite", { defending: 225, promotion: 300 }],
+  ["Leader", { demotion: 340, defending: 420, promotion: 540 }],
+  ["Hero", { demotion: 600, defending: 720, promotion: 900 }],
+  ["Legend", { demotion: 1000, defending: 1200 }]
+];
+const WARZONE_RESULTS = { demotion: "Demotion", defending: "Defending", promotion: "Promotion" };
+// The vouchers of one week for a choice kept as "Hero|defending", or null for the spreadsheet's own count
+const warzoneWeek = choice => {
+  const [squad, result] = (choice || "").split("|");
+  return WARZONE_GRADES.find(([name]) => name === squad)?.[1][result] ?? null;
+};
+// A patch with the Warzone rank picked in the Planner: its weeks of vouchers replace the spreadsheet's, in the mode, the weekly
+// income and the total alike, so every count after this (income left, rounds, plans) follows
+function withWarzone(patch) {
+  const week = warzoneWeek(calc.warzone), mode = patch.weeklyModes?.warzone;
+  if (week === null || patch.collab || !mode) return patch;
+  const total = week * mondays(dayNumber(patch.start), dayNumber(patch.end)), shift = total - (mode.voucher || 0);
+  return { ...patch, gains: { ...patch.gains, voucher: (patch.gains.voucher || 0) + shift },
+    weekly: { ...patch.weekly, voucher: (patch.weekly?.voucher || 0) + shift }, weeklyModes: { ...patch.weeklyModes, warzone: { ...mode, voucher: total } } };
+}
 // The day the round running on day "today" of a mode began: the last Monday, or the last reset of a fortnightly mode
 const roundDay = (key, today) => {
   const mode = ROUND_MODES.find(m => m.key === key);
@@ -2123,7 +2147,7 @@ function calcPlan() {
   const today = calcToday();
   const current = CALC_PATCHES.findIndex(p => p.patch && today <= p.end);
   const first = current >= 0 ? current : CALC_PATCHES.findLastIndex(p => p.patch);
-  return CALC_PATCHES.slice(first).map(p => p.collab ? p
+  return CALC_PATCHES.slice(first).map(withWarzone).map(p => p.collab ? p
     : { ...p, gains: basicIntel(incomeLeft(p, today), levelOf(p)) });
 }
 // The first patch of the plan, when it is the one running today
@@ -2426,6 +2450,10 @@ function calculatorPage() {
           <div class="calc-start">${currencyGrid(calc.balance, (c, value) => numberBox(`data-balance="${c.key}"`, value, coinTip(c), c.key === "shard" ? 25 : 250))}</div>
           ${ownedBox(runningPatch(patches, today))}
           <div class="calc-checks">${option("calibration", "Calibration mode", "Counts each weapon at double cost")}${option("useVouchers", "Buy missing Shards with Vouchers", "120 Vouchers per 6★ Weapon Resonance Shard", CURRENCIES.find(c => c.key === "shard").art)}</div>
+          <label class="calc-field calc-warzone"><span class="has-icon">${calcIcon(`${CALC_ART}/mode-warzone.png`)}${t("Warzone rank")}</span>
+            <select data-warzone aria-label="${t("Warzone rank")}"><option value="">${t("As in the spreadsheet")}</option>${WARZONE_GRADES.flatMap(([squad, pay]) => Object.entries(pay).map(([result, n]) =>
+              `<option value="${squad}|${result}"${calc.warzone === `${squad}|${result}` ? " selected" : ""}>${esc(t("{squad} · {result} · {n}", { squad: t(squad), result: t(WARZONE_RESULTS[result]), n: amount(n) }))}</option>`)).join("")}</select>
+            <small>${t("Trade Vouchers a week, by your squad and where you finish in it")}</small></label>
           <button class="tool calc-clear" type="button" data-calc-clear>${t("Clear all")}</button>
         </section>
         <div class="calc-center">
@@ -2454,6 +2482,7 @@ function calculatorPage() {
           ["Tactical Assessment", t(`Basic Intel is free and counts in every patch. Encrypted and Top-Secret Pass pay their rewards over levels 1 to {top}. Type the level you have reached in each patch's card: Basic Intel and a pass bought in that patch pay only the levels above it, so use 0 for a patch you start from scratch.`, { top: INTEL_TOP })],
           ["Already bought", t("A daily pass bought before today pays only its days still to come, and they run before any copy planned now: set the day in its row in the first patch card. A round of Warzone, Phantom Pain Cage, Norman Revival Plan or Clash Reflection that already reset can still be played, so it counts as income left until you tick it as done.")],
           ["Patch income", t("Only the highest difficulty of each mode counts.")],
+          ["Warzone rank", t("Warzone pays Trade Vouchers by your squad and where you finish in it, every week. The spreadsheet counts one fixed amount; pick your usual result under the starting balance to count what it pays instead (the game's Grade Reward screen, levels 80 to 120).")],
           ["RC prices", t("From Codashop ({us} · {br}) on {date}: the cheapest mix of its packs, at the lowest price each pack is listed for. They change often, so treat them as an estimate.", { us: `<a href="${RC_STORE.USD}" target="_blank" rel="noopener noreferrer">US</a>`, br: `<a href="${RC_STORE.BRL}" target="_blank" rel="noopener noreferrer">${t("Brazil")}</a>`, date: RC_PRICES_DATE })]
         ])}</section>`)}
         ${calcMore("Predicted patches", `<section class="calc-card">
@@ -2535,6 +2564,12 @@ $("#main").addEventListener("input", e => {
     return redrawCalc();
   }
   else if (option) calc[option] = el.checked;
+  else if ("warzone" in el.dataset) {
+    // The income of every patch card changes with it
+    calc.warzone = warzoneWeek(el.value) === null ? "" : el.value;
+    saveCalc();
+    return redrawCalc();
+  }
   else if ("pullKind" in el.dataset) {
     // The Fate switch only shows for the construct pools, and the count shown belongs to the banner picked
     calc.pullKind = el.value;
@@ -2700,6 +2735,137 @@ addEventListener("pointerup", () => {
   // Nothing was under the pointer to click (it left the belt): the flag must not eat the next real click
   setTimeout(() => { beltDragged = false; }, 0);
 });
+/* ---------- patch card: the patch running now on the home, with its dates, resets and income, and the next one, from calculator-data.js ---------- */
+// Full sprites of a patch's frame, from the game (api.huaxu.app, the "image" of each character). A frame without one shows its Awaken portrait
+const FRAME_SPRITES = { "Leia: Fortunaster": "assets/characters/leia-fortunaster/Sprite - Leia Fortunaster.webp" };
+// Weekly hours of the Warzone, in UTC: open from Monday 7:00 to Sunday 20:00 (the schedule in data/modes-data.js, which the home doesn't load)
+const WARZONE_HOURS = { open: 7, close: 20 };
+const HOUR = 36e5, DAY = 864e5;
+// The moment a patch ends: the hour of its poster ("endTime", UTC) on its last day, or else the daily reset after that day
+const patchEndsAt = p => p.endTime ? Date.parse(`${p.end}T${p.endTime}:00Z`) : (dayNumber(p.end) + 1) * DAY + 5 * HOUR;
+// The patch running now and the one after it. Between the end of one and the start of the next, only the next one shows
+function patchPair(now = Date.now()) {
+  const list = CALC_PATCHES.filter(p => p.patch && !p.collab), today = calcToday();
+  const at = list.findIndex(p => p.start <= today && now < patchEndsAt(p));
+  const current = at >= 0 ? list[at] : null;
+  return { current, next: current ? list[at + 1] : list.find(p => p.start > today) };
+}
+// "14d 17h 15m", or with seconds when asked; a moment already past gives "now"
+function countdown(ms, seconds = false) {
+  if (ms <= 0) return t("now");
+  const s = Math.floor(ms / 1e3), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return [d && `${d}d`, (d || h) && `${h}h`, `${m}m`, seconds && `${s % 60}s`].filter(Boolean).join(" ");
+}
+// Dates of the patch card as numbers only: 12/16/2026 (the visitor's language decides the order)
+const NUM_DATE = { year: "numeric", month: "2-digit", day: "2-digit" };
+const numDate = iso => new Date(`${iso}T12:00:00Z`).toLocaleDateString(loc("en-US"), { ...NUM_DATE, timeZone: "UTC" });
+// A moment as the visitor's own date and hour, with the UTC time on hover
+function exactTime(ms) {
+  const at = new Date(ms), utc = at.toLocaleString("en-US", { ...NUM_DATE, hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
+  return `<time datetime="${at.toISOString()}" title="${esc(`${utc} UTC`)}">${esc(at.toLocaleString(loc("en-US"), { ...NUM_DATE, ...CLOCK }))}</time>`;
+}
+// The rewards a mode's chip shows for one round: Black Cards, tickets and vouchers (no shards)
+const ROUND_COINS = CURRENCIES.filter(c => c.key !== "shard");
+// Warzone's Trade Vouchers depend on the squad and the place in it, so its chip shows the range: the game's Grade Reward screen
+// (WARZONE_GRADES) pays from 225 (Elite, Defending) to 1,200 (Legend, Defending): the chip shows that range. Its Black Cards come from
+// the weekly missions, whatever the rank (modes-data.js), and stay as the Planner counts them
+const WARZONE_VOUCHERS = (all => [Math.min(...all), Math.max(...all)])(WARZONE_GRADES.flatMap(([, pay]) => Object.values(pay)));
+const roundRange = (key, pay) => key === "warzone" ? { ...pay, voucher: WARZONE_VOUCHERS } : pay;
+// The resets of the card: each with its name, the moment it comes, and its art. A mode's chip ("mode") also carries what one round
+// pays in this patch (roundPay, as the Planner counts it) and, when "at" is its deadline, the moment its last 24 hours begin, unless the
+// round is already ticked as done in the Planner
+function patchTimers(current, now = Date.now()) {
+  const today = dayNumber(calcToday()), monday = roundDay("warzone", today);
+  const at = (day, hour) => day * DAY + hour * HOUR;
+  const warzoneOpen = now >= at(monday, WARZONE_HOURS.open) && now < at(monday + 6, WARZONE_HOURS.close);
+  const fortnightly = FORTNIGHTLY.map(mode => {
+    const resetDay = modeRound(mode.key).end + 1, iso = new Date(resetDay * DAY).toISOString().slice(0, 10);
+    return { name: t("{mode} reset", { mode: mode.name }), at: at(resetDay, RESET_HOUR_OVERRIDES[mode.key]?.[iso] ?? 5), art: mode.art,
+      href: modeLive(mode.key) && modeHref(mode.key), mode: mode.key, deadline: true };
+  });
+  const time = current && patchTime(current, calcToday());
+  return [
+    current && { name: t("Patch ends"), at: patchEndsAt(current), main: true },
+    { name: t("Daily reset"), at: at(today + 1, 5), seconds: true, art: `${CALC_ART}/mode-daily.png` },
+    { name: t("Weekly reset"), at: at(monday + 7, 5), art: `${CALC_ART}/mode-event.png`, cls: "pc-weekly" },
+    { name: t(warzoneOpen ? "Warzone closes" : "Warzone opens"), at: warzoneOpen ? at(monday + 6, WARZONE_HOURS.close) : at(now < at(monday, WARZONE_HOURS.open) ? monday : monday + 7, WARZONE_HOURS.open),
+      art: `${CALC_ART}/mode-warzone.png`, href: modeLive("warzone") && modeHref("warzone"), mode: "warzone", deadline: warzoneOpen },
+    { name: t("{mode} reset", { mode: "Phantom Pain Cage" }), at: at(monday + 7, 5), art: `${CALC_ART}/mode-ppc.png`, href: modeLive("ppc") && modeHref("ppc"), mode: "ppc", deadline: true },
+    ...fortnightly
+  ].filter(Boolean).map(timer => {
+    const mode = timer.mode && ROUND_MODES.find(m => m.key === timer.mode);
+    if (!mode) return timer;
+    const done = calc.owned.done?.[mode.key] === roundDay(mode.key, today);
+    return { ...timer, modeName: mode.name, pay: roundRange(mode.key, time && roundPay(current, mode, time)), alertAt: timer.deadline && !done ? timer.at - DAY : 0 };
+  });
+}
+// One round's rewards under a mode's countdown. A reward that depends on the rank is a [least, most] pair, shown as "225–1,200"
+function roundCoins(pay, modeName) {
+  const coins = ROUND_COINS.map(c => [c, [pay?.[c.key] || 0].flat().map(Math.round)]).filter(([, n]) => n.at(-1) > 0);
+  return coins.length ? `<span class="pc-pay" title="${esc(t("{mode}: rewards per round", { mode: modeName }))}">${coins.map(([c, n]) =>
+    `<span title="${esc(n.length > 1 ? t("{name}: depends on your rank", { name: coinTip(c) }) : coinTip(c))}">${pic(c.art, `alt="${esc(coinTip(c))}"`)}${n.map(amount).join("–")}</span>`).join("")}</span>` : "";
+}
+const timerChip = ({ name, at, seconds, art, href, main, cls, modeName, pay, alertAt }) => {
+  const tag = href ? "a" : "div", alert = alertAt > 0 && Date.now() >= alertAt;
+  return `<${tag} class="pc-time${main ? " main" : ""}${cls ? ` ${cls}` : ""}${alert ? " pc-due" : ""}"${href ? ` href="${esc(href)}"` : ""}${alertAt > Date.now() ? ` data-alert="${alertAt}"` : ""}>${art ? `<span class="pc-time-art">${pic(art)}</span>` : ""}
+    <span class="pc-time-tx"><small title="${esc(name)}">${esc(name)}</small><b data-until="${at}"${seconds ? " data-sec" : ""}>${countdown(at - Date.now(), seconds)}</b>${exactTime(at)}${modeName ? roundCoins(pay, modeName) : ""}
+    ${alert ? `<em class="pc-alert" title="${esc(t("Ticking it as done in the Planner hides this"))}">${esc(t("Less than 24h left to play {mode}", { mode: modeName }))}</em>` : ""}</span></${tag}>`;
+};
+// "11/05/2026 – 12/16/2026"
+const patchSpan = p => `${numDate(p.start)} – ${numDate(p.end)}`;
+// The frame of a patch: its sprite (or portrait), name and badges, linking to its construct page
+function patchFrame(name, label) {
+  if (!CONSTRUCTS[name]) return "";
+  const [, element, type, , effect] = CONSTRUCTS[name], [who, ...frame] = name.split(": ");
+  const art = FRAME_SPRITES[name], badge = (group, value) => value ? `<span class="pc-badge" title="${esc(value)}"><span class="chip-icon">${filterIcon(group, value)}</span>${esc(value)}</span>` : "";
+  return `<a class="pc-frame${art ? "" : " pc-portrait"}" href="${characterHref(name)}" style="--c:${TILE_COLOR[element] || "#5a5a62"}">
+    <span class="pc-frame-tx"><small class="pc-kicker">${esc(label)}</small><b>${esc(who)}${frame.length ? `<span>: ${esc(frame.join(": "))}</span>` : ""}</b>
+      <span class="pc-badges">${badge("Class", type)}${badge("Element", element)}${badge("Effect", effect)}</span></span>
+    <span class="pc-frame-art">${pic(art || constructPortrait(name))}</span></a>`;
+}
+function homePatch() {
+  const pair = patchPair(), current = pair.current && withWarzone(pair.current), { next } = pair;
+  if (!current && !next) return "";
+  let now = "";
+  if (current) {
+    const today = calcToday(), time = patchTime(current, today), timers = patchTimers(current);
+    // What the patch pays in all, and what can still be earned from today: the same numbers as the Planner
+    const left = basicIntel(incomeLeft(current, today), levelOf(current));
+    const coins = CURRENCIES.filter(c => current.gains[c.key]).map(c => `<div class="pc-coin" title="${esc(coinTip(c))}">${pic(c.art, `alt="${esc(coinTip(c))}"`)}
+      <span><b>${amount(current.gains[c.key])}</b><small>${t("{n} left", { n: amount(left[c.key] || 0) })}</small></span></div>`).join("");
+    now = `<article class="pcard pc-now">
+      ${current.banner ? `<span class="pc-banner" aria-hidden="true">${pic(current.banner)}</span>` : ""}
+      <div class="pc-head"><small class="pc-kicker">${t("Current patch")}</small>
+        <h2 class="pc-name">${esc(current.patch)}${current.version ? ` <span class="pc-ver">v${esc(current.version)}</span>` : ""}</h2>
+        <p class="pc-span">${patchSpan(current)}${time ? ` · ${t("day {n} of {total}", { n: time.day, total: time.days })}` : ""}</p></div>
+      ${timers.filter(timer => timer.main).map(timer => `<div class="pc-ends">${timerChip(timer)}</div>`).join("")}
+      <div class="pc-times">${timers.filter(timer => !timer.main).map(timerChip).join("")}</div>
+      <div class="pc-income"><p class="pc-sub">${t("Free income this patch")} <a href="/calculator">${t("Plan it in the Planner")} ›</a></p><div class="pc-coins">${coins}</div></div>
+    </article>`;
+  }
+  const nextCard = next ? `<article class="pcard pc-next">
+      ${next.banner ? `<span class="pc-bg" aria-hidden="true">${pic(next.banner)}</span>` : ""}
+      <div class="pc-head"><small class="pc-kicker">${t("Next patch")}</small>
+        <h2 class="pc-name">${esc(next.patch)}${next.version ? ` <span class="pc-ver">v${esc(next.version)}</span>` : ""}</h2>
+        <p class="pc-span">${t("Starts {date}", { date: numDate(next.start) })}${next.predicted ? ` · ${t("expected")}` : ""}</p>
+        ${current ? `<p class="pc-in">${t("in")} <b data-until="${patchEndsAt(current)}">${countdown(patchEndsAt(current) - Date.now())}</b></p>` : ""}</div>
+    </article>` : "";
+  const frames = [current && patchFrame(current.frame, t("Patch construct")), next && patchFrame(next.frame, t("Next construct"))].filter(Boolean).join("");
+  return `<section class="pcards" id="patchCard" aria-label="${t("Current patch")}">${now}<div class="pc-side">${frames}${nextCard}</div></section>`;
+}
+// The countdowns tick every second while the home is open, and the card is drawn again once one of them runs out
+// or a mode's last 24 hours begin
+setInterval(() => {
+  const card = $("#patchCard");
+  if (!card || document.hidden) return;
+  let due = [...card.querySelectorAll("[data-alert]")].some(el => Date.now() >= Number(el.dataset.alert));
+  for (const el of card.querySelectorAll("[data-until]")) {
+    const ms = Number(el.dataset.until) - Date.now();
+    if (ms <= 0) due = true;
+    else el.textContent = countdown(ms, "sec" in el.dataset);
+  }
+  if (due) card.outerHTML = homePatch();
+}, 1e3);
 /* ---------- modes: pages of the recurring game modes (/modes) and the One-Time Rewards checklist (/one-time), from data/modes-data.js ---------- */
 // Address of each mode page, by its key in ROUND_MODES. Known before the data loads, for the side menu and the search
 const MODE_PAGES = [["warzone", "warzone"], ["ppc", "phantom-pain-cage"], ["clash", "clash-reflection"], ["nrp", "norman-revival-plan"]];
@@ -2759,7 +2925,7 @@ function modesIndex() {
       <span class="mode-tile-round">${t(mode.weekly ? "Weekly" : "Every 14 days")} · ${modeRoundText(key)}</span></span></a>`;
   };
   // Published with the modes already live; the others and One-Time Rewards show only on the local site (MODES_DRAFT)
-  const oneTime = MODES_DRAFT ? `<a class="mode-tile" href="/one-time"><span class="mode-tile-art">${pic(`${CALC_ART}/black-card.png`)}</span>
+  const oneTime = MODES_DRAFT ? `<a class="mode-tile" href="/one-time"><span class="mode-tile-art">${pic("assets/icons/one-time.png")}</span>
       <span class="mode-tile-tx"><b>${t("One-Time Rewards")}</b><small>${t("Black Cards and tickets from the story and challenges, each paid only once, with a checklist of what you already claimed.")}</small></span></a>` : "";
   return `${modesHead("Game Modes", MODES_DRAFT ? t("Rules, effects and rewards of the modes that come back every week or two, and a checklist of the rewards you only get once.") : t("Rules, effects and rewards of the modes that come back every week or two."))}
     <div class="mode-tiles">${MODE_PAGES.filter(([key]) => modeLive(key)).map(([key]) => card(key)).join("")}${oneTime}</div>`;
@@ -5516,7 +5682,7 @@ function searchData() {
     // Built from ROUND_MODES, not from data/modes-data.js: the list is kept from the first search, which can come before that file loads
     ...ROUND_MODES.filter(mode => modeLive(mode.key)).map(mode => ({ label: t(mode.name), kind: t("Game mode"), href: modeHref(mode.key), art: mode.art, desc: both(mode.name) })),
     { label: t("Game Modes"), kind: t("Page"), href: "/modes", art: "", desc: both("Game Modes") },
-    ...MODES_DRAFT ? [{ label: t("One-Time Rewards"), kind: t("Page"), href: "/one-time", art: `${CALC_ART}/black-card.png`, desc: both("One-Time Rewards Black Cards checklist") }] : [],
+    ...MODES_DRAFT ? [{ label: t("One-Time Rewards"), kind: t("Page"), href: "/one-time", art: "assets/icons/one-time.png", desc: both("One-Time Rewards Black Cards checklist") }] : [],
     ...Object.entries(PAGES).flatMap(([path, ids]) => ids.flatMap(id => (COMPS[id].variants || [{ id, name: COMPS[id].name }]).map(v =>
       ({ label: v.name, kind: t("Team · {name}", { name: COMPS[id].name }), href: buildHref(path, v.id), art: "", team: true }))))
   ];

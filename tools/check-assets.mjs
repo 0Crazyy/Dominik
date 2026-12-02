@@ -157,7 +157,7 @@ function check() {
   }
   for (const e of d.ENERGY) use(`assets/energy-type/${e}.png`, "ícones de Energy Type");
   for (const e of [...d.EFFECT, ...d.SPECIAL_EFFECT]) use(`assets/effects/${e}.png`, "ícones de Effect");
-  for (const file of ["app.js", "index.html", "style.css"]) literalPaths(file).forEach(path => use(path, file));
+  for (const file of ["app.js", "index.html", "style.css", "data/calculator-data.js"]) literalPaths(file).forEach(path => use(path, file));
 
   // Game modes and One-Time Rewards (data/modes-data.js): portraits of the Warzone supports, weakness icons and checklist ids
   const modes = vm.runInNewContext(`${read("data/modes-data.js")}\n;({ MODES_INFO, WARZONE_ZONES, WARZONE_SUPPORTS, PPC_BOSSES, PPC_SCORE, ONE_TIME })`);

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Refreshes calculator-data.js with the patch income in the RESUME tab of the spreadsheet.
 // Run it when a new patch shows up there: node tools/update-calculator.mjs
-// Dates, rank and income come from the sheet, and "daily", "weekly", "fortnightly" and "events" from the tab of each patch. "frame" and the collab rows are written by hand in calculator-data.js,
+// Dates, rank and income come from the sheet, and "daily", "weekly", "fortnightly" and "events" from the tab of each patch. "frame", the fields in HAND_FIELDS and the collab rows are written by hand in calculator-data.js,
 // because the sheet shows frames as pictures there: a new patch comes in with no frame, so fill it in after running this.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -12,9 +12,13 @@ const SHEET = "1h1fmMIC0zn_XPgAP8iVCEoNGgFV_DQ2-S44JNqErXFw";
 const RANGE = "F19:S60";
 const FILE = join(dirname(fileURLToPath(import.meta.url)), "..", "data", "calculator-data.js");
 const HEADER = `// Patch income for the BC calculator, from the RESUME tab of the spreadsheet.
-// Refresh it with: node tools/update-calculator.mjs     (frame and collab rows are kept, the rest is replaced)
+// Refresh it with: node tools/update-calculator.mjs     (frame, version, banner, endTime and collab rows are kept, the rest is replaced)
 // Rows with forecast: true are not in the sheet: the tool works them out from the same period a year before.
 `;
+// Written by hand for the patch card of the home (homePatch in app.js), and kept when a patch is refreshed: the game's
+// version ("4.9.0"), the patch banner (an image in assets/patches/) and the UTC hour the patch ends on its "end" day ("23:00"),
+// as the patch poster shows it. Each one is optional: the card leaves out what a patch doesn't have
+const HAND_FIELDS = ["version", "banner", "endTime"];
 // Names the site shows instead of the sheet's, and the frames expected after the last patch of the sheet, in order
 const SHEET_NAMES = {};
 const NEXT_FRAMES = ["Chrome", "Jetavie"];
@@ -160,7 +164,8 @@ for (const row of rows) {
   } else {
     const frame = before ? before.frame : waiting.shift()?.frame ?? "";
     if (!frame && !row.predicted) missing.push(row.patch);
-    merged.push({ ...row, ...income, frame });
+    const hand = Object.fromEntries(HAND_FIELDS.filter(key => before?.[key]).map(key => [key, before[key]]));
+    merged.push({ ...row, ...income, frame, ...hand });
   }
   for (let i = at + 1; at >= 0 && old[i]?.collab; i++) merged.push(old[i]);
 }
