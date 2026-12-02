@@ -2063,11 +2063,11 @@ const WARZONE_GRADES = [
   ["Hero", { demotion: 600, defending: 720, promotion: 900 }],
   ["Legend", { demotion: 1000, defending: 1200 }]
 ];
-const WARZONE_RESULTS = { demotion: "Demotion", defending: "Defending", promotion: "Promotion" };
-// The vouchers of one week for a choice kept as "Hero|defending", or null for the spreadsheet's own count
+// The vouchers of one week for a choice kept as "Hero|defending", or null for the spreadsheet's own count. The Planner offers only
+// Defending, the result a player keeps week after week: a choice saved with another result goes back to the spreadsheet
 const warzoneWeek = choice => {
   const [squad, result] = (choice || "").split("|");
-  return WARZONE_GRADES.find(([name]) => name === squad)?.[1][result] ?? null;
+  return result === "defending" ? WARZONE_GRADES.find(([name]) => name === squad)?.[1].defending ?? null : null;
 };
 // A patch with the Warzone rank picked in the Planner: its weeks of vouchers replace the spreadsheet's, in the mode, the weekly
 // income and the total alike, so every count after this (income left, rounds, plans) follows
@@ -2451,9 +2451,9 @@ function calculatorPage() {
           ${ownedBox(runningPatch(patches, today))}
           <div class="calc-checks">${option("calibration", "Calibration mode", "Counts each weapon at double cost")}${option("useVouchers", "Buy missing Shards with Vouchers", "120 Vouchers per 6★ Weapon Resonance Shard", CURRENCIES.find(c => c.key === "shard").art)}</div>
           <label class="calc-field calc-warzone"><span class="has-icon">${calcIcon(`${CALC_ART}/mode-warzone.png`)}${t("Warzone rank")}</span>
-            <select data-warzone aria-label="${t("Warzone rank")}"><option value="">${t("As in the spreadsheet")}</option>${WARZONE_GRADES.flatMap(([squad, pay]) => Object.entries(pay).map(([result, n]) =>
-              `<option value="${squad}|${result}"${calc.warzone === `${squad}|${result}` ? " selected" : ""}>${esc(t("{squad} · {result} · {n}", { squad: t(squad), result: t(WARZONE_RESULTS[result]), n: amount(n) }))}</option>`)).join("")}</select>
-            <small>${t("Trade Vouchers a week, by your squad and where you finish in it")}</small></label>
+            <select data-warzone aria-label="${t("Warzone rank")}"><option value="">${t("As in the spreadsheet")}</option>${WARZONE_GRADES.map(([squad, pay]) =>
+              `<option value="${squad}|defending"${calc.warzone === `${squad}|defending` ? " selected" : ""}>${esc(t("{squad} · {n}", { squad: t(squad), n: amount(pay.defending) }))}</option>`).join("")}</select>
+            <small>${t("Trade Vouchers a week for keeping your place in the squad (Defending)")}</small></label>
           <button class="tool calc-clear" type="button" data-calc-clear>${t("Clear all")}</button>
         </section>
         <div class="calc-center">
@@ -2482,7 +2482,7 @@ function calculatorPage() {
           ["Tactical Assessment", t(`Basic Intel is free and counts in every patch. Encrypted and Top-Secret Pass pay their rewards over levels 1 to {top}. Type the level you have reached in each patch's card: Basic Intel and a pass bought in that patch pay only the levels above it, so use 0 for a patch you start from scratch.`, { top: INTEL_TOP })],
           ["Already bought", t("A daily pass bought before today pays only its days still to come, and they run before any copy planned now: set the day in its row in the first patch card. A round of Warzone, Phantom Pain Cage, Norman Revival Plan or Clash Reflection that already reset can still be played, so it counts as income left until you tick it as done.")],
           ["Patch income", t("Only the highest difficulty of each mode counts.")],
-          ["Warzone rank", t("Warzone pays Trade Vouchers by your squad and where you finish in it, every week. The spreadsheet counts one fixed amount; pick your usual result under the starting balance to count what it pays instead (the game's Grade Reward screen, levels 80 to 120).")],
+          ["Warzone rank", t("Warzone pays Trade Vouchers by your squad and where you finish in it, every week. The spreadsheet counts one fixed amount; pick your squad under the starting balance to count what it pays for keeping your place in it (Defending) instead (the game's Grade Reward screen, levels 80 to 120).")],
           ["RC prices", t("From Codashop ({us} · {br}) on {date}: the cheapest mix of its packs, at the lowest price each pack is listed for. They change often, so treat them as an estimate.", { us: `<a href="${RC_STORE.USD}" target="_blank" rel="noopener noreferrer">US</a>`, br: `<a href="${RC_STORE.BRL}" target="_blank" rel="noopener noreferrer">${t("Brazil")}</a>`, date: RC_PRICES_DATE })]
         ])}</section>`)}
         ${calcMore("Predicted patches", `<section class="calc-card">
