@@ -2056,18 +2056,23 @@ function patchTime(patch, today) {
 const WEEKLY_MODES = [{ key: "warzone", name: "Warzone", art: `${CALC_ART}/mode-warzone.png` }, { key: "ppc", name: "Phantom Pain Cage", art: `${CALC_ART}/mode-ppc.png` }];
 const ROUND_MODES = [...WEEKLY_MODES.map(mode => ({ ...mode, weekly: true })), ...FORTNIGHTLY];
 // Trade Vouchers a week of Warzone pays by squad and result, from the game's Grade Reward screen (levels 80-120, 2026-12).
-// Elite can't be demoted and Legend can't be promoted. The spreadsheet counts one fixed amount instead
+// Elite can't be demoted and Legend can't be promoted. The spreadsheet counts one fixed amount instead.
+// The third value is what the squad's Mission Rewards (score milestones, reset every run) pay in Trade Vouchers, from the
+// GRAY RAVENS wiki (War Zone, "Mission Rewards", one tab per squad) and the "Weekly Income" spreadsheet, which adds the same amounts
 const WARZONE_GRADES = [
-  ["Elite", { defending: 225, promotion: 300 }],
-  ["Leader", { demotion: 340, defending: 420, promotion: 540 }],
-  ["Hero", { demotion: 600, defending: 720, promotion: 900 }],
-  ["Legend", { demotion: 1000, defending: 1200 }]
+  ["Elite", { defending: 225, promotion: 300 }, 60],
+  ["Leader", { demotion: 340, defending: 420, promotion: 540 }, 150],
+  ["Hero", { demotion: 600, defending: 720, promotion: 900 }, 200],
+  ["Legend", { demotion: 1000, defending: 1200 }, 300]
 ];
+// One week of a squad and result: its grade reward plus all its Mission Rewards
+const warzonePay = ([, pay, missions], result) => pay[result] === undefined ? null : pay[result] + missions;
 // The vouchers of one week for a choice kept as "Hero|defending", or null for the spreadsheet's own count. The Planner offers only
 // Defending, the result a player keeps week after week: a choice saved with another result goes back to the spreadsheet
 const warzoneWeek = choice => {
   const [squad, result] = (choice || "").split("|");
-  return result === "defending" ? WARZONE_GRADES.find(([name]) => name === squad)?.[1].defending ?? null : null;
+  const grade = WARZONE_GRADES.find(([name]) => name === squad);
+  return result === "defending" && grade ? warzonePay(grade, "defending") : null;
 };
 // A patch with the Warzone rank picked in the Planner: its weeks of vouchers replace the spreadsheet's, in the mode, the weekly
 // income and the total alike, so every count after this (income left, rounds, plans) follows
@@ -2451,9 +2456,9 @@ function calculatorPage() {
           ${ownedBox(runningPatch(patches, today))}
           <div class="calc-checks">${option("calibration", "Calibration mode", "Counts each weapon at double cost")}${option("useVouchers", "Buy missing Shards with Vouchers", "120 Vouchers per 6★ Weapon Resonance Shard", CURRENCIES.find(c => c.key === "shard").art)}</div>
           <label class="calc-field calc-warzone"><span class="has-icon">${calcIcon(`${CALC_ART}/mode-warzone.png`)}${t("Warzone rank")}</span>
-            <select data-warzone aria-label="${t("Warzone rank")}"><option value="">${t("As in the spreadsheet")}</option>${WARZONE_GRADES.map(([squad, pay]) =>
-              `<option value="${squad}|defending"${calc.warzone === `${squad}|defending` ? " selected" : ""}>${esc(t("{squad} · {n}", { squad: t(squad), n: amount(pay.defending) }))}</option>`).join("")}</select>
-            <small>${t("Trade Vouchers a week for keeping your place in the squad (Defending)")}</small></label>
+            <select data-warzone aria-label="${t("Warzone rank")}"><option value="">${t("As in the spreadsheet")}</option>${WARZONE_GRADES.map(grade =>
+              `<option value="${grade[0]}|defending"${calc.warzone === `${grade[0]}|defending` ? " selected" : ""}>${esc(t("{squad} · {n}", { squad: t(grade[0]), n: amount(warzonePay(grade, "defending")) }))}</option>`).join("")}</select>
+            <small>${t("Trade Vouchers a week for keeping your place in the squad (Defending), with its Mission Rewards")}</small></label>
           <button class="tool calc-clear" type="button" data-calc-clear>${t("Clear all")}</button>
         </section>
         <div class="calc-center">
@@ -2482,7 +2487,7 @@ function calculatorPage() {
           ["Tactical Assessment", t(`Basic Intel is free and counts in every patch. Encrypted and Top-Secret Pass pay their rewards over levels 1 to {top}. Type the level you have reached in each patch's card: Basic Intel and a pass bought in that patch pay only the levels above it, so use 0 for a patch you start from scratch.`, { top: INTEL_TOP })],
           ["Already bought", t("A daily pass bought before today pays only its days still to come, and they run before any copy planned now: set the day in its row in the first patch card. A round of Warzone, Phantom Pain Cage, Norman Revival Plan or Clash Reflection that already reset can still be played, so it counts as income left until you tick it as done.")],
           ["Patch income", t("Only the highest difficulty of each mode counts.")],
-          ["Warzone rank", t("Warzone pays Trade Vouchers by your squad and where you finish in it, every week. The spreadsheet counts one fixed amount; pick your squad under the starting balance to count what it pays for keeping your place in it (Defending) instead (the game's Grade Reward screen, levels 80 to 120).")],
+          ["Warzone rank", t("Warzone pays Trade Vouchers by your squad and where you finish in it, every week. The spreadsheet counts one fixed amount; pick your squad under the starting balance to count what it pays for keeping your place in it (Defending) instead (the game's Grade Reward screen, levels 80 to 120), plus the Trade Vouchers of the squad's Mission Rewards, which pay for reaching score goals in each run.")],
           ["RC prices", t("From Codashop ({us} · {br}) on {date}: the cheapest mix of its packs, at the lowest price each pack is listed for. They change often, so treat them as an estimate.", { us: `<a href="${RC_STORE.USD}" target="_blank" rel="noopener noreferrer">US</a>`, br: `<a href="${RC_STORE.BRL}" target="_blank" rel="noopener noreferrer">${t("Brazil")}</a>`, date: RC_PRICES_DATE })]
         ])}</section>`)}
         ${calcMore("Predicted patches", `<section class="calc-card">
@@ -2767,9 +2772,9 @@ function exactTime(ms) {
 // The rewards a mode's chip shows for one round: Black Cards, tickets and vouchers (no shards)
 const ROUND_COINS = CURRENCIES.filter(c => c.key !== "shard");
 // Warzone's Trade Vouchers depend on the squad and the place in it, so its chip shows the range: the game's Grade Reward screen
-// (WARZONE_GRADES) pays from 225 (Elite, Defending) to 1,200 (Legend, Defending): the chip shows that range. Its Black Cards come from
+// (WARZONE_GRADES), with each squad's Mission Rewards, pays from 285 (Elite, Defending) to 1,500 (Legend, Defending): the chip shows that range. Its Black Cards come from
 // the weekly missions, whatever the rank (modes-data.js), and stay as the Planner counts them
-const WARZONE_VOUCHERS = (all => [Math.min(...all), Math.max(...all)])(WARZONE_GRADES.flatMap(([, pay]) => Object.values(pay)));
+const WARZONE_VOUCHERS = (all => [Math.min(...all), Math.max(...all)])(WARZONE_GRADES.flatMap(grade => Object.keys(grade[1]).map(result => warzonePay(grade, result))));
 const roundRange = (key, pay) => key === "warzone" ? { ...pay, voucher: WARZONE_VOUCHERS } : pay;
 // The resets of the card: each with its name, the moment it comes, and its art. A mode's chip ("mode") also carries what one round
 // pays in this patch (roundPay, as the Planner counts it) and, when "at" is its deadline, the moment its last 24 hours begin, unless the
