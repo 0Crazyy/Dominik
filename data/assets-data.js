@@ -16,7 +16,7 @@ const MEMORY_EFFECTS = {
   "Chang Wuzi": ["Physical DMG increases by 10%", "Harmonic Orbs' Base DMG increases by 100%. The effect of Piercing Blow launched by Hanying: Solacetune increases by 20%. Upon quitting the Lunartone Field, the field will still exist for 12s and deal 50% Physical DMG to enemies within it once every second."],
   "Charlotte": ["Basic Attacks deal 5% more DMG. ATK increases by 7%.", "Glowing Lanternlight deals 50% more Base DMG. Afterglow Shadow deals 100% more Base DMG. Every time upon entering Luminous Realm, rearranges the Signal Orbs when casting Glowing Lanternlight."],
   "Chen Jiyuan": ["ATK increases by 3% and Ice DMG increases by 7%", "Extra DMG Bonus increases by 10%. Attacking a target will inflict them with Frost, reducing their Ice Resistance by 15% for 8s (10s cooldown on the same target). Attacking targets affected by Frost will trigger an Icy Blast that deals 600% Ice DMG (6s cooldown on the same target)."],
-  "Chaos": ["ATK increases by [r]5%[/r] and Nihil DMG increases by [r]5%[/r].", "[r]Prayer[/r] and [r]Glory[/r] gained from pinging Signal Orbs increase by [r]50%[/r]. Base DMG of the [r]I Among All Things[/r] follow-ups increases by [r]36%[/r]."], // CN beta, see BETA_PREVIEW
+  "Chaos": ["ATK increases by [r]5%[/r]. Nihil DMG increases by [r]5%[/r].", "Consuming Signal Orbs increases the amount of [r]Prayer[/r] and [r]Glory[/r] gained by [r]50%[/r]. Base DMG of the Follow-Up Attack from [r]I Among All Things[/r] increases by [r]36%[/r]."], // CN beta, see BETA_PREVIEW
   "Cleopatra": ["Nihil DMG increases by 10%", "Gains Eclipse Points 100% faster. Luna: Oblivion gains 30% Extra DMG Bonus when in Main Sequence/Finality."],
   "Clusius": ["Fire DMG increases by 5% and Ignition DMG increases by 10%.", "When casting a Signature Move, ATK increases by 5% and Ignition DMG increases by 10% for 10s. Duration resets every time it is triggered."],
   "Cogito": ["ATK increases by 5% and Lightning DMG and Glaciation DMG increase by 5%.", "Extra DMG of Delve, Manifest, Deflect, Infuse, and Recede increases by 100%."],
@@ -508,7 +508,7 @@ const WEAPONS = [
   ["Ayla: Brilliance", "Faded Color", "Scythe", "ayla-brilliance/Arma - Ayla Brilliance (5).png", "QTEs and 3-Pings grant 10% Extra DMG Bonus for 4s; further triggers refresh the duration."],
   ["Bianca: Crepuscule", "Aurora", "Lashblade", "bianca-crepuscule/Arma - Bianca Crepuscule.png", "ATK increases by 10%. Gains 1 Signal Orb for every 3 Commandment consumed, up to 12 per entry."],
   ["Bridget: Ardeo", "Everburning Ray", "Tactical Tonfas", "bridget-ardeo/Arma - Bridget (5).png", "Grants +10% Fire DMG."],
-  ["Chaos", "Judgment of Atropos", "Chrono Spindle", "chaos/Arma - Chaos.webp", "ATK increases by [r]10%[/r]. Casting [r]Butterfly Effect[/r] or [r]Absolute Annihilation[/r] grants [r]12[/r] extra Signature Energy. [r]Arrival of Fate[/r] and [r]I Among All Things[/r] deal [r]30%[/r] more DMG. The first [r]I Among All Things[/r] of each entry grants [r]3[/r] same-color Signal Orbs."], // CN beta, see BETA_PREVIEW
+  ["Chaos", "Judgment of Atropos", "Chrono Spindle", "chaos/Arma - Chaos.webp", "ATK increases by [r]10%[/r]. Casting [r]Butterfly Effect[/r] or [r]Absolute Annihilation[/r] additionally grants [r]12[/r] Signature Energy. DMG dealt by [r]Arrival of Fate[/r] and [r]I Among All Things[/r] increases by [r]30%[/r]. Casting [r]I Among All Things[/r] for the first time in each entry grants [r]3[/r] Signal Orbs of the same color."], // CN beta, see BETA_PREVIEW
   ["Chrome: Glory", "Apollo", "Gunblade", "chrome-glory/Arma - Chrome Glory.png", "Ice DMG increases by 15%, QTE and any 3-Ping skill can trigger Frost Corrosion."],
   ["Dante", "Devil Sword Dante", "Devil Sword", "dante/Arma - Dante.png", "ATK increases by 10%. After casting SDT - Sin Inferno or SDT - Final Judgement, gains a Signal Orb and converts the remaining SDT into DT. For every 30 SDT converted, additionally gains a Signal Orb. When more than 60 SDT is converted, gains 6 Devil Arm Energy."],
   ["Discord: Secator", "Spinebreaker", "Scissors", "discord-secator/Arma - Discord (5).png", "Grants +10% Physical DMG."],
@@ -1236,7 +1236,7 @@ const MEMORY_RESONANCE_EFFECTS = {
 const LEADER_SKILLS = {
   "Adelyde: Anabasis": ["Leader - Torch Guardian", "Increases all team members' ATK by 10% and Overlinkers' Drk DMG and Ultima Slash DMG by 5%."],
   "Bianca: Crepuscule": ["Leader - Twilight's Decree", "Increases Dark DMG and Raydiance DMG of all members by 10%. Increases ATK of all Attackers in the team by 10%."],
-  "Chaos": ["Leader - Harmony of All", "Increases Nihil DMG of all members by 10%. Increases ATK of all Originators in the team by 20%."],
+  "Chaos": ["Leader - Harmony of All", "Nihil DMG of all members increases by 10%. ATK of all Originator members in the team increases by 20%."],
   "Hanying: Solacetune": ["Leader - Awakened Strings", "Increases Physical DMG of all members by 10%. Increases DMG of all Tank Omniframes in the team by 5%."],
   "Helentine: Lacrimosa": ["Leader - Fading Fern", "All members' ATK increases by 10%. All Amplifiers' Lightning DMG and Glaciation DMG increase by 5%."],
   "Kamui: Aeternion": ["Leader - Solar Wind", "Increases Fire DMG and Plasma Beam DMG of all members by 10%. Increases DMG of all Breaker Omniframes in the team by 5%."],
@@ -1357,13 +1357,44 @@ const PHYLOTREE = ["Liv: Limpidity", "Lucia: Inverse Crown", "Chaos"];
 
 // Skills from a CN test server, before Global has them. The construct page shows a warning above them: on every tab ("all")
 // or only on the listed skill tabs. cn: the Chinese name beside each unofficial English name. gear: [kind, name, Chinese name, text]
+// version: the beta version the texts follow. changes: what that version changed, by skill name, shown under the skill
 const BETA_PREVIEW = {
   "Chaos": {
     groups: "all",
+    version: "V2.0",
+    // What this version changed, by skill (betaInline in app.js): [note, snippet or snippets where it happened, "new" or "changed"].
+    // The note's number is its place in the list, and the tag in the skill text shows the same number
+    changes: {
+      "Origin of All Things": [
+        ["Butterfly Effect: DMG 3920% → 4400%.", "Charges power before thrusting forward", "changed"],
+        ["Butterfly Effect: DMG passed from the projection to the original target 20% → 24%.", "When the projection takes DMG", "changed"],
+        ["Absolute Annihilation: DMG 3720% → 4200%.", "Spins the weapon to attack enemies", "changed"],
+        ["Absolute Annihilation: Execution DMG 360% → 680% every 0.5 seconds.", "Enemies affected by [r]Execution[/r] take", "changed"],
+        ["Divine Execution: total DMG 5900% → 6200%.", "Continuously consumes [r]Omen Orbs[/r]", "changed"],
+        ["Enlighten All Ages: DMG 5070% → 5330%.", "Inserts the weapon into a portal", "changed"],
+        ["Unstable Beacon (new effect): while a projection extracted by Butterfly Effect exists, Base DMG Efficiency against the Equilibrium Field increases by another 30%.", "When a projection extracted by [r]Butterfly Effect[/r] exists", "new"]
+      ],
+      "All Things Return to Void": [
+        ["All Wishes Return to Void: DMG 2600% → 3000%.", "Tears open a dimensional gate", "changed"],
+        ["Arrival of Fate: DMG 3000% → 3600%.", "Unleashes the power of the six wings", "changed"],
+        ["Arrival of Fate (new effect): holding the Omen Orb plays the Glorious Arrival animation without triggering Time Lag Calculation.", "Holding the [r]Omen Orb[/r] plays", "new"],
+        ["I Among All Things: DMG 1950% → 2250%.", "Transforms into [r]Glory Incarnate Form[/r] and deals", "changed"],
+        ["I Among All Things: the Arrival of Fate follow-ups deal 720% → 920% each.", "each dealing [r]920%[/r]", "changed"],
+        ["I Among All Things (new text): the total DMG of the follow-ups, up to 1200% after Sealed Words and 11040% after Arrival of Fate.", ["dealing up to [r]1200%[/r]", "dealing up to [r]11040%[/r]"], "new"]
+      ],
+      "Chaos of All Dreams": [
+        ["Lv. 2 (new effect): each of the first cast of Eternal Void and Enlighten All Ages in each entry resets the Matrix cooldown and immediately triggers it.", "Each of the first cast of [r]Eternal Void[/r]", "new"]
+      ],
+      "Primordial Creation": [
+        ["Lv. 1: the decrease of the Fading Wish and Dimming Mercy DMG reduction 20% → 10%.", "Decreases the DMG Reduction effect", "changed"],
+        ["Lv. 2: Execution DMG 720% → 880%.", "Increases DMG [r]Execution[/r] effect", "changed"],
+        ["Lv. 2 (new effect): the extra Base DMG Efficiency against the Equilibrium Field while a Butterfly Effect projection exists 30% → 50%.", "When a projection extracted by [r]Butterfly Effect[/r] exists", "new"]
+      ]
+    },
     // The video shows its Class at Lv.19: only the Extra DMG bonus scales (20.59%); these stay as they are
     fixed: { Class: ["200", "40", "60"] },
     source: [["CN Beta Translation (community doc)", "https://docs.google.com/document/d/1l1KkKgN0LrVBU5uCPYtHtom4N0QBc6n7i7wBlRZoSDo/edit?tab=t.an6j4hd3uftp#heading=h.l6kcznu1n792"], ["CN test-server showcase by -阿呆蛙之神-", "https://b23.tv/yhSSgof"], ["Official info: @PGR_GLOBAL", "https://x.com/PGR_GLOBAL"]],
-    note: "Names and skill values (Lv.18) follow the community CN Beta Translation doc.",
+    note: "Names and skill values (Lv.18) follow the community CN Beta Translation doc. The changes of each beta version are listed under the skills they touch.",
     cn: {
       "Judgment Fall": "命数裁落", "Resonant Revelation": "齐响默示", "Woven Judgment": "织罗裁相", "Divine Rite": "圣秘行仪",
       "Origin of All Things": "万数真源", "All Things Return to Void": "万象终归空无", "Fate Severance": "定命圣别",
@@ -1386,7 +1417,21 @@ const BETA_PREVIEW = {
   "Ishmael: Parhelion": {
     groups: ["Leap"],
     source: [["CN Beta Translation (community doc)", "https://docs.google.com/document/d/1l1KkKgN0LrVBU5uCPYtHtom4N0QBc6n7i7wBlRZoSDo/edit?tab=t.an6j4hd3uftp#heading=h.l6kcznu1n792"], ["CN beta screenshots"]],
-    note: "Leap Skills shown at total level 18. Names and texts follow the community CN Beta Translation doc, with Stellar Reversal as changed in Beta V2.",
+    note: "Leap Skills shown at total level 18. Names and texts follow the community CN Beta Translation doc.",
+    version: "V2.0",
+    changes: {
+      "Stellar Reversal": [
+        ["Time Lag Calculation now triggers on a Dimensional Collapse that consumed 360 Collapse Points, once per entry (before: during the first two Dimensional Collapse casts of each entry).", "If [r]360[/r] [r]Collapse Points[/r] were consumed when casting", "changed"]
+      ],
+      "Voyage Across the Void": [
+        ["Level 18 (new effect): if both teammates have Nihil as their original element, DMG of all of Ishmael's skills increases by 50% (moved from Death of Dark Star).", "If both teammates have Nihil", "new"]
+      ],
+      "Death of Dark Star": [
+        ["Galactic Blessing extending Hyperspace Realm by 3 seconds now needs both teammates to have Nihil as their original element.", "If both teammates have Nihil", "changed"],
+        ["Level 18: Extra DMG of Prime Entity and Silent Punishment 50% → 35%.", "Extra DMG of [Signature Move – [r]Prime Entity[/r]]", "changed"],
+        ["Removed from Level 18: the 50% DMG bonus to all of Ishmael's skills, now in Voyage Across the Void."]
+      ]
+    },
     cn: { "Stellar Reversal": "星影洄光", "Voyage Across the Void": "虚界巡行", "Death of Dark Star": "死星黯灭" }
   }
 };

@@ -33,8 +33,8 @@ const TEAM_EFFECTS = {
       { kind: "passive", to: "team", text: "Increases ATK of all Attackers in the team by 10%.", buffs: [{ stat: "ATK", value: 10, class: "Attacker" }] }
     ],
     "Chaos": [
-      { kind: "passive", to: "team", text: "Increases Nihil DMG of all members by 10%.", buffs: [{ stat: "Nihil DMG", value: 10 }] },
-      { kind: "passive", to: "team", text: "Increases ATK of all Originators in the team by 20%.", buffs: [{ stat: "ATK", value: 20, class: "Originator" }] }
+      { kind: "passive", to: "team", text: "Nihil DMG of all members increases by 10%.", buffs: [{ stat: "Nihil DMG", value: 10 }] },
+      { kind: "passive", to: "team", text: "ATK of all Originator members in the team increases by 20%.", buffs: [{ stat: "ATK", value: 20, class: "Originator" }] }
     ],
     "Hanying: Solacetune": [
       { kind: "passive", to: "team", text: "Increases Physical DMG of all members by 10%.", buffs: [{ stat: "Physical DMG", value: 10 }] },
@@ -230,11 +230,11 @@ const TEAM_EFFECTS = {
     },
     "Chaos": {
       2: [
-        { kind: "passive", to: "self", text: "ATK increases by 5% and Nihil DMG increases by 5%.", buffs: [{ stat: "ATK", value: 5 }, { stat: "Nihil DMG", value: 5 }], draft: true }
+        { kind: "passive", to: "self", text: "ATK increases by 5%. Nihil DMG increases by 5%.", buffs: [{ stat: "ATK", value: 5 }, { stat: "Nihil DMG", value: 5 }], draft: true }
       ],
       4: [
-        { kind: "active", to: "self", text: "Prayer and Glory gained from pinging Signal Orbs increase by 50%.", buffs: [], draft: true },
-        { kind: "passive", to: "self", text: "Base DMG of the I Among All Things follow-ups increases by 36%.", buffs: [], draft: true }
+        { kind: "active", to: "self", text: "Consuming Signal Orbs increases the amount of Prayer and Glory gained by 50%.", buffs: [], draft: true },
+        { kind: "passive", to: "self", text: "Base DMG of the Follow-Up Attack from I Among All Things increases by 36%.", buffs: [], draft: true }
       ]
     },
     "Cleopatra": {
@@ -944,9 +944,9 @@ const TEAM_EFFECTS = {
     ],
     "Judgment of Atropos": [
       { kind: "passive", to: "self", text: "ATK increases by 10%.", buffs: [{ stat: "ATK", value: 10 }], draft: true },
-      { kind: "active", to: "self", text: "Casting Butterfly Effect or Absolute Annihilation grants 12 extra Signature Energy.", buffs: [], draft: true },
-      { kind: "passive", to: "self", text: "Arrival of Fate and I Among All Things deal 30% more DMG.", buffs: [], draft: true },
-      { kind: "passive", to: "self", text: "The first I Among All Things of each entry grants 3 same-color Signal Orbs.", buffs: [], draft: true }
+      { kind: "active", to: "self", text: "Casting Butterfly Effect or Absolute Annihilation additionally grants 12 Signature Energy.", buffs: [], draft: true },
+      { kind: "passive", to: "self", text: "DMG dealt by Arrival of Fate and I Among All Things increases by 30%.", buffs: [], draft: true },
+      { kind: "passive", to: "self", text: "Casting I Among All Things for the first time in each entry grants 3 Signal Orbs of the same color.", buffs: [], draft: true }
     ],
     "Apollo": [
       { kind: "active", to: "self", text: "Ice DMG increases by 15%, QTE and any 3-Ping skill can trigger Frost Corrosion.", buffs: [{ stat: "Ice DMG", value: 15 }], draft: true }
@@ -3031,7 +3031,7 @@ const TEAM_EFFECTS = {
     "Chaos": [
       { kind: "passive", to: "self", text: "Extra DMG Bonus increases by 20%.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }] },
       { kind: "passive", to: "team", text: "Elemental Resistance Reduction and Elemental DMG Bonus effects applied by team members are converted into All Elemental Resistance Reduction and All Elemental DMG Bonus effects, respectively.", buffs: [] },
-      { kind: "conditional", to: "team", text: "- When Chaos is in the team, if exactly one of the other members is a non-Nihil-type character, and is not an Attacker, Annihilator, or Vanguard, that character gains the Nihil's Blessing effect: They are treated as a Nihil-type character, and all Elemental DMG they deal is converted into Nihil DMG.", buffs: [] },
+      { kind: "conditional", to: "team", text: "When Chaos is in the team, if exactly one of the other members is a non-Nihil-type character, and is not an Attacker, Annihilator, or Vanguard, that character gains the Nihil’s Blessing effect: They are treated as a Nihil-type character, and all Elemental DMG they deal is converted into Nihil DMG.", buffs: [] },
       { kind: "conditional", to: "team", text: "Their Base DMG efficiency against Equilibrium Field increases to 200%. 6 seconds after entry, that character enters Fading Wish State, reducing their DMG dealt by 40%. 10 seconds after entry, that character transitions into Dimming Mercy State, reducing their DMG dealt by 60%.", buffs: [] },
       { kind: "conditional", to: "team", text: "Leaving the field clears these States.", buffs: [] }
     ],
@@ -3317,8 +3317,8 @@ const TEAM_EFFECTS = {
       { kind: "active", to: "team", text: "With the Ultima Slash effect, allies healed by Adelyde gain the Steadfast Edge effect, which increases Ultima Slash DMG by 10%.", buffs: [{ stat: "Ultima Slash DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS", draft: true }
     ],
     "Chaos": [
-      { kind: "passive", to: "self", text: "Butterfly Effect and Absolute Annihilation Extra DMG increases by 80%.", buffs: [{ stat: "Extra DMG Bonus", value: 80 }], skill: "SSS+ Rank", rank: "SSS3", draft: true },
-      { kind: "passive", to: "team", text: "Extra DMG of All Wishes Return to Void increases by 65%, and of I Among All Things by 40%.", buffs: [{ stat: "Extra DMG Bonus", value: 65 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "passive", to: "self", text: "Extra DMG Bonus of Butterfly Effect and Absolute Annihilation increases by 80%.", buffs: [{ stat: "Extra DMG Bonus", value: 80 }], skill: "SSS+ Rank", rank: "SSS3", draft: true },
+      { kind: "passive", to: "team", text: "Extra DMG Bonus of All Wishes Return to Void increases by 65%.", buffs: [{ stat: "Extra DMG Bonus", value: 65 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
     ],
     "Hanying: Solacetune": [
       { kind: "active", to: "enemy", text: "Inflicts Piercing Blow on enemies within the field every second, reducing their Physical Defense by 20% for 8s; inflicts Penetrating Pivot, reducing their Physical Resistance by 10% for 8s.", buffs: [{ stat: "Physical Resistance", value: -10 }], skill: "Core" },

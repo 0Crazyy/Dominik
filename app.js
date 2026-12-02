@@ -3957,12 +3957,15 @@ const scaledValue = (n, level) => level === SKILL_BASE ? n : String(parseFloat((
 // Color marks copied from the game's own text by tools/fetch-colors.mjs: [r]...[/r] red, [b]...[/b] blue (see docs/cores-texto.md).
 // Before esc() they become private-use characters, which esc() leaves alone, and after it they become the site's colors
 const PH = [0xE000, 0xE001, 0xE002, 0xE003].map(c => String.fromCharCode(c)); // red open, red close, blue open, blue close
+// Beta changes marked in a skill (betaInline): a tag opens, holds the number of its note, and closes as "New" or "Changed"
+const PH_BETA = [0xE004, 0xE005, 0xE006].map(c => String.fromCharCode(c));
 const MARK = /\[(\/?)([rb])\]/g;
 const hasMarks = text => /\[[rb]\]/.test(text);
 const unmark = text => String(text).replace(MARK, "");
 const toPlaceholders = text => text.replace(MARK, (_, close, color) => PH[(color === "b" ? 2 : 0) + (close ? 1 : 0)]);
-const PH_ANY = new RegExp(`[${PH.join("")}]`, "g");
-const fromPlaceholders = safe => safe.replace(PH_ANY, c => [`<b class="hl">`, "</b>", `<b class="hlb">`, "</b>"][PH.indexOf(c)]);
+const PH_ANY = new RegExp(`[${PH.join("")}${PH_BETA.join("")}]`, "g");
+const fromPlaceholders = safe => safe.replace(PH_ANY, c => [`<b class="hl">`, "</b>", `<b class="hlb">`, "</b>",
+  `<span class="beta-tag"><b>`, `</b> ${t("New")}</span> `, `</b> ${t("Changed")}</span> `][[...PH, ...PH_BETA].indexOf(c)]);
 // Only the damage a skill deals scales. Reductions, energy, stacks and the Darkflow table stay as they are.
 // A value can sit inside a red mark, so the marks around each number are allowed.
 // The Portuguese texts say "causa 200%" for "deals 200%", and write decimals with a comma
@@ -4115,14 +4118,34 @@ function skillCard(ch, [type, name, effect], i) {
   const scales = SKILL_SCALES.has(type), level = skillLevelOf(ch, type);
   const slider = scales ? `<label class="cx-level">Lv <b>${level}</b><input type="range" min="1" max="${SKILL_MAX}" value="${level}" data-sk-level="${esc(type)}" aria-label="${esc(t("{name} level", { name }))}"></label>` : "";
   const cn = BETA_PREVIEW[ch.name]?.cn?.[name];
-  return `<section class="cx-skill" id="cxSk-${i}" data-sk-type="${esc(type)}" data-sk-name="${esc(name)}"><div class="cx-sk-top">${thumb(skillIcon(ch.name, type, name))}<div><p class="kind">${esc(type)}</p><h3>${esc(name)}${cn ? ` <small class="cn" lang="zh">${esc(cn)}</small>` : ""}</h3></div>${slider}</div><div class="cx-sk-body">${skillBody(t(effect), scales && scaleRule(ch, type), level, { frame: ch.name, type, name })}</div></section>`;
+  return `<section class="cx-skill" id="cxSk-${i}" data-sk-type="${esc(type)}" data-sk-name="${esc(name)}"><div class="cx-sk-top">${thumb(skillIcon(ch.name, type, name))}<div><p class="kind">${esc(type)}</p><h3>${esc(name)}${cn ? ` <small class="cn" lang="zh">${esc(cn)}</small>` : ""}</h3></div>${slider}</div><div class="cx-sk-body">${skillBody(betaInline(ch, name, t(effect)), scales && scaleRule(ch, type), level, { frame: ch.name, type, name })}</div>${betaChanges(ch, name)}</section>`;
+}
+// What the latest beta version changed in a skill (BETA_PREVIEW changes): [note, snippet, "new" or "changed"], numbered in order.
+// The text stays as the source writes it: each snippet gets a tag with its note's number, and the notes are listed under the
+// skill. A snippet is a string or a list of them (one change in several places), and must appear once in the text, or it is skipped
+const betaNotes = (ch, name) => BETA_PREVIEW[ch.name]?.changes?.[name] || [];
+function betaInline(ch, name, text) {
+  betaNotes(ch, name).forEach(([, snippets, kind], i) => {
+    for (const snippet of [snippets || []].flat()) {
+      const at = text.indexOf(snippet);
+      if (at >= 0 && text.indexOf(snippet, at + 1) < 0) text = text.slice(0, at) + PH_BETA[0] + (i + 1) + PH_BETA[kind === "new" ? 1 : 2] + text.slice(at);
+    }
+  });
+  return text;
+}
+const betaHead = beta => t("Beta {v} (CN test server): everything is subject to change.", { v: beta.version || "V1" });
+function betaChanges(ch, name) {
+  const list = betaNotes(ch, name);
+  if (!list.length) return "";
+  return `<aside class="beta-changes" role="note"><p><b>${t("Changed in Beta {v}", { v: BETA_PREVIEW[ch.name].version || "V1" })}</b></p><ol>${list.map(([note], i) =>
+    `<li><span class="beta-num">${i + 1}</span> ${esc(t(note))}</li>`).join("")}</ol></aside>`;
 }
 // Skills from a CN test server (BETA_PREVIEW): a warning that they may change and that the translation is unofficial
 function betaNote(ch) {
   const beta = BETA_PREVIEW[ch.name];
   if (!beta) return "";
   const source = beta.source.map(([text, href]) => href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : esc(text)).join(" · ");
-  return `<aside class="beta-note" role="note"><p><b>${t("Beta V1 (CN test server): everything is subject to change.")}</b></p>
+  return `<aside class="beta-note" role="note"><p><b>${betaHead(beta)}</b></p>
     <p>${t("Unofficial ad-hoc translation from the Chinese (CN) test-server text. Skill names are NOT official.")}</p>
     ${beta.note ? `<p>${esc(t(beta.note))}</p>` : ""}<p class="beta-src">${t("Source:")} ${source}</p></aside>`;
 }
@@ -4134,7 +4157,7 @@ function betaItem(kind, name) {
   if (!frame) return "";
   const beta = BETA_PREVIEW[frame], [, cn, note] = betaRows(beta.items[kind]).find(row => row[0] === name);
   const source = beta.source.map(([text, href]) => href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : esc(text)).join(" · ");
-  return `<aside class="beta-note" role="note"><p><b>${t("Beta V1 (CN test server): everything is subject to change.")}</b></p>
+  return `<aside class="beta-note" role="note"><p><b>${betaHead(beta)}</b></p>
     <p>${t("Unofficial ad-hoc translation from the Chinese (CN) test-server text. Names are NOT official.")} <span class="cn" lang="zh">${esc(cn)}</span></p>
     ${note ? `<p>${esc(t(note))}</p>` : ""}<p class="beta-src">${t("Source:")} ${source}</p></aside>`;
 }
