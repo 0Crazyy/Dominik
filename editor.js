@@ -429,7 +429,8 @@ function teamEffects(team) {
       const item = found.get(key) || found.set(key, { kind: e.kind, to: e.to, texts: [], buffs: [], source, stack, art, info, owners: [], draft: false }).get(key);
       // The same sentence on two rank levels counts twice (Watanabe's "+10%" at SS3 and again at SSS)
       const said = `${e.rank || ""}|${text}`;
-      if (!item.texts.includes(said)) { item.texts.push(said); item.buffs.push(...(e.buffs || [])); }
+      // Each buff keeps its sentence and kind: a reduction on the enemy shows the condition in its tip (teamBuffs)
+      if (!item.texts.includes(said)) { item.texts.push(said); item.buffs.push(...(e.buffs || []).map(b => ({ ...b, text, kind: e.kind }))); }
       item.draft ||= Boolean(e.draft);
       // One owner per source, however many sentences it has
       if (counted.has(key)) continue;
@@ -517,14 +518,16 @@ function teamBuffs(team) {
   /* A reduction on the enemy only renews, whatever applies it and whatever its effect is called: the strongest prevails (a Tank
      swapping to a Breaker leaves one "Extra DMG Reduction decreases" in the game). Each stack (a frame, a memory, a resonance)
      has its base, the strongest it applies, and a frame's ranks add to its own ("adds": Watanabe's Scorching Invasion −25%,
-     −10% at SS3 and −10% at SSS, makes −45%). cuts: stat → { stat, flat, draft, stacks: Map(stack → { base: { kind: [value,
-     line] }, adds: [value, lines] }) } */
+     −10% at SS3 and −10% at SSS, makes −45%). It is one value, shown as Active whatever the kind of its sources (a Conditional
+     next to it reads as a second reduction); a source that needs a state has its sentence in the tip (Breaker's −30% during
+     Hypermatrix Deduction). cuts: stat → { stat, flat, draft, stacks: Map(stack → { base: [value, line], adds: [[value, line]] }) } */
   const cuts = new Map();
   const reduce = (stat, b, item, value, line) => {
+    if (b.kind === "conditional" && b.text) line += ` (${b.text})`;
     const cut = cuts.get(stat) || cuts.set(stat, { stat, flat: !!b.flat, draft: false, stacks: new Map() }).get(stat);
-    const stack = cut.stacks.get(item.stack) || cut.stacks.set(item.stack, { base: {}, adds: [] }).get(item.stack);
-    if (b.adds) stack.adds.push([value, line, item.kind]);
-    else if (!stack.base[item.kind] || value < stack.base[item.kind][0]) stack.base[item.kind] = [value, line];
+    const stack = cut.stacks.get(item.stack) || cut.stacks.set(item.stack, { base: null, adds: [] }).get(item.stack);
+    if (b.adds) stack.adds.push([value, line]);
+    else if (!stack.base || value < stack.base[0]) stack.base = [value, line];
     cut.draft ||= item.draft;
   };
   for (const item of teamEffects(team)) {
@@ -542,30 +545,14 @@ function teamBuffs(team) {
       else for (const { slot } of item.owners) once(slot, chars[slot]);
     });
   }
-  // Each reduction: per kind, the strongest stack (its base plus its own adds); the others are listed as renewed over.
-  // A weaker one that needs more to happen adds nothing: an Active −15% next to a Passive −25% goes, an Active −25% next to a
-  // Passive −15% stays (it is the most it reaches)
+  // Each reduction: the strongest stack (its base plus its own adds); the others are listed as renewed over
   for (const cut of cuts.values()) {
-    const row = { stat: cut.stat, flat: cut.flat, total: {}, from: {}, draft: cut.draft };
-    let best = 0;
-    for (const [kind] of FX_KINDS) {
-      // Up to this kind: the strongest base of a kind as sure or surer, and the adds of those kinds (a Conditional "+15%" only
-      // raises the Conditional value)
-      const upTo = FX_KINDS.slice(0, FX_KINDS.findIndex(([k]) => k === kind) + 1).map(([k]) => k);
-      const options = [...cut.stacks.values()].map(s => {
-        const base = upTo.map(k => s.base[k]).filter(Boolean).sort((a, b) => a[0] - b[0])[0];
-        if (!base || !s.base[kind] && !s.adds.some(([, , k]) => k === kind)) return null;
-        const adds = s.adds.filter(([, , k]) => upTo.includes(k));
-        return { value: base[0] + adds.reduce((sum, [v]) => sum + v, 0), lines: [base[1], ...adds.map(([, l]) => l)] };
-      }).filter(Boolean);
-      if (!options.length) continue;
-      options.sort((a, b) => a.value - b.value);
-      if (Math.abs(options[0].value) <= best) continue;
-      best = Math.abs(options[0].value);
-      row.total[kind] = options[0].value;
-      row.from[kind] = [...options[0].lines, ...options.slice(1).flatMap(o => o.lines.map(l => `${l} (${t("renewed over by the stronger one")})`))];
-    }
-    if (Object.keys(row.total).length) enemy.set(cut.stat, row);
+    const options = [...cut.stacks.values()].filter(s => s.base)
+      .map(s => ({ value: s.base[0] + s.adds.reduce((sum, [v]) => sum + v, 0), lines: [s.base[1], ...s.adds.map(([, l]) => l)] }))
+      .sort((a, b) => a.value - b.value);
+    if (!options.length) continue;
+    enemy.set(cut.stat, { stat: cut.stat, flat: cut.flat, draft: cut.draft, total: { active: options[0].value },
+      from: { active: [...options[0].lines, ...options.slice(1).flatMap(o => o.lines.map(l => `${l} (${t("renewed over by the stronger one")})`))] } });
   }
   return { whole, enemy, chars };
 }
@@ -812,7 +799,7 @@ function edTeamBody(team) {
     <label class="ed-team-name"><span class="ed-team-heading">${t("Team name")}</span>
       <input name="name" maxlength="${ED_LIMITS.name}" value="${esc(team.name)}" placeholder="${t("Team name")}" autocomplete="off"></label>
     <label class="ed-team-block ed-team-sub"><span class="ed-team-heading">${t("Subtitle")}</span>
-      <input name="sub" maxlength="${ED_LIMITS.sub}" value="${esc(team.sub)}" placeholder="${t("A short line shown under the name in the list of teams (optional)")}" autocomplete="off"></label>
+      <input name="sub" maxlength="${ED_LIMITS.sub}" value="${esc(team.sub)}" placeholder="${t("Short line under the name (optional)")}" autocomplete="off"></label>
     <div class="ed-team-block ed-team-tags"><h2 class="ed-team-heading">${t("Tags")}</h2><div class="ed-tag-field"><div id="edTags" class="ed-tags">${edTagsBody(team)}</div>
       <ul id="edTagList" class="ed-tag-list" role="listbox" aria-label="${t("Tags")}" hidden></ul></div></div>
     <input type="hidden" name="page" value="${esc(team.page)}">

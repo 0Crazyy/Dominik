@@ -250,9 +250,10 @@ function skillEntries(skills) {
         const tied = e.text.match(/\[Passive - ([^\]]+?)(?: Lv\.? ?(\d))?\]/), tiedRank = tied && levels[tied[1]]?.[Number(tied[2] || 1) - 1];
         e.buffs = buffsOf(e);
         if (!RANK_TYPES[type]) e.buffs = e.buffs.filter(b => b.value < 0);
-        // "Ice Resistance is additionally reduced by 15%", "can further reduce ... by 5%", "by a further 10%": on top of the frame's
-        // own reduction. Not "additionally applies the Coldstar Effect", a reduction of its own
-        if (/\b(?:additionally|further) reduc|\bby a further\b/i.test(e.text)) e.buffs = e.buffs.map(b => b.value < 0 && /Resistance$/.test(b.stat) ? { ...b, adds: true } : b);
+        // "can further reduce ... by 5%", "by a further 10%": on top of the frame's own reduction. Not "is additionally reduced by
+        // 15%" (Leia: Fortunaster's QTE) nor "additionally applies the Coldstar Effect": another skill applying the same effect,
+        // which only renews it
+        if (/\bfurther reduc|\bby a further\b/i.test(e.text)) e.buffs = e.buffs.map(b => b.value < 0 && /Resistance$/.test(b.stat) ? { ...b, adds: true } : b);
         // The frame's own reduction made stronger: adds to it ("adds"), whatever skill it is in
         for (const re of EFFECT_GROWS) for (const m of e.text.matchAll(re)) {
           for (const name of m[1].split(" and ")) {

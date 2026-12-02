@@ -574,7 +574,7 @@ Object.assign(I18N_PT, {
   "Team details": "Detalhes do time",
   "Team name": "Nome do time",
   "Subtitle": "Subtítulo",
-  "A short line shown under the name in the list of teams (optional)": "Uma linha curta mostrada abaixo do nome na lista de times (opcional)",
+  "Short line under the name (optional)": "Linha curta abaixo do nome (opcional)",
   "Tags": "Tags",
   "Team rotation": "Rotação do time",
   "Team guide": "Guia do time",

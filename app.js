@@ -279,7 +279,7 @@ const ICON_FIT = {
 };
 const menuIcon = (dir, e) => pic(`assets/${dir}/${e}.png`, `alt=""${ICON_FIT[e] ? ` style="transform:${ICON_FIT[e]}"` : ""}`);
 const group = (label, key, arr, iconDir) =>
-  `<button class="sub" data-grp="${key}" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-${key}"/></svg>${label} <i>▾</i></button>` +
+  `<button class="sub" data-grp="${key}" aria-expanded="false">${key === "special" ? `<svg class="ico" aria-hidden="true"><use href="#i-special"/></svg>` : `<span class="ico ico-art ico-${key}" aria-hidden="true"></span>`}${label} <i>▾</i></button>` +
   `<div class="subList" data-list="${key}" hidden>${arr.map(e => `<a href="/${key}/${slug(e)}">${menuIcon(iconDir, e)}${e}</a>`).join("") || `<p class="subEmpty">${t("Nothing here yet")}</p>`}</div>`;
 menu.innerHTML = group(t(TEAM_LISTS.energy.label), "energy", ENERGY, "energy-type") + group(t(TEAM_LISTS.effect.label), "effect", EFFECT, "effects") +
   group(t(TEAM_LISTS.special.label), "special", SPECIAL_EFFECT, "effects");
@@ -1449,7 +1449,8 @@ function constructFilters() {
       const on = (constructFilter[group] || "") === value;
       const style = group === "Element" && value ? ` style="--c:${TILE_COLOR[value] || ""}"` : "";
       const icon = value ? `<span class="chip-icon">${filterIcon(group, value)}</span>` : "";
-      return `<button class="tool chip${on ? " on" : ""}"${style} data-filter="${group}" data-value="${esc(value)}" aria-pressed="${on}"${group === "Rank" && value ? ` aria-label="${t("Rank {n}", { n: esc(value) })} ${tally.get(value)}"` : ""}>${icon}${group === "Rank" && value ? "" : esc(value ? label : t(label))}${value ? ` <small class="chip-n">${tally.get(value)}</small>` : ""}</button>`;
+      const name = group === "Rank" && value ? t("Rank {n}", { n: esc(value) }) : esc(value ? label : t(label));
+      return `<button class="tool chip${on ? " on" : ""}"${style} data-filter="${group}" data-value="${esc(value)}" aria-pressed="${on}"${value ? ` title="${name}" aria-label="${name} ${tally.get(value)}"` : ""}>${icon}${value ? "" : name}${value ? ` <small class="chip-n">${tally.get(value)}</small>` : ""}</button>`;
     };
     return `<div class="filter filter-${group.toLowerCase()}" role="group" aria-label="${t(groupLabel(group))}"><span>${t(groupLabel(group))}</span><div class="filter-bar-tools">${chip("All", "")}${values.map(v => chip(v, v)).join("")}</div></div>`;
   }).join("")}</div>`;
@@ -2724,10 +2725,14 @@ function modeRound(key) {
   const mode = ROUND_MODES.find(m => m.key === key), today = dayNumber(calcToday()), start = roundDay(key, today), next = start + (mode.weekly ? 7 : 14);
   return { start, end: next - 1, left: next - today };
 }
+// One-off opening times announced by the game (UTC hour), by mode and reset date. Remove the entry once the date has passed.
+const RESET_HOUR_OVERRIDES = { clash: { "2026-12-03": 8 } };
 const modeRoundText = key => {
   const round = modeRound(key);
-  // The next reset at 05:00 UTC, shown at the visitor's own date and hour
-  const reset = new Date((round.end + 1) * 864e5 + 5 * 36e5);
+  // The next reset at 05:00 UTC (or the announced hour), shown at the visitor's own date and hour
+  const resetDay = (round.end + 1) * 864e5;
+  const hour = RESET_HOUR_OVERRIDES[key]?.[new Date(resetDay).toISOString().slice(0, 10)] ?? 5;
+  const reset = new Date(resetDay + hour * 36e5);
   const when = `<time datetime="${reset.toISOString()}">${esc(reset.toLocaleString(loc("en-US"), { weekday: "short", month: "short", day: "numeric", ...CLOCK }))}</time>`;
   return t("{from} to {to} · next reset {date} (in {n})", { from: modeDate(round.start), to: modeDate(round.end), date: when, n: tn(round.left, "{n} day") });
 };
