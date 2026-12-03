@@ -1025,7 +1025,7 @@ function buildCost(v) {
     ...shards ? [t("The lower value buys the rank-ups of {names} with Trade Vouchers instead.", { names: cost.voucher.map(f => f.name).join(", ") })] : []].join("\n");
   const voucherTip = t("{n} Inver-Shards from the Voucher Shop: {promo} Trade Vouchers at the monthly discount ({per} a month), {regular} at the regular price.", {
     n: amount(shards), promo: amount(shards * ED_VOUCHER.promo), per: ED_VOUCHER.promoPerMonth, regular: amount(shards * ED_VOUCHER.regular) });
-  return `<p class="bcost">${patch ? item("assets/icons/patch-history.png",
+  return `<p class="bcost">${patch ? item("assets/icons/game/book.png",
       `<a href="/patch-history#gl-${esc(patch.start)}"${when ? ` title="${esc(when)}"` : ""}>${esc(patchLabel(patch))}</a>`) : ""}`
     + item(`${CALC_ART}/black-card.png`, `${shards ? `${amount(cost.bc - saved)}–` : ""}${amount(cost.bc)}`, bcTip, t("Black Cards"))
     + (shards ? item(`${CALC_ART}/voucher.png`, `${amount(shards * ED_VOUCHER.promo)}–${amount(shards * ED_VOUCHER.regular)}`, voucherTip, t("Trade Vouchers")) : "")

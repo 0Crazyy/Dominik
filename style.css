@@ -69,7 +69,7 @@ nav a.on{background:var(--side-on);box-shadow:inset 3px 0 0 var(--red);color:#ff
 .ico-builder{--art:url(assets-web/icons/builder.webp)}
 .ico-planner{--art:url(assets-web/icons/planner.webp)}
 .ico-timeline{--art:url(assets-web/icons/timeline.webp)}
-.ico-patch-history{--art:url(assets-web/icons/patch-history.webp)}
+.ico-updates{--art:url(assets-web/icons/updates.webp)}
 .ico-cubs{--art:url(assets-web/icons/cubs.webp?v=2)}
 .ico-resonance{--art:url(assets-web/icons/resonance.webp?v=2)}
 .ico-classes{--art:url(assets-web/classes/Attacker.webp)}
