@@ -2602,6 +2602,8 @@ a.cx-attr:hover{border-color:var(--red)}
 a.pc-time:hover,a.pc-time:focus-visible{border-color:var(--red)}
 .pc-time.main{background:#1c1516;border-color:#cf142466}
 .pc-time-art{flex:0 0 28px;display:flex;justify-content:center}.pc-time-art img{display:block;width:24px;height:24px;object-fit:contain}
+/* The Warzone emblem is wide and thin, so at 24px it reads smaller than the other mode icons */
+.pc-time-art img[src*="warzone"]{width:28px;height:28px}
 .pc-time-tx{display:flex;flex-direction:column;justify-content:center;min-width:0;line-height:1.3}
 .pc-time small{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pc-time b{font-size:14.5px;font-variant-numeric:tabular-nums;color:#fff}
