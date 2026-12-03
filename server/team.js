@@ -51,6 +51,8 @@ const weaponsFor = name => {
   return CATALOG.weapons.filter(w => owners.includes(w.owner) && CATALOG.characters.some(c => c.name === w.owner));
 };
 
+// Pages that changed address: teams saved before keep theirs (ED_MOVED_PAGES in editor.js)
+export const MOVED_PAGES = { "effect/disruption": "special/disruption" };
 export function cleanTeam(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
   const text = (value, max) => typeof value === "string" ? value.slice(0, max).trim() : "";
@@ -59,7 +61,7 @@ export function cleanTeam(raw) {
   const cards = Array.isArray(r.cards) ? r.cards : [], cubs = new Set(CATALOG.characters.map(ch => ch.construct).filter(Boolean));
   return {
     v: 1,
-    page: pick(r.page, CATALOG.pages.map(p => p.path)),
+    page: pick(MOVED_PAGES[r.page] || r.page, CATALOG.pages.map(p => p.path)),
     name: text(r.name, LIMITS.name),
     sub: text(r.sub, LIMITS.sub),
     order: text(r.order, LIMITS.order),

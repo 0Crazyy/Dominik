@@ -2,7 +2,7 @@
 // A team is kept as names from CATALOG, never as image paths: edCards() turns it into the cards the site draws.
 // Submitted teams have this same shape, and the server checks them against the same catalog (server/team.js).
 // The cards are the editor: equipment slots open searchable icon pickers directly on the card.
-/* exported teamBuilder, edPaint, edClean, edCards, edTheme, edFocus */ // app.js calls these
+/* exported teamBuilder, edPaint, edClean, edCards, edTheme, edFocus, edTeamCost, ED_VOUCHER */ // app.js calls these
 const EDITOR_KEY = "dominik-editor";
 const ED_BARS = ["blue", "red", "gold"];
 const ED_SLOTS = ["Blue", "Red", "Yellow"];
@@ -198,6 +198,8 @@ function edImageRef(value) {
 
 // Whatever comes from a link, from storage or from the API passes through here: unknown names are dropped and text is
 // cut to size. cleanTeam() of server/team.js does the same to teams sent for review: keep the two alike
+// Pages that changed address: teams saved before keep theirs (Disruption is a Special Derivative Effect)
+const ED_MOVED_PAGES = { "effect/disruption": "special/disruption" };
 function edClean(raw) {
   const r = raw && typeof raw === "object" ? raw : {}, team = edBlank();
   const text = (value, max) => typeof value === "string" ? value.slice(0, max) : "";
@@ -207,7 +209,7 @@ function edClean(raw) {
   const cubs = new Set(CATALOG.characters.map(ch => ch.construct).filter(Boolean));
   return {
     ...team,
-    page: pick(r.page, CATALOG.pages.map(p => p.path)),
+    page: pick(ED_MOVED_PAGES[r.page] || r.page, CATALOG.pages.map(p => p.path)),
     name: text(r.name, ED_LIMITS.name),
     // A short line under the name in the lists of teams
     sub: text(r.sub, ED_LIMITS.sub),
@@ -498,6 +500,56 @@ function edInvestment(c) {
   const filled = list => list.filter(Boolean).length;
   return CATALOG.ranks.indexOf(c.rank) * 1000 + (filled(c.mem) + filled(c.matrix)) * 20
     + (c.cub ? c.cubOff.filter(off => !off).length : 0) * 10 + (Number(c.weaponRank) || 0) * 2 + (c.wh ? 1 : 0);
+}
+/* What a team costs to own, for the tags of each community team: Black Cards at the banners' worst case (pity), and
+   how many weapon resonances it fills. Sources:
+   - Inver-Shards (grayravens.com wiki, "Rank"): a duplicate gives 30 for an S-Rank frame (Uniframes too) and 18 for an
+     A-Rank; A to S takes 20, S to SS 30, SS to SSS 90, SSS to SSS+ 180. The middle passives (S5, SS3...) are nodes of
+     3, 9 and 18 shards (docs/mecanicas-pgr.md, "Evolução e shards").
+   - Free shards: 30 for each S Omniframe in the Phantom Pain Cage shop, 30 for each Uniframe in the guild shop
+     (docs/mecanicas-pgr.md).
+   - Black Cards per copy, banner and weapon costs: COST and COLLAB_COST in app.js (the Planner's own numbers).
+   - Voucher Shop (Trade Vouchers): Inver-Shards of S-Rank frames that got a Leap or an Ascension buff, and of some free
+     frames. 804 each for the first 20 of the month, 1,200 after (grayravens.com wiki, "Tactical Assessment Manual"). */
+const ED_RANK_SHARDS = { S: 0, S5: 15, SS: 30, SS3: 57, SS6: 84, SSS: 120, SSS3: 174, SSS6: 228, "SSS+": 300 };
+// Frames whose shards the Voucher Shop sells besides the S-Rank Leaps: the battle pass shop's first list (Ascension buffs),
+// Wanshi (TL_FREE in app.js) and Teddy: Spectre (Sightline Breach notes, data/notes/gl-2025-12-23.js)
+const ED_VOUCHER_EXTRA = new Set(["Selena: Capriccio", "Ayla: Kaleido", "Kamui: Tenebrion", "Karenina: Ember", "Lee: Entropy", "Wanshi: Lucid Dreamer", "Teddy: Spectre"]);
+const ED_VOUCHER = { promo: 804, regular: 1200, promoPerMonth: 20 };
+// One card's frame: { name, rank, bc, rankBc, shards, voucher, free }. rankBc: the part of bc that pays the rank-ups
+// (copies after the first). voucher (frames in the Voucher Shop): the rank-up shards it can buy there instead.
+// free: a frame anyone gets without pulling (no Black Cards for it)
+function edFrameCost(c) {
+  const ch = edChar(c.char), info = ch && TIMELINE.find(f => f.name === ch.name);
+  if (!info) return null;
+  const free = Boolean(TL_FREE[ch.name]) || info.rank === "B", uniframe = info.role === "Vanguard", rankA = info.rank === "A";
+  const fromS = ED_RANK_SHARDS[c.rank] ?? 0;
+  // The shops' 30 free shards: S Omniframes and Uniframes only (no source for collab frames)
+  const shopShards = rankA || info.collab ? 0 : 30;
+  const need = Math.max(0, fromS + (rankA ? 20 : 0) - shopShards);
+  const perCopy = rankA ? 18 : 30;
+  const dupes = Math.ceil(need / perCopy);
+  let bc = 0, rankBc = 0;
+  if (!free) {
+    const each = info.collab ? COLLAB_COST.S : rankA ? COST.A : uniframe ? 2500 : COST.S;
+    rankBc = dupes * each;
+    bc = (info.collab ? COLLAB_COST.firstFrame : each) + rankBc;
+  }
+  const today = localDay(Date.now());
+  const leap = (info.leapGl || info.leap) && (info.leapGl || info.leap) <= today && info.rank === "S";
+  const voucher = (leap || ED_VOUCHER_EXTRA.has(ch.name)) && need ? need : 0;
+  return { name: ch.name, rank: c.rank, bc, rankBc, free, shards: need, voucher };
+}
+// The whole team: { bc, frames, weapons, cubs, resonances, cards: [per card], voucher: [frames with a Voucher Shop way] }
+function edTeamCost(team) {
+  const cards = team.cards.filter(c => edChar(c.char));
+  const frames = cards.map(edFrameCost).filter(Boolean);
+  const weapons = cards.filter(c => c.weapon && c.weaponRank === "6").length;
+  const cubs = cards.filter(c => c.cub).length;
+  const resonances = cards.reduce((sum, c) => sum + (c.weapon && c.weaponRank === "6" ? c.matrix.filter(Boolean).length : 0), 0);
+  const framesBc = frames.reduce((sum, f) => sum + f.bc, 0);
+  return { bc: framesBc + weapons * COST.weapon + cubs * COST.cub, framesBc, weapons, cubs, resonances, frames,
+    voucher: frames.filter(f => f.voucher) };
 }
 // The slot the team is shown by (portrait of its row, end of the page path): the one chosen in the Team Builder, or else
 // the most invested character, the leader winning a tie. -1 when the team has no character

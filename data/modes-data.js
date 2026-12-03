@@ -38,20 +38,24 @@ The wiki lists base rewards. While the Global server catches up with CN, the gam
     schedule: "Weekly, reset on Monday. 3 attempts a day from Monday to Friday, 9 a day on Saturday and Sunday",
     summary: "Boss fights scored on clear time and remaining HP. Three bosses a week, each with an affix that favors one team.",
     source: "https://grayravens.com/wiki/Phantom_Pain_Cage",
+    // Read in the game on "date"; "wiki" names what came from the wiki instead (the source line at the end of the page)
+    game: { date: "2026-12-03", wiki: "item names, boss Traits, Outlier, unlock and zones, daily attempts, score split, first shop prices, Intensive Battle, Black Card missions" },
     sections: [
       { title: "How it works", body: `- Four zones: **Basic** (below level 54), **Intermediate** (below level 80), **Advanced** (level 80 and above) and **Ultimate**, for players who scored at least 1,000,000 cumulative points in a single Advanced week.
 - Below level 54 there are two bosses a week (6 challenges); every other zone has three (9 challenges).
+- The week's bosses are drawn at random from the pool, with no boss twice in the same week.
+- A team needs only one Construct ("Min unit: 1"); up to three can go in.
 - Every Construct has **3 AP** a week. Saving a score costs 1 AP of each Construct used; discarding it costs nothing, so a fight can be repeated until the score is worth keeping.
 - Each stage has a **5 minute** limit. Running out of time scores only the damage dealt and the remaining HP.
-- **Auto Clear** works only on Knight difficulty, for a boss already cleared there: it gives 80% of the best score and costs 1 AP.
-- Bosses in the same group (α, β, γ) never meet in the same week.` },
+- **Auto Clear** works on Knight and Chaos, never on Hell, for a boss already cleared on that difficulty: it gives the best score ever made there and spends 1 AP of each Construct of that team.` },
       { title: "Difficulties and scoring", body: `Each boss has three difficulties, and each one doubles the maximum score of the one before. The score is split between damage dealt, remaining time and remaining HP; damage and HP make up about half of it.
 - **Knight**: 62,500 (Ultimate: 93,000)
 - **Chaos**: 112,500 (Ultimate: 186,000)
 - **Hell**: 212,500 (Ultimate: 372,000)
 
-Test and Elite were removed in Stars Ensnared.` },
-      { title: "Ultimate zone and Intensive Battle", body: `- In Ultimate, the team deals **50% more damage after one minute**, and another 50% more every 30 seconds after that.
+A boss's **Progress** is the sum of its three difficulties: up to 387,500 a boss (1,162,500 for the week's three bosses), or **651,000** in Ultimate (**1,953,000** a week). Test and Elite were removed in Stars Ensnared.` },
+      { title: "Ultimate zone and Intensive Battle", body: `- In Ultimate, "1 minute into combat, the team's Extra DMG Bonus begins to scale up": **50% after one minute**, and another 50% every 30 seconds after that, up to 300%.
+- **Outlier**: bosses taken out of the weekly draw. They can be fought at any time in the Ultimate Zone and cost no AP, so their achievements stay open. A boss that moves to Outlier starts over from no score.
 - **Intensive Battle** opens after 1,800,000 cumulative points in an Ultimate week. One boss, three teams, each attempt with a different element boosted; the two best attempts count. It gives Phantom Pain Scars and ranking rewards, but no Black Cards.
 - Advanced players who reach 1,000,000 points in a week get the permanent **Medal of Millions** badge.` },
       { title: "Weekly Black Cards", body: `Eight weekly missions, reset on Monday, give **400** Black Cards in all.
@@ -59,11 +63,7 @@ Test and Elite were removed in Stars Ensnared.` },
 - Clear 4, 5 and 6 stages for the first time: **50** each
 - Reach 200,000 and 400,000 Progress: **65** each
 
-The cumulative score rewards add more: in Advanced, 20 at 900,000 and 30 at 1,500,000 points. The wiki lists base rewards; while the Global server catches up with CN, the game pays two or three times as much.` },
-      { title: "Pain Cage Shop", body: `Phantom Pain Scars buy Inver-Shards of Constructs you own (not Uniframes):
-- B and A rank: 5 Scars each for the first 10, then 10 each
-- S rank: 10 Scars each for the first 10, then 20 each, up to 30 in all
-- Harmony Accelerator: 25 Scars each, no limit` }
+The wiki lists base rewards; while the Global server catches up with CN, the game pays two or three times as much. The weekly Progress rewards above add 20 Black Cards at 900,000 and 30 at 1,550,000 in Ultimate.` }
     ]
   },
   clash: {
@@ -87,29 +87,242 @@ Missions:
   nrp: {
     unlock: "Commandant level 60",
     schedule: "Every 14 days, taking turns with Clash Reflection",
-    summary: "Mines of three stages that need two to four built teams. The only source of Tantalum Ore, which buys C.U.B. shards.",
+    summary: "Mines of three stages that need one to four built teams. The only source of Tantalum Ore, which buys C.U.B. parts.",
     source: "https://grayravens.com/wiki/Norman_Revival_Plan",
     sections: [
-      { title: "How it works", body: `- **Regular Battle** for players under level 85, **Pioneer Battle** (harder, better rewards) for level 85 and above. The game picks it at the start of each cycle.
-- The goal is to clear a series of **Mines**, each with 2 **Link Stages** and a **Deep Hive**. A Link Stage gives an enemy buff to itself and to the Deep Hive until it is cleared. Clearing the Deep Hive clears the whole Mine and opens the next one.
-- A stage uses 1 to 4 teams. Leaving a stage keeps its progress; starting another stage erases it.
-- **Auto-clear** opens once all the Challenge Missions of a Mine are done: the first three Mines in Regular, the first four in Pioneer. In Pioneer, Bollie Mine must first be cleared by hand with at most 50 Electricity.` },
-      { title: "Mines", body: `- **Southern Mine** and **Groening Mine**: 2 teams each
-- **Stratum Mine**: 2 teams
-- **Bollie Mine**: 3 teams
-- **Cloud Island Mine** and **Abyssal Mountain Mine**: 4 teams each` },
-      { title: "Buffs", body: `- **Site Bonus**: each team slot gets +30% to one type of damage, and smaller bonuses (10 or 20%) to others. The order changes each cycle.
-- **Energy Field** and **Energy Module**: each team picks one Field (a base buff) and one of its three Modules.
-- **Add-ons**: Electricity adds 50 ATK per 10 points to a team, up to 2,500 ATK for 500 Electricity. Before Cloud Island Mine there is no limit to spend, but the Challenge Missions only pay when the **Deep Hive** is cleared with less. Cloud Island has 600 Electricity in all, Abyssal Mountain 800.
-- **Perfect Tactics**: a strong buff for every team when each team has 3 members and the average BP is above the Mine's threshold. Each Add-on point adds 50 BP.
-- Uniframes get 30% less ATK for every Omniframe in their team, so they are not recommended here.` },
-      { title: "Rewards", body: `- **Tantalum Ore**: 1,000 for the first clear of each Link Stage and 3,000 for each Deep Hive. Clearing Mines gives most of it: up to 550,000 in all (600,000 with Cloud Island Mine).
-- **Challenge Missions** (clear a Deep Hive with little Electricity) give Black Cards and Hypertune Crystals. In Pioneer they add up to **280** Black Cards, and the Elimination missions of Bollie, Cloud Island and Abyssal Mountain add 220 more. In Regular the Challenge Missions add up to 220.
-- **Elimination** missions (clear each Deep Hive) give C.U.B. R&D Tickets, 6★ Weapon Resonance Shards and Tantalum Ore.
-- Your **Support Character** earns Cogs when others borrow it, up to 24,000 a day.
+      { title: "How it works", body: `### Battle
+- **Regular Battle**: players under level 85.
+- **Pioneer Battle**: level 85 and above. Harder, with better rewards.
+- The game picks it at the start of each cycle.
+
+### Mines
+- The goal is to clear a series of **Mines**, one after the other. Each Mine has:
+  - 2 **Link Stages**: each gives an enemy buff to itself and to the Deep Hive until it is cleared.
+  - 1 **Deep Hive**: clearing it clears the whole Mine and opens the next one.
+
+### Stages
+- A stage uses 1 to 4 teams.
+- Leaving a stage keeps its progress; starting another stage erases it.
+
+### Auto-clear
+- Opens once all the Challenge Missions of a Mine are done:
+  - Regular: the first three Mines.
+  - Pioneer: the first four Mines.
+- In Pioneer, Bollie Mine must first be cleared by hand with at most 50 Electricity.` },
+      { title: "Buffs", body: `### Site Bonus
+- Each team slot is a **Site** that gives **+30%** to one element.
+- The elements without a Site in that cycle, and Nihil, get **+20%** in every slot.
+- The Sites change each cycle.
+
+### Energy Field and Energy Module
+- Each team picks one of the six **Fields** (a base buff) and one of its three **Modules**.
+
+### Add-ons (Electricity)
+- **+50 ATK** per 10 points to a team, up to **2,500 ATK** for 500 Electricity.
+- Each Mine has a **Battery Limit**.
+- The Challenge Missions only pay when the **Deep Hive** is cleared with less than their limit.
+
+### Perfect Tactics
+- A buff for every team when:
+  - all the teams deployed are full, and
+  - the mean Battle Power of the members reaches the Mine's threshold.
+- Each Add-on point adds 50 BP.
+
+### Uniframes
+- They get 30% less ATK for every Omniframe in their team, so they are not recommended here.` },
+      { title: "Rewards", body: `### Tantalum Ore
+- **1,000** for the first clear of each Link Stage.
+- **3,000** for each Deep Hive.
+- Clearing Mines gives most of it: up to **550,000** in all (600,000 with Cloud Island Mine).
+
+### Challenge Missions
+- Clear a Deep Hive with little Electricity. They give Black Cards and Hypertune Crystals:
+  - Pioneer: up to **280** Black Cards, and the Elimination missions of Bollie, Cloud Island and Abyssal Mountain add 220 more.
+  - Regular: up to **220** Black Cards.
+
+### Elimination missions
+- Clear each Deep Hive. They give C.U.B. R&D Tickets, 6★ Weapon Resonance Shards and Tantalum Ore.
+
+### Support Character
+- Earns Cogs when others borrow it, up to 24,000 a day.
 
 The wiki lists base rewards; while the Global server catches up with CN, the game pays two or three times as much.` }
     ]
+  }
+};
+
+// Norman Revival Plan in detail. Source: the game itself (Global, Pioneer Battle), read from screenshots on "checked": mines,
+// stages and teams per stage, Battery Limits, Perfect Tactics, affixes, Energy Fields, Pioneer rewards and the Ore Shop.
+// Texts are the game's, word for word (its typos too). Where a module text runs past the end of its box in the game, the
+// end comes from the wiki, whose visible part matches. Regular Battle (not seen in game) comes from the wiki's tables.
+// The reward items of the mode pages (Norman Revival Plan, Phantom Pain Cage), used as [key, amount] in their reward lists.
+// Icons are the game's supply icons without the SUPPLY bar (rank draws the site's star bar over them). Black Cards, C.U.B.
+// tickets and Shards reuse the Planner's art. Tantalum Ore is icontools/iconstronghold003 on Huaxu. Names follow the wiki.
+// An item without art shows only its name
+const MODE_ITEMS = {
+  bc: { name: "Black Card", art: "assets/calculator/black-card.png" },
+  cub: { name: "C.U.B. R&D Ticket", art: "assets/calculator/cub-ticket.png" },
+  shard: { name: "6★ Weapon Resonance Shard", art: "assets/calculator/shard.png" },
+  ore: { name: "Tantalum Ore", art: "assets/modes/norman-revival-plan/Tantalum.png" },
+  htA: { name: "Hypertune Crystal α", art: "assets/modes/norman-revival-plan/items/Hypertune Crystal Alpha.png", rank: 3 },
+  htB: { name: "Hypertune Crystal β", art: "assets/modes/norman-revival-plan/items/Hypertune Crystal Beta.png", rank: 4 },
+  ocS: { name: "Support Overclock Bundle (S)", art: "assets/modes/norman-revival-plan/items/Support Overclock Bundle S.png", rank: 3 },
+  ocL: { name: "Support Overclock Bundle (L)", art: "assets/modes/norman-revival-plan/items/Support Overclock Bundle L.png", rank: 4 },
+  ssc: { name: "Support Skill Component", art: "assets/modes/norman-revival-plan/items/Support Skill Component.png", rank: 4 },
+  star: { name: "Star of Revival", art: "assets/modes/norman-revival-plan/items/Star of Revival.png", rank: 5 },
+  scar: { name: "Phantom Pain Scar", art: "assets/modes/phantom-pain-cage/items/Phantom Pain Scar.png", rank: 3 },
+  sp: { name: "Skill Point", art: "assets/modes/phantom-pain-cage/items/Skill Point.png", rank: 3 },
+  cogs: { name: "Cogs", art: "assets/modes/phantom-pain-cage/items/Cogs.png", rank: 3 },
+  expM: { name: "EXP Pod (M)", art: "assets/modes/phantom-pain-cage/items/EXP Pod M.png", rank: 3 },
+  expL: { name: "EXP Pod (L)", art: "assets/modes/phantom-pain-cage/items/EXP Pod L.png", rank: 4 },
+  alloy: { name: "Major Overclock Alloy", art: "assets/modes/phantom-pain-cage/items/Major Overclock Alloy.png", rank: 4 },
+  circuit: { name: "Memory Overclock Circuit II", art: "assets/modes/phantom-pain-cage/items/Memory Overclock Circuit II.png", rank: 4 },
+  core: { name: "Weapon Overclock Core II", art: "assets/modes/phantom-pain-cage/items/Weapon Overclock Core II.png", rank: 4 },
+  harmony: { name: "Harmony Accelerator", art: "assets/modes/phantom-pain-cage/items/Harmony Accelerator.png", rank: 6 },
+  storm: { name: "Inver-Shard - Storm" },
+  cageFighter: { name: "Cage Fighter" },
+  cagedBeast: { name: "Caged Beast" },
+  chief: { name: "Chief's Measure" }
+};
+
+// items: [key of MODE_ITEMS, amount]. Icons in assets/modes/norman-revival-plan/: Electricity is icontools/iconstronghold004
+// on Huaxu, fields/ comes from atlas/uistronghold, items/ from the game's supply icons
+const NRP_DATA = {
+  patch: "A Comet's Afterglow",
+  checked: "2026-12-03",
+  source: "https://grayravens.com/wiki/Norman_Revival_Plan",
+  // Perfect Tactics needs both: "The mean Battle Power of the members on the battlefield reaches <bp>" and "All teams deployed are full"
+  perfectTactics: {
+    orbs: "Gain 9 bonus Signal Orbs each time when a new character is switched into battle.",
+    abyssal: "Every after character switch:\nCharacter on the field has permanent 20% Extra DMG Bonus (up to 200%)\nCharacter on the field gains Super Armor and a shield equal to 30% max HP within 15s."
+  },
+  // Affixes change every cycle: these are the ones of the cycle that opened on "affixCycle", seen in game on "checked" and not
+  // yet confirmed by another source. Update them (and affixCycle) each cycle, or drop them if they can't be kept current.
+  affixCycle: "2026-11-26",
+  // stages: the two Link Stages, then the Deep Hive, each with its teams and affixes. A Link Stage's affix also buffs the
+  // Deep Hive until that stage is cleared ("Neutralize Requirement" in the game). battery: Recommended Battery (all rewards)
+  // and Battery Limit of the Electricity screen; Cloud Island and Abyssal Mountain have no recommended value.
+  // elimination: reward for clearing the Deep Hive; challenges: Deep Hive cleared with no more than "max" System Electricity
+  mines: [
+    { name: "Southern Mine", bp: 3500, pt: "orbs", battery: [250, 500],
+      stages: [
+        { name: "Southern Cave", teams: 1, affixes: [["Assault 2", "Enemies gain 20% more Attack."]] },
+        { name: "Southern Passage", teams: 1, affixes: [["Barrier 2", "Enemies have shields that absorb up to 25% of max HP before shattering."]] },
+        { name: "Southern Deep Hive", teams: 1, affixes: [["Berserk 1", "The enemy's attacking desire increases by 33%. When dealing DMG, there is a 20% chance to deal 33% Extra DMG."]] }
+      ],
+      elimination: { pioneer: [["cub", 80], ["shard", 4], ["ore", 180000]], regular: [["cub", 60], ["shard", 2], ["ore", 140000]] },
+      challenges: {
+        pioneer: [{ max: 400, items: [["bc", 20], ["htA", 96], ["htB", 18]] }, { max: 250, items: [["bc", 30], ["htA", 96], ["htB", 18]] }],
+        regular: [{ max: 400, items: [["bc", 30], ["htA", 96], ["htB", 18]] }, { max: 300, items: [["bc", 30], ["htA", 96], ["htB", 18]] }]
+      } },
+    { name: "Groening Mine", bp: 3500, pt: "orbs", battery: [250, 1000],
+      stages: [
+        { name: "Groening Passage", teams: 2, affixes: [["Radiation 2", "The enemy will deal Physical DMG equal to 2% of its ATK to nearby targets per second."]] },
+        { name: "Groening Cliff", teams: 2, affixes: [["Flash 1", "The enemy will teleport toward the target every 10s."]] },
+        { name: "Groening Deep Hive", teams: 2, affixes: [["Dynamic Calibration 1", "Th enemy recovers 1% of max HP per second. This effect is reduced from 1% to 0.4% for 2s after taking DMG."]] }
+      ],
+      elimination: { pioneer: [["cub", 80], ["shard", 5], ["ore", 150000]], regular: [["cub", 60], ["shard", 3], ["ore", 100000]] },
+      challenges: {
+        pioneer: [{ max: 400, items: [["bc", 50], ["htA", 192], ["htB", 30]] }, { max: 250, items: [["bc", 50], ["htA", 192], ["htB", 30]] }],
+        regular: [{ max: 800, items: [["bc", 30], ["htA", 192], ["htB", 30]] }, { max: 600, items: [["bc", 50], ["htA", 192], ["htB", 30]] }]
+      } },
+    { name: "Stratum Mine", bp: 4000, pt: "orbs", battery: [50, 1000],
+      stages: [
+        { name: "Stratum Passage", teams: 2, affixes: [["High-Energy Rig", "Main Laser increases DMG by 30%."]] },
+        { name: "Stratum Cliff", teams: 2, affixes: [["Fire Net", "2 beams of Secondary Lasers are generated on the field. They move closer to your units every 1s and has a fixed speed and DMG."]] },
+        { name: "Stratum Deep Hive", teams: 2, affixes: [
+          ["Berserk 2", "The enemy's attacking desire increases by 66%. When dealing DMG, there is a 40% chance to deal 33% Extra DMG."],
+          ["Penetration", "Each time the enemy hits the player, player loses 3% DEF for 10s, stacking up to 10 times."],
+          ["Light Punishment", "1 beam of Main Laser is generated on the field which tracks your units, and is enhanced every 30s. Enter Overload state 180s later, the enhancement interval reduces to 5s."]] }
+      ],
+      elimination: { pioneer: [["cub", 90], ["shard", 4], ["ore", 120000]], regular: [["cub", 50], ["shard", 3], ["ore", 70000]] },
+      challenges: {
+        pioneer: [{ max: 400, items: [["bc", 50], ["ocS", 6], ["ssc", 4]] }, { max: 50, items: [["bc", 50], ["ocL", 3], ["ssc", 5]] }],
+        regular: [{ max: 800, items: [["bc", 30], ["ocS", 5], ["ssc", 4]] }, { max: 50, items: [["bc", 30], ["ocL", 3], ["ssc", 4]] }]
+      } },
+    { name: "Bollie Mine", bp: 5000, pt: "orbs", battery: [50, 1500],
+      stages: [
+        { name: "Bollie Passage", teams: 3, affixes: [["Hysteria", "Adds 10% of Extra DMG Bonus to all enemy units in field after each Dark Explosion (excluding itself)."]] },
+        { name: "Bollie Cliff", teams: 3, affixes: [["Catalytic Unit", "After clearing this stage, the time for the first Dark Explosion unleashed from the Deep Hive's field unit delays to 28s."]] },
+        { name: "Bollie Deep Hive", teams: 3, affixes: [
+          ["Berserk 3", "The enemy's attacking desire increases by 100%. When dealing DMG, there is a 60% chance to deal 33% Extra DMG."],
+          ["Agile", "The enemy's Movement Speed is increased."],
+          ["Singularity", "26s after the start of the Battle, the field unit unleashes one Dark Explosion, shortening the next unleash interval by 2s, increasing DMG by 10%."]] }
+      ],
+      elimination: { pioneer: [["bc", 20], ["shard", 4], ["ore", 100000]], regular: [["cub", 30], ["shard", 2], ["ore", 20000]] },
+      challenges: {
+        pioneer: [{ max: 400, items: [["bc", 15], ["ocS", 6], ["ssc", 4]] }, { max: 50, items: [["bc", 15], ["ocL", 3], ["ssc", 5]] }],
+        regular: [{ max: 1200, items: [["bc", 10], ["ocS", 5], ["ssc", 4]] }, { max: 900, items: [["bc", 10], ["ocL", 3], ["ssc", 4]] }]
+      } },
+    { name: "Cloud Island Mine", bp: 6000, pt: "orbs", battery: [null, 600], pioneerOnly: true,
+      stages: [
+        { name: "Cloud Island East Shore", teams: 4, affixes: [["War Drum α", "The assistant Primes provide the enemies with 2 buffs when on the field: Assult 3 and DMG Immunity 3"]] },
+        { name: "Cloud Island North Shore", teams: 4, affixes: [["Undying", "The assistant Primes will revive 20s after death"]] },
+        { name: "Cloud Island Deep Hive", teams: 4, affixes: [["Ruler", "There will be two more Primes on the field to assist the enemies in battle."]] }
+      ],
+      elimination: { pioneer: [["bc", 100], ["shard", 4], ["ore", 50000]] } },
+    { name: "Abyssal Mountain Mine", bp: 8000, pt: "abyssal", battery: [null, 800], pioneerOnly: true,
+      stages: [
+        { name: "Abyssal Mountain Cave", teams: 4, affixes: [["Energy Resonance", "The energy accumulation efficiency of enemies is increased by 50%, and they will also gain 50% more energy from dealing DMG."]] },
+        { name: "Abyssal Mountain Passage", teams: 4, affixes: [["Rippling Quake", "Enemies will deal higher Radiation DMG in the Overclocking State."]] },
+        { name: "Abyssal Mountain Deep Hive", teams: 4, affixes: [
+          ["Overloading Frequencies", "Enemies will accumulate energy over time. Once energy is full, they will enter the Overclocking State and gain the Rift Tunnel Effect. Enemies will gain bonus energy when they deal DMG and lose energy when they take DMG."],
+          ["Rift Tunnel", "Enemies will gain Dominance and Radiation in the Overclocking State, ignore Matrix and deal continuous DMG to targets around them."]] }
+      ],
+      elimination: { pioneer: [["star", 1], ["bc", 100], ["shard", 4]] } }
+  ],
+  // Site Bonus (the user, in game, 2026-12-03): each team slot is a Site that gives +30% to one element. Physical, Fire,
+  // Ice, Lightning and Dark each have a Site; the cycles pick some of them, and the elements left out get +20% in every
+  // slot. Nihil has no Site and gets +20% in every slot. Not tied to a stage; the Sites change each cycle. The page shows
+  // the icon of the element (assets/energy-type/). Text as in game, with a space after the comma; a name or text not known
+  // yet is null ("?" on the page)
+  sites: [
+    { name: "Frail Site", element: "Physical", bonus: 30, effect: "Increases Physical DMG by 30%, Dark and Nihil DMG increases by 20%." },
+    { name: "Combustible Site", element: "Fire", bonus: 30, effect: "Increases Fire DMG by 30%, Dark and Nihil DMG increases by 20%." },
+    { name: "Frozen Site", element: "Ice", bonus: 30, effect: "Increases Ice DMG by 30%, Dark and Nihil DMG increases by 20%." },
+    { name: "Conductible Site", element: "Lightning", bonus: 30, effect: "Lightning DMG increases by 30%, Dark and Nihil DMG increases by 20%." },
+    { name: "Corroded Site", element: "Dark", bonus: 30, effect: null }
+  ],
+  // Elements with no Site, boosted in every slot: [element, %]
+  everySite: [["Nihil", 20]],
+  // The six Energy Fields (Team Preset › Energy Field); each team picks one Field and one of its three Modules.
+  // Icons: assets/modes/norman-revival-plan/fields/<name>.png
+  fields: [
+    { name: "Constrict", effect: "30% chance to deal 125% DMG and stun the target for 3s after a 3-Ping. 10s cooldown. Cooldown is determined separately for each character.",
+      modules: ["Deals 20% more DMG against stunned enemies.",
+        "Every 20s, sets an enemy's left/right/back side as a weak point. DMG dealt to that weak point will increase by 50% for 10s.",
+        "Extends Stun duration inflicted by Constrict to 5s, during which 25% of the DMG dealt to the stunned enemy will be accumulated. After you switch the member and land an attack (except for QTE), the accumulated DMG will be dealt to the target and reset."] },
+    { name: "Recovery", effect: "Enters a \"Recovery\" state for 8s after a 3-Ping. Recover 1% HP every second. Cooldown is 15s and is determined separately for each character.",
+      modules: ["When receiving lethal DMG, removes a \"Persist\" mark to negate the lethal DMG. When the mark exists, gains a DMG bonus based on current HP (18% up at 100% HP).",
+        "Deployed members gain an Extra DMG bonus based on current HP (26% up at 100% HP).",
+        "Deployed members gain a 30% Extra DMG bonus and lose HP per second. The longer they are on the field, the more HP they will lose per second. Switching members will reset this effect."] },
+    { name: "Gravity", effect: "Enters an \"Overload\" state for 6s after a 3-Ping. Obtain 1 random Signal Orb and increase Movement Speed by 30%. Cooldown is 15s and is determined separately for each character.",
+      modules: ["Gains an 8%/18%/25% Extra DMG bonus for 8s when moving more than 10/15/20m. Cannot be stacked. Switching members will reset the effect.",
+        "Deployed members gain a 2% Extra DMG and DMG Reduction bonus for every 0.2s they stand still. Stacks up to 15 times. Moving will reset all stacks.",
+        "When a member is on the battlefield, use an electromagnetic line to link with them and a random enemy. When at mid-range, our members take reduced DMG and the enemy takes increased DMG. At long-range, our members take increased DMG and the enemy takes reduced DMG. Vulnerability effect will fluctuate between +25% and -20%."] },
+    { name: "Matrix", effect: "After a 3-Ping, inflict the target with \"Freeze\" (triggers once per second). Each stack decreases Movement Speed by 10%. After 5 stacks, trigger Matrix and remove stacks. Cooldown is 5s.",
+      modules: ["35% of DMG dealt in Matrix will be inflicted on the target when Matrix ends. (Damage Reduction available)",
+        "Pinging Signal Orbs in Matrix grants (number of Signal Orbs x 2)% (up to 24%) Extra DMG bonus to the whole team for 5s.",
+        "Swapping members will explode all \"Freeze\" effects on enemies. Based on the number of stacks, deal 700%/850%/1100%/1400%/1800% Stat DMG equal to the entering member's ATK."] },
+    { name: "Camouflage", effect: "Recovers Dodge Gauge by 200 after a 3-Ping.",
+      modules: ["Each dodge grants an 18% Extra DMG bonus for 5s. Cannot be stacked. Duration will reset every time it is triggered.",
+        "Each successful dodge grants a permanent 8% Extra DMG bonus. Stacks up to 3 times. All stacks reset when being hit.",
+        "Switching members will fully restore the Dodge Gauge and grant an Extra DMG bonus of up to 25% based on the Dodge Gauge percentage for 10s."] },
+    { name: "Turbulence", effect: "Generate a random number every 15s and gain the according effect: [0-24] DMG from spending Signal Orbs +30%; [25-49] Signature DMG +30%; [50-74] Basic Attack DMG +30%; [75-89] Trigger the above effect; [90-98] Character DMG -50%; [99] Deduct 100% HP from the current character.",
+      modules: ["When dealing DMG, the DMG will fluctuate between 80% and 130%.",
+        "Upon entering battle, the first three Turbulence effects will provide buffs and increase the effect to the original 150%.",
+        "During battle, use a special form a buff calculation for switching members. Upon switching members, randomly receive 1-6 and increase the incoming member's DMG accordingly by up to 40%, resetting once it hits 21. The total number increases by 1 every 10s (switching members resets the timer)."] }
+  ],
+  modules: ["Stimulation", "Convergent", "Diversion"],
+  // Ore Shop (Shop › Daily › Ore Shop): a "Booster Structural Part - <C.U.B.>" for every C.U.B., bought with Tantalum Ore.
+  // S-rank: the first 60 of each part at 50% off, then 90 at 35% off, then full price (the user, in game, 2026-12-03)
+  shop: {
+    a: 50000,
+    s: { full: 200000, tiers: [[60, 100000, 50], [90, 130000, 35], [null, 200000, 0]] },
+    // Parts of one S-rank C.U.B. for each Evolution step from S, and the discounts above count per C.U.B. (the user, in game,
+    // 2026-12-03). SS → SSS and SSS → SSS+: the Evolve Value of the Evolution screen (30/90 at SS, 120/180 at SSS; the user,
+    // in game, 2026-12-03), one point per part. A step not known would be null, "?" on the page
+    evolve: [["SS", 60], ["SSS", 90], ["SSS+", 180]]
   }
 };
 
@@ -214,33 +427,78 @@ const WARZONE_SUPPORTS = {
   ]
 };
 
-// Ultimate Phantom Pain Cage bosses. Source: "Ultimate Phantom Pain Cage" spreadsheet, tab "Boss Data" (credits: Fel, AhegaoCat,
-// Acaxi, Naively, Norman), with names and affix names from the wiki (https://grayravens.com/wiki/Phantom_Pain_Cage/Bosses).
-// group: α, β or γ (null: the wiki lists the boss but not its group). weakness: a name of ENERGY or EFFECT (icon from
-// assets/energy-type or assets/effects), another word ("3-Ping"), or null. effect: the sheet's text
+// Ultimate Phantom Pain Cage bosses. The pool (list, the "Current" tab) and the Outlier bosses (archive) are the game's Boss
+// Codex (Global, screenshots on "pool"). Sources of each field:
+// - weakness: a name of ENERGY or EFFECT (icon from assets/energy-type or assets/effects), another word ("3-Ping"), or null.
+// - affix and trait: the boss's Traits, word for word (typos too), from the wiki's affix table
+//   (https://grayravens.com/wiki/Phantom_Pain_Cage/Bosses), minus the wiki's own notes in brackets. Falling Star: Powered's comes
+//   from the game. Rosetta and Unknown Construct α have none on the wiki.
+// - effect: what the affix does in numbers, from the "Ultimate Phantom Pain Cage" spreadsheet (credits: Fel, AhegaoCat, Acaxi,
+//   Naively, Norman; tabs "Boss Data" and "Boss Stats").
+// - stats, from the spreadsheet's "Boss Stats" tab (Ultimate): hp [Knight, Chaos, Hell]; def (flat DEF), res (Elemental
+//   Resistance, %), sa (Super Armor) and edr (Extra DMG Reduction), each one number or [Knight, Chaos, Hell]; start: the
+//   sheet's "Start Time" in seconds. null: the sheet doesn't have the boss.
+// The spreadsheet's groups (α, β, γ) are left out: the game no longer has them.
+// art: file name in assets/modes/phantom-pain-cage/bosses/ (the Codex portraits, glb/image/uifubenbosssingle/bosssingletab<n> on Huaxu)
+// note: a line under the card, for a boss not yet in the game (Margaret: unofficial translation of the CN test server
+//   text, from Intelligence Center #47; portrait cropped from a screenshot of her menu banner, above the Knight box, until
+//   the Codex art is on Huaxu).
+// Order, newest first. list: by the patch that put the boss in the Ultimate Zone (CN dates, from the patch notes and the
+// Bilibili wiki's 战双大事记): Margaret (next patch), The Pseudo-Unwinged 2026-06-02, Melinoe 2026-02-03, Overseer
+// 2025-11-13, Chiko 2025-09-25, Ephialtes 2025-07-03, Falling Star: Powered 2025-05-22, Gwynplaine 2025-04-10, Veronica
+// 2025-03-06, Madam Monzano 2025-01-23, Cradle 2024-09-26, Shorthalt 2024-07-11, Skych 2024-04-18, The Emperor 2024-02-01,
+// Trailblazer before that (no notice names it). archive: by the patch that moved the boss to the Outlier, the Codex's
+// order reversed.
 const PPC_BOSSES = {
   patch: "A Comet's Afterglow",
-  checked: "2026-11-28",
+  checked: "2026-12-03",
+  pool: "2026-12-03",
   source: "https://docs.google.com/spreadsheets/d/16z8o9xw3NUhSAymJIRtsWyQsxqEndpgYS4OCb1GYyAQ",
+  wiki: "https://grayravens.com/wiki/Phantom_Pain_Cage/Bosses",
   list: [
-    { name: "\"Shorthalt\"", group: "α", weakness: "Fire", affix: "Combustible", effect: "Final Fire DMG is doubled." },
-    { name: "\"Gwynplaine\"", group: "α", weakness: "Fire", affix: "Combustible", effect: "Final Fire DMG is doubled." },
-    { name: "Skych", group: "α", weakness: "Physical", affix: "Frail", effect: "Final Physical DMG is doubled." },
-    { name: "Chiko", group: "α", weakness: "Physical", affix: "Frail", effect: "Final Physical DMG is doubled." },
-    { name: "Falling Star: Powered", group: "α", weakness: "Ultima Slash", affix: "Fragile Carapace", effect: "Final Ultima Slash DMG is doubled." },
-    { name: "Cradle", group: "β", weakness: "Lightning", affix: "Electrode", effect: "Final Lightning DMG is doubled." },
-    { name: "Overseer", group: "β", weakness: "Lightning", affix: "Electrode", effect: "Final Lightning DMG is doubled." },
-    { name: "\"The Emperor\"", group: "β", weakness: "Ice", affix: "Frost", effect: "Final Ice DMG is doubled." },
-    { name: "Trailblazer", group: "β", weakness: null, affix: "Steel-willed", effect: "No weakness: the affix is flavor text." },
-    { name: "Primal Projection", group: "γ", weakness: "Dark", affix: "Corrosion", effect: "Final Dark DMG is doubled." },
-    { name: "Ephialtes", group: "γ", weakness: "Dark", affix: "Corrosion", effect: "Final Dark DMG is doubled." },
-    { name: "Veronica", group: "γ", weakness: "Plasma Beam", affix: "Plasmatic Corruption", effect: "Final Plasma Beam DMG is doubled." },
-    { name: "Madam Monzano", group: "γ", weakness: "Glaciation", affix: "Icy Erosion", effect: "Final Glaciation DMG is doubled." },
-    { name: "Lamia", group: "γ", weakness: "Basic Attack & Signature", affix: "Injured", effect: "Final Basic Attack and Signature Move DMG is 1.5 times." },
-    { name: "Hamlet", group: "γ", weakness: "3-Ping", affix: "Silence", effect: "All DMG taken increases by 15% every time Hamlet receives a 3-Ping. Stacks up to 8 times." },
-    // On the wiki's list but not in the sheet: no group
-    { name: "The Pseudo-Unwinged", group: null, weakness: "Ice", affix: "Frost", effect: "Ice DMG received is increased significantly." },
-    { name: "Melinoe", group: null, weakness: "Dark", affix: "Corrosion", effect: "Dark DMG received is increased significantly." }
+    { name: "Margaret", art: "Margaret", weakness: "Nihil", affix: "Steady-State Dissociation", trait: "Margaret enters the battle in a steady state she has constructed. Based on this trait, Nihil DMG received is increased significantly.", effect: null, stats: null, note: "Coming in the next patch. Unofficial translation of the CN test server text; the English name and trait may change." },
+    { name: "The Pseudo-Unwinged", art: "The Pseudo-Unwinged", weakness: "Ice", affix: "Frost", trait: "The phenomenon of freezing expansion will occur at low temperatures. Ice DMG received is increased significantly.", effect: null, stats: null },
+    { name: "Melinoe", art: "Melinoe", weakness: "Dark", affix: "Corrosion", trait: "The internal structure has been corroded by excessively stored radiant energy. Dark DMG received is increased significantly.", effect: null, stats: null },
+    { name: "Overseer", art: "Overseer", weakness: "Lightning", affix: "Electrode", trait: "Electric shocks will overload the circuits and thus cause paralysis. Lightning DMG received is increased significantly.", effect: "Final Lightning DMG is doubled.", stats: { hp: [15230080, 23500000, 34363001], def: 1500, res: 20, sa: 0, edr: 0, start: 5.25 } },
+    { name: "Chiko", art: "Chiko", weakness: "Physical", affix: "Frail", trait: "Cannot resist physical impacts after the structure is weakened. Physical DMG received is increased significantly.", effect: "Final Physical DMG is doubled.", stats: { hp: [13790000, 20690000, 30000000], def: 1500, res: 20, sa: 0, edr: 0, start: 5.15 } },
+    { name: "Ephialtes", art: "Ephialtes", weakness: "Dark", affix: "Corrosion", trait: "The internal structure has been corroded by excessively stored radiant energy. Dark DMG received is increased significantly.", effect: "Final Dark DMG is doubled.", stats: { hp: [16092000, 24138000, 35000000], def: 1500, res: 20, sa: 0, edr: 0, start: 5.19 } },
+    { name: "Falling Star: Powered", art: "Falling Star Powered", weakness: "Ultima Slash", affix: "Fragile Carapace", trait: "Powered's shell cannot resist physical impacts. Ultima Slash Effect DMG received is increased significantly.", effect: "Final Ultima Slash DMG is doubled.", stats: { hp: [13790000, 20690000, 30000000], def: 1500, res: 20, sa: 0, edr: 0, start: 5.19 } },
+    { name: "Gwynplaine", art: "Gwynplaine", weakness: "Fire", affix: "Combustible", trait: "Easily ignited by high temperatures and causes huge explosions. Fire DMG received is increased significantly.", effect: "Final Fire DMG is doubled.", stats: { hp: [13790000, 20690000, 30000000], def: 1500, res: 20, sa: 0, edr: 0, start: 5.17 } },
+    { name: "Veronica", art: "Veronica", weakness: "Plasma Beam", affix: "Plasmatic Corruption", trait: "Plasma Beam attacks can break through the defenses of Veronica's frame. Based on this, damage taken from Plasma Beam Effect will greatly increase.", effect: "Final Plasma Beam DMG is doubled.", stats: { hp: [13790000, 20690000, 30000000], def: 1500, res: 20, sa: 0, edr: 0, start: 5.17 } },
+    { name: "Madam Monzano", art: "Madam Monzano", weakness: "Glaciation", affix: "Icy Erosion", trait: "The ice crystals generated will deeply erode the target. Based on this, DMG taken from Glaciation Effect will greatly increase.", effect: "Final Glaciation DMG is doubled.", stats: { hp: [13790000, 20690000, 30000000], def: 1500, res: 20, sa: 0, edr: 0, start: 5.17 } },
+    { name: "Cradle", art: "Cradle", weakness: "Lightning", affix: "Electrode", trait: "Electric shocks will overload the circuits and thus cause paralysis. Lightning DMG received is increased significantly.", effect: "Final Lightning DMG is doubled.", stats: { hp: [10110000, 15170000, 22000000], def: 1500, res: 20, sa: 0, edr: 0, start: 5.13 } },
+    { name: "Shorthalt", art: "Shorthalt", weakness: "Fire", affix: "Combustible", trait: "Easily ignited by high temperatures and causes huge explosions. Fire DMG received is increased significantly.", effect: "Final Fire DMG is doubled.", stats: { hp: [10110000, 15170000, 22000000], def: 1500, res: 20, sa: 0, edr: 0, start: 5.30 } },
+    { name: "Skych", art: "Skych", weakness: "Physical", affix: "Frail", trait: "Cannot resist physical impacts after the structure is weakened. Physical DMG received is increased significantly.", effect: "Final Physical DMG is doubled.", stats: { hp: [8280000, 12410000, 18000000], def: 1500, res: 20, sa: 0, edr: 0, start: 5.50 } },
+    { name: "The Emperor", art: "The Emperor", weakness: "Ice", affix: "Frost", trait: "The phenomenon of freezing expansion will occur at low temperatures. Ice DMG received is increased significantly.", effect: "Final Ice DMG is doubled.", stats: { hp: [8280000, 12410000, 19000000], def: 1500, res: 20, sa: [39100, 53650, 73300], edr: 0, start: 5.25 } },
+    { name: "Trailblazer", art: "Trailblazer", weakness: null, affix: "Steel-willed", trait: "Fight with all your might and passion is the greatest respect for your enemy.", effect: "No weakness: the affix is flavor text.", stats: { hp: [3150001, 4730001, 7000001], def: 1500, res: 20, sa: 0, edr: 0, start: 5.25 } }
+  ],
+  // The Codex's Outlier tab, last retired first: bosses taken out of the weekly draw, open at any time and with no AP cost
+  archive: [
+    { name: "Mutated Mechanoid: Madorea", art: "Mutated Mechanoid Madorea", weakness: "Ice", affix: "Frost", trait: "The phenomenon of freezing expansion will occur at low temperatures. Ice DMG received is increased significantly.", effect: "Final Ice DMG is doubled.", stats: { hp: [3435010, 5265001, 7500001], def: 1500, res: 20, sa: [11450, 17550, 25000], edr: 0, start: 4.64 } },
+    { name: "Primal Projection", art: "Primal Projection", weakness: "Dark", affix: "Corrosion", trait: "The internal structure has been corroded by excessively stored radiant energy. Dark DMG received is increased significantly.", effect: "Final Dark DMG is doubled.", stats: { hp: [12000000, 18000000, 27000000], def: 1500, res: 20, sa: 0, edr: 0, start: 5.17 } },
+    { name: "Iron Maiden: Phantom", art: "Iron Maiden Phantom", weakness: "Lightning", affix: "Electrode", trait: "Electric shocks will overload the circuits and thus cause paralysis. Lightning DMG received is increased significantly.", effect: "Final Lightning DMG is doubled.", stats: { hp: [3750001, 5745001, 8190001], def: 1500, res: 20, sa: [12500, 19150, 27300], edr: 0, start: 5.17 } },
+    { name: "Fu Shen", art: "Fu Shen", weakness: "Physical", affix: "Frail", trait: "Cannot resist physical impacts after the structure is weakened. Physical DMG received is increased significantly.", effect: "Final Physical DMG is doubled.", stats: { hp: [4500001, 6750001, 10000001], def: 1500, res: 20, sa: 0, edr: 0, start: 5.26 } },
+    { name: "Lilith", art: "Lilith", weakness: "Dark", affix: "Corrosion", trait: "The internal structure has been corroded by excessively stored radiant energy. Dark DMG received is increased significantly.", effect: "Final Dark DMG is doubled.", stats: { hp: [5850001, 8780001, 13000001], def: 1500, res: 20, sa: 0, edr: 0, start: 5.24 } },
+    { name: "Shark-speare [Dark]", art: "Shark-speare Dark", weakness: null, affix: "Super Cute", trait: "Shark-speare is SUPER cute!", effect: "A special attack pattern after 25s, then -30% Extra DMG Reduction for 5s.", stats: { hp: [2295001, 3525001, 5010001], def: 1500, res: 20, sa: 0, edr: 0, start: 5.60 } },
+    { name: "Ballard", art: "Ballard", weakness: "Fire", affix: "Combustible", trait: "Easily ignited by high temperatures and causes huge explosions. Fire DMG received is increased significantly.", effect: "Final Fire DMG is doubled.", stats: { hp: [7360000, 11030000, 17000000], def: 1500, res: 20, sa: [1188750, 1275250, 1392750], edr: 0, start: 5.50 } },
+    { name: "Hamlet", art: "Hamlet", weakness: "3-Ping", affix: "Silence", trait: "3-Ping Basic Skill Attacks can impact Hamlet's internal program and based on this feature, increase all DMG taken by 15% every after Hamlet receives a 3-Pin Basic Skill Attack. Stacks up to 8 times.", effect: "All DMG taken increases by 15% every time Hamlet receives a 3-Ping (switch-ins too). Stacks up to 8 times.", stats: { hp: [2745001, 4215001, 6000001], def: 1500, res: 20, sa: [9150, 14050, 20000], edr: 0, start: 3.41 } },
+    { name: "Lamia", art: "Lamia", weakness: "Basic Attack & Signature", affix: "Injured", trait: "Due to past experience and the demand for camouflage, Lamia's defense ability is also her fatal flaw. While camouflaged, Lamia will take increased DMG from Basic Attacks and Signature Moves.", effect: "Final Basic Attack and Signature Move DMG is 1.5 times.", stats: { hp: [2096501, 2796501, 3496501], def: 1500, res: 20, sa: [29950, 39950, 49950], edr: 0, start: 5.0 } },
+    { name: "Voodoo", art: "Voodoo", weakness: "Dark", affix: "Corrosion", trait: "The internal structure has been corroded by excessively stored radiant energy. Dark DMG received is increased significantly.", effect: "Final Dark DMG is doubled.", stats: { hp: [3775801, 5035801, 6295801], def: 1500, res: 20, sa: [44950, 59950, 74950], edr: 0, start: 5.37 } },
+    { name: "Siren", art: "Siren", weakness: "Lightning", affix: "Electrode", trait: "Electric shocks will overload the circuits and thus cause paralysis. Lightning DMG received is increased significantly.", effect: "Final Lightning DMG is doubled.", stats: { hp: [1923813, 2779263, 3592891], def: 1500, res: 20, sa: [25300, 36550, 47250], edr: [506, 731, 945], start: 5.40 } },
+    { name: "Moon Eater", art: "Moon Eater", weakness: "Fire", affix: "Combustible", trait: "Easily ignited by high temperatures and causes huge explosions. Fire DMG received is increased significantly.", effect: "Final Fire DMG is doubled. At 20s its arm starts glowing: attacking it from behind during Matrix severs the limb and deals 3 HP bars (10% HP).", stats: { hp: [4347001, 6673501, 9499501], def: 1500, res: 20, sa: [48300, 74150, 105550], edr: 0, start: 3.30 } },
+    { name: "Unknown Data Cluster", art: "Unknown Data Cluster", weakness: "Physical", affix: "Frail", trait: "Cannot resist physical impacts after the structure is weakened. Physical DMG received is increased significantly.", effect: "Final Physical DMG is doubled. Takes more DMG below a certain HP.", stats: { hp: [2934001, 5154001, 8094001], def: 1500, res: 20, sa: 0, edr: 0, start: 4.98 } },
+    { name: "Luna", art: "Luna", weakness: "Fire", affix: "Combustible", trait: "Easily ignited by high temperatures and causes huge explosions. Fire DMG received is increased significantly.", effect: "Final Fire DMG is doubled.", stats: { hp: [2808751, 3746251, 4796251], def: 1500, res: 20, sa: [56175, 74925, 95925], edr: [749, 999, 1279], start: 8.22 } },
+    { name: "Machiavelli", art: "Machiavelli", weakness: "Ice", affix: "Frost", trait: "The phenomenon of freezing expansion will occur at low temperatures. Ice DMG received is increased significantly.", effect: "Final Ice DMG is doubled.", stats: { hp: [2140527, 3091027, 3995903], def: 1500, res: 20, sa: [28150, 40650, 52550], edr: [563, 813, 1051], start: 8.16 } },
+    { name: "Pterygota Queen", art: "Pterygota Queen", weakness: "Dark", affix: "Corrosion", trait: "The internal structure has been corroded by excessively stored radiant energy. Dark DMG received is increased significantly.", effect: "Final Dark DMG is doubled. With wings open: +15% Extra DMG Reduction, but -15% against attacks from behind. Breaking the wings ends it and weakens her: -30% Extra DMG Reduction.", stats: { hp: [1605677, 2318677, 2997453], def: 1500, res: 20, sa: [42225, 60975, 78825], edr: [563, 813, 1051], start: 3.22 } },
+    { name: "Shark-speare", art: "Shark-speare", weakness: null, affix: "Play Cute", trait: "Shark-speare thinks she is too strong for you. All she needs to do is play cute and go easy on you.", effect: "No weakness: the affix is flavor text.", stats: { hp: [1064071, 1536571, 1986391], def: 1500, res: 20, sa: [28150, 40650, 52550], edr: [563, 813, 1051], start: 3.20 } },
+    { name: "Qu", art: "Qu", weakness: "Physical", affix: "Frail", trait: "Cannot resist physical impacts after the structure is weakened. Physical DMG received is increased significantly.", effect: "Final Physical DMG is doubled.", stats: { hp: [1494187, 2159537, 2794471], def: 1500, res: 20, sa: 0, edr: [393, 568, 735], start: 6.15 } },
+    { name: "Huaxu", art: "Huaxu", weakness: "Ice", affix: "PRes+ · IRes-", trait: "Physical Resistance increased. Ice Resistance decreased.", effect: "+20% Physical Resistance, -40% Ice Resistance. Below 60% HP it enters Brilliance (+30% Extra DMG Reduction and a special attack), then Bleak: -500% Extra DMG Reduction for the next hit.", stats: { hp: [459901, 665101, 826201], def: [2556, 3696, 4591], res: [45.6, 57, 65.9], sa: [25550, 36950, 45900], edr: [2555, 3695, 4590], start: 3.83 } },
+    { name: "Amberia", art: "Amberia", weakness: "Lightning", affix: "Electrode", trait: "Electric shocks will overload the circuits and thus cause paralysis. Lightning DMG received is increased significantly.", effect: "Final Lightning DMG is doubled.", stats: { hp: [844501, 1219501, 1576501], def: 1500, res: 20, sa: [28150, 40650, 52550], edr: [563, 813, 1051], start: 4.72 } },
+    { name: "Unknown Construct α", art: "Unknown Construct Alpha", weakness: null, affix: null, trait: null, effect: "-90% Extra DMG Reduction against attacks from Rosetta, +90% in parry stance.", stats: { hp: [459901, 665101, 826201], def: [2556, 3696, 4591], res: [45.6, 57, 65.9], sa: 0, edr: [2555, 3695, 4590], start: 3.67 } },
+    { name: "Gabriel", art: "Gabriel", weakness: "Fire", affix: "Combustible", trait: "Easily ignited by high temperatures and causes huge explosions. Fire DMG received is increased significantly.", effect: "Final Fire DMG is doubled.", stats: { hp: [844501, 1219501, 1576501], def: 1500, res: 20, sa: [28150, 40650, 52550], edr: [563, 813, 1051], start: 5.80 } },
+    { name: "Musashi IX", art: "Musashi IX", weakness: null, affix: "FArmor", trait: "Only high Crit frames can break through its armor.", effect: "-50% Extra DMG Reduction against attacks from Tanks.", stats: { hp: [459901, 665101, 826201], def: [1023, 1479, 1837], res: [45.6, 57, 65.9], sa: [153300, 221700, 275400], edr: [2555, 3695, 4590], start: 3.90 } },
+    { name: "Rosetta", art: "Rosetta", weakness: null, affix: null, trait: null, effect: "-40% Extra DMG Reduction against attacks from within 3m.", stats: { hp: [459901, 665101, 826201], def: [2556, 3696, 4591], res: [45.6, 57, 65.9], sa: 0, edr: [2555, 3695, 4590], start: 7.03 } },
+    { name: "Camu", art: "Camu", weakness: "Dark", affix: "DRes-", trait: "Dark Resistance decreased.", effect: "-40% Dark Resistance. -30% Extra DMG Reduction against attacks from Kamui.", stats: { hp: [551881, 798121, 991441], def: [2556, 3696, 4591], res: [45.6, 57, 65.9], sa: 10000, edr: [2555, 3695, 4590], start: 5.33 } }
   ]
 };
 
@@ -272,6 +530,76 @@ const PPC_SCORE = {
     [17376, 34752, 78504, 157009, 314018], [17314, 34629, 78258, 156516, 313032], [17253, 34506, 78012, 156025, 312050], [17192, 34384, 77768, 155536, 311072],
     [17131, 34262, 77524, 155049, 310098], [17070, 34141, 77282, 154564, 309128], [17010, 34020, 77040, 154081, 308162], [16950, 33900, 76800, 153600, 307200],
     [16890, 33780, 76560, 153121, 306242]
+  ]
+};
+
+// Ultimate Phantom Pain Cage rewards, read from the game (Global) on "checked". Items: [key of MODE_ITEMS, amount], in the
+// game's order. The amounts are what the game pays now, already two or three times the wiki's base values.
+// weekly: the "Weekly Reward" window, cumulative Progress of the week (all ten milestones).
+// achievements: "Ultimate - <boss> Challenge I" to "V", the same for every boss of the Codex's Ultimate Zone tab (the
+// screenshots show Musashi IX; the site owner confirmed the rest). Progress is that boss's best Ultimate Progress.
+// shop: the Phantom Pain Shop. Prices from the wiki (base 30; the first ten purchases cost less) match the game's discounts
+const PPC_REWARDS = {
+  checked: "2026-12-03",
+  source: "https://grayravens.com/wiki/Phantom_Pain_Cage",
+  weekly: [
+    [50000, [["scar", 8], ["sp", 3], ["expM", 2], ["cogs", 3000], ["htA", 40]]],
+    [150000, [["scar", 8], ["alloy", 1], ["cogs", 5000], ["htA", 48], ["htB", 10]]],
+    [350000, [["scar", 10], ["circuit", 1], ["expM", 2], ["cogs", 10000], ["htA", 48]]],
+    [650000, [["scar", 16], ["core", 1], ["cogs", 20000], ["htA", 60], ["htB", 10]]],
+    [900000, [["scar", 6], ["bc", 20], ["ssc", 20], ["htA", 12], ["htB", 5]]],
+    [1250000, [["scar", 8], ["storm", 1], ["expL", 1], ["cogs", 30000], ["htA", 56]]],
+    [1550000, [["scar", 8], ["bc", 30], ["htA", 16], ["htB", 5]]],
+    [1750000, [["scar", 8], ["sp", 6], ["htA", 24], ["htB", 5], ["cageFighter", 1]]],
+    [1800000, [["scar", 8], ["htA", 32], ["htB", 5], ["cagedBeast", 1]]],
+    [1850000, [["chief", 1]]]
+  ],
+  // Cumulative Progress that opens Intensive Battle
+  intensive: 1800000,
+  achievements: [
+    ["I", 48000, [["cogs", 3000], ["scar", 5]]],
+    ["II", 128000, [["cogs", 5000], ["scar", 10]]],
+    ["III", 240000, [["cogs", 7500], ["scar", 15]]],
+    ["IV", 480000, [["cogs", 10000], ["scar", 20]]],
+    ["V", 580000, [["cogs", 15000], ["scar", 25]]]
+  ],
+  // tiers: [purchases, Scars each]; null purchases = no limit. full: the price the game shows struck through.
+  // Icon: rank (assets/rank/<rank>.png) or art (a key of MODE_ITEMS)
+  shop: [
+    { name: "S-Rank Omniframe", rank: "S", item: "Inver-Shards of an S-Rank Omniframe you own", full: 30, tiers: [[10, 10], [20, 20]] },
+    { name: "A-Rank Omniframe", rank: "A", item: "Inver-Shards of an A- or B-Rank Omniframe you own", full: 30, tiers: [[10, 5], [null, 10]] },
+    { name: "Weapon Harmony", item: "Harmony Accelerator", art: "harmony", tiers: [[null, 25]], note: "A Weapon Harmony takes 25: 625 Scars." }
+  ]
+};
+
+// Intensive Battle (the Onslaught of the CN notices), from screenshots of the game (Global) on "checked".
+// The boss and the affixes change every week: these are the ones of the week that opened on "week". Update them (and week)
+// each week, or drop them if they can't be kept current.
+// - affixes: name and text word for word; weakness as in PPC_BOSSES; modules: [icon in intensive/, text, Progress bonus %].
+//   Icons cropped from the screenshots: assets/modes/phantom-pain-cage/intensive/<icon>.png
+// - pool: the Intensive Battle Boss Overview, in its order (names of PPC_BOSSES, or with their own art in bosses/).
+//   The screenshots may not show the end of the list.
+// - ranking: the Weekly Reward by ranking bracket; the brackets above 10% weren't in the screenshots.
+const PPC_INTENSIVE = {
+  checked: "2026-12-03",
+  week: "2026-11-30",
+  boss: "Frenzied Huaxu",
+  affixes: [
+    { name: "Frostbound Chasm V", icon: "frostbound-chasm", weakness: "Ice", text: "For each orb pinged, significantly increases Ice DMG taken by the Boss for 10s, stacking up to 3 times. Duration resets every time it is triggered.",
+      modules: [["module-except-ice", "Boss takes reduced DMG from all sources except Ice.", 15.5], ["module-boss-hp", "Boss HP increases by 50%.", 9.5]] },
+    { name: "Thunderstrike Tempest IV", icon: "thunderstrike-tempest", weakness: "Lightning", text: "Dealing Lightning DMG grants a Lightning Shield. When the shield stacks to its maximum, it will automatically detonate, significantly increasing Lightning DMG dealt to the boss for 10s. The shield can stack up to 4 times. Duration resets every time the effect is triggered.",
+      modules: [["module-except-lightning", "Boss takes reduced DMG from all sources except Lightning.", 15.5], ["module-boss-hp", "Boss HP increases by 50%.", 9.5]] },
+    { name: "Voltaic Discharge I", icon: "voltaic-discharge", weakness: "Plasma Beam", text: "For every 3 instances of Plasma Beam DMG dealt, significantly increases the Plasma Beam Effect DMG taken by the Boss for 10s, stacking up to 3 times. Duration resets every time the effect is triggered.",
+      modules: [["module-except-plasma-beam", "Boss takes reduced DMG from all sources except Plasma Beam Effect.", 15.5], ["module-boss-hp", "Boss HP increases by 50%.", 9.5]] }
+  ],
+  pool: ["Lamia", "Trailblazer", "Cradle", "Iron Maiden: Phantom", "Frenzied Huaxu", "Moon Eater", "Falling Star: Powered"],
+  // art of a pool boss that isn't in PPC_BOSSES
+  art: { "Frenzied Huaxu": "Frenzied Huaxu" },
+  ranking: [
+    ["10%–30%", [["scar", 13], ["htB", 15], ["htA", 35]]],
+    ["30%–50%", [["scar", 12], ["htB", 12], ["htA", 28]]],
+    ["50%–70%", [["scar", 12], ["htB", 10], ["htA", 24]]],
+    ["70%–100%", [["scar", 12], ["htB", 8], ["htA", 20]]]
   ]
 };
 

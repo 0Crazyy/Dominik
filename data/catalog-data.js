@@ -2512,7 +2512,8 @@ const CATALOG = {
     "QTE": "assets/characters/chaos/skills/QTE.png",
     "Red Orb": "assets/characters/chaos/skills/Red Orb.png",
     "Signature": "assets/characters/chaos/skills/Signature.png",
-    "Yellow Orb": "assets/characters/chaos/skills/Yellow Orb.png"
+    "Yellow Orb": "assets/characters/chaos/skills/Yellow Orb.png",
+    "forms": "assets/characters/chaos/skills/forms"
    }
   }
  ],
@@ -4557,13 +4558,13 @@ const CATALOG = {
    "kind": "Derivative Effect"
   },
   {
-   "path": "effect/disruption",
-   "name": "Disruption",
-   "kind": "Derivative Effect"
-  },
-  {
    "path": "special/raydiance",
    "name": "Raydiance",
+   "kind": "Special Derivative Effect"
+  },
+  {
+   "path": "special/disruption",
+   "name": "Disruption",
    "kind": "Special Derivative Effect"
   }
  ]

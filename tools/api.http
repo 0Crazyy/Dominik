@@ -63,6 +63,14 @@ Cookie: dk_session={{session}}
 
 { "id": 1, "on": true }
 
+### Dislike (on: false desfaz; tira o like, se houver; no próprio time responde "own")
+POST {{host}}/api/like
+Content-Type: application/json
+Origin: {{host}}
+Cookie: dk_session={{session}}
+
+{ "id": 1, "on": true, "down": true }
+
 ### Denunciar (reason precisa ser uma da lista de functions/api/report.js)
 POST {{host}}/api/report
 Content-Type: application/json

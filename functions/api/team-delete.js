@@ -1,5 +1,5 @@
 // POST /api/team-delete { id }: takes a team off the site.
-// Its author erases it for good (with its likes and reports), so the same team can be published again later.
+// Its author erases it for good (with its likes, dislikes and reports), so the same team can be published again later.
 // An admin only takes it down (status removed): it stays in /admin, can be restored, and the action is logged
 import { isAdmin, json, logAdmin, needUser, readJson } from "../../server/session.js";
 
@@ -14,6 +14,7 @@ export async function onRequestPost({ request, env }) {
   if (team.user_id && team.user_id === user.id) {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM likes WHERE team_id = ?").bind(id),
+      env.DB.prepare("DELETE FROM dislikes WHERE team_id = ?").bind(id),
       env.DB.prepare("DELETE FROM reports WHERE team_id = ?").bind(id),
       env.DB.prepare("DELETE FROM comments WHERE team_id = ?").bind(id),
       env.DB.prepare("DELETE FROM teams WHERE id = ?").bind(id)

@@ -1,4 +1,4 @@
-// GET /api/teams: every team on the site, with its author and likes, read from the database.
+// GET /api/teams: every team on the site, with its author, likes and last edit (updated, null if never edited), read from the database.
 // Newest first, as the page lists them. Each page asks once per visit. The answer is kept 30 s in the Cloudflare cache of each data center, so busy hours
 // don't read the database on every visit. After publishing, liking or deleting, the page asks with ?fresh=<time>, which skips that cache,
 // so the person sees the change at once. Only a logged-in account can skip it (those actions all need one): for anyone else, ?fresh= and any
@@ -16,10 +16,10 @@ export async function onRequestGet({ request, env, waitUntil }) {
     const hit = await cache.match(key);
     if (hit) return hit;
   }
-  const { results } = await env.DB.prepare(`SELECT t.id, t.team, t.created, t.user_id, COALESCE(u.name, t.author) AS author,
+  const { results } = await env.DB.prepare(`SELECT t.id, t.team, t.created, t.updated, t.user_id, COALESCE(u.name, t.author) AS author,
       (SELECT COUNT(*) FROM likes l WHERE l.team_id = t.id) AS likes
       FROM teams t LEFT JOIN users u ON u.id = t.user_id WHERE t.status = 'approved' ORDER BY t.created DESC`).all();
-  const body = JSON.stringify(results.map(row => ({ id: row.id, author: row.author, user: row.user_id || "", created: row.created, likes: row.likes, team: JSON.parse(row.team) })));
+  const body = JSON.stringify(results.map(row => ({ id: row.id, author: row.author, user: row.user_id || "", created: row.created, updated: row.updated || null, likes: row.likes, team: JSON.parse(row.team) })));
   const headers = { "content-type": "application/json; charset=utf-8", "x-content-type-options": "nosniff" };
   // A fresh read also refreshes the cache, so other visitors see the change at once too
   waitUntil(cache.put(key, new Response(body, { headers: { ...headers, "cache-control": `public, max-age=${TTL}` } })));

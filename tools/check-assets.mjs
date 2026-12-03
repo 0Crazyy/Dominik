@@ -160,7 +160,7 @@ function check() {
   for (const file of ["app.js", "index.html", "style.css", "data/calculator-data.js"]) literalPaths(file).forEach(path => use(path, file));
 
   // Game modes and One-Time Rewards (data/modes-data.js): portraits of the Warzone supports, weakness icons and checklist ids
-  const modes = vm.runInNewContext(`${read("data/modes-data.js")}\n;({ MODES_INFO, WARZONE_ZONES, WARZONE_SUPPORTS, PPC_BOSSES, PPC_SCORE, ONE_TIME })`);
+  const modes = vm.runInNewContext(`${read("data/modes-data.js")}\n;({ MODES_INFO, WARZONE_ZONES, WARZONE_SUPPORTS, PPC_BOSSES, PPC_SCORE, PPC_REWARDS, PPC_INTENSIVE, MODE_ITEMS, NRP_DATA, ONE_TIME })`);
   const charId = name => slug(name.replace(":", "")).replace(/[^a-z0-9-]/g, "");
   const areas = modes.WARZONE_ZONES.list.map(z => z.area);
   for (const z of modes.WARZONE_ZONES.list) if (!d.ENERGY.includes(z.element)) errors.push(`WARZONE_ZONES: elemento "${z.element}" de ${z.area} não existe em ENERGY`);
@@ -173,10 +173,32 @@ function check() {
     else use(`${d.CHARS}/${charId(s.frame)}/Awaken - ${s.frame.replace(":", "").trim()}.webp`, `Full-Realm Support ${s.name}`);
     if (!d.ENERGY.includes(s.element)) errors.push(`WARZONE_SUPPORTS: elemento "${s.element}" de ${s.name} não existe em ENERGY`);
   }
-  for (const b of modes.PPC_BOSSES.list) {
+  for (const b of [...modes.PPC_BOSSES.list, ...modes.PPC_BOSSES.archive]) {
     if (d.ENERGY.includes(b.weakness)) use(`assets/energy-type/${b.weakness}.png`, `chefe ${b.name}`);
-    else if (d.EFFECT.includes(b.weakness)) use(`assets/effects/${b.weakness}.png`, `chefe ${b.name}`);
+    else if ([...d.EFFECT, ...d.SPECIAL_EFFECT].includes(b.weakness)) use(`assets/effects/${b.weakness}.png`, `chefe ${b.name}`);
+    use(`assets/modes/phantom-pain-cage/bosses/${b.art}.png`, `retrato do chefe ${b.name}`);
   }
+  // Intensive Battle: affix and module icons, weakness icons, and a portrait for every boss of the pool
+  const ix = modes.PPC_INTENSIVE, ppcNames = [...modes.PPC_BOSSES.list, ...modes.PPC_BOSSES.archive];
+  for (const name of [ix.boss, ...ix.pool]) {
+    const art = ix.art[name] || ppcNames.find(b => b.name === name)?.art;
+    if (!art) errors.push(`PPC_INTENSIVE: "${name}" não está em PPC_BOSSES nem em PPC_INTENSIVE.art`);
+    else use(`assets/modes/phantom-pain-cage/bosses/${art}.png`, `retrato do chefe ${name} (Intensive Battle)`);
+  }
+  if (!ix.pool.includes(ix.boss)) errors.push(`PPC_INTENSIVE: o chefe da semana "${ix.boss}" não está no pool`);
+  for (const a of ix.affixes) {
+    use(`assets/modes/phantom-pain-cage/intensive/${a.icon}.png`, `afixo ${a.name}`);
+    for (const [icon] of a.modules) use(`assets/modes/phantom-pain-cage/intensive/${icon}.png`, `módulo de ${a.name}`);
+    if (d.ENERGY.includes(a.weakness)) use(`assets/energy-type/${a.weakness}.png`, `afixo ${a.name}`);
+    else if ([...d.EFFECT, ...d.SPECIAL_EFFECT].includes(a.weakness)) use(`assets/effects/${a.weakness}.png`, `afixo ${a.name}`);
+    else errors.push(`PPC_INTENSIVE: fraqueza "${a.weakness}" de ${a.name} não está em ENERGY, EFFECT nem SPECIAL_EFFECT`);
+  }
+  // Reward items of the mode pages: every key exists in MODE_ITEMS, and every icon exists
+  for (const item of Object.values(modes.MODE_ITEMS)) if (item.art) use(item.art, `item ${item.name}`);
+  const itemLists = [...modes.PPC_REWARDS.weekly.map(([, items]) => items), ...ix.ranking.map(([, items]) => items), ...modes.PPC_REWARDS.achievements.map(([, , items]) => items),
+    ...modes.NRP_DATA.mines.flatMap(m => [...Object.values(m.elimination), ...Object.values(m.challenges || {}).flat().map(c => c.items)])];
+  for (const [key] of itemLists.flat()) if (!modes.MODE_ITEMS[key]) errors.push(`MODE_ITEMS não tem o item "${key}"`);
+  for (const c of modes.PPC_REWARDS.shop) if (c.art && !modes.MODE_ITEMS[c.art]) errors.push(`PPC_REWARDS.shop: MODE_ITEMS não tem "${c.art}"`);
   for (const row of modes.PPC_SCORE.perSecond) if (row.length !== modes.PPC_SCORE.diffs.length) errors.push(`PPC_SCORE: uma linha tem ${row.length} valores para ${modes.PPC_SCORE.diffs.length} dificuldades`);
   for (const key of ["warzone", "ppc", "clash", "nrp"]) if (!modes.MODES_INFO[key]) errors.push(`MODES_INFO não tem "${key}"`);
   const seenIds = new Set();
@@ -220,13 +242,30 @@ async function checkHeaders() {
     .map(n => `cabeçalho ${n} difere entre _headers e server/security-headers.js; mude os dois juntos`);
 }
 
+// Square corners: no border-radius above 6px (pills like 999px), unless the user asked for it and the line says
+// /* round: asked */. 50% is allowed: it draws small circles (avatars, round icons)
+function checkRadius() {
+  const out = [];
+  for (const file of ["style.css", "app.js", "editor.js", "admin-panel.js"]) {
+    if (!existsSync(join(SITE, file))) continue;
+    read(file).split(/\r?\n/).forEach((line, i) => {
+      if (line.includes("round: asked")) return;
+      for (const m of line.matchAll(/border-radius\s*:\s*([^;}"'`]+)/g)) {
+        const big = [...m[1].matchAll(/([\d.]+)(px|rem|em)/g)].some(([, n, u]) => (u === "px" ? +n : +n * 16) > 6);
+        if (big) out.push(`${file}:${i + 1}: border-radius ${m[1].trim()} é alto demais; use cantos retos ou até 4px (exceção pedida pelo usuário: /* round: asked */ na linha)`);
+      }
+    });
+  }
+  return out;
+}
+
 if (!existsSync(join(SITE, "app.js"))) {
   console.error(`app.js não encontrado em ${SITE}`);
   process.exit(1);
 }
 try {
   const { errors, warnings, total } = check();
-  errors.push(...await checkHeaders());
+  errors.push(...await checkHeaders(), ...checkRadius());
   warnings.forEach(w => console.warn(`AVISO  ${w}`));
   errors.forEach(e => console.error(`ERRO   ${e}`));
   console.log(`${total} imagens verificadas: ${errors.length} erro(s), ${warnings.length} aviso(s).`);

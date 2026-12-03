@@ -11,7 +11,7 @@ const ADM_TEAM_ACTIONS = {
   rejected: [["restore", "Put on the site"]]
 };
 // The choices of each filter. The server takes only these values (functions/api/admin/*)
-const ADM_TEAM_SORTS = [["new", "Newest"], ["old", "Oldest"], ["likes", "Most liked"], ["reports", "Most reported"]];
+const ADM_TEAM_SORTS = [["new", "Newest"], ["old", "Oldest"], ["likes", "Most liked"], ["dislikes", "Most disliked"], ["reports", "Most reported"]];
 const ADM_USER_FILTERS = [["all", "All accounts"], ["admins", "Admins"], ["banned", "Banned"], ["reported", "With reports"]];
 const ADM_USER_SORTS = [["seen", "Last login"], ["new", "Newest"], ["teams", "Most teams"], ["reports", "Most reports"]];
 // The actions the Log records, with their label and color (bad: takes something away, good: gives it back)
@@ -162,7 +162,7 @@ function admTeam(row) {
       <button class="adm-toggle" data-adm-open="${row.id}" aria-expanded="${open}" aria-label="${t("Details")}">▸</button>
       <span class="adm-faces">${faces}</span>
       <div class="adm-main"><strong><span class="adm-id">#${row.id}</span> ${name}${status}</strong>
-        <small>${esc(admPageName(row.page))} · ${t("by {name}", { name: admUserLink(row.user_id, row.author) })}${row.banned ? ` <i class="adm-tag bad">${t("banned")}</i>` : ""} · ${admDate(row.created)} · ${gameIcon("like")}${row.likes}</small></div>
+        <small>${esc(admPageName(row.page))} · ${t("by {name}", { name: admUserLink(row.user_id, row.author) })}${row.banned ? ` <i class="adm-tag bad">${t("banned")}</i>` : ""} · ${admDate(row.created)} · ${gameIcon("like")}${row.likes} <span class="adm-dislikes" title="${t("Dislikes (only admins see them)")}">${gameIcon("like")}${row.dislikes || 0}</span></small></div>
       ${reports}<div class="adm-actions">${main}</div></div>${details}</li>`;
 }
 

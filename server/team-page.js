@@ -2,14 +2,17 @@
 // there to read well. No file exists for it, so this serves the file of its page (/energy/fire, written by tools/make-embeds.mjs)
 // with the title, description and link-preview card of the team (server/page-meta.js).
 // app.js then reads the id from the address and opens the team. Used by functions/energy, functions/effect and functions/special.
-import { teamFocus, teamSlug } from "./team.js";
+import { MOVED_PAGES, teamFocus, teamSlug } from "./team.js";
 import { moved, notFound, pageWithMeta } from "./page-meta.js";
 
 export async function teamPage({ request, params, env, next }) {
   const [page, id] = params.path || [];
+  const url = new URL(request.url), kind = url.pathname.split("/")[1];
+  // A page that changed address (/effect/disruption is now /special/disruption): on to the new one, team and all
+  const movedTo = MOVED_PAGES[`${kind}/${page}`];
+  if (movedTo) return moved(url, `/${movedTo}${id ? `/${params.path.slice(1).join("/")}` : ""}`);
   // /energy and /energy/fire are plain pages: the static file answers
   if (!id) return next();
-  const url = new URL(request.url), kind = url.pathname.split("/")[1];
   const base = `/${kind}/${page}`;
   // The builds once written in app.js had a name and no number (/energy/ice/leia-sub-dps): their page lists the teams now
   if (!/^[1-9]\d{0,9}$/.test(id)) return moved(url, base);
@@ -21,7 +24,8 @@ export async function teamPage({ request, params, env, next }) {
   try { team = row && JSON.parse(row.team); } catch { /* a broken row reads as a team that is not there */ }
   // Not on the site (deleted, hidden, never existed)
   if (!team) return notFound(file);
-  const path = `/${team.page}/${id}/${teamSlug(team.name)}`;
+  // A team saved before its page moved still says the old page: the new one is its address, or the two would redirect in a loop
+  const path = `/${MOVED_PAGES[team.page] || team.page}/${id}/${teamSlug(team.name)}`;
   // On another page, or under an old name: on to the address of today
   if (url.pathname !== path) return moved(url, path);
   // Author and members only: the team's guide stays on the page, out of the preview

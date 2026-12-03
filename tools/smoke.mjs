@@ -650,10 +650,13 @@ const FLOWS = {
     const fire = await page.locator(".wz-sup").count();
     if (!fire || fire >= all) throw new Error(`o filtro Fire deixou ${fire} de ${all} suportes`);
     await page.goto("/modes/phantom-pain-cage");
-    await page.fill("[data-ppc-time]", "30");
+    await page.fill('[data-ppc-time="Hell"]', "30");
     if (!/336,722/.test(await page.locator("#ppcResult").innerText())) throw new Error("30s em Hell não deu 336,722 pontos");
-    await page.click('[data-ppc-diff="Knight"]');
-    if (!/84,180/.test(await page.locator("#ppcResult").innerText())) throw new Error("trocar para Knight não refez a conta");
+    await page.fill('[data-ppc-time="Knight"]', "30");
+    if (!/420,902/.test(await page.locator("#ppcResult").innerText())) throw new Error("30s em Knight e em Hell não somaram 420,902 pontos");
+    if (await page.locator('[data-ppc-row="30"].on').count() !== 1) throw new Error("a tabela não acendeu a linha de 30s");
+    await page.click('[data-ppc-codex="archive"]');
+    if (await page.locator("#ppcCodex .ppc-card").count() < 20) throw new Error("a aba Outlier do Boss Codex não mostrou os chefes antigos");
   },
   // The modes as tools/deploy.mjs publishes them: app.js with MODES_DRAFT switched off, and the page without the menu links
   // marked data-draft (tools/make-embeds.mjs). Only Warzone is left; the other modes and /one-time answer "Page not found"

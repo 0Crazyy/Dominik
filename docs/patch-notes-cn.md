@@ -90,6 +90,15 @@ Aviso de 2024-11-21: para alcançar o CN, os outros servidores passam a juntar 2
 
 ---
 
+## Prévia do próximo patch (7º aniversário, servidor de teste)
+
+Do 【空中花园|情报中心】第四十七期, postado em 2026-12-03 10:00 UTC (https://www.bilibili.com/opus/1277553486242775041). Conteúdo do servidor de teste, sujeito a mudança ("内容仅供参考，请指挥官以正式服内容为准"). Trocar por uma entrada normal quando sair o aviso oficial.
+
+- **Live do 7º aniversário (七周年前瞻特别节目):** 2026-12-05 11:00 UTC.
+- **Interface:** várias telas redesenhadas, entre elas a tela principal, a de eventos (活动集合) e a de missões.
+- **Capítulos da história em pacotes (主线章节分包, só celular):** os recursos da história principal podem ser baixados e apagados por capítulo.
+- **Phantom Pain Cage:** boss novo 「玛格丽特」 (Margaret, a boss do evento 枯枝遗光 / The Last Light, nome do aviso Global [4398]), traço 「稳态解离」: "玛格丽特构筑稳态出场，基于此特性其受到的空属性伤害会显著提升", ou seja, fraqueza a **Void** (dano Void recebido aumenta muito). As telas mostram as dificuldades 骑士 (Knight), 混沌 (Chaos) e 地狱 (Hell).
+
 ## 2026-11-05 · 流光抛诸寰宇 · A Comet's Afterglow [5682]
 
 - **Manutenção:** 2026-11-04 21:00 – 2026-11-05 03:00 UTC. Download do pacote muda de formato neste patch.

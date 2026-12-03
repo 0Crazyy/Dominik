@@ -1,5 +1,5 @@
 // POST /api/team-edit { id, team }: replaces the contents of a team that is already on the site.
-// Its author can edit it, and so can an admin (the action is logged). The team keeps its id, likes and date.
+// Its author can edit it, and so can an admin (the action is logged). The team keeps its id, likes and date; updated records when its author changed it.
 // Same rules as /api/submit: the team is rebuilt from catalog names and checked, links are refused. No Turnstile: the
 // sender is logged in and the team already exists, so there is nothing new to flood.
 // Two limits keep edits from getting around the rules, for authors (an admin's edit is logged instead):
@@ -18,7 +18,7 @@ export async function onRequestPost({ request, env }) {
   const id = Number(body?.id);
   if (!body || !Number.isInteger(id)) return json({ error: "bad" }, 400);
 
-  const row = await env.DB.prepare(`SELECT user_id, status, page,
+  const row = await env.DB.prepare(`SELECT user_id, status, page, hash,
       (SELECT COUNT(*) FROM reports r WHERE r.team_id = t.id AND r.resolved IS NULL) AS reports
       FROM teams t WHERE id = ?`).bind(id).first();
   if (!row) return json({ error: "gone" }, 404);
@@ -38,7 +38,11 @@ export async function onRequestPost({ request, env }) {
 
   const hash = await sha(JSON.stringify(team));
   try {
-    await env.DB.prepare("UPDATE teams SET page = ?, team = ?, hash = ? WHERE id = ?").bind(team.page, JSON.stringify(team), hash, id).run();
+    // Saved unchanged, or edited by an admin who is not the author: the team keeps its "last updated" date, or an old team
+    // could look new (patch tag, "Posted since" filter) without a change from its author
+    const updated = mine && hash !== row.hash ? Date.now() : null;
+    await env.DB.prepare("UPDATE teams SET page = ?1, team = ?2, hash = ?3, updated = COALESCE(?4, updated) WHERE id = ?5")
+      .bind(team.page, JSON.stringify(team), hash, updated, id).run();
   } catch (e) {
     // Another team already has exactly this content (the hash is unique); any other error is a real failure
     if (/UNIQUE/i.test(String(e?.message))) return json({ error: "duplicate" }, 409);

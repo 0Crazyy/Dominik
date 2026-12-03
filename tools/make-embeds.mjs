@@ -231,7 +231,7 @@ add("editor", "Team Builder", "Put a full team together from the site's characte
 // To publish another, add its key here (and to modeLive in app.js); the /modes index and /one-time come back once all four are in
 const MODES_LIVE = ["warzone"];
 const { MODES_INFO, WARZONE_ZONES, WARZONE_SUPPORTS, PPC_BOSSES, ONE_TIME } = vm.runInNewContext(`${read("data/modes-data.js")}\n;({ MODES_INFO, WARZONE_ZONES, WARZONE_SUPPORTS, PPC_BOSSES, ONE_TIME })`);
-const MODE_LIST = [["warzone", "warzone", "Warzone"], ["ppc", "phantom-pain-cage", "Phantom Pain Cage"], ["clash", "clash-reflection", "Clash Reflection"], ["nrp", "norman-revival-plan", "Norman Revival Plan"]];
+const MODE_LIST = [["warzone", "warzone", "Warzone"], ["ppc", "phantom-pain-cage", "Phantom Pain Cage"], ["nrp", "norman-revival-plan", "Norman Revival Plan"], ["clash", "clash-reflection", "Clash Reflection"]];
 const modeLinks = MODE_LIST.filter(([key]) => MODES_LIVE.includes(key)).map(([, path, name]) => [name, `modes/${path}`]);
 // The /modes index is the page of the Game Modes group of the side menu, so it is always published, with the modes already live
 const allModes = MODES_LIVE.length === MODE_LIST.length;

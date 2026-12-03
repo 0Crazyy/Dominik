@@ -132,17 +132,17 @@ const COMPS = {};
 
 // Left to right on the home grid and top to bottom in the menu
 const ENERGY = ["Fire", "Lightning", "Ice", "Dark", "Physical", "Nihil"];
-const EFFECT = ["Ignition", "Plasma Beam", "Glaciation", "Darkflow", "Ultima Slash", "Disruption"];
+const EFFECT = ["Ignition", "Plasma Beam", "Glaciation", "Darkflow", "Ultima Slash"];
 // Add a name here to list it in the menu (icon in assets/effects/<name>.png, teams in PAGES as "special/<slug>")
-const SPECIAL_EFFECT = ["Raydiance"];
+const SPECIAL_EFFECT = ["Raydiance", "Disruption"];
 const TEAM_LISTS = {
   energy: { label: "Energy", items: ENERGY },
   effect: { label: "Derivative Effect", items: EFFECT },
   special: { label: "Special Derivative Effect", items: SPECIAL_EFFECT }
 };
 // Home grid: what sits under each energy, as in the game's Energy and Effect screen
-const ENERGY_EFFECT = { "Physical": "Ultima Slash", "Fire": "Ignition", "Ice": "Glaciation", "Lightning": "Plasma Beam", "Dark": "Darkflow", "Nihil": "Disruption" };
-const ENERGY_SPECIAL = { "Lightning": "Raydiance" };
+const ENERGY_EFFECT = { "Physical": "Ultima Slash", "Fire": "Ignition", "Ice": "Glaciation", "Lightning": "Plasma Beam", "Dark": "Darkflow" };
+const ENERGY_SPECIAL = { "Lightning": "Raydiance", "Nihil": "Disruption" };
 // Home tile colors: each effect shares the color of its energy type
 const TILE_COLOR = {
   "Fire": "#ff6a5e", "Lightning": "#e6bd52", "Ice": "#3fc1ff", "Physical": "#5fdca6", "Dark": "#b38aff", "Nihil": "#ac2c75",
@@ -169,8 +169,8 @@ const PAGE_THEME = {
   "energy/fire": FIRE_THEME, "energy/lightning": LIGHTNING_THEME, "energy/ice": ICE_THEME,
   "energy/dark": DARK_THEME, "energy/physical": PHYSICAL_THEME, "energy/nihil": NIHIL_THEME,
   "effect/ignition": FIRE_THEME, "effect/plasma-beam": LIGHTNING_THEME, "effect/glaciation": ICE_THEME,
-  "effect/darkflow": DARK_THEME, "effect/ultima-slash": PHYSICAL_THEME, "effect/disruption": NIHIL_THEME,
-  "special/raydiance": LIGHTNING_THEME
+  "effect/darkflow": DARK_THEME, "effect/ultima-slash": PHYSICAL_THEME,
+  "special/raydiance": LIGHTNING_THEME, "special/disruption": NIHIL_THEME
 };
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -936,7 +936,7 @@ let shown = "", chosen = "";
 // Every build of a page, flat: a composition with variants gives one per variant
 const pageBuilds = path => PAGES[path].flatMap(id => (COMPS[id].variants || [{ id, name: COMPS[id].name, cards: COMPS[id].cards }])
   .map(v => ({ path, comp: id, variant: COMPS[id].variants ? v.id : "", name: v.name, sub: v.sub, group: v.group, author: v.author, user: v.user, date: v.date,
-    cards: v.cards, likes: v.likes, focus: v.focus, teamId: v.teamId, tags: v.tags || [] })));
+    cards: v.cards, likes: v.likes, focus: v.focus, teamId: v.teamId, tags: v.tags || [], updated: v.updated, cost: v.cost })));
 // A moment (ms) as the day it is where the visitor is, "2026-11-15": a team posted late at night counts on the visitor's own day
 const localDay = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 // A moment (ms) with its date and time in the visitor's time zone
@@ -974,6 +974,63 @@ const buildTags = (comp, group, key, extra = []) => `${key ? `<i class="new">${t
 const focusCard = b => b.cards.find(c => c.name === b.focus) || b.cards.find(c => /\bcaptain\b/.test(c.role)) || b.cards[0];
 // The name of the page at a path ("energy/fire" gives "Fire")
 const pageName = path => { const [kind, key] = path.split("/"); return TEAM_LISTS[kind]?.items.find(e => slug(e) === key) || ""; };
+// The official number of each patch, the same on both servers since they synced (2025-11-13). Source: the China
+// client's version history (m.3839.com/gamehistorylog/98964.htm) and TapTap's version list ("4.9 流光抛诸寰宇"),
+// matched by date. A patch without a number here shows its name alone
+const PATCH_VERSIONS = { "Withering Crown": "4.2", "A Better Tomorrow": "4.3", "The Dying Sun": "4.4", "Homecoming Voyage": "4.5",
+  "Of Solitude And Stillness": "4.6", "Steering By Light": "4.7", "Anchored in Faith": "4.8", "A Comet's Afterglow": "4.9" };
+// The patch that was live on a day ("2026-11-15")
+const patchOn = day => day && CALC_PATCHES.find(p => p.patch && p.start <= day && (!p.end || day <= p.end));
+// "4.9 A Comet's Afterglow", or the name alone
+const patchLabel = p => PATCH_VERSIONS[p.patch] ? `${PATCH_VERSIONS[p.patch]} ${p.patch}` : p.patch;
+// How many patches ago a patch was (0: the current one), for the color of the version tag
+function patchAge(p) {
+  const today = localDay(Date.now()), out = CALC_PATCHES.filter(x => x.patch && x.start && x.start <= today);
+  return Math.max(0, out.filter(x => x.start > p.start).length);
+}
+// The version tag goes from green (current patch) to yellow (6 patches old or more): a hue for the CSS
+const VERSION_AGE_YELLOW = 6;
+const versionHue = p => Math.round(120 - Math.min(patchAge(p), VERSION_AGE_YELLOW) / VERSION_AGE_YELLOW * 70);
+// The day a team last changed: its edit, or else its post
+const lastActive = b => b.updated && b.updated > (b.date || "") ? b.updated : b.date || "";
+// The first tags of a community team, as on overframe.gg: the patch it was posted or last updated in, the Black Cards
+// it takes at the banners' worst case, and its weapon resonances (edTeamCost in editor.js)
+function costTags(b) {
+  if (!b.cost) return "";
+  const { cost } = b, day = lastActive(b), patch = patchOn(day), version = patch && PATCH_VERSIONS[patch.patch];
+  const when = patch && t(b.updated && day === b.updated ? "Updated in {patch}" : "Posted in {patch}", { patch: patch.patch });
+  const lines = [...cost.frames.map(f => `${f.name} ${f.rank}: ${f.free ? t("free") : `${amount(f.bc)} BC`}`),
+    ...cost.weapons ? [`${tn(cost.weapons, "{n} 6★ weapon", "{n} 6★ weapons")}: ${amount(cost.weapons * COST.weapon)} BC`] : [],
+    ...cost.cubs ? [`${tn(cost.cubs, "{n} C.U.B.", "{n} C.U.B.s")}: ${amount(cost.cubs * COST.cub)} BC`] : []];
+  const bcTip = [t("Black Cards to own this team at the banners' worst case (pity), after the free shop shards:"), ...lines,
+    ...cost.voucher.length ? [t("Some rank-ups can be bought with Trade Vouchers instead: see the team's page.")] : []].join("\n");
+  return `${version ? `<i class="tag-ver" style="--h:${versionHue(patch)}"${when ? ` title="${esc(when)}"` : ""}>${esc(version)}</i>` : ""}`
+    + `<i class="tag-cost" title="${esc(bcTip)}">${amount(cost.bc)} BC${cost.voucher.length ? "*" : ""}</i>`
+    + `<i class="tag-cost" title="${esc(t("Weapon resonance slots filled on the team's 6★ weapons"))}">${esc(tn(cost.resonances, "{n} Weapon Res.", "{n} Weapon Res."))}</i>`;
+}
+// The same facts on a team's page, as plain text with icons: its patch (number and name, linked to its notes), the
+// Black Cards, and for frames whose shards the Voucher Shop sells, the range of Black Cards (all from the banner, or
+// those rank-ups bought with vouchers) and the Trade Vouchers that buys (discounted and regular prices)
+function buildCost(v) {
+  if (!v?.cost) return "";
+  const { cost } = v, day = lastActive(v), patch = patchOn(day);
+  // name: the currency, shown only by its icon (alt text) and its hover text
+  const item = (icon, html, tip = "", name = "") => `<span class="bcost-item"${tip ? ` title="${esc(tip)}"` : ""}>${pic(icon, `alt="${esc(name)}"`)}${html}</span>`;
+  const when = patch && t(v.updated && day === v.updated ? "Updated in {patch}" : "Posted in {patch}", { patch: patch.patch });
+  const shards = cost.voucher.reduce((sum, f) => sum + f.voucher, 0), saved = cost.voucher.reduce((sum, f) => sum + f.rankBc, 0);
+  const bcTip = [t("Black Cards to own this team at the banners' worst case (pity), after the free shop shards:"),
+    ...cost.frames.map(f => `${f.name} ${f.rank}: ${f.free ? t("free") : `${amount(f.bc)} BC`}`),
+    ...cost.weapons ? [`${tn(cost.weapons, "{n} 6★ weapon", "{n} 6★ weapons")}: ${amount(cost.weapons * COST.weapon)} BC`] : [],
+    ...cost.cubs ? [`${tn(cost.cubs, "{n} C.U.B.", "{n} C.U.B.s")}: ${amount(cost.cubs * COST.cub)} BC`] : [],
+    ...shards ? [t("The lower value buys the rank-ups of {names} with Trade Vouchers instead.", { names: cost.voucher.map(f => f.name).join(", ") })] : []].join("\n");
+  const voucherTip = t("{n} Inver-Shards from the Voucher Shop: {promo} Trade Vouchers at the monthly discount ({per} a month), {regular} at the regular price.", {
+    n: amount(shards), promo: amount(shards * ED_VOUCHER.promo), per: ED_VOUCHER.promoPerMonth, regular: amount(shards * ED_VOUCHER.regular) });
+  return `<p class="bcost">${patch ? item("assets/icons/patch-history.png",
+      `<a href="/patch-history#gl-${esc(patch.start)}"${when ? ` title="${esc(when)}"` : ""}>${esc(patchLabel(patch))}</a>`) : ""}`
+    + item(`${CALC_ART}/black-card.png`, `${shards ? `${amount(cost.bc - saved)}–` : ""}${amount(cost.bc)}`, bcTip, t("Black Cards"))
+    + (shards ? item(`${CALC_ART}/voucher.png`, `${amount(shards * ED_VOUCHER.promo)}–${amount(shards * ED_VOUCHER.regular)}`, voucherTip, t("Trade Vouchers")) : "")
+    + item("assets/icons/weapon-resonance-material.png", amount(cost.resonances), t("Weapon resonance slots filled on the team's 6★ weapons"), t("Weapon Resonances")) + "</p>";
+}
 // extra: more tags for the row (the page, on a user's page)
 function listRow(path, b, extra = []) {
   const { name: patch } = COMPS[b.comp];
@@ -981,11 +1038,11 @@ function listRow(path, b, extra = []) {
   const search = [b.name, b.sub, patch, b.group, b.author, ...b.tags, ...b.cards.map(c => c.name)].filter(Boolean).join(" ").toLowerCase();
   const key = isNewTeam(b.comp) && `row:${b.variant || b.comp}`, tag = key && !isSeen(key) ? key : "";
   // data-likes, data-date and data-name feed the Sort and Posted since filters above the list (applyListFilters)
-  return `<a class="brow" href="${buildHref(path, b.variant || b.comp)}" data-search="${esc(search)}" data-likes="${b.likes || 0}" data-date="${esc(b.date || "")}" data-name="${esc(b.name.toLowerCase())}" data-page="${esc(path)}"${tag ? ` data-new="${esc(tag)}"` : ""}>
+  return `<a class="brow" href="${buildHref(path, b.variant || b.comp)}" data-search="${esc(search)}" data-likes="${b.likes || 0}" data-date="${esc(b.date || "")}" data-active="${esc(lastActive(b))}" data-name="${esc(b.name.toLowerCase())}" data-page="${esc(path)}"${tag ? ` data-new="${esc(tag)}"` : ""}>
     <span class="brow-art">${main.portrait ? pic(main.portrait) : ""}</span>
     <span class="brow-tx"><b>${esc(b.name)}</b>${b.sub ? `<span class="brow-sub">${esc(b.sub)}</span>` : ""}${b.author || b.date ? `<span class="brow-by">${byLine(b.author, b.date, b.user, true)}</span>` : ""}
       <small>${t("{main} with {mates}", { main: `<em>${esc(main.name)}</em>`, mates: mates.map(c => esc(c.name.split(":")[0])).join(t(" and ")) })}</small>
-      <span class="brow-tags">${buildTags(b.comp, b.group, tag, [...extra, ...b.tags])}</span></span>
+      <span class="brow-tags">${costTags(b)}${buildTags(b.comp, b.group, tag, [...extra, ...b.tags])}</span></span>
     <span class="b-mates brow-mates" aria-hidden="true">${mates.map(c => `<span class="slot">${c.portrait ? pic(c.portrait) : ""}</span>`).join("")}</span>
     ${b.teamId ? `<span class="brow-votes" title="${esc(tn(b.likes || 0, "{n} like", "{n} likes"))}"><small>${t("Likes")}</small><b>${gameIcon("like")}${b.likes || 0}</b></span>` : ""}
   </a>`;
@@ -993,9 +1050,10 @@ function listRow(path, b, extra = []) {
 // The filters above a list of builds, kept while the page is drawn again (the account arriving, a like)
 const LIST_SORTS = [["likes", "Most liked"], ["new", "Newest"], ["old", "Oldest"], ["name", "Name"]];
 const listFilter = { sort: "likes", since: "" };
-// The patches a "Posted since" can start from: those already out, newest first, back to the one the oldest build was posted in
+// The patches a "Posted since" can start from: those already out, newest first, back to the one the oldest build was posted in.
+// A team edited later counts from its edit, like a new post
 function sincePatches(builds) {
-  const today = localDay(Date.now()), dates = builds.map(b => b.date).filter(Boolean).sort();
+  const today = localDay(Date.now()), dates = builds.map(lastActive).filter(Boolean).sort();
   if (!dates.length) return [];
   const out = CALC_PATCHES.filter(p => p.patch && p.start && p.start <= today).sort((a, b) => b.start.localeCompare(a.start));
   const oldest = out.findIndex(p => p.start <= dates[0]);
@@ -1009,7 +1067,7 @@ function buildList(path, builds = pageBuilds(path), pageTags = false, tabs = [])
   const option = (value, label, on) => `<option value="${esc(value)}"${on ? " selected" : ""}>${esc(label)}</option>`;
   const sort = `<label class="bfilter"><span>${t("Sort")}</span><select data-list-sort>${LIST_SORTS.map(([key, label]) => option(key, t(label), key === listFilter.sort)).join("")}</select></label>`;
   const since = patches.length ? `<label class="bfilter"><span>${t("Posted since")}</span><select data-list-since>${option("", t("Any time"), !listFilter.since)}${patches.map((p, i) =>
-    option(p.start, i ? p.patch : t("{patch} (current)", { patch: p.patch }), p.start === listFilter.since)).join("")}</select></label>` : "";
+    option(p.start, i ? patchLabel(p) : t("{patch} (current)", { patch: patchLabel(p) }), p.start === listFilter.since)).join("")}</select></label>` : "";
   return `<div class="picker"><div class="bfilters">${sort}${since}<label class="bfilter bfilter-search"><span>${t("Build name")}</span><span class="bsearch"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="${esc(tn(builds.length, "Search {n} build", "Search {n} builds"))}" aria-label="${t("Search builds by name, patch or character")}"></span></label></div>
     ${tabs.length ? listTabs(tabs) : ""}
     <div class="blist">${builds.map(b => listRow(b.path, b, pageTags ? [pageName(b.path)] : [])).join("")}</div>
@@ -1032,7 +1090,7 @@ addEventListener("resize", fitListTabs);
 function applyListFilters(picker, rows) {
   const words = $(".bsearch input", picker).value.toLowerCase().split(/\s+/).filter(Boolean), since = listFilter.since;
   const tab = $(".ltabs", picker) && listFilter.tab;
-  for (const row of rows) row.hidden = !words.every(w => row.dataset.search.includes(w)) || Boolean(since && row.dataset.date < since) || Boolean(tab && row.dataset.page !== tab);
+  for (const row of rows) row.hidden = !words.every(w => row.dataset.search.includes(w)) || Boolean(since && row.dataset.active < since) || Boolean(tab && row.dataset.page !== tab);
   const by = {
     likes: (a, b) => b.dataset.likes - a.dataset.likes,
     new: (a, b) => b.dataset.date.localeCompare(a.dataset.date),
@@ -1093,10 +1151,10 @@ function team(path, pick) {
     const v = pickedVariant(shown), name = v?.name || COMPS[shown].name, by = byLine(v?.author, v?.date, v?.user);
     const main = focusCard({ cards: pickedCards(shown) || [], focus: v?.focus });
     const tags = buildTags(shown, v?.group, "", v?.tags);
-    // The like button sits at the right of the title, as on build sites like overframe.gg
-    const like = likeButton(v);
+    // The like and dislike buttons sit at the right of the title, as on build sites like overframe.gg
+    const like = likeButton(v) + dislikeButton(v);
     return `${crumbs(main ? [...trail, [main.name, characterHref(main.name)]] : trail)}<div class="build-head"><div class="build-head-tx"><h1>${esc(name)}</h1>
-      ${by ? `<p class="brow-by">${by}</p>` : ""}${tags ? `<p class="brow-tags build-tags">${tags}</p>` : ""}</div>${like ? `<div class="build-head-acts">${like}</div>` : ""}</div>
+      ${by ? `<p class="brow-by">${by}</p>` : ""}${v?.updated && v.updated !== v.date ? `<p class="brow-by">${t("Last updated {date}", { date: `<time datetime="${esc(v.updated)}">${postedOn(v.updated)}</time>` })}${patchOn(v.updated) ? ` (${esc(PATCH_VERSIONS[patchOn(v.updated).patch] || patchOn(v.updated).patch)})` : ""}</p>` : ""}${buildCost(v)}${tags ? `<p class="brow-tags build-tags">${tags}</p>` : ""}</div>${like ? `<div class="build-head-acts">${like}</div>` : ""}</div>
       <div id="compBox">${compBody(shown)}</div>${v?.team ? teamEffectsHtml(v.team) : ""}${teamGuide(v, name)}`;
   }
   const head = `${crumbs(trail)}<h1>${list}</h1>${typeInfo(kind, list)}`;
@@ -1109,13 +1167,14 @@ function team(path, pick) {
 function typeInfo(kind, name) {
   const link = (dir, other) => `<a class="ti-link" href="/${dir}/${slug(other)}"><span class="chip-icon">${menuIcon(dir === "energy" ? "energy-type" : "effects", other)}</span>${esc(other)}</a>`;
   const effectDir = e => SPECIAL_EFFECT.includes(e) ? "special" : "effect";
-  const pairs = kind === "energy"
-    ? [ENERGY_EFFECT[name], ENERGY_SPECIAL[name]].filter(Boolean).map(e => link(effectDir(e), e))
-    : ENERGY.filter(e => ENERGY_EFFECT[e] === name || ENERGY_SPECIAL[e] === name).map(e => link("energy", e));
+  // An energy lists its effects, each under the name of its kind (Derivative, Special Derivative); an effect lists its energy
+  const rows = kind === "energy"
+    ? [[TEAM_LISTS.effect.label, ENERGY_EFFECT[name]], [TEAM_LISTS.special.label, ENERGY_SPECIAL[name]]].filter(([, e]) => e).map(([label, e]) => [label, [link(effectDir(e), e)]])
+    : [["Energy", ENERGY.filter(e => ENERGY_EFFECT[e] === name || ENERGY_SPECIAL[e] === name).map(e => link("energy", e))]];
   const rule = DMG_RULES[name === "Raydiance" ? "raydiance" : kind === "energy" ? "energy" : "effect"];
   const factor = ([label, on]) => `<li class="${on ? "on" : "off"}"><b aria-hidden="true">${on ? "✓" : "✕"}</b>${esc(t(label))}<span class="vh">${t(on ? "applies" : "does not apply")}</span></li>`;
   return `<div class="type-info">${ENERGY_INFO[name] ? `<p class="ti-text">${esc(t(ENERGY_INFO[name]))}</p>` : ""}
-    ${pairs.length ? `<p class="ti-pairs"><small>${t(kind === "energy" ? "Derivative Effect" : "Energy")}</small>${pairs.join("")}</p>` : ""}
+    ${rows.filter(([, links]) => links.length).map(([label, links]) => `<p class="ti-pairs"><small>${t(label)}</small>${links.join("")}</p>`).join("")}
     <div class="ti-rule"><h2>${t("DMG Mechanics")}</h2>${rule.rules.map(r => `<p>${esc(t(r))}</p>`).join("")}
       ${name === "Raydiance" ? `<small>${t("Resistance, DMG Boost, Weakness")}</small>` : ""}<ul class="ti-factors">${rule.factors.map(factor).join("")}</ul></div></div>`;
 }
@@ -2466,9 +2525,9 @@ function ownedBox(now) {
     return `<label class="calc-check" title="${esc(dates)} · ${esc(localTimes(resetHourText(key, new Date((from + (weekly ? 7 : 14)) * 864e5).toISOString().slice(0, 10)), false))}"><input type="checkbox" data-round="${key}"${calc.owned.done?.[key] === from ? " checked" : ""}><span>${esc(name)}<small>${esc(dates)}</small></span></label>`;
   };
   const modes = ROUND_MODES.filter(mode => roundPay(now, mode, patchTime(now, today)));
-  return `<p class="calc-label">${t("Already bought")}</p><p class="calc-hint">${strong(t("Only what these still pay from today on is added, in {patch}. Set the **Tactical Assessment level**, the **passes** and the **day each was bought** in the patch card.", { patch: esc(now.patch) }))}</p>
-    <div class="calc-owned">
-    ${modes.length ? `<small class="calc-own-head">${t("Already done this round")}</small><div class="calc-own-checks">${modes.map(round).join("")}</div>` : ""}</div>`;
+  if (!modes.length) return "";
+  return `<p class="calc-label">${t("Already done this round")}</p>
+    <div class="calc-owned"><div class="calc-own-checks">${modes.map(round).join("")}</div></div>`;
 }
 // The menu behind the "Events List" button: the timed events of each patch, to tick the ones already done
 function eventsMenu(patches) {
@@ -2871,7 +2930,7 @@ function patchTimers(current, now = Date.now()) {
   return [
     current && { name: t("Patch ends"), at: patchEndsAt(current), main: true },
     { name: t("Daily reset"), at: at(today + 1, 5), seconds: true, art: `${CALC_ART}/mode-daily.png` },
-    { name: t("Weekly reset"), at: at(monday + 7, 5), art: `${CALC_ART}/mode-event.png`, cls: "pc-weekly" },
+    { name: t("Weekly reset"), at: at(monday + 7, 5), art: `${CALC_ART}/mode-weekly.png`, cls: "pc-weekly" },
     { name: t(warzoneOpen ? "Warzone closes" : "Warzone opens"), at: warzoneOpen ? at(monday + 6, WARZONE_HOURS.close) : at(now < at(monday, WARZONE_HOURS.open) ? monday : monday + 7, WARZONE_HOURS.open),
       art: `assets/icons/warzone.png`, href: modeLive("warzone") && modeHref("warzone"), mode: "warzone", deadline: warzoneOpen },
     { name: t("{mode} reset", { mode: "Phantom Pain Cage" }), at: at(monday + 7, 5), art: `${CALC_ART}/mode-ppc.png`, href: modeLive("ppc") && modeHref("ppc"), mode: "ppc", deadline: true },
@@ -2972,15 +3031,16 @@ setInterval(() => {
 }, 1e3);
 /* ---------- modes: pages of the recurring game modes (/modes) and the One-Time Rewards checklist (/one-time), from data/modes-data.js ---------- */
 // Address of each mode page, by its key in ROUND_MODES. Known before the data loads, for the side menu and the search
-const MODE_PAGES = [["warzone", "warzone"], ["ppc", "phantom-pain-cage"], ["clash", "clash-reflection"], ["nrp", "norman-revival-plan"]];
+const MODE_PAGES = [["warzone", "warzone"], ["ppc", "phantom-pain-cage"], ["nrp", "norman-revival-plan"], ["clash", "clash-reflection"]];
 const modeHref = key => `/modes/${MODE_PAGES.find(([k]) => k === key)[1]}`;
 // Still being built: only Warzone goes live. tools/deploy.mjs publishes this switched off, and the published site then lists
 // only Warzone on the /modes index, answers the other modes and /one-time with "Page not found" and leaves them out of the menu, home and search.
 // The local site shows them all. Their menu links carry data-draft in index.html, and tools/make-embeds.mjs takes those out
 const MODES_DRAFT = true;
 const modeLive = key => MODES_DRAFT || key === "warzone";
-// Wide art behind the title of a mode page, from the game files (assets.huaxu.app). Phantom Pain Cage has none that fits
-const MODE_BANNERS = { warzone: "assets/modes/warzone/Banner.png", clash: "assets/modes/clash-reflection/Banner.png", nrp: "assets/modes/norman-revival-plan/Banner.png" };
+// Wide art behind the title of a mode page, from the game files (assets.huaxu.app). Phantom Pain Cage's is Warzone's globe
+// recolored red and black (by luminance: dark background to black, lit lines to red)
+const MODE_BANNERS = { warzone: "assets/modes/warzone/Banner.png", ppc: "assets/modes/phantom-pain-cage/Banner.png", clash: "assets/modes/clash-reflection/Banner.png", nrp: "assets/modes/norman-revival-plan/Banner.png" };
 let modesState = "";
 function loadModes() {
   if (modesState) return;
@@ -2988,7 +3048,8 @@ function loadModes() {
   loadScript("data/modes-data.js").then(() => { modesState = "ready"; }, () => { modesState = "failed"; }).then(() => route());
 }
 // Filters and fields of these pages live here, so they outlive the redraws of route()
-let wzElement = "", ppcDiff = "Hell", ppcTime = "";
+let wzElement = "", ppcDiff = "Hell", ppcCodex = "pool";
+const ppcTimes = { Knight: "", Chaos: "", Hell: "" };
 const modeDate = day => new Date(day * 864e5).toLocaleDateString(loc("en-US"), { month: "short", day: "numeric", timeZone: "UTC" });
 // The round running today and the next reset, by the same count of days as the Planner (roundDay)
 function modeRound(key) {
@@ -3037,6 +3098,18 @@ function modesIndex() {
   return `${modesHead("Game Modes", MODES_DRAFT ? t("Rules, effects and rewards of the modes that come back every week or two, and a checklist of the rewards you only get once.") : t("Rules, effects and rewards of the modes that come back every week or two."))}
     <div class="mode-tiles">${MODE_PAGES.filter(([key]) => modeLive(key)).map(([key]) => card(key)).join("")}${oneTime}</div>`;
 }
+// The source line at the end of a mode page. A page read in the game says so, and names only what came from the wiki
+const modeSource = info => {
+  const wiki = `<a href="${esc(info.source)}" target="_blank" rel="noopener noreferrer">${t("GRAY RAVENS wiki")}</a>`;
+  if (!info.game) return `${t("Source")}: ${wiki}`;
+  // One short line per source: the game, then only what the wiki filled in
+  const lines = [t("Sources, checked {date}:", { date: esc(info.game.date) }),
+    `· ${t("Game (Global): everything not listed below.")}`,
+    `· ${wiki}: ${esc(t(info.game.wiki))}.`];
+  // The PPC also takes the bosses' numbers and the points by second from a spreadsheet
+  if (info === MODES_INFO.ppc) lines.push(`· <a href="${esc(PPC_BOSSES.source)}" target="_blank" rel="noopener noreferrer">${t("Ultimate PPC spreadsheet")}</a> ${t("(patch {patch}): boss weaknesses, stats and points by second.", { patch: esc(PPC_BOSSES.patch) })}`);
+  return lines.join("<br>");
+};
 function modePage(key) {
   const mode = ROUND_MODES.find(m => m.key === key), info = MODES_INFO[key], banner = MODE_BANNERS[key];
   const fact = (label, value) => `<div><dt>${t(label)}</dt><dd>${value}</dd></div>`;
@@ -3045,14 +3118,20 @@ function modePage(key) {
     <div class="mode-head-tx"><a class="mode-back" href="/modes">${t("Game Modes")}</a><h1>${t(mode.name)}</h1><p>${esc(t(info.summary))}</p></div></header>
     <dl class="mode-facts">${fact("Unlock", esc(t(info.unlock)))}${fact("Schedule", localTimes(esc(t(info.schedule))))}${fact("This round", modeRoundText(key))}</dl>`;
   const extra = key === "warzone" ? `<section class="mode-block"><h2 class="grp">${t("Waves, zones and Full-Realm Support")}</h2><div id="wzSupports">${wzSupports()}</div></section>`
-    : key === "ppc" ? `<section class="mode-block"><h2 class="grp">${t("Ultimate bosses")}</h2>${ppcBosses()}</section>
-      <section class="mode-block"><h2 class="grp">${t("Score by clear time")}</h2><div id="ppcScore">${ppcScore()}</div></section>` : "";
+    : key === "ppc" ? `<section class="mode-block"><h2 class="grp" id="ppcCodexTitle">${ppcCodexTitle()}</h2><div id="ppcCodex">${ppcBosses()}</div></section>
+      <div class="ppc-ult"${ppcCodex === "intensive" ? " hidden" : ""}><section class="mode-block"><h2 class="grp">${t("Weekly rewards")}</h2>${ppcWeekly()}</section>
+      <section class="mode-block"><h2 class="grp">${t("Progress calculator")}</h2>${ppcScore()}</section>
+      <section class="mode-block"><h2 class="grp">${t("Achievements")}</h2>${ppcAchievements()}</section>
+      <section class="mode-block"><h2 class="grp">${t("Phantom Pain Shop")}</h2>${ppcShop()}</section></div>`
+    : "";
   const sections = info.sections.map(s => `<section class="mode-card"><h2>${esc(t(s.title))}</h2>${mdBlocks(t(s.body))}</section>`).join("");
-  return `${head}${extra}<h2 class="grp">${t("Rules and rewards")}</h2><div class="mode-cards">${sections}</div>
-    <p class="mode-src">${t("Source")}: <a href="${esc(info.source)}" target="_blank" rel="noopener noreferrer">${t("GRAY RAVENS wiki")}</a></p>`;
+  if (key === "nrp") return `${head}${nrpNav()}<div id="nrpPage">${nrpPage()}</div>
+    <section class="nrp-sec" id="nrp-rules"><h2 class="grp">${t("Rules and rewards")}</h2><div class="mode-cards">${sections}</div></section>${nrpSource()}`;
+  // On the PPC, the Intensive Battle tab hides everything that is about the Ultimate Zone and the mode in general
+  const rules = `<h2 class="grp">${t("Rules and rewards")}</h2><div class="mode-cards">${sections}</div>`;
+  return `${head}${extra}${key === "ppc" ? `<div class="ppc-ult"${ppcCodex === "intensive" ? " hidden" : ""}>${rules}</div>` : rules}
+    <p class="mode-src">${modeSource(info)}</p>`;
 }
-// "Last checked" line under the tables that come from a spreadsheet
-const modeChecked = (data, label) => `<p class="mode-src">${t("Last checked {date} (patch {patch})", { date: esc(data.checked), patch: esc(data.patch) })} · ${t("Source")}: <a href="${esc(data.source)}" target="_blank" rel="noopener noreferrer">${t(label)}</a></p>`;
 // The most a support adds, one line per buff ("60% Fire", "40% Ignition"), each with its element or effect icon. CRIT uses the
 // game's CRIT stat icon (characterlvupicon3 of atlas/uicharacter on Huaxu); anything else takes the support's element
 function wzTotal(s) {
@@ -3109,65 +3188,397 @@ function wzSupports() {
 // A weakness drawn with its element or effect icon; a mechanic (3-Ping) or no weakness stays text
 function ppcWeakness(weakness) {
   if (!weakness) return `<span class="ppc-weak none">${t("No weakness")}</span>`;
-  const dir = ENERGY.includes(weakness) ? "energy-type" : EFFECT.includes(weakness) ? "effects" : "";
+  const dir = ENERGY.includes(weakness) ? "energy-type" : EFFECT.includes(weakness) || SPECIAL_EFFECT.includes(weakness) ? "effects" : "";
   return `<span class="ppc-weak"${TILE_COLOR[weakness] ? ` style="--c:${TILE_COLOR[weakness]}"` : ""}>${dir ? menuIcon(dir, weakness) : ""}${esc(t(weakness))}</span>`;
 }
+const PPC_ART = "assets/modes/phantom-pain-cage";
+const ppcNum = n => n.toLocaleString(loc("en-US"));
+// A boss's stats from the spreadsheet: one value, or one per difficulty (Knight · Chaos · Hell). HP in millions or thousands
+const ppcShort = n => n >= 1e6 ? `${(n / 1e6).toLocaleString(loc("en-US"), { maximumFractionDigits: 1 })}M` : `${Math.round(n / 1e3).toLocaleString(loc("en-US"))}K`;
+const ppcStat = (v, fmt = ppcNum) => Array.isArray(v) ? v.map(fmt).join(" · ") : fmt(v);
+function ppcStats(st) {
+  if (!st) return "";
+  const row = (label, value, tip) => `<div title="${esc(t(tip))}"><dt>${t(label)}</dt><dd>${value}</dd></div>`;
+  const per = "Knight · Chaos · Hell";
+  return `<dl class="ppc-stats">${row("HP", ppcStat(st.hp, ppcShort), per)}${row("DEF", ppcStat(st.def), "Flat DEF")}${row("Res", ppcStat(st.res, n => `${ppcNum(n)}%`), "Elemental Resistance")}
+    ${st.sa ? row("Armor", ppcStat(st.sa, ppcShort), `${t("Super Armor")}: ${ppcStat(st.sa)}`) : ""}${st.edr ? row("EDR", ppcStat(st.edr), "Extra DMG Reduction") : ""}${row("Start", `${ppcNum(st.start)}s`, "The spreadsheet's Start Time")}</dl>`;
+}
+// A Boss Codex card: the game's portrait, then name, weakness, the Trait (its name and text), what it does in numbers, and the stats
+function ppcCard(b) {
+  return `<article class="ppc-card">
+    <div class="ppc-card-side"><span class="ppc-card-art">${pic(`${PPC_ART}/bosses/${b.art}.png`, `alt="${esc(b.name)}"`)}</span>${ppcWeakness(b.weakness)}</div>
+    <div class="ppc-card-tx"><b class="ppc-card-name" title="${esc(b.name)}">${esc(b.name)}</b>
+    <p class="ppc-trait">${b.affix ? `<span class="ppc-affix">${esc(b.affix)}</span> ${esc(b.trait || "")}` : ""}</p>
+    <p class="ppc-effect">${b.effect ? esc(b.effect) : ""}</p>${ppcStats(b.stats)}${b.note ? `<p class="ppc-note">${esc(t(b.note))}</p>` : ""}</div></article>`;
+}
+// Intensive Battle: the week's boss and its three affixes (each one a stage, with its optional modules), the boss pool and
+// the ranking rewards. Boss and affixes change every week, so the note says which week they are from
+function ppcIntensive() {
+  const I = PPC_INTENSIVE, all = [...PPC_BOSSES.list, ...PPC_BOSSES.archive];
+  const art = name => I.art[name] || all.find(b => b.name === name)?.art || name;
+  const portrait = name => pic(`${PPC_ART}/bosses/${art(name)}.png`, `alt="${esc(name)}"`);
+  const icon = name => pic(`${PPC_ART}/intensive/${name}.png`, 'alt=""');
+  const weekStart = new Date(modeRound("ppc").start * 864e5).toISOString().slice(0, 10);
+  const weekDate = modeDate(Date.parse(`${I.week}T00:00:00Z`) / 864e5);
+  const weekNote = weekStart === I.week
+    ? t("**The boss and the affixes change every week.** These are the ones of the current week, which started on {date}.", { date: weekDate })
+    : t("**The boss and the affixes change every week.** These are the ones of the week that started on {date}; the current week may have others.", { date: weekDate });
+  const module = ([ico, text, bonus]) => `<li>${icon(ico)}<span>${esc(text)}</span><b>+${ppcNum(bonus)}%</b></li>`;
+  // Each card spans one subgrid row per part (name, text, "Modules", then one per module), so the parts line up across cards
+  const rows = 3 + Math.max(...I.affixes.map(a => a.modules.length));
+  const affix = a => `<article class="ppc-ix-affix" style="--rows:${rows}">
+    <div class="ppc-ix-head">${icon(a.icon)}<b>${esc(a.name)}</b>${ppcWeakness(a.weakness)}</div>
+    <p>${esc(a.text)}</p>
+    <h4>${t("Modules")} <small>+${ppcNum(a.modules.reduce((n, m) => n + m[2], 0))}% ${t("Progress")}</small></h4><ul>${a.modules.map(module).join("")}</ul></article>`;
+  const poolBoss = name => `<figure class="ppc-ix-boss${name === I.boss ? " on" : ""}"><span class="ppc-card-art">${portrait(name)}</span><figcaption>${esc(name)}${name === I.boss ? `<small>${t("This week")}</small>` : ""}</figcaption></figure>`;
+  const rank = ([bracket, items]) => `<div class="ppc-ms"><b>${esc(bracket)}<small>${t("Ranked No.")}</small></b>${modeItems(items)}</div>`;
+  return `<p class="mode-note">${t("Opens after {n} Progress in an Ultimate week. One boss, three stages: each stage has its own affix, which boosts one element or effect. Attempts are unlimited, and the week's Total Progress counts the two best stages. Modules make a stage harder for more Progress.", { n: ppcNum(PPC_REWARDS.intensive) })}</p>
+    <p class="mode-note">${strong(weekNote)}</p>
+    <div class="ppc-ix-week"><figure class="ppc-ix-boss on big"><span class="ppc-card-art">${portrait(I.boss)}</span><figcaption>${esc(I.boss)}</figcaption></figure>
+    <div class="ppc-ix-affixes">${I.affixes.map(affix).join("")}</div></div>
+    <h3 class="grp">${t("Boss Overview")}</h3><div class="ppc-ix-pool">${I.pool.map(poolBoss).join("")}</div>
+    <h3 class="grp">${t("Weekly ranking rewards")}</h3><p class="mode-note">${t("Rewards by ranking bracket of the week's Total Progress, sent when the week resets.")}</p>
+    <div class="ppc-rewards">${I.ranking.map(rank).join("")}</div>`;
+}
+const ppcCodexTitle = () => t(ppcCodex === "intensive" ? "Intensive Battle" : "Boss Codex");
+// The pool, the retired bosses and Intensive Battle, as tabs (the first two are the game's Boss Codex)
 function ppcBosses() {
-  const groups = [["α", "Group α"], ["β", "Group β"], ["γ", "Group γ"], [null, "Group not listed"]];
-  const boss = b => `<li class="ppc-boss"><div class="ppc-boss-top"><b>${esc(b.name)}</b>${ppcWeakness(b.weakness)}</div>
-    <p><span class="ppc-affix">${esc(b.affix)}</span> ${esc(b.effect)}</p></li>`;
-  const column = ([group, label]) => {
-    const bosses = PPC_BOSSES.list.filter(b => b.group === group);
-    return bosses.length ? `<div class="ppc-group"><h3>${t(label)}</h3><ul>${bosses.map(boss).join("")}</ul></div>` : "";
+  const tab = (key, label, n) => `<button class="tool${ppcCodex === key ? " on" : ""}" type="button" data-ppc-codex="${key}" aria-pressed="${ppcCodex === key}">${t(label)}${n ? `<small> · ${n}</small>` : ""}</button>`;
+  const tabs = `<div class="calc-tabs ppc-tabs" role="group" aria-label="${t("Boss Codex")}">${tab("pool", "Current", PPC_BOSSES.list.length)}${tab("archive", "Outlier", PPC_BOSSES.archive.length)}${tab("intensive", "Intensive Battle", 0)}</div>`;
+  const stats = t("Stats with three values are Knight · Chaos · Hell.");
+  if (ppcCodex === "intensive") return `${tabs}${ppcIntensive()}`;
+  if (ppcCodex === "archive") return `${tabs}<p class="mode-note">${t("Bosses taken out of the weekly draw. They can be fought at any time in the Ultimate Zone, with no AP cost, so their achievements stay open.")} ${stats}</p>
+    <div class="ppc-cards">${PPC_BOSSES.archive.map(ppcCard).join("")}</div>`;
+  return `${tabs}<p class="mode-note">${t("The bosses that can come in Ultimate. Each week draws three of them at random, never the same boss twice.")} ${stats}</p>
+    <div class="ppc-cards">${PPC_BOSSES.list.map(ppcCard).join("")}</div>`;
+}
+const ppcSum = (lists, key) => lists.flat().reduce((n, [k, v]) => k === key ? n + v : n, 0);
+// The ten milestones of the week's cumulative Progress in Ultimate, and what they add up to
+function ppcWeekly() {
+  const lists = PPC_REWARDS.weekly.map(([, items]) => items);
+  const row = ([at, items]) => `<div class="ppc-ms${at === PPC_REWARDS.intensive ? " on" : ""}"><b>${ppcNum(at)}${at === PPC_REWARDS.intensive ? `<small>${t("Opens Intensive Battle")}</small>` : ""}</b>${modeItems(items)}</div>`;
+  return `<p class="mode-note">${t("Ultimate pays these for the Progress of the whole week (the three bosses added up). In all: {scars} Phantom Pain Scars and {bc} Black Cards.", { scars: `<b>${ppcNum(ppcSum(lists, "scar"))}</b>`, bc: `<b>${ppcNum(ppcSum(lists, "bc"))}</b>` })}</p>
+    <div class="ppc-rewards">${PPC_REWARDS.weekly.map(row).join("")}</div>`;
+}
+// The five achievements every boss has, by its own best Ultimate Progress
+function ppcAchievements() {
+  const lists = PPC_REWARDS.achievements.map(([, , items]) => items);
+  const row = ([tier, at, items]) => `<div class="ppc-ms"><b>${t("Challenge {n}", { n: tier })}<small>${ppcNum(at)}</small></b>${modeItems(items)}</div>`;
+  return `<p class="mode-note">${t("Each boss has the same five, paid once, for its best Progress in Ultimate (its three difficulties added up). One boss gives {cogs} Cogs and {scars} Phantom Pain Scars in all.", { cogs: `<b>${ppcNum(ppcSum(lists, "cogs"))}</b>`, scars: `<b>${ppcNum(ppcSum(lists, "scar"))}</b>` })}</p>
+    <div class="ppc-rewards ach">${PPC_REWARDS.achievements.map(row).join("")}</div>`;
+}
+// The Phantom Pain Shop: what each price tier costs, and the whole of it when it has a limit
+function ppcShop() {
+  const scar = n => `<span class="ppc-price">${pic(MODE_ITEMS.scar.art, `alt="${esc(MODE_ITEMS.scar.name)}"`)}${ppcNum(n)}</span>`;
+  // Every price line is a label and a price, in two columns of the same width on every card
+  const line = (label, price, each = true) => `<li><span>${label}</span><span>${scar(price)}${each ? ` ${t("each")}` : ""}</span></li>`;
+  const tier = ([n, price], i) => n === null ? line(t(i ? "After that" : "No limit"), price) : line(t(i ? "Next {n}" : "First {n}", { n }), price);
+  const card = c => {
+    const limited = c.tiers.every(([n]) => n !== null);
+    const total = limited ? c.tiers.reduce((sum, [n, price]) => sum + n * price, 0) : 0;
+    return `<article class="ppc-shop-card"><div class="ppc-shop-top">${c.art ? modeIcon(c.art) : `<span class="nrp-ico rank r-${c.rank}">${pic(`assets/rank/${c.rank}.png`, `alt="${esc(c.rank)}"`)}</span>`}<div><b>${t(c.name)}</b><small>${esc(t(c.item))}</small></div></div>
+      <ul>${c.tiers.map(tier).join("")}${limited ? line(t("All {n}", { n: c.tiers.reduce((sum, [n]) => sum + n, 0) }), total, false).replace("<li>", '<li class="ppc-shop-total">') : ""}</ul>
+      <div class="ppc-shop-foot">${c.full ? `<p class="ppc-shop-note">${t("The game shows these prices as discounts off {n}.", { n: c.full })}</p>` : ""}
+      ${c.note ? `<p class="ppc-shop-note">${esc(t(c.note))}</p>` : ""}</div></article>`;
   };
-  return `<p class="mode-note">${t("Bosses of the same group never come in the same week.")}</p>
-    <div class="ppc-groups">${groups.map(column).join("")}</div>${modeChecked(PPC_BOSSES, "Ultimate Phantom Pain Cage spreadsheet")}`;
+  return `<p class="mode-note">${t("Phantom Pain Scars buy Inver-Shards of Constructs you already own (not Uniframes) and Harmony Accelerators.")}</p>
+    <div class="ppc-shop">${PPC_REWARDS.shop.map(card).join("")}</div>`;
 }
-const ppcDiffIndex = () => Math.max(0, PPC_SCORE.diffs.findIndex(d => d.name === ppcDiff));
-// The score of a kill at "ppcTime" seconds on the chosen difficulty, or "" when the field is empty or outside the table
-function ppcLookup() {
-  const second = Number(ppcTime);
-  if (ppcTime === "" || !Number.isInteger(second) || second < 0 || second >= PPC_SCORE.perSecond.length) return "";
-  return PPC_SCORE.perSecond[second][ppcDiffIndex()];
+// The difficulties a boss adds up, and the score of a kill at the typed second on each: 0 when the field is empty, null
+// when it is outside the table
+const PPC_DIFFS = ["Knight", "Chaos", "Hell"];
+const ppcDiffIndex = (name = ppcDiff) => Math.max(0, PPC_SCORE.diffs.findIndex(d => d.name === name));
+function ppcLookup(diff) {
+  const value = ppcTimes[diff], second = Number(value);
+  if (value === "") return 0;
+  if (!Number.isInteger(second) || second < 0 || second >= PPC_SCORE.perSecond.length) return null;
+  return PPC_SCORE.perSecond[second][ppcDiffIndex(diff)];
 }
+// The boss's Progress from its three clear times, the week at that pace (three bosses) and the reward it reaches
 const ppcResult = () => {
-  const score = ppcLookup();
-  return ppcTime === "" ? strong(t("**Type a clear time** to see its score."))
-    : score === "" ? t("The table covers 0 to {n} seconds.", { n: PPC_SCORE.perSecond.length - 1 })
-    : t("{score} points for a kill at {n}s", { score: `<b>${score.toLocaleString(loc("en-US"))}</b>`, n: Number(ppcTime) });
+  if (PPC_DIFFS.every(d => ppcTimes[d] === "")) return strong(t("**Type a clear time** on one or more difficulties to see the boss's Progress."));
+  const scores = PPC_DIFFS.map(ppcLookup);
+  if (scores.includes(null)) return t("The table covers 0 to {n} seconds.", { n: PPC_SCORE.perSecond.length - 1 });
+  const boss = scores.reduce((a, b) => a + b, 0), week = boss * 3;
+  const max = PPC_DIFFS.reduce((n, d) => n + PPC_SCORE.diffs[ppcDiffIndex(d)].max, 0);
+  const reached = PPC_REWARDS.weekly.filter(([at]) => at <= week).pop();
+  const gap = PPC_REWARDS.intensive - week;
+  const reward = reached ? t("up to the {n} reward", { n: ppcNum(reached[0]) }) : t("below the first reward ({n})", { n: ppcNum(PPC_REWARDS.weekly[0][0]) });
+  return `${t("Boss Progress: {n} of {max}", { n: `<b>${ppcNum(boss)}</b>`, max: ppcNum(max) })}
+    <small>${t("Three bosses like this: {week} for the week, {reward}.", { week: `<b>${ppcNum(week)}</b>`, reward })} ${gap > 0 ? t("{n} short of Intensive Battle.", { n: ppcNum(gap) }) : t("Intensive Battle opens.")}</small>`;
 };
-function ppcScore() {
-  const at = ppcDiffIndex(), diff = PPC_SCORE.diffs[at], num = n => n.toLocaleString(loc("en-US"));
+// Points by second on one difficulty, with the row of its typed time lit
+function ppcTable() {
+  const at = ppcDiffIndex(), diff = PPC_SCORE.diffs[at], first = PPC_SCORE.perSecond[0][at], time = ppcTimes[diff.name] ?? "";
   const tab = d => `<button class="tool${d.name === diff.name ? " on" : ""}" type="button" data-ppc-diff="${esc(d.name)}" aria-pressed="${d.name === diff.name}">${t(d.name)}${d.removed ? `<small> · ${t("removed")}</small>` : ""}</button>`;
-  const first = PPC_SCORE.perSecond[0][at];
-  const rows = PPC_SCORE.perSecond.map((row, s) => `<tr data-ppc-row="${s}"${String(s) === ppcTime ? ' class="on"' : ""}><td>${s}s</td><td>${num(row[at])}</td><td>${s ? `−${num(first - row[at])}` : "—"}</td></tr>`).join("");
-  return `<p class="mode-note">${t("Points for killing the boss at each second of an Ultimate fight, as the community spreadsheet works them out. Max score on {diff}: {max}.", { diff: t(diff.name), max: num(diff.max) })}${diff.removed ? ` ${t("This difficulty was removed in Stars Ensnared.")}` : ""}</p>
+  const rows = PPC_SCORE.perSecond.map((row, s) => `<tr data-ppc-row="${s}"${String(s) === time ? ' class="on"' : ""}><td>${s}s</td><td>${ppcNum(row[at])}</td><td>${s ? `−${ppcNum(first - row[at])}` : "—"}</td></tr>`).join("");
+  return `<p class="mode-note">${t("Points for killing the boss at each second of an Ultimate fight, as the community spreadsheet works them out. Max score on {diff}: {max}.", { diff: t(diff.name), max: ppcNum(diff.max) })}${diff.removed ? ` ${t("This difficulty was removed in Stars Ensnared.")}` : ""}</p>
     <div class="calc-tabs ppc-tabs" role="group" aria-label="${t("Difficulty")}">${PPC_SCORE.diffs.map(tab).join("")}</div>
-    <label class="ppc-time"><span>${t("Clear time (seconds)")}</span><input type="number" inputmode="numeric" min="0" max="${PPC_SCORE.perSecond.length - 1}" step="1" value="${esc(ppcTime)}" data-ppc-time></label>
-    <p class="ppc-result" id="ppcResult" aria-live="polite">${ppcResult()}</p>
-    <div class="ppc-table"><table><thead><tr><th>${t("Kill at")}</th><th>${t("Score")}</th><th>${t("Lost since 0s")}</th></tr></thead><tbody>${rows}</tbody></table></div>
-    ${modeChecked(PPC_BOSSES, "Ultimate Phantom Pain Cage spreadsheet")}`;
+    <div class="ppc-table"><table><thead><tr><th>${t("Kill at")}</th><th>${t("Score")}</th><th>${t("Lost since 0s")}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
+function ppcScore() {
+  const field = d => `<label class="ppc-time"><span>${t(d)}</span><input type="number" inputmode="numeric" min="0" max="${PPC_SCORE.perSecond.length - 1}" step="1" value="${esc(ppcTimes[d])}" placeholder="${t("seconds")}" data-ppc-time="${d}"></label>`;
+  return `<p class="mode-note">${t("Type the second the boss fell on each difficulty you cleared. A boss's Progress adds up its three difficulties, and the week adds up its three bosses.")}</p>
+    <div class="ppc-times">${PPC_DIFFS.map(field).join("")}</div>
+    <p class="ppc-result" id="ppcResult" aria-live="polite">${ppcResult()}</p>
+    <h3 class="ppc-h">${t("Points by second")}</h3><div id="ppcTable">${ppcTable()}</div>`;
+}
+// Norman Revival Plan has a page of its own: what a full cycle pays and how it goes, the Mines as a route with one Mine open
+// (stage map, Electricity, Perfect Tactics, rewards), every Mine's rewards in one table, the Energy Fields listed as in the
+// game, and the Ore Shop. From NRP_DATA; every total is added up by the site
+let nrpBattle = "pioneer", nrpMineAt = 0, nrpFieldAt = 0;
+const NRP_ART = "assets/modes/norman-revival-plan";
+const nrpSlug = name => name.toLowerCase().replace(/α/g, "alpha").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const nrpNum = n => n.toLocaleString(loc("en-US"));
+const NRP_BATTLES = ["pioneer", "regular"];
+const nrpShown = (battle = nrpBattle) => NRP_DATA.mines.filter(m => battle === "pioneer" || !m.pioneerOnly);
+const nrpRewards = (m, battle = nrpBattle) => [...m.elimination[battle], ...(m.challenges?.[battle] || []).flatMap(c => c.items)];
+const nrpSum = (list, key) => list.reduce((n, [k, v]) => k === key ? n + v : n, 0);
+const nrpTotal = (key, battle) => nrpShown(battle).reduce((n, m) => n + nrpSum(nrpRewards(m, battle), key), 0);
+const nrpBattleName = battle => t(battle === "pioneer" ? "Pioneer Battle" : "Regular Battle");
+// Every version a button can show is drawn in the same grid cell, and only the chosen one is visible: the box keeps the size
+// of its largest version, so switching Mine, Field or Battle never moves the page
+const nrpStack = (layers, at) => `<div class="nrp-stack">${layers.map((html, i) => `<div class="nrp-layer"${i === at ? "" : ' aria-hidden="true"'}>${html}</div>`).join("")}</div>`;
+const nrpByBattle = draw => nrpStack(NRP_BATTLES.map(draw), NRP_BATTLES.indexOf(nrpBattle));
+// An item's icon, with the site's star bar when it has a rank; an item without art shows its name in the same box
+function modeIcon(key) {
+  const item = MODE_ITEMS[key];
+  return item.art ? `<span class="nrp-ico">${pic(item.art, `alt="${esc(item.name)}"`)}${item.rank ? starOverlay(item.rank) : ""}</span>`
+    : `<span class="nrp-ico tx">${esc(item.name)}</span>`;
+}
+const modeItem = ([key, n]) => `<span class="nrp-item" title="${esc(MODE_ITEMS[key].name)}">${modeIcon(key)}<b>${nrpNum(n)}</b></span>`;
+const modeItems = items => `<div class="nrp-items">${items.map(modeItem).join("")}</div>`;
+const nrpTeams = n => `<span class="nrp-pips" role="img" aria-label="${tn(n, "{n} team")}" title="${tn(n, "{n} team")}">${"<i></i>".repeat(n)}</span>`;
+const nrpMost = m => Math.max(...m.stages.map(s => s.teams));
+function nrpOverview() {
+  const stat = (b, key, label) => `<div class="nrp-stat">${modeIcon(key)}<div><b>${nrpNum(nrpTotal(key, b))}</b><span>${t(label)}</span></div></div>`;
+  const battle = (key, label, note) => `<button class="${nrpBattle === key ? "on" : ""}" type="button" data-nrp-battle="${key}" aria-pressed="${nrpBattle === key}"><b>${t(label)}</b><small>${note}</small></button>`;
+  const mines = NRP_DATA.mines, regular = mines.filter(m => !m.pioneerOnly).length;
+  return `<div class="nrp-over">
+    <div class="nrp-card"><div class="nrp-battle" role="group" aria-label="${t("Battle")}">
+      ${battle("pioneer", "Pioneer Battle", t("Level 85 and above · {n} Mines", { n: mines.length }))}${battle("regular", "Regular Battle", t("Below level 85 · {n} Mines", { n: regular }))}</div>
+      <h3 class="nrp-h">${t("A full cycle pays")}</h3>
+      ${nrpByBattle(b => `<div class="nrp-stats">${stat(b, "ore", "Tantalum Ore")}${stat(b, "bc", "Black Cards")}${stat(b, "cub", "C.U.B. R&D Tickets")}${stat(b, "shard", "6★ Weapon Resonance Shards")}</div>
+        ${b === "regular" ? `<p class="nrp-fine">${t("The rewards of Regular Battle come from the wiki.")}</p>` : ""}`)}</div>
+    <div class="nrp-card"><h3 class="nrp-h">${t("How a cycle goes")}</h3><ol class="nrp-steps">
+      <li><span>${strong(t("**Build the teams.** A stage takes one to four of them, and each picks one of the six **Energy Fields** and one of its three Modules."))}</span></li>
+      <li><span>${strong(t("**Clear the two Link Stages.** Each one puts its affix on itself and on the Deep Hive until it is cleared."))}</span></li>
+      <li><span>${strong(t("**Clear the Deep Hive** with as little Electricity as you can: the Challenge Missions pay only under their limit."))}</span></li>
+      <li><span>${strong(t("**Spend the Tantalum Ore** on C.U.B. parts in the **Ore Shop**."))}</span></li></ol></div></div>`;
+}
+// The route always shows every Mine; in Regular Battle the Pioneer-only ones are off, so the route keeps its size
+function nrpMines() {
+  const shown = nrpShown();
+  // Clamped only here: back in Pioneer Battle, the Pioneer-only Mine picked before is still the one shown
+  const mineAt = Math.min(nrpMineAt, shown.length - 1);
+  const stop = (m, i) => {
+    const off = !shown.includes(m);
+    return `<button class="nrp-stop${i === mineAt ? " on" : ""}" type="button" data-nrp-mine="${i}" aria-pressed="${i === mineAt}"${off ? ` disabled title="${t("Pioneer only")}"` : ""}>
+    <span class="nrp-stop-n">${String(i + 1).padStart(2, "0")}</span><b>${esc(m.name.replace(/ Mine$/, ""))}</b>
+    <span class="nrp-stop-meta">${nrpTeams(nrpMost(m))}<small>${nrpNum(m.bp)} BP</small></span></button>`;
+  };
+  const layers = NRP_BATTLES.flatMap(b => nrpShown(b).map(m => nrpMine(m, b)));
+  const at = (nrpBattle === "pioneer" ? 0 : nrpShown("pioneer").length) + mineAt;
+  return `<div class="nrp-route">${NRP_DATA.mines.map(stop).join("")}</div>${nrpStack(layers, at)}`;
+}
+function nrpMine(mine, battle) {
+  const pioneer = battle === "pioneer", [recommended, limit] = mine.battery;
+  // Icon: assets/modes/norman-revival-plan/affixes/<name in lower case, words joined by "-", α as "alpha">.png
+  const affix = ([name, text]) => `<div class="nrp-affix">${pic(`${NRP_ART}/affixes/${nrpSlug(name)}.png`, 'alt=""')}<p><b>${esc(name)}</b>${esc(text)}</p></div>`;
+  const node = (s, deep) => `<div class="nrp-node${deep ? " deep" : ""}">
+    <div class="nrp-node-top"><span class="nrp-kind">${t(deep ? "Deep Hive" : "Link Stage")}</span>${nrpTeams(s.teams)}</div>
+    <h4>${esc(s.name)}</h4>${s.affixes.map(affix).join("")}
+    ${deep ? "" : `<p class="nrp-carry">${t("Also on the Deep Hive until this stage is cleared")}</p>`}</div>`;
+  // The affixes change every cycle: say which cycle they are from, and warn once a newer cycle has started
+  const cycleStart = new Date(modeRound("nrp").start * 864e5).toISOString().slice(0, 10);
+  const cycleDate = modeDate(Date.parse(`${NRP_DATA.affixCycle}T00:00:00Z`) / 864e5);
+  const affixNote = cycleStart === NRP_DATA.affixCycle
+    ? t("**Affixes change every cycle.** These are the ones of the current cycle, which started on {date}.", { date: cycleDate })
+    : t("**Affixes change every cycle.** These are the ones of the cycle that started on {date}; the current cycle may have others.", { date: cycleDate });
+  const challenges = mine.challenges?.[battle] || [];
+  const elec = pic(`${NRP_ART}/Electricity.png`, 'alt=""');
+  // Battery Limit and Recommended Battery were read in Pioneer Battle; Regular shows only the Challenge Missions
+  const gauge = pioneer ? `<div class="nrp-gauge" role="img" aria-label="${t("Battery Limit {n}", { n: nrpNum(limit) })}">
+      ${recommended === null ? "" : `<span class="nrp-gauge-fill" style="--w:${recommended / limit * 100}%"></span>`}${challenges.map(c => `<i style="--at:${Math.min(100, c.max / limit * 100)}%"></i>`).join("")}</div>
+    <div class="nrp-gauge-scale"><span>${recommended === null ? "" : t("Recommended {n}", { n: nrpNum(recommended) })}</span><span>${t("Battery Limit {n}", { n: nrpNum(limit) })}</span></div>` : "";
+  const row = (label, items) => `<div class="nrp-row"><div class="nrp-row-h">${label}</div>${modeItems(items)}</div>`;
+  const pt = NRP_DATA.perfectTactics[mine.pt];
+  return `<div class="nrp-mine">
+      <div class="nrp-mine-main"><div class="nrp-mine-top"><h3>${esc(mine.name)}</h3>${mine.pioneerOnly ? `<span class="nrp-tag">${t("Pioneer only")}</span>` : ""}</div>
+        <div class="nrp-map"><div class="nrp-links">${node(mine.stages[0])}${node(mine.stages[1])}</div><span class="nrp-arrow" aria-hidden="true"></span>${node(mine.stages[2], true)}</div>
+        <p class="nrp-fine">${strong(affixNote)}</p>
+        <div class="nrp-card nrp-pt"><div><h3 class="nrp-h">${t("Perfect Tactics")}</h3><b class="nrp-bp">${nrpNum(mine.bp)} <small>BP</small></b></div>
+          <p class="nrp-fine">${t("Mean Battle Power of the members on the battlefield, with every team deployed full.")}</p>
+          <p class="nrp-pt-tx">${esc(pt).replace(/\n/g, "<br>")}</p></div>
+</div>
+      <div class="nrp-side">
+        <div class="nrp-card"><h3 class="nrp-h nrp-h-ico">${elec}${t("Electricity and Challenge Missions")}</h3>${gauge}
+          <div class="nrp-rows">${challenges.map(c => row(`${elec}${t("Deep Hive with at most {n} Electricity", { n: nrpNum(c.max) })}`, c.items)).join("")}
+          ${row(t("Clear the Deep Hive (Elimination)"), mine.elimination[battle])}</div></div>
+      </div></div>`;
+}
+function nrpTable(battle) {
+  const shown = nrpShown(battle), rewards = m => nrpRewards(m, battle);
+  const keys = Object.keys(MODE_ITEMS).filter(k => shown.some(m => nrpSum(rewards(m), k)));
+  const head = keys.map(k => `<th title="${esc(MODE_ITEMS[k].name)}">${modeIcon(k)}</th>`).join("");
+  const cells = sums => keys.map((k, i) => `<td${sums[i] ? "" : ' class="zero"'}>${sums[i] ? nrpNum(sums[i]) : "—"}</td>`).join("");
+  const rows = shown.map((m, i) => `<tr><td>${String(i + 1).padStart(2, "0")} · ${esc(m.name)}</td>${cells(keys.map(k => nrpSum(rewards(m), k)))}</tr>`).join("");
+  const totals = keys.map(k => nrpTotal(k, battle));
+  return `<p class="mode-note">${t("Everything a Mine pays in {battle}: clearing the Deep Hive and every Challenge Mission.", { battle: nrpBattleName(battle) })}</p>
+    <div class="nrp-table"><table><thead><tr><th>${t("Mine")}</th>${head}</tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr><td>${t("Full cycle")}</td>${cells(totals)}</tr></tfoot></table></div>`;
+}
+// Site Bonus: one card per Site, with the element it boosts
+function nrpSites() {
+  // One box per element: +30% in the slot of its Site; Nihil, with no Site, +20% in every slot
+  const box = (element, bonus, where, tip = "") => `<div class="nrp-site"${tip ? ` title="${esc(t(tip))}"` : ""}>${pic(`assets/energy-type/${element}.png`, 'alt=""')}
+    <div><h3>${esc(t(element))}</h3><b>+${bonus}%</b><small>${where}</small></div></div>`;
+  const sites = NRP_DATA.sites.map(s => box(s.element, s.bonus, s.name ? esc(t(s.name)) : t("Name unknown"), s.effect || ""));
+  const every = NRP_DATA.everySite.map(([element, bonus]) => box(element, bonus, t("Every Site")));
+  return `<p class="mode-note">${strong(t("Each team slot is a **Site** that gives **+30%** to one element. The elements without a Site in that cycle, and Nihil, get **+20%** in every slot. **The Sites change every cycle.**"))}</p>
+    <div class="nrp-sites">${[...sites, ...every].join("")}</div>`;
+}
+function nrpFields() {
+  const { fields, modules } = NRP_DATA;
+  const btn = (x, i) => `<button class="nrp-fbtn${i === nrpFieldAt ? " on" : ""}" type="button" data-nrp-field="${i}" aria-pressed="${i === nrpFieldAt}">${pic(`${NRP_ART}/fields/${x.name}.png`, 'alt=""')}<span>${esc(x.name)}</span></button>`;
+  const mod = (text, i) => `<div class="nrp-mod"><div class="nrp-mod-top">${pic(`${NRP_ART}/fields/${modules[i]}.png`, 'alt=""')}<b>${esc(modules[i])}</b></div><p>${esc(text)}</p></div>`;
+  const detail = f => `<div class="nrp-fhead">${pic(`${NRP_ART}/fields/${f.name}.png`, 'alt=""')}<div><h3>${esc(f.name)}</h3><p>${esc(f.effect)}</p></div></div>
+      <h4 class="nrp-h">${t("Energy Modules")}</h4><div class="nrp-mods">${f.modules.map(mod).join("")}</div>`;
+  return `<p class="mode-note">${t("Each team picks one Field and one of its three Modules.")}</p>
+    <div class="nrp-fields"><div class="nrp-flist" role="group" aria-label="${t("Energy Fields")}">${fields.map(btn).join("")}</div>
+    <div class="nrp-fdetail">${nrpStack(fields.map(detail), nrpFieldAt)}</div></div>`;
+}
+// Tantalum Ore for a number of S-rank parts of one C.U.B., bought cheapest first; null once a price or a part count is not known
+function nrpOreFor(parts) {
+  if (parts === null) return null;
+  let left = parts, sum = 0;
+  for (const [count, cost] of NRP_DATA.shop.s.tiers) {
+    if (!left) break;
+    if (cost === null) return null;
+    const n = count === null ? left : Math.min(left, count);
+    sum += n * cost;
+    left -= n;
+  }
+  return left ? null : sum;
+}
+// Parts from S up to each Evolution rank, added up: [rank, parts or null]
+const nrpEvolve = () => {
+  let parts = 0;
+  return NRP_DATA.shop.evolve.map(([rank, step]) => [rank, parts = parts === null || step === null ? null : parts + step]);
+};
+const nrpOrePrice = n => n === null ? `<span class="nrp-price">?</span>`
+  : `<span class="nrp-price">${pic(MODE_ITEMS.ore.art, `alt="${esc(MODE_ITEMS.ore.name)}"`)}${nrpNum(n)}</span>`;
+// Ore Shop calculator: the ore typed in stays while the page redraws. One row per rank: how many C.U.B.s the ore already
+// takes from S to that rank (each C.U.B. has its own discount ladder, so N of them cost N times one), and the ore, cycles and
+// days still missing for the next one
+let nrpHave = "";
+function nrpCalcResult(battle = nrpBattle) {
+  const have = Math.max(0, Number(nrpHave.replace(/\D/g, "")) || 0), perCycle = nrpTotal("ore", battle);
+  const q = '<span class="zero">?</span>';
+  const rows = nrpEvolve().map(([rank, parts]) => {
+    const need = nrpOreFor(parts);
+    const count = need ? Math.floor(have / need) : null, missing = need ? need - have % need : null;
+    const cycles = missing === null ? null : Math.ceil(missing / perCycle);
+    return `<tr${count ? ' class="ok"' : ""}><td><span class="nrp-rank">${pic(`assets/rank/${rank}.png`, `alt="${rank}"`)}</span></td>
+      <td class="nrp-calc-n">${count === null ? q : `<b>${nrpNum(count)}</b>`}</td><td>${missing === null ? q : nrpOrePrice(missing)}</td>
+      <td>${cycles === null ? q : nrpNum(cycles)}</td><td>${cycles === null ? q : nrpNum(cycles * 14)}</td></tr>`;
+  }).join("");
+  return `<table><thead><tr><th>${t("Rank")}</th><th>${t("C.U.B.s")}</th><th>${t("Missing for the next")}</th><th>${t("Cycles")}</th><th>${t("Days")}</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function nrpShop() {
+  const { shop } = NRP_DATA;
+  let from = 1;
+  const step = ([count, cost, off]) => {
+    const range = count === null ? t("{n} and after", { n: from }) : `${from}–${from + count - 1}`;
+    if (count !== null) from += count;
+    return `<div class="nrp-step"><span class="nrp-step-n">${range}</span>
+      <span class="nrp-step-bar">${cost === null ? "" : `<i style="--w:${cost / shop.s.full * 100}%"></i>`}</span>
+      ${off === null ? `<span class="nrp-off unknown">${t("not known")}</span>` : `<span class="nrp-off${off ? "" : " none"}">${off ? "−" : ""}${off}%</span>`}${nrpOrePrice(cost)}</div>`;
+  };
+  const evolve = nrpEvolve(), q = '<span class="zero">?</span>';
+  const table = battle => {
+    const perCycle = nrpTotal("ore", battle);
+    const rows = evolve.map(([rank, parts]) => {
+      const ore = nrpOreFor(parts), cycles = ore === null ? null : Math.ceil(ore / perCycle);
+      return `<tr><td><span class="nrp-rank">${pic(`assets/rank/${rank}.png`, `alt="${rank}"`)}</span></td><td>${parts === null ? q : nrpNum(parts)}</td>
+        <td>${ore === null ? q : nrpOrePrice(ore)}</td><td>${cycles === null ? q : nrpNum(cycles)}</td></tr>`;
+    }).join("");
+    return `<p class="mode-note">${strong(t("The site's math: parts bought cheapest first, paid with the **{ore}** Tantalum Ore of each full {battle} cycle. A cycle comes every 14 days.", { ore: nrpNum(perCycle), battle: nrpBattleName(battle) }))}</p>
+      <div class="nrp-table nrp-evo"><table><thead><tr><th>${t("From S to")}</th><th>${t("Parts")}</th><th>${t("Tantalum Ore")}</th><th>${t("NRP cycles")}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  };
+  return `<p class="mode-note">${t("Shop › Daily › Ore Shop sells a Booster Structural Part of every C.U.B. for Tantalum Ore.")}</p>
+    <div class="nrp-shop">
+      <div class="nrp-card"><h3 class="nrp-h">${t("A-rank part")}</h3>${nrpOrePrice(shop.a)}<p class="nrp-fine">${t("Each, with no discount.")}</p></div>
+      <div class="nrp-card"><h3 class="nrp-h">${t("S-rank part")} <span class="nrp-full">${t("full price {n}", { n: nrpNum(shop.s.full) })}</span></h3>
+        <div class="nrp-ladder">${shop.s.tiers.map(step).join("")}</div>
+      </div></div>
+    <div class="nrp-evo-grid">
+      <div><h3 class="nrp-h nrp-evo-h">${t("Time to evolve one S-rank C.U.B.")}</h3>${nrpByBattle(table)}
+        ${evolve.some(([, n]) => n === null) ? `<p class="nrp-fine">${t("The parts for SSS and SSS+ are not confirmed yet.")}</p>` : ""}</div>
+      <div class="nrp-card nrp-calc"><h3 class="nrp-h">${t("Calculator")}</h3>
+        <label class="nrp-calc-in"><span>${t("Tantalum Ore you have")}</span><input type="text" inputmode="numeric" autocomplete="off" data-nrp-have value="${esc(nrpHave)}" placeholder="0"></label>
+        <div class="nrp-calc-out" id="nrpCalc" aria-live="polite">${nrpCalcResult()}</div>
+        <p class="nrp-fine">${t("C.U.B.s: how many your ore takes from S to that rank. The rest is what one more still needs, paid with full cycles of the Battle picked at the top.")}</p></div>
+    </div>`;
+}
+const NRP_SECTIONS = [["nrp-mines", "Mines"], ["nrp-rewards", "Rewards"], ["nrp-sites", "Site Bonus"], ["nrp-fields", "Energy Fields"], ["nrp-shop", "Ore Shop"], ["nrp-rules", "Rules"]];
+function nrpPage() {
+  const part = (id, title, body) => `<section class="nrp-sec" id="${id}"><h2 class="grp">${t(title)}</h2>${body}</section>`;
+  return `${nrpOverview()}${part("nrp-mines", "Mines", nrpMines())}${part("nrp-rewards", "Rewards", nrpByBattle(nrpTable))}
+    ${part("nrp-sites", "Site Bonus", nrpSites())}${part("nrp-fields", "Energy Fields", nrpFields())}${part("nrp-shop", "Ore Shop", nrpShop())}`;
+}
+const nrpNav = () => `<div class="nrp-nav" role="navigation" aria-label="${t("On this page")}">${NRP_SECTIONS.map(([id, label]) => `<button type="button" data-nrp-jump="${id}">${t(label)}</button>`).join("")}</div>`;
+const nrpSource = () => `<p class="mode-src">${t("Last checked {date} (patch {patch}) in game", { date: esc(NRP_DATA.checked), patch: esc(NRP_DATA.patch) })} · ${t("Source")}: ${t("the game's own data")} · ${t("Regular Battle")}: <a href="${esc(NRP_DATA.source)}" target="_blank" rel="noopener noreferrer">${t("GRAY RAVENS wiki")}</a></p>`;
 $("#main").addEventListener("click", e => {
-  const el = e.target.closest("[data-wz-el]"), diff = e.target.closest("[data-ppc-diff]");
+  const battle = e.target.closest("[data-nrp-battle]"), mine = e.target.closest("[data-nrp-mine]"), field = e.target.closest("[data-nrp-field]");
+  const jump = e.target.closest("[data-nrp-jump]");
+  if (jump) document.getElementById(jump.dataset.nrpJump)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  if (!battle && !mine && !field) return;
+  if (battle) nrpBattle = battle.dataset.nrpBattle;
+  if (mine) nrpMineAt = Number(mine.dataset.nrpMine);
+  if (field) nrpFieldAt = Number(field.dataset.nrpField);
+  $("#nrpPage").innerHTML = nrpPage();
+});
+// The calculator redraws only its result, so the field keeps the focus while typing
+$("#main").addEventListener("input", e => {
+  if (!e.target.matches("[data-nrp-have]")) return;
+  nrpHave = e.target.value;
+  $("#nrpCalc").innerHTML = nrpCalcResult();
+});
+// On leaving the field, the number gets its thousands separators
+$("#main").addEventListener("change", e => {
+  if (!e.target.matches("[data-nrp-have]")) return;
+  const n = Number(e.target.value.replace(/\D/g, ""));
+  e.target.value = nrpHave = n ? nrpNum(n) : "";
+});
+$("#main").addEventListener("click", e => {
+  const el = e.target.closest("[data-wz-el]"), diff = e.target.closest("[data-ppc-diff]"), codex = e.target.closest("[data-ppc-codex]");
   if (el) {
     wzElement = el.dataset.wzEl;
     $("#wzSupports").innerHTML = wzSupports();
   }
   if (diff) {
     ppcDiff = diff.dataset.ppcDiff;
-    const scroll = $("#ppcScore .ppc-table")?.scrollTop || 0;
-    $("#ppcScore").innerHTML = ppcScore();
-    $("#ppcScore .ppc-table").scrollTop = scroll;
+    const scroll = $("#ppcTable .ppc-table")?.scrollTop || 0;
+    $("#ppcTable").innerHTML = ppcTable();
+    $("#ppcTable .ppc-table").scrollTop = scroll;
+  }
+  if (codex) {
+    ppcCodex = codex.dataset.ppcCodex;
+    $("#ppcCodex").innerHTML = ppcBosses();
+    $("#ppcCodexTitle").textContent = ppcCodexTitle();
+    document.querySelectorAll(".ppc-ult").forEach(el => { el.hidden = ppcCodex === "intensive"; });
   }
 });
 $("#main").addEventListener("input", e => {
   const field = e.target.closest("[data-ppc-time]");
   if (!field) return;
-  ppcTime = field.value.trim();
+  const diff = field.dataset.ppcTime, time = ppcTimes[diff] = field.value.trim();
   $("#ppcResult").innerHTML = ppcResult();
-  document.querySelectorAll("[data-ppc-row]").forEach(row => row.classList.toggle("on", row.dataset.ppcRow === ppcTime));
-  const row = $(`[data-ppc-row="${CSS.escape(ppcTime)}"]`);
+  // The table follows the difficulty being typed
+  if (diff !== ppcDiff) { ppcDiff = diff; $("#ppcTable").innerHTML = ppcTable(); }
+  document.querySelectorAll("[data-ppc-row]").forEach(row => row.classList.toggle("on", row.dataset.ppcRow === time));
+  const row = $(`[data-ppc-row="${CSS.escape(time)}"]`);
   // Scrolls only the table box, never the page
   if (row) { const box = row.closest(".ppc-table"); box.scrollTop = row.offsetTop - box.clientHeight / 2; }
 });
@@ -3396,6 +3807,7 @@ function addCommunity(list) {
     }
     const author = typeof item.author === "string" ? item.author.slice(0, 32) : "";
     const date = Number.isFinite(item.created) ? localDay(item.created) : undefined;
+    const updated = Number.isFinite(item.updated) ? localDay(item.updated) : undefined;
     // teamId, user and likes are for the buttons of the build page: like, report, delete
     // focus: the character the team is shown by (chosen in the Team Builder, or else the most invested one)
     COMPS[comp].variants.push({ id, name: team.name.trim() || t("Untitled team"), sub: team.sub.trim(), slug: teamSlug(team.name), author: author || undefined, date, cards,
@@ -3403,7 +3815,9 @@ function addCommunity(list) {
       // The team as the Team Builder keeps it, for the Team Effects box (teamEffectsHtml() in editor.js)
       team,
       desc: team.desc.trim(), tags: team.tags,
-      teamId: item.id, user: typeof item.user === "string" ? item.user : "", likes: Number(item.likes) || 0 });
+      teamId: item.id, user: typeof item.user === "string" ? item.user : "", likes: Number(item.likes) || 0,
+      // updated: the day of its last edit; cost: Black Cards and weapon resonances it takes (the first tags of its row and page)
+      updated, cost: edTeamCost(team) });
     added++;
   }
   return added;
@@ -3453,7 +3867,7 @@ function redrawCommunity(before) {
 
 /* ---------- accounts: log in with Discord, like, report and delete teams (functions/api/) ---------- */
 // The account of this browser, from /api/me. ready turns true once the answer arrives, logged in or not
-const account = { user: null, liked: new Set(), ready: false, teams: null, drafts: null };
+const account = { user: null, liked: new Set(), disliked: new Set(), ready: false, teams: null, drafts: null };
 const loginHref = (back = location.pathname + location.search) => `/api/auth/login?back=${encodeURIComponent(back)}`;
 // The Sign in page (/account while logged out) lists the ways to log in; it remembers the page to come back to
 const signInHref = (back = location.pathname + location.search) => `/account?back=${encodeURIComponent(back)}`;
@@ -3481,6 +3895,7 @@ function loadAccount() {
   return fetch("/api/me").then(r => r.ok ? r.json() : null).catch(() => null).then(me => {
     account.user = me?.user || null;
     account.liked = new Set(me?.liked || []);
+    account.disliked = new Set(me?.disliked || []);
     account.ready = true;
     drawAccount();
     if (accountPages()) route(true);
@@ -3599,6 +4014,15 @@ function likeButton(v) {
     ? `<button class="like-btn${liked ? " on" : ""}" data-like="${v.teamId}" aria-pressed="${liked}" aria-label="${t("Like")}" title="${t("Like")}">${inner}</button>`
     : `<a class="like-btn" href="${esc(signInHref())}" data-signin title="${t("Log in to like")}">${inner}</a>`;
 }
+// The dislike button, beside the like one: the same icon upside down and no count. Dislikes are only collected
+// (admins see them in /admin); they never change the count or the order of the teams. Not on the visitor's own team
+function dislikeButton(v) {
+  if (!v?.teamId || (account.user && v.user === account.user.id)) return "";
+  const on = account.disliked.has(v.teamId), inner = gameIcon("like");
+  return account.user
+    ? `<button class="like-btn dislike-btn${on ? " on" : ""}" data-dislike="${v.teamId}" aria-pressed="${on}" aria-label="${t("Dislike")}" title="${t("Dislike")}">${inner}</button>`
+    : `<a class="like-btn dislike-btn" href="${esc(signInHref())}" data-signin title="${t("Log in to dislike")}">${inner}</a>`;
+}
 // Report, edit and delete, beside Export image on a community build
 function teamActions(v) {
   if (!v?.teamId) return "";
@@ -3609,32 +4033,42 @@ function teamActions(v) {
   return `<span class="team-actions">${report}${edit}${remove}</span>`;
 }
 const variantOf = teamId => Object.values(COMPS).flatMap(c => c.variants || []).find(v => v.teamId === teamId);
-async function toggleLike(button) {
-  const id = Number(button.dataset.like), v = variantOf(id), on = !account.liked.has(id);
+// A like or a dislike (down). Giving one takes the other back, here and on the server
+async function toggleLike(button, down = false) {
+  const id = Number(down ? button.dataset.dislike : button.dataset.like), v = variantOf(id);
+  const mine = down ? account.disliked : account.liked, other = down ? account.liked : account.disliked, on = !mine.has(id);
   button.disabled = true;
-  const result = await postJson("/api/like", { id, on });
+  const result = await postJson("/api/like", { id, on, down });
   button.disabled = false;
   if (result.error === "login") { location.href = signInHref(); return; }
-  if (result.error) return;
-  if (on) account.liked.add(id); else account.liked.delete(id);
+  if (result.error === "limit") { alert(t("Too many likes and dislikes in the last hour. Try again later.")); return; }
+  if (result.error === "own") { alert(t("You can't dislike your own team.")); return; }
+  if (result.error) { alert(t("That didn't work. Reload the page and try again.")); return; }
+  if (on) { mine.add(id); other.delete(id); } else mine.delete(id);
   if (v) v.likes = result.likes;
-  button.classList.toggle("on", on);
-  button.setAttribute("aria-pressed", on);
-  $("span", button).textContent = result.likes;
+  const likeBtn = $(`[data-like="${id}"]`), dislikeBtn = $(`[data-dislike="${id}"]`);
+  for (const [b, pressed] of [[likeBtn, account.liked.has(id)], [dislikeBtn, account.disliked.has(id)]]) {
+    if (!b) continue;
+    b.classList.toggle("on", pressed);
+    b.setAttribute("aria-pressed", pressed);
+  }
+  // The count, not the icon, which is a span too
+  if (likeBtn) $("span:not(.gi)", likeBtn).textContent = result.likes;
   markFresh();
 }
 async function deleteTeam(id) {
   const mine = variantOf(id)?.user === account.user?.id;
-  if (!confirm(mine ? t("Delete this team for good? Its likes go with it.") : t("Take this team off the site? It can be restored from the admin panel."))) return;
+  if (!confirm(mine ? t("Delete this team for good? Its likes and dislikes go with it.") : t("Take this team off the site? It can be restored from the admin panel."))) return;
   const result = await postJson("/api/team-delete", { id });
   if (!result.ok) { alert(t("The team could not be deleted. Reload the page and try again.")); return; }
   markFresh();
   location.href = `/${location.pathname.split("/").filter(Boolean).slice(0, 2).join("/")}`;
 }
 $("#main").addEventListener("click", e => {
-  const like = e.target.closest("[data-like]"), report = e.target.closest("[data-report]"), remove = e.target.closest("[data-team-delete]"), edit = e.target.closest("[data-team-edit]");
+  const like = e.target.closest("[data-like]"), dislike = e.target.closest("[data-dislike]"), report = e.target.closest("[data-report]"), remove = e.target.closest("[data-team-delete]"), edit = e.target.closest("[data-team-edit]");
   if (edit && confirm(t("Open this team in the Team Builder? It replaces the team saved in your editor."))) location.href = `/editor?edit=${Number(edit.dataset.teamEdit)}`;
   if (like) toggleLike(like);
+  if (dislike) toggleLike(dislike, true);
   if (report) openReport(Number(report.dataset.report));
   if (remove) deleteTeam(Number(remove.dataset.teamDelete));
 });
@@ -3797,12 +4231,12 @@ function accountPage() {
       <p class="sub">${t("Teams saved from the Team Builder without publishing. Only you can see them, on any device.")}</p>
       ${!drafts ? `<p class="sub">${t("Loading...")}</p>` : drafts.length ? `<ul class="account-teams">${drafts.map(d => `<li><a href="/editor?draft=${d.id}">${esc(d.name)}</a> <small>${esc([d.page, d.char].filter(Boolean).join(" · "))} · ${postedOn(localDay(d.updated))}</small></li>`).join("")}</ul>` : `<p class="sub">${t("No drafts yet. Use Save draft in the {link}.", { link: `<a href="/editor">${t("Team Builder")}</a>` })}</p>`}</section>
     <section class="account-card"><h2>${t("Your data")}</h2>
-      <p class="sub">${t("Download everything the site keeps about your account, or erase the account with your teams, drafts, likes, comments and reports. Erasing can't be undone.")} <a href="/privacy">${t("Privacy")}</a></p>
+      <p class="sub">${t("Download everything the site keeps about your account, or erase the account with your teams, drafts, likes, dislikes, comments and reports. Erasing can't be undone.")} <a href="/privacy">${t("Privacy")}</a></p>
       <div class="account-buttons"><a class="tool" href="/api/me/export" download>${gameIcon("download")}${t("Download my data")}</a>${user.owner ? "" : `<button class="tool ed-danger" data-erase>${t("Delete my account")}</button>`}</div>
     </section>`;
 }
 async function eraseAccount() {
-  if (!confirm(t("Delete your account? Your teams, likes, comments and reports are erased too, and this can't be undone."))) return;
+  if (!confirm(t("Delete your account? Your teams, likes, dislikes, comments and reports are erased too, and this can't be undone."))) return;
   const result = await postJson("/api/me", null, "DELETE");
   if (!result.ok) { alert(t("The account could not be deleted. Try again.")); return; }
   markFresh();
@@ -3858,7 +4292,7 @@ const PRIVACY = [
   ["What the site collects, and why", [
     "Browsing needs no account, and the site itself keeps no record of who visits it.",
     "When you log in with Discord, the site receives your Discord user id and display name, and nothing else: no email, no password, no avatar, no list of servers. The id tells your account apart; the name is shown as the author of your teams.",
-    "What you do with an account is kept with it: the teams you publish, the teams you like, the comments you write, and the reports you send.",
+    "What you do with an account is kept with it: the teams you publish, the teams you like or dislike, the comments you write, and the reports you send.",
     "When you are logged in, the site also keeps your Planner and One-Time checklist entries, the team open in the Team Builder, and the drafts you save there, so they follow you to other devices. Only you can see them, and they are never published.",
     "When you publish a team or create a short link in the Team Builder, the site keeps your internet address in hashed form (scrambled with a secret, so it can't be turned back into the address) to limit how many each address can send. It is erased after 2 days.",
     "Publishing a team runs Cloudflare Turnstile, a check that tells people from bots without puzzles. Cloudflare Web Analytics counts page views without cookies and without identifying anyone.",
@@ -3883,13 +4317,13 @@ const PRIVACY = [
     "Cloudflare's servers are spread around the world, so your data may be handled outside Brazil or the European Union. Cloudflare covers these transfers with the standard contractual clauses and its data processing terms (LGPD art. 33; GDPR chapter V)."
   ]],
   ["How long data is kept", [
-    "Your account, teams, drafts, saved Planner data, likes, comments and reports: until you delete them or your account.",
+    "Your account, teams, drafts, saved Planner data, likes, dislikes, comments and reports: until you delete them or your account.",
     "Login sessions: 30 days. Hashed addresses: 2 days. The record of admin actions: 1 year.",
     "A team taken down by an admin stays stored, off the site, so the decision can be reviewed or undone."
   ]],
   ["Your rights", [
     "Under the LGPD (art. 18) you can confirm what is kept, see it, correct it, take a copy, have it erased, and be told who it is shared with. The GDPR (arts. 15 to 21) gives the same rights, plus objecting to processing based on legitimate interest. The UK GDPR gives UK residents the same rights. The United States has no single federal privacy law, but state laws such as California's CCPA/CPRA and those of Virginia, Colorado and other states give similar rights (to know, correct and delete your data, and to opt out of its sale or sharing); the site does not sell or share personal information.",
-    "On your {account} page you can download everything the site keeps about you, or erase your account with your teams, likes, comments and reports. For anything else, message crazy117 on Discord or write to {mail}.",
+    "On your {account} page you can download everything the site keeps about you, or erase your account with your teams, likes, dislikes, comments and reports. For anything else, message crazy117 on Discord or write to {mail}.",
     "You can also complain to a data protection authority: the ANPD in Brazil, the authority of your country, or your state attorney general in the US."
   ]],
   ["Age", [
@@ -4353,19 +4787,24 @@ const scaledValue = (n, level) => level === SKILL_BASE ? n : String(parseFloat((
 // Color marks copied from the game's own text by tools/fetch-colors.mjs: [r]...[/r] red, [b]...[/b] blue (see docs/cores-texto.md).
 // Before esc() they become private-use characters, which esc() leaves alone, and after it they become the site's colors
 const PH = [0xE000, 0xE001, 0xE002, 0xE003].map(c => String.fromCharCode(c)); // red open, red close, blue open, blue close
-// Beta changes marked in a skill (betaInline): a tag opens, holds the number of its note, and closes as "New" or "Changed"
-const PH_BETA = [0xE004, 0xE005, 0xE006].map(c => String.fromCharCode(c));
+// Beta changes highlighted in a skill (betaInline): a "new" or a "changed" highlight opens, and one closes; then the box with
+// the number of its note opens, holds "kind-number" (changed-2, fixed-1), and closes
+const PH_BETA = [0xE004, 0xE005, 0xE006, 0xE007, 0xE008, 0xE009].map(c => String.fromCharCode(c));
 const MARK = /\[(\/?)([rb])\]/g;
 const hasMarks = text => /\[[rb]\]/.test(text);
 const unmark = text => String(text).replace(MARK, "");
 const toPlaceholders = text => text.replace(MARK, (_, close, color) => PH[(color === "b" ? 2 : 0) + (close ? 1 : 0)]);
 const PH_ANY = new RegExp(`[${PH.join("")}${PH_BETA.join("")}]`, "g");
-const fromPlaceholders = safe => safe.replace(PH_ANY, c => [`<b class="hl">`, "</b>", `<b class="hlb">`, "</b>",
-  `<span class="beta-tag"><b>`, `</b> ${t("New")}</span> `, `</b> ${t("Changed")}</span> `][[...PH, ...PH_BETA].indexOf(c)]);
+// A change's number becomes a button that shows its note under the skill (the data-beta-go handler below)
+const PH_BETA_NUM = new RegExp(`${PH_BETA[3]}([a-z]+)-(\\d+)${PH_BETA[5]}`, "g");
+const fromPlaceholders = safe => safe.replace(PH_BETA_NUM, (_, kind, n) => {
+  return `<button type="button" class="beta-n ${kind}" data-beta-go="${kind}-${n}" aria-label="${esc(t("Go to note {n}", { n }))}">${n}</button>`;
+}).replace(PH_ANY, c => [`<b class="hl">`, "</b>", `<b class="hlb">`, "</b>",
+  `<mark class="beta-mark new">`, `<mark class="beta-mark changed">`, "</mark>", `<sup class="beta-n new">`, `<sup class="beta-n changed">`, "</sup>"][[...PH, ...PH_BETA].indexOf(c)]);
 // Only the damage a skill deals scales. Reductions, energy, stacks and the Darkflow table stay as they are.
 // A value can sit inside a red mark, so the marks around each number are allowed.
 // The Portuguese texts say "causa 200%" for "deals 200%", and write decimals with a comma
-const PH_RED = `[${PH[0]}${PH[1]}]?`;
+const PH_RED = `[${PH[0]}${PH[1]}${PH_BETA.slice(0, 3).join("")}]{0,2}`;
 const SCALE_DEALS = new RegExp(String.raw`(\b(?:[Dd]eal(?:s|ing)|[Cc]ausa(?:ndo)?)(?: a total of| an additional| additional| um total de| mais)? )(${PH_RED}\d+(?:[.,]\d+)?%${PH_RED}(?:\s*\/\s*${PH_RED}\d+(?:[.,]\d+)?%${PH_RED})*)`, "g");
 function scaleLine(safe, level, rule = true) {
   const shown = value => LANG === "pt" ? String(value).replace(".", ",") : value;
@@ -4461,10 +4900,22 @@ function skillBody(text, scale, level, ref) {
   const flush = () => { if (list.length) out.push(`<ul>${list.join("")}</ul>`); list = []; };
   // A text with the game's marks shows only those colors: a line the game leaves plain stays plain
   const marked = hasMarks(text);
+  // Icons of the moves inside the skill (BETA_PREVIEW textIcons, only where a source shows them): before a heading with that
+  // name, or else once, before the first mention of the name in a text node
+  const icons = Object.entries((ref && BETA_PREVIEW[ref.frame]?.textIcons?.[ref.name]) || {}), placed = new Set();
+  const iconsOf = files => `<span class="sk-icons">${files.map(f => pic(f)).join("")}</span>`;
+  const headings = new Set(!icons.length ? [] : text.split("\n").map(l => skillHeading(unmark(l.trim()))?.[0]).filter(Boolean));
+  const withIcons = html => icons.reduce((out, [name, files]) => {
+    if (headings.has(name) || placed.has(name)) return out;
+    const re = new RegExp(`(^|>)([^<]*?)\\b${name.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&")}\\b`);
+    if (!re.test(out)) return out;
+    placed.add(name);
+    return out.replace(re, (m, a, b) => `${a}${b}${iconsOf(files)}${m.slice(a.length + b.length)}`);
+  }, html);
   const fmt = line => {
     const safe = scale ? scaleLine(esc(toPlaceholders(line)), level, scale) : esc(toPlaceholders(line));
     const html = marked ? fromPlaceholders(safe) : highlight(safe);
-    return ref ? linkSkillRefs(html, ref) : html;
+    return withIcons(ref ? linkSkillRefs(html, ref) : html);
   };
   for (const raw of text.split("\n")) {
     const kept = raw.trim(), line = unmark(kept);
@@ -4477,7 +4928,9 @@ function skillBody(text, scale, level, ref) {
       // "Lv. 1: Unlocked at SS3 Rank": the shards and copies that rank takes
       const rank = ref && cond.match(/^Unlocked at (\S+) Rank$/)?.[1], cost = rank && rankCostInfo(ref.frame, rank);
       const tip = cost ? ` tabindex="0"${tipAttr(t("{rank} Rank", { rank }), cost)}` : "";
-      out.push(`<h4>${esc(name)}${cond ? `<span class="sep">: </span><span class="cond"${tip}>${esc(cond)}</span>` : ""}</h4>`);
+      const own = icons.find(([n]) => n === name);
+      const title = `${esc(name)}${cond ? `<span class="sep">: </span><span class="cond"${tip}>${esc(cond)}</span>` : ""}`;
+      out.push(own ? `<h4 class="sk-icon-head">${iconsOf(own[1])}<span>${title}</span></h4>` : `<h4>${title}</h4>`);
     } else out.push(`<p>${fmt(kept)}</p>`);
   }
   flush();
@@ -4513,28 +4966,41 @@ const skillLevelOf = (ch, type) => skillLevels.get(skillKey(ch, type)) ?? SKILL_
 function skillCard(ch, [type, name, effect], i) {
   const scales = SKILL_SCALES.has(type), level = skillLevelOf(ch, type);
   const slider = scales ? `<label class="cx-level">Lv <b>${level}</b><input type="range" min="1" max="${SKILL_MAX}" value="${level}" data-sk-level="${esc(type)}" aria-label="${esc(t("{name} level", { name }))}"></label>` : "";
-  const cn = BETA_PREVIEW[ch.name]?.cn?.[name];
-  return `<section class="cx-skill" id="cxSk-${i}" data-sk-type="${esc(type)}" data-sk-name="${esc(name)}"><div class="cx-sk-top">${thumb(skillIcon(ch.name, type, name))}<div><p class="kind">${esc(type)}</p><h3>${esc(name)}${cn ? ` <small class="cn" lang="zh">${esc(cn)}</small>` : ""}</h3></div>${slider}</div><div class="cx-sk-body">${skillBody(betaInline(ch, name, t(effect)), scales && scaleRule(ch, type), level, { frame: ch.name, type, name })}</div>${betaChanges(ch, name)}</section>`;
+  const cn = BETA_PREVIEW[ch.name]?.cn?.[name], heads = BETA_PREVIEW[ch.name]?.headIcons?.[name];
+  return `<section class="cx-skill" id="cxSk-${i}" data-sk-type="${esc(type)}" data-sk-name="${esc(name)}"><div class="cx-sk-top">${heads ? `<div class="cx-sk-icons">${heads.map(f => thumb(f)).join("")}</div>` : thumb(skillIcon(ch.name, type, name))}<div><p class="kind">${esc(type)}</p><h3>${esc(name)}${cn ? ` <small class="cn" lang="zh">${esc(cn)}</small>` : ""}</h3></div>${slider}</div><div class="cx-sk-body">${skillBody(betaInline(ch, name, t(effect)), scales && scaleRule(ch, type), level, { frame: ch.name, type, name })}</div>${betaChanges(ch, name)}</section>`;
 }
-// What the latest beta version changed in a skill (BETA_PREVIEW changes): [note, snippet, "new" or "changed"], numbered in order.
-// The text stays as the source writes it: each snippet gets a tag with its note's number, and the notes are listed under the
-// skill. A snippet is a string or a list of them (one change in several places), and must appear once in the text, or it is skipped
-const betaNotes = (ch, name) => BETA_PREVIEW[ch.name]?.changes?.[name] || [];
+// What each beta version changed in a skill (BETA_PREVIEW changes, newest version first): [note, marks, kind].
+// The text stays as the source writes it: each mark (the exact part that changed or was added; "context {part} context"
+// highlights only the part) gets a highlight of its kind,
+// and the notes are listed under the skill by version. A mark must appear once in the text, or it is skipped
+const BETA_KINDS = { changed: "Changed", new: "New", removed: "Removed", fixed: "Fixed" };
+// Each kind has its own numbers (Changed 1, 2, 3 and New 1, 2), counted across the versions; within a version the notes go
+// by kind, in the order of BETA_KINDS. Each highlight ends with the number of its note: [version, [[note, marks, kind, n]]]
+function betaVersions(ch, name) {
+  const count = {}, order = Object.keys(BETA_KINDS);
+  return Object.entries(BETA_PREVIEW[ch.name]?.changes || {}).map(([v, skills]) => [v, (skills[name] || [])
+    .slice().sort((a, b) => order.indexOf(a[2]) - order.indexOf(b[2]))
+    .map(([note, marks, kind]) => [note, marks, kind, count[kind] = (count[kind] || 0) + 1])]).filter(([, list]) => list.length);
+}
 function betaInline(ch, name, text) {
-  betaNotes(ch, name).forEach(([, snippets, kind], i) => {
-    for (const snippet of [snippets || []].flat()) {
-      const at = text.indexOf(snippet);
-      if (at >= 0 && text.indexOf(snippet, at + 1) < 0) text = text.slice(0, at) + PH_BETA[0] + (i + 1) + PH_BETA[kind === "new" ? 1 : 2] + text.slice(at);
+  for (const [, list] of betaVersions(ch, name)) for (const [, marks, kind, n] of list) {
+    for (const mark of [marks || []].flat()) {
+      // "context {part} context": only the part in braces is highlighted, the rest makes it unique in the text
+      const plain = mark.replace(/[{}]/g, ""), at = text.indexOf(plain);
+      if (at < 0 || text.indexOf(plain, at + 1) >= 0) continue;
+      const from = at + (mark.includes("{") ? mark.indexOf("{") : 0), part = mark.match(/\{(.*)\}/)?.[1] ?? plain;
+      const num = PH_BETA[3] + (BETA_KINDS[kind] ? kind : "changed") + "-" + n + PH_BETA[5];
+      text = text.slice(0, from) + PH_BETA[kind === "new" ? 0 : 1] + part + PH_BETA[2] + num + text.slice(from + part.length);
     }
-  });
+  }
   return text;
 }
 const betaHead = beta => t("Beta {v} (CN test server): everything is subject to change.", { v: beta.version || "V1" });
 function betaChanges(ch, name) {
-  const list = betaNotes(ch, name);
-  if (!list.length) return "";
-  return `<aside class="beta-changes" role="note"><p><b>${t("Changed in Beta {v}", { v: BETA_PREVIEW[ch.name].version || "V1" })}</b></p><ol>${list.map(([note], i) =>
-    `<li><span class="beta-num">${i + 1}</span> ${esc(t(note))}</li>`).join("")}</ol></aside>`;
+  const versions = betaVersions(ch, name);
+  if (!versions.length) return "";
+  return `<aside class="beta-changes" role="note">${versions.map(([v, list]) => `<p><b>${t("Changed in Beta {v}", { v })}</b></p><ul>${list.map(([note, , kind, n]) =>
+    `<li data-beta-note="${esc(kind)}-${n}"><span class="beta-n ${esc(kind)}">${n}</span><span class="beta-kind ${esc(kind)}">${t(BETA_KINDS[kind] || "Changed")}</span><span>${esc(t(note))}</span></li>`).join("")}</ul>`).join("")}</aside>`;
 }
 // Skills from a CN test server (BETA_PREVIEW): a warning that they may change and that the translation is unofficial
 function betaNote(ch) {
@@ -4642,6 +5108,16 @@ $("#main").addEventListener("click", e => {
   const to = e.target.closest("[data-jump]")?.dataset.jump;
   if (to && e.target.closest(".cx-sk-rail")) document.querySelectorAll(".cx-sk-rail [data-jump]").forEach(b => b.classList.toggle("on", b.dataset.jump === to));
   if (to) document.getElementById(to)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" });
+});
+// A beta change's number in a skill text: scrolls to its note under the same skill, which blinks lightly
+$("#main").addEventListener("click", e => {
+  const go = e.target.closest("[data-beta-go]");
+  const note = go && go.closest(".cx-skill")?.querySelector(`[data-beta-note="${go.dataset.betaGo}"]`);
+  if (!note) return;
+  note.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "center" });
+  note.classList.remove("flash");
+  void note.offsetWidth; // restarts the animation on a second click
+  note.classList.add("flash");
 });
 // Every character at the bottom of a construct page, one portrait each (its newest frame), with the current one marked.
 // The other frames of the same character stay in Related Frames

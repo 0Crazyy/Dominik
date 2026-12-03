@@ -82,7 +82,8 @@ export async function onRequestPost({ request, env }) {
   // D1 serializes the INSERT, so the new row already counts in the query below.
   const after = limited(await env.DB.prepare(counts).bind(user.id, address, now - DAY, team.page, now - HOUR).first());
   if (after) {
-    await env.DB.batch([env.DB.prepare("DELETE FROM teams WHERE id = ?").bind(id), env.DB.prepare("DELETE FROM likes WHERE team_id = ?").bind(id)]);
+    await env.DB.batch([env.DB.prepare("DELETE FROM teams WHERE id = ?").bind(id), env.DB.prepare("DELETE FROM likes WHERE team_id = ?").bind(id),
+      env.DB.prepare("DELETE FROM dislikes WHERE team_id = ?").bind(id)]);
     return json({ error: after }, 429);
   }
   return json({ ok: true, id, page: team.page, name: team.name });

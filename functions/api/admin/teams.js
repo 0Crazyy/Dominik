@@ -1,5 +1,5 @@
 // /api/admin/teams: the teams, for the admin panel (/admin). Admins only; every change is logged.
-// GET ?status=approved|reported|removed|pending|rejected&q=<text>&page=<energy/fire>&sort=new|old|likes|reports&offset=<n>:
+// GET ?status=approved|reported|removed|pending|rejected&q=<text>&page=<energy/fire>&sort=new|old|likes|dislikes|reports&offset=<n>:
 // up to 50 teams, newest first unless sort says otherwise.
 // POST { id, action }: remove (take off the site), restore (put back), approve and reject (teams sent before accounts,
 // which still wait), dismiss (close the reports of a team and keep it)
@@ -8,7 +8,7 @@ import { json, logAdmin, needAdmin, readJson } from "../../../server/session.js"
 const LIMIT = 50;
 const STATUSES = ["approved", "removed", "pending", "rejected"];
 // Only these orders: the value never goes into the SQL itself
-const SORTS = { new: "t.created DESC", old: "t.created ASC", likes: "likes DESC, t.created DESC", reports: "report_count DESC, t.created DESC" };
+const SORTS = { new: "t.created DESC", old: "t.created ASC", likes: "likes DESC, t.created DESC", dislikes: "dislikes DESC, t.created DESC", reports: "report_count DESC, t.created DESC" };
 // What each action needs the team to be, and what it becomes (dismiss keeps the status)
 const ACTIONS = {
   remove: [["approved"], "removed"],
@@ -40,6 +40,7 @@ export async function onRequestGet({ request, env }) {
   }
   const { results } = await env.DB.prepare(`SELECT t.id, t.page, t.team, t.status, t.created, t.reason, t.user_id, COALESCE(u.name, t.author) AS author, u.banned,
       (SELECT COUNT(*) FROM likes l WHERE l.team_id = t.id) AS likes,
+      (SELECT COUNT(*) FROM dislikes d WHERE d.team_id = t.id) AS dislikes,
       (SELECT COUNT(*) FROM reports r WHERE r.team_id = t.id AND r.resolved IS NULL) AS report_count,
       (SELECT json_group_array(r.reason) FROM reports r WHERE r.team_id = t.id AND r.resolved IS NULL) AS reports
       FROM teams t LEFT JOIN users u ON u.id = t.user_id WHERE ${where.join(" AND ") || "1 = 1"} ORDER BY ${order} LIMIT ${LIMIT + 1} OFFSET ${offset}`)
