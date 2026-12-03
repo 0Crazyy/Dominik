@@ -3317,7 +3317,6 @@ const TEAM_EFFECTS = {
       { kind: "active", to: "team", text: "With the Ultima Slash effect, allies healed by Adelyde gain the Steadfast Edge effect, which increases Ultima Slash DMG by 10%.", buffs: [{ stat: "Ultima Slash DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS", draft: true }
     ],
     "Chaos": [
-      { kind: "passive", to: "self", text: "Extra DMG Bonus of Butterfly Effect and Absolute Annihilation increases by 80%.", buffs: [{ stat: "Extra DMG Bonus", value: 80 }], skill: "SSS+ Rank", rank: "SSS3", draft: true },
       { kind: "passive", to: "team", text: "Extra DMG Bonus of All Wishes Return to Void increases by 65%.", buffs: [{ stat: "Extra DMG Bonus", value: 65 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
     ],
     "Hanying: Solacetune": [
@@ -3340,7 +3339,9 @@ const TEAM_EFFECTS = {
       { kind: "active", to: "self", text: "When the field deals damage, applies a Scorching Invasion effect that reduces Fire Resistance by 25% for 8s.", buffs: [{ stat: "Fire Resistance", value: -25 }], skill: "Signature" },
       { kind: "active", to: "team", text: "If the team has the Plasma Beam effect, applies a Coiled Tempest effect that reduces Plasma Beam Resistance by 25% for 8s instead.", buffs: [{ stat: "Plasma Beam Resistance", value: -25 }], skill: "Signature" },
       { kind: "active", to: "self", text: "Initially deals 600% Fire DMG and applies a Scorching Invasion effect that reduces Fire Resistance by 25% for 8s.", buffs: [{ stat: "Fire Resistance", value: -25 }], skill: "QTE" },
-      { kind: "active", to: "team", text: "When the team has the Plasma Beam effect, initially deals 600% Plasma Beam DMG and applies a Coiled Tempest effect that reduces Plasma Beam Resistance by 25% for 8s.", buffs: [{ stat: "Plasma Beam Resistance", value: -25 }], skill: "QTE" }
+      { kind: "active", to: "team", text: "When the team has the Plasma Beam effect, initially deals 600% Plasma Beam DMG and applies a Coiled Tempest effect that reduces Plasma Beam Resistance by 25% for 8s.", buffs: [{ stat: "Plasma Beam Resistance", value: -25 }], skill: "QTE" },
+      { kind: "passive", to: "self", text: "Scorching Invasion and Coiled Tempest effects increase by 10%.", buffs: [{ stat: "Fire Resistance", value: -10, adds: true }, { stat: "Plasma Beam Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SS3" },
+      { kind: "passive", to: "self", text: "Scorching Invasion and Coiled Tempest effects increase by 10%.", buffs: [{ stat: "Fire Resistance", value: -10, adds: true }, { stat: "Plasma Beam Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Karenina: Effulgence": [
       { kind: "active", to: "enemy", text: "Inflicts the Piercing Blow effect, reducing Physical DEF by 20%, and the Penetrating Pivot effect, reducing Physical Resistance by 10%, on the target for 2s.", buffs: [{ stat: "DEF", value: -20 }, { stat: "Physical Resistance", value: -10 }], skill: "Core", draft: true },
@@ -3360,7 +3361,9 @@ const TEAM_EFFECTS = {
       { kind: "active", to: "self", text: "Deals 600% Ice DMG upon the first hit and applies the Frost Corrosion effect, reducing Ice Resistance by 25% for 8s.", buffs: [{ stat: "Ice Resistance", value: -25 }], skill: "QTE" },
       { kind: "active", to: "team", text: "If there is only one Tank/Breaker member in the team, additionally applies the Coldstar Effect, reducing Glaciation Resistance by 25% for 8s.", buffs: [{ stat: "Glaciation Resistance", value: -25, class: "Tank" }], skill: "QTE", solo: true },
       { kind: "active", to: "self", text: "When Vacuum Freeze deals damage over time, if the Frost Mark is active and the active character is an Attacker, Ice Resistance is additionally reduced by 15%, lasting 2s.", buffs: [{ stat: "Ice Resistance", value: -15 }], skill: "QTE" },
-      { kind: "active", to: "team", text: "If carrying the Glaciation effect and there is only one Armor/Breaker member in the team, Ice Resistance is additionally reduced by 15% and Glaciation Resistance by 15%, lasting 2s.", buffs: [{ stat: "Ice Resistance", value: -15, class: "Breaker" }, { stat: "Glaciation Resistance", value: -15 }], skill: "QTE", solo: true }
+      { kind: "active", to: "team", text: "If carrying the Glaciation effect and there is only one Armor/Breaker member in the team, Ice Resistance is additionally reduced by 15% and Glaciation Resistance by 15%, lasting 2s.", buffs: [{ stat: "Ice Resistance", value: -15, class: "Breaker" }, { stat: "Glaciation Resistance", value: -15 }], skill: "QTE", solo: true },
+      { kind: "passive", to: "self", text: "The effects of Frost Corrosion and Coldstar Effect applied by Fortunaster increase by 10%.", buffs: [{ stat: "Ice Resistance", value: -10, adds: true }, { stat: "Glaciation Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SS3" },
+      { kind: "passive", to: "self", text: "The effects of Frost Corrosion and Coldstar Effect applied by Fortunaster increase by 10%.", buffs: [{ stat: "Ice Resistance", value: -10, adds: true }, { stat: "Glaciation Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Lucia: Inverse Crown": [
       { kind: "active", to: "self", text: "While in Abyssborn Form, Extra DMG Bonus increases by 20%.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }], skill: "SS-Rank", rank: "SS", draft: true },
@@ -3394,6 +3397,8 @@ const TEAM_EFFECTS = {
       { kind: "active", to: "enemy", text: "Upon entering Calibration Mode, inflicts Frost Corrosion that reduces Ice Resistance by 25% for 8s.", buffs: [{ stat: "Ice Resistance", value: -25 }], skill: "Core" },
       { kind: "active", to: "self", text: "Dealing damage with Condensation Projeciles will also inflict Frost Corrosion that reduces Ice Resistance by 25% for 8s.", buffs: [{ stat: "Ice Resistance", value: -25 }], skill: "Core" },
       { kind: "active", to: "self", text: "Deals 600% Ice DMG and inflicts Frost Corrosion that reduces Ice Resistance by 25% for 8s.", buffs: [{ stat: "Ice Resistance", value: -25 }], skill: "QTE" },
+      { kind: "passive", to: "self", text: "Effectiveness of Frost Corrosion inflicted by Lucid Dreamer increases by 10%.", buffs: [{ stat: "Ice Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SS3" },
+      { kind: "passive", to: "self", text: "Effectiveness of Frost Corrosion inflicted by Lucid Dreamer increases by 10%.", buffs: [{ stat: "Ice Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SSS" },
       { kind: "passive", to: "self", text: "In Calibration Mode, Extra DMG increases by 10%.", buffs: [{ stat: "Extra DMG Bonus", value: 10 }], skill: "SSS+ Rank", rank: "SSS6", draft: true }
     ],
     "Watanabe: Epitaph": [
@@ -3489,7 +3494,7 @@ const TEAM_EFFECTS = {
       { kind: "active", to: "enemy", text: "Hitting a target with Signature Move also reduces their Fire Resistance by 15% for 5s.", buffs: [{ stat: "Fire Resistance", value: -15 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Chrome: Arclight": [
-      { kind: "active", to: "enemy", text: "Turbulent Interference reduces the target's Lightning Resistance by 10% for 6s.", buffs: [{ stat: "Lightning Resistance", value: -10 }], skill: "QTE" },
+      { kind: "active", to: "enemy", text: "Turbulence Interference reduces the target's Lightning Resistance by 10% for 6s.", buffs: [{ stat: "Lightning Resistance", value: -10 }], skill: "QTE" },
       { kind: "passive", to: "enemy", text: "Fulgurant Flurry reduces the target's Lightning Resistance by 15% for 8s.", buffs: [{ stat: "Lightning Resistance", value: -15 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Lucia: Plume": [

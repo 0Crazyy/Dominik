@@ -266,7 +266,21 @@ let edDraft = (() => {
 })();
 const edSave = () => {
   try { localStorage.setItem(EDITOR_KEY, JSON.stringify(edDraft)); } catch { /* storage blocked: the team lasts until the page closes */ }
+  // The open team follows the account too, except while a team already on the site is being edited (it isn't a draft)
+  if (!edEditing) syncChanged("editor");
 };
+// The account's copy of the open team (see SYNC in app.js). Logged in already? Bring it into step now
+SYNC.editor = {
+  get: () => edDraft,
+  paused: () => !!edEditing,
+  blank: () => JSON.stringify(edDraft) === JSON.stringify(edBlank()),
+  set(data) {
+    edDraft = edClean(data);
+    edSetDraftId(0);
+    try { localStorage.setItem(EDITOR_KEY, JSON.stringify(edDraft)); } catch { /* storage blocked: the team lasts until the page closes */ }
+  }
+};
+if (account.ready && account.user) syncKey("editor").then(changed => changed && route());
 
 // Share links carry the whole team after #t=, so they need no server
 const edEncode = team => btoa(Array.from(new TextEncoder().encode(JSON.stringify(team)), b => String.fromCharCode(b)).join(""))
@@ -302,13 +316,112 @@ async function edLoadEdit(id) {
   const item = Array.isArray(list) ? list.find(x => x?.id === id) : null;
   if (!item?.team) return edStatus("That team could not be opened. Your saved team is still here.");
   edDraft = edClean(item.team);
-  edSave();
   edEditing = id;
+  clearTimeout(syncTimers.editor); // a push queued before this page opened must not send the published team as the open team
+  edSave();
   edMessage = "Editing a team on the site. Save changes when you are done.";
   route();
 }
+/* ---------- Drafts: teams kept in the account without publishing them (/api/drafts). Private, up to 20, on any device ---------- */
+const ED_DRAFT_KEY = "dominik-editor-draft";
+// The draft the open team came from, so "Save draft" updates it instead of making another
+let edDraftId = (() => { try { return Number(localStorage.getItem(ED_DRAFT_KEY)) || 0; } catch { return 0; } })();
+let edDraftsOpen = false, edDraftsList = null;
+function edSetDraftId(id) {
+  edDraftId = id;
+  try { localStorage.setItem(ED_DRAFT_KEY, id ? String(id) : ""); } catch { /* storage blocked: the next save makes a new draft */ }
+}
+const ED_DRAFT_ERRORS = {
+  login: "Log in with Discord to keep drafts in your account.",
+  full: "You have 20 drafts. Delete one to save another.",
+  bad: "The draft could not be saved. Reload the page and try again.",
+  gone: "That draft no longer exists.",
+  network: "The draft could not be saved. Check your connection and try again."
+};
+async function edSaveDraft() {
+  if (!account.user && account.ready) await loadAccount();
+  if (!account.user) return edStatus(ED_DRAFT_ERRORS.login);
+  if (!edDraft.name.trim() && !edDraft.cards.some(c => c.char)) return edStatus("Add a name or a character before saving a draft.");
+  edStatus("Saving draft...");
+  let result = edDraftId ? await postJson("/api/drafts", { id: edDraftId, team: edDraft }, "PUT") : { error: "gone" };
+  // Erased from another device, or never made: it becomes a new draft
+  if (result.error === "gone") result = await postJson("/api/drafts", { name: edDraft.name.trim() || "Untitled draft", team: edDraft });
+  if (!result.ok) return edStatus(ED_DRAFT_ERRORS[result.error] || ED_DRAFT_ERRORS.network);
+  edSetDraftId(result.id);
+  edStatus("Draft saved to your account.");
+  edLoadDrafts();
+}
+async function edLoadDrafts() {
+  const box = $("#edDrafts");
+  if (!account.user) { edDraftsList = null; if (box) box.innerHTML = edDraftsBody(); return; }
+  const result = await fetch("/api/drafts").then(r => r.ok ? r.json() : null).catch(() => null);
+  edDraftsList = result?.drafts || [];
+  const now = $("#edDrafts");
+  if (now) now.innerHTML = edDraftsBody();
+}
+function edDraftsBody() {
+  if (!account.user) return `<p>${t("Log in with Discord to keep drafts in your account, on any device.")} <a href="${esc(signInHref("/editor"))}">${t("Sign in")}</a></p>`;
+  if (!edDraftsList) return `<p>${t("Loading drafts...")}</p>`;
+  if (!edDraftsList.length) return `<p>${t("No drafts yet. Use Save draft to keep a team without publishing it.")}</p>`;
+  return `<ul class="ed-draft-list">${edDraftsList.map(d => {
+    const page = CATALOG.pages.find(p => p.path === d.page)?.name;
+    return `<li${d.id === edDraftId ? ' aria-current="true"' : ""}>
+      <span class="ed-draft-name"><b>${esc(d.name)}</b><small>${esc([page, d.char, localDateTime(d.updated)].filter(Boolean).join(" · "))}</small></span>
+      <span class="ed-draft-actions">
+        <button type="button" class="ed-pill" data-draft-open="${d.id}">${t("Open")}</button>
+        <button type="button" class="ed-pill" data-draft-rename="${d.id}">${t("Rename")}</button>
+        <button type="button" class="ed-pill ed-pill-danger" data-draft-delete="${d.id}">${t("Delete")}</button>
+      </span></li>`;
+  }).join("")}</ul>`;
+}
+// Opens a draft in the editor, replacing the team on screen (the one on screen is asked about first when it has characters)
+async function edOpenDraft(id, ask = true) {
+  if (ask && edDraft.cards.some(c => c.char) && id !== edDraftId && !confirm(t("Open this draft? The team on screen is replaced, so save it first if you want to keep it."))) return;
+  edStatus("Loading the draft...");
+  const result = await fetch(`/api/drafts?id=${id}`).then(r => r.json()).catch(() => ({}));
+  if (!result.draft) return edStatus(ED_DRAFT_ERRORS[result.error] || ED_DRAFT_ERRORS.gone);
+  edDraft = edClean(result.draft.team);
+  edEditing = 0;
+  edChoosing = !edDraft.page;
+  edSave();
+  edSetDraftId(id);
+  edMessage = "Draft opened.";
+  route();
+  scrollTo({ top: 0 });
+}
+addEventListener("click", async e => {
+  const open = e.target.closest?.("[data-draft-open]"), rename = e.target.closest?.("[data-draft-rename]"), del = e.target.closest?.("[data-draft-delete]");
+  if (open) return edOpenDraft(Number(open.dataset.draftOpen));
+  const id = Number((rename || del)?.dataset[rename ? "draftRename" : "draftDelete"]);
+  if (!id) return;
+  const draft = edDraftsList?.find(d => d.id === id);
+  if (rename) {
+    const name = prompt(t("Draft name"), draft?.name || "");
+    if (name === null || !name.trim()) return;
+    const result = await postJson("/api/drafts", { id, name }, "PUT");
+    if (!result.ok) return edStatus(ED_DRAFT_ERRORS[result.error] || ED_DRAFT_ERRORS.network);
+  } else {
+    if (!confirm(t("Delete this draft? This cannot be undone."))) return;
+    const result = await postJson("/api/drafts", { id }, "DELETE");
+    if (!result.ok) return edStatus(ED_DRAFT_ERRORS[result.error] || ED_DRAFT_ERRORS.network);
+    if (id === edDraftId) edSetDraftId(0);
+  }
+  edLoadDrafts();
+});
 function edImport() {
   const params = new URLSearchParams(location.search), editId = Number(params.get("edit"));
+  const draftId = Number(params.get("draft"));
+  if (/^\d{1,9}$/.test(params.get("draft") || "") && draftId > 0) {
+    edMessage = "Loading the draft...";
+    // The account may not be known yet: the draft is asked for once it is. The address keeps ?draft= until then, so a login brings the visitor back to it
+    (account.ready ? Promise.resolve() : loadAccount()).then(() => {
+      if (!account.user) return edStatus(ED_DRAFT_ERRORS.login);
+      history.replaceState(null, "", location.pathname);
+      pageUrl = location.href;
+      edOpenDraft(draftId, false);
+    });
+    return;
+  }
   if (/^\d{1,9}$/.test(params.get("edit") || "") && editId > 0) {
     history.replaceState(null, "", location.pathname);
     pageUrl = location.href;
@@ -490,12 +603,13 @@ function teamEffects(team) {
    together; a buff that stacks keeps its value per stack and the number of stacks (per × max), shown as "+3% ×5".
    A source counts once per part, however many wear it ("This effect does not stack"); a negative value is a debuff; a buff
    for one class goes to the teammates of that class; a buff in an enemy sentence that raises a stat is the wearer's own */
-// The elements and Effects a team's page is about: an Energy page keeps its element and that element's Effects (Fire: Fire and
-// Ignition), an Effect page keeps the Effect and its element (Darkflow: Darkflow and Dark). null while no page is picked
+// The elements and Effects a team's page is about: an Energy page keeps only its element (Ice: Ice Resistance, not Glaciation
+// Resistance: the game's "DMG Boost Description" says Energy DMG ignores Effect Resistance), an Effect page keeps the Effect
+// and its element (Darkflow: Darkflow and Dark). null while no page is picked
 function fxPageTypes(path) {
   const name = path ? pageName(path) : "";
   if (!name) return null;
-  if (path.startsWith("energy/")) return new Set([name, ENERGY_EFFECT[name], ENERGY_SPECIAL[name]].filter(Boolean));
+  if (path.startsWith("energy/")) return new Set([name]);
   return new Set([name, ...ENERGY.filter(e => ENERGY_EFFECT[e] === name || ENERGY_SPECIAL[e] === name)]);
 }
 // A buff of an element or Effect the page is not about ("Dark DMG" on a Fire team) does nothing for the team: left out
@@ -865,11 +979,14 @@ function edHead(team) {
         ${edEditing
           ? `<button type="button" class="ed-pill" data-ed="stop-edit">${t("Stop editing")}</button>
         <button type="button" class="ed-cta" data-ed="save-edit">${t("Save changes")}</button>`
-          : `<button type="button" class="ed-cta" data-ed="send"${tipAttr(t("Publish"), t("Your team goes on its page right away, under your Discord name. Admins take down teams that break the rules."))}>${t("Publish")}</button>`}
+          : `<button type="button" class="ed-pill" data-ed="drafts" aria-expanded="${edDraftsOpen}" aria-controls="edDrafts">${t("My drafts")}</button>
+        <button type="button" class="ed-pill" data-ed="save-draft"${tipAttr(t("Save draft"), t("Keeps this team in your account, on any device, without publishing it. Only you can see it."))}>${t("Save draft")}</button>
+        <button type="button" class="ed-cta" data-ed="send"${tipAttr(t("Publish"), t("Your team goes on its page right away, under your Discord name. Admins take down teams that break the rules."))}>${t("Publish")}</button>`}
       </div>
       <label class="ed-trap" aria-hidden="true">Website<input id="edWebsite" tabindex="-1" autocomplete="off"></label>
     </header>
     <div id="edCaptcha" class="ed-captcha" role="dialog" aria-label="${t("Verification")}"><p>${t("Confirm you are human to publish the team.")}</p></div>
+    <div id="edDrafts" class="ed-help-box ed-drafts"${edDraftsOpen ? "" : " hidden"}>${edDraftsOpen ? edDraftsBody() : ""}</div>
     <div id="edHelp" class="ed-help-box"${help ? "" : " hidden"}>
       <ol class="ed-help">${ED_HELP.map(line => `<li>${strong(esc(t(line)))}</li>`).join("")}</ol></div>`;
 }
@@ -2031,6 +2148,7 @@ addEventListener("click", e => {
       if (!confirm(t("Clear this team and start over?"))) return;
       edDraft = edBlank();
       edEditing = 0;
+      edSetDraftId(0);
       edSave();
       edPickerTarget = null;
       edCubSkillPick = null;
@@ -2045,6 +2163,14 @@ addEventListener("click", e => {
       return scrollTo({ top: 0 });
     }
     if (button.dataset.ed === "send") edOpenSend();
+    if (button.dataset.ed === "save-draft") edSaveDraft();
+    if (button.dataset.ed === "drafts") {
+      edDraftsOpen = !edDraftsOpen;
+      button.setAttribute("aria-expanded", edDraftsOpen);
+      const box = $("#edDrafts");
+      if (box) box.hidden = !edDraftsOpen;
+      if (edDraftsOpen) { if (box) box.innerHTML = edDraftsBody(); edLoadDrafts(); }
+    }
     if (button.dataset.ed === "save-edit") edSaveEdit();
     if (button.dataset.ed === "stop-edit") {
       // The draft stays, now as a new team that can be published separately

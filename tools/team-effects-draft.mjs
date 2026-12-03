@@ -216,6 +216,12 @@ const EFFECT_GROWS = [
   /effect of (?:[A-Z][\w'’ ]*: [A-Z][\w'’ ]*['’]s )?([A-Z][\w'’]*(?: [A-Z][\w'’]*)*) increases by (\d+)%/g,
   /([A-Z][\w'’]*(?: [A-Z][\w'’]*)*?)(?:['’]s)? effect increases by (\d+)%/g,
   /The ([A-Z][\w'’]*(?: [A-Z][\w'’]*)*) effect inflicted by [^,.]+? increases by (\d+)%/g,
+  // "The effects of Frost Corrosion and Coldstar Effect applied by Fortunaster increase by 10%" (Leia: Fortunaster)
+  /effects? of ((?:[A-Z][\w'’]*(?: [A-Z][\w'’]*)*)(?: and [A-Z][\w'’]*(?: [A-Z][\w'’]*)*)*) (?:applied|inflicted|caused) by [^,.]+? increases? by (\d+)%/g,
+  // "Scorching Invasion and Coiled Tempest effects increase by 10%" (Kamui: Aeternion)
+  /((?:[A-Z][\w'’]*(?: [A-Z][\w'’]*)*)(?: and [A-Z][\w'’]*(?: [A-Z][\w'’]*)*)*) effects increase by (\d+)%/g,
+  // "Effectiveness of Frost Corrosion inflicted by Lucid Dreamer increases by 10%" (Wanshi: Lucid Dreamer)
+  /Effectiveness of ((?:[A-Z][\w'’]*(?: [A-Z][\w'’]*)*)(?: and [A-Z][\w'’]*(?: [A-Z][\w'’]*)*)*) (?:inflicted|applied|caused) by [^,.]+? increases? by (\d+)%/g,
   // "Resistance Reduction of Turbulence Interference and Scorching Invasion increases by 10%": every effect named
   /Resistance Reduction of ((?:[A-Z][\w'’]*(?: [A-Z][\w'’]*)*)(?: and [A-Z][\w'’]*(?: [A-Z][\w'’]*)*)*) increases by (\d+)%/g
 ];
@@ -257,7 +263,10 @@ function skillEntries(skills) {
         // The frame's own reduction made stronger: adds to it ("adds"), whatever skill it is in
         for (const re of EFFECT_GROWS) for (const m of e.text.matchAll(re)) {
           for (const name of m[1].split(" and ")) {
-            const stat = reduces[name.replace(/['’]s$/, "")];
+            // The patterns have no left anchor and may start at a sentence word ("The Scorching Invasion"): drop leading words until a known effect name is left
+            const words = name.replace(/['’]s$/, "").split(" ");
+            let stat;
+            for (let i = 0; i < words.length && !stat; i++) stat = reduces[words.slice(i).join(" ")];
             if (stat && !e.buffs.some(b => b.adds && b.stat === stat)) e.buffs.push({ stat, value: -Number(m[2]), adds: true });
           }
         }

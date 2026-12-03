@@ -1,4 +1,4 @@
-// Roadmap page (/roadmap): a summary of every patch of the CN server until the Global/CN sync, and every patch of the Global server.
+// Summary tab of the Patch History page (/patch-history/summary, once the Roadmap page): a summary of every patch of the CN server until the Global/CN sync, and every patch of the Global server.
 // Loaded only on that page (loadRoadmap in app.js). New frames and Leaps of each patch are not written here: the page reads them from
 // TIMELINE (data/timeline-data.js), by its China date (date, leap) or Global date (gl, leapGl).
 // Sources: the official update notices, noted in docs/patch-notes-cn.md (pns.kurogames.com, Bilibili wiki copies) and

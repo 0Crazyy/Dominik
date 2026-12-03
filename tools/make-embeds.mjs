@@ -16,8 +16,8 @@ const read = file => readFileSync(join(ROOT, file), "utf8");
 // app.js touches the page right after its data, so only the part before this line can run outside a browser
 const app = read("app.js"), dataEnd = app.indexOf("const $ = (s, r = document)");
 if (dataEnd < 0) throw new Error("não achei o fim dos dados no app.js; atualize dataEnd em tools/make-embeds.mjs");
-const names = "CLASS_INFO, COMPS, PAGES, TEAM_LISTS, ENERGY, MEMORY_TABS, MEMORY_EFFECTS, MEMORY_RELEASE, MEMORY_STATS, WEAPONS, WEAPON_STATS, RESONANCE_EFFECTS, CUB_SKILLS, EXTRA_CUBS, CONSTRUCTS, CHARACTER_SKILLS, TIMELINE, CHARS, WEAPON_RES, memFile, FIVE_STAR_WEAPON_OWNERS, WEAPON_TYPE_EXTRA, WEAPON_RELEASE_FRAME, MEMORY_PATCH, SIGNATURE_MEMORY, FRAME_PATCH, COMBOS";
-const { CLASS_INFO, COMPS, PAGES, TEAM_LISTS, ENERGY, MEMORY_TABS, MEMORY_EFFECTS, MEMORY_RELEASE, MEMORY_STATS, WEAPONS, WEAPON_STATS, RESONANCE_EFFECTS, CUB_SKILLS, EXTRA_CUBS, CONSTRUCTS, CHARACTER_SKILLS, TIMELINE, CHARS, WEAPON_RES, memFile, FIVE_STAR_WEAPON_OWNERS, WEAPON_TYPE_EXTRA, WEAPON_RELEASE_FRAME, MEMORY_PATCH, SIGNATURE_MEMORY, FRAME_PATCH, COMBOS } =
+const names = "CLASS_INFO, COMPS, PAGES, TEAM_LISTS, ENERGY, MEMORY_TABS, MEMORY_EFFECTS, MEMORY_RELEASE, MEMORY_STATS, WEAPONS, WEAPON_STATS, RESONANCE_EFFECTS, CUB_SKILLS, EXTRA_CUBS, CONSTRUCTS, CHARACTER_SKILLS, TIMELINE, CHARS, WEAPON_RES, memFile, FIVE_STAR_WEAPON_OWNERS, WEAPON_TYPE_EXTRA, WEAPON_RELEASE_FRAME, MEMORY_PATCH, SIGNATURE_MEMORY, FRAME_PATCH";
+const { CLASS_INFO, COMPS, PAGES, TEAM_LISTS, ENERGY, MEMORY_TABS, MEMORY_EFFECTS, MEMORY_RELEASE, MEMORY_STATS, WEAPONS, WEAPON_STATS, RESONANCE_EFFECTS, CUB_SKILLS, EXTRA_CUBS, CONSTRUCTS, CHARACTER_SKILLS, TIMELINE, CHARS, WEAPON_RES, memFile, FIVE_STAR_WEAPON_OWNERS, WEAPON_TYPE_EXTRA, WEAPON_RELEASE_FRAME, MEMORY_PATCH, SIGNATURE_MEMORY, FRAME_PATCH } =
   vm.runInNewContext(`${["data/assets-data.js", "data/skills-data.js", "data/timeline-data.js"].map(read).join("\n")}\n${app.slice(0, dataEnd)}\n;({ ${names} })`);
 
 // Same as in app.js
@@ -71,8 +71,6 @@ const constructLinks = names => names.map(name => [name, `constructs/${construct
 const teamListOf = effect => Object.keys(TEAM_LISTS).find(kind => kind !== "energy" && TEAM_LISTS[kind].items.includes(effect));
 // "Signature - Lotus Flurry" is listed under Signature already
 const skillName = name => name.replace(/^(Signature|Leader) - /, "");
-const unmark = text => text.replace(/\[\/?[rb]\]/g, "");
-const firstLine = text => unmark(text).split("\n")[0].trim();
 // "A · B · C (+4 more)", at most max names
 const some = (list, max) => `${list.slice(0, max).join(" · ")}${list.length > max ? ` (+${list.length - max} more)` : ""}`;
 
@@ -115,21 +113,14 @@ for (const ch of constructRoster) {
   // As frameWeapon in app.js: its own row, or one listed for it in FIVE_STAR_WEAPON_OWNERS, the 6-star one first
   const ownWeapons = WEAPONS.filter(w => w[0] === ch.name || FIVE_STAR_WEAPON_OWNERS[w[1]] === ch.name);
   const weapon = ownWeapons.find(w => w[5] === 6 || /\/6stars\//.test(w[3])) || ownWeapons[0], cub = cubs.find(c => c.owner === ch.name);
-  const teams = [...new Set(ch.builds.map(b => b.team))];
-  const skills = CHARACTER_SKILLS[ch.name] || [];
-  const skill = category => skills.find(([kind]) => kind === category);
-  const leader = skill("Leader");
-  // What the page has, in the order it shows it
-  // What the page has besides the gear named on the line after
-  const has = ["Skills", COMBOS[ch.name] && "basic combo", skills.some(([kind]) => kind === "Leap Skill") && "Leap skills"].filter(Boolean);
+  // Rank, class, Energy and Effect, then the signature weapon (with its stars) and the C.U.B.
+  const weaponStars = weapon && (weapon[5] || Number(weapon[3].match(/\/(\d)stars\//)?.[1]) || 6);
   const description = [
-    [element, `${rank}-Rank ${type}`, effect && effect].filter(Boolean).join(" · "),
-    ch.builds.length ? `${plural(ch.builds.length, "build")}: ${teams.join(" · ")}` : `${has.join(", ").replace(/, (?=[^,]*$)/, " and ")} in ${GAME}`,
-    weapon && `Weapon: ${weapon[1]}`,
-    cub && `C.U.B.: ${cub.name}`,
-    [skill("Core") && `Core: ${skillName(skill("Core")[1])}`, skill("Signature") && `Signature: ${skillName(skill("Signature")[1])}`].filter(Boolean).join(" · "),
-    leader && `Leader: ${firstLine(leader[2])}`
+    [`${rank}-Rank`, type, element, effect].filter(Boolean).join(" · "),
+    weapon && `${weaponStars}★ Weapon: ${weapon[1]}`,
+    cub && `C.U.B.: ${cub.name}`
   ].filter(Boolean).join("\n");
+  const skills = CHARACTER_SKILLS[ch.name] || [];
   const home = `constructs/${constructId(ch.name)}`;
   const links = [[`${ch.name} skills`, `assets/skill/${charId(ch.name)}`], weapon && [weapon[1], `assets/weapon/${linkId(weapon[1])}`],
     cub && [`${cub.name} C.U.B.`, `assets/cub/${linkId(cub.name)}`], [`${element} teams`, `energy/${slug(element)}`],
@@ -259,7 +250,7 @@ const oneTimeBc = ONE_TIME.flatMap(set => set.items).reduce((sum, item) => sum +
 if (MODES_LIVE.length === MODE_LIST.length) add("one-time", "One-Time Rewards", `Checklist of the ${GAME} rewards paid only once: ${oneTimeBc.toLocaleString("en-US")} Black Cards and more from the story, challenges and starting missions\n▸ ${ONE_TIME.map(set => set.title).join(" · ")}`,
   image("assets/calculator/black-card.png"), { links: [["Game Modes", "modes"]] });
 add("updates", "Updates", "Changes made to Dominik, post by post: new pages, tools, builds and fixes", DEFAULT_IMAGE);
-add("roadmap", "Roadmap", `Every patch of the ${GAME} Global and China servers in short: new characters, Leaps and the changes to game systems and modes`, DEFAULT_IMAGE);
+add("patch-history/summary", "Patch History · Summary", `Every patch of the ${GAME} Global and China servers in short: new characters, Leaps and the changes to game systems and modes`, DEFAULT_IMAGE);
 add("patch-history", "Patch History", `The full update notes of every ${GAME} patch, Global and China`, DEFAULT_IMAGE);
 add("privacy", "Privacy", "How Dominik handles your data: what logging in with Discord shares, the cookies, how long things are kept, and your rights under the LGPD and the GDPR", DEFAULT_IMAGE);
 add("account", "Account", "Your Dominik account: your teams, and your data to download or erase", DEFAULT_IMAGE);
@@ -343,7 +334,7 @@ for (const [path, page] of pages) {
 }
 // The home page keeps its own card and gets the links of the teams menu, which app.js builds
 const teamLinks = Object.entries(TEAM_LISTS).flatMap(([kind, { items }]) => items.map(item => [`${item} Teams`, `${kind}/${slug(item)}`]));
-const toolLinks = ["constructs", "teams", "assets", "assets/memories", "assets/weapons", "assets/resonances", "assets/cubs", "assets/classes", "editor", "calculator", "timeline", ...["modes", "one-time", ...modeLinks.map(([, path]) => path)].filter(path => pages.has(path)), "roadmap", "patch-history", "updates"].map(path => [pages.get(path).title, path]);
+const toolLinks = ["constructs", "teams", "assets", "assets/memories", "assets/weapons", "assets/resonances", "assets/cubs", "assets/classes", "editor", "calculator", "timeline", ...["modes", "one-time", ...modeLinks.map(([, path]) => path)].filter(path => pages.has(path)), "patch-history", "patch-history/summary", "updates"].map(path => [pages.get(path).title, path]);
 const homeText = template.match(/<meta property="og:description" content="([^"]*)">/)[1].replace(/&#10;/g, "\n").replace(/&amp;/g, "&");
 const homeTitle = template.match(/<title>([^<]*)<\/title>/)[1].replace(/&amp;/g, "&");
 const homeTags = [body(homeTitle, plain(homeText), [...teamLinks, ...toolLinks]), meta("property", "og:image", pictureUrl(DEFAULT_IMAGE))];

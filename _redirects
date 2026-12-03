@@ -3,6 +3,8 @@
 /characters /constructs 301
 /assets/skills /constructs 301
 /contact /credits 301
+# The Roadmap became the Summary tab of Patch History
+/roadmap /patch-history/summary 301
 # Builds that used to be written in app.js (/energy/ice/leia-sub-dps) are sent to their page by server/team-page.js:
 # Cloudflare doesn't follow this file under /energy, /effect and /special, where functions/ answers
 # Chaos's weapon was renamed when the CN beta translation was updated

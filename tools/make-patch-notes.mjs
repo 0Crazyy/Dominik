@@ -9,6 +9,9 @@
 // --cn       Plain text of the CN notices (《X》版本更新公告), one .txt per notice, as the Bilibili wiki gives them with ?action=raw.
 // --kuro     Markdown of Global notes from pgr.kurogame.net (one .md per notice, named after the version), for the ones before the
 //            Discord channel.
+// --plain    One text file with several Global notes (pgr.kurogame.net, copied as plain text), each starting with a line
+//            '## VERSION "Name" UPDATE NOTE' and optionally '- Capa: <banner address>' (used by --banners). For the notes before
+//            the Discord channel that --kuro cannot fetch.
 // --banners Also downloads the banner of each patch that has none yet in assets/patches/notes/ (Global: the image Kuro
 //            posts with each note, found in the Discord export; CN: the first image of the wiki notice, listed in
 //            banners.json of the --cn folder). Without it, only says that some are missing.
@@ -157,7 +160,40 @@ function kuroNotes(dir) {
   return notes;
 }
 
+// Plain text of a Global note: "I. SECTION" headings, "=== Subsection ===" fields, "> Name" items, one paragraph per line
+function plainNotes(file, banners) {
+  const notes = new Map();
+  for (const part of readFileSync(file, "utf8").split(/^## VERSION "/m).slice(1)) {
+    const name = part.match(/^([^"]+)" UPDATE NOTE/)?.[1];
+    const patch = name && globalByName.get(key(name));
+    if (!patch) { console.log(`AVISO  versão sem entrada em HISTORY_GLOBAL: ${name}`); continue; }
+    const cover = part.match(/^- Capa: (\S+)/m)?.[1];
+    if (cover) banners.set(`gl-${patch.date}`, cover);
+    const lines = part.split("\n").slice(1).filter(l => !/^- (Data de publicação no site|Capa):/.test(l)).join("\n").replace(/\n---\s*$/, "").split("\n").map(l => l.trim());
+    const fix = l => l.replace(/\s*\*(?=\d)/g, " ×").replace(/^[➢>]\s+(.*)$/, "**$1**").replace(/^(MAINTENANCE [A-Z]+|SPECIAL NOTICE[A-Z ]*)$/, "**$1**");
+    const body = list => list.filter(Boolean).map((l, i, all) => (i && /^- /.test(l) && /^- /.test(all[i - 1]) ? "\n" : i ? "\n\n" : "") + fix(l)).join("");
+    const blocks = [];
+    let block = { title: "", text: [], fields: [] }, field = null;
+    const push = () => { if (block.title || block.text.length || block.fields.length) blocks.push({ title: block.title, text: body(block.text), fields: block.fields.map(([n, l]) => [n, body(l)]) }); };
+    for (const line of lines) {
+      const section = line.match(/^(?:I|II|III|IV|V|VI|VII)\.\s*(.*)$/);
+      const sub = line.match(/^===\s*(.*?)\s*===$/);
+      const target = () => field ? field[1] : block.text;
+      if (section && section[1] === section[1].toUpperCase()) { push(); block = { title: line, text: [], fields: [] }; field = null; }
+      else if (sub) { field = [sub[1], []]; block.fields.push(field); }
+      else if (line === "PGR Team") { push(); block = { title: "", text: [line], fields: [] }; field = null; }
+      else if (/^\d\.\s*\S/.test(line) && !field && block.title.startsWith("V.")) block.text.push(`### ${line.replace(/^\d\.\s*/, "")}`);
+      else if (/^= .* =$/.test(line)) target().push(`### ${line.slice(2, -2)}`);
+      else target().push(line);
+    }
+    push();
+    notes.set(`gl-${patch.date}`, { id: `gl-${patch.date}`, blocks });
+  }
+  return notes;
+}
+
 const all = new Map(), banners = new Map();
+if (args.plain) for (const [id, note] of plainNotes(args.plain, banners)) all.set(id, { ...note, lang: "en" });
 if (args.kuro) for (const [id, note] of kuroNotes(args.kuro)) all.set(id, { ...note, lang: "en" });
 // --discord may be the export itself or the folder that holds it (names with emojis are awkward to type)
 const discordFiles = !args.discord ? [] : statSync(args.discord).isDirectory() ? readdirSync(args.discord).filter(f => f.endsWith(".html")).map(f => join(args.discord, f)) : [args.discord];
@@ -172,7 +208,7 @@ for (const [name, file] of Object.entries(cnBanners)) {
   const date = cnByChinese.get(name);
   if (date && cnDates.has(date)) banners.set(`cn-${date}`, file);
 }
-if (!all.size) { console.error("ERRO   nada lido: passe --discord, --cn ou --kuro"); process.exit(1); }
+if (!all.size) { console.error("ERRO   nada lido: passe --discord, --cn, --kuro ou --plain"); process.exit(1); }
 
 // Only the notes of the sources passed now are rewritten: the others stay, so each source can be run alone
 mkdirSync(OUT, { recursive: true });

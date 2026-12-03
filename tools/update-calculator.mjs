@@ -12,13 +12,14 @@ const SHEET = "1h1fmMIC0zn_XPgAP8iVCEoNGgFV_DQ2-S44JNqErXFw";
 const RANGE = "F19:S60";
 const FILE = join(dirname(fileURLToPath(import.meta.url)), "..", "data", "calculator-data.js");
 const HEADER = `// Patch income for the BC calculator, from the RESUME tab of the spreadsheet.
-// Refresh it with: node tools/update-calculator.mjs     (frame, version, banner, endTime and collab rows are kept, the rest is replaced)
+// Refresh it with: node tools/update-calculator.mjs     (frame, version, banner, endTime, live and collab rows are kept, the rest is replaced)
 // Rows with forecast: true are not in the sheet: the tool works them out from the same period a year before.
 `;
 // Written by hand for the patch card of the home (homePatch in app.js), and kept when a patch is refreshed: the game's
 // version ("4.9.0"), the patch banner (an image in assets/patches/) and the UTC hour the patch ends on its "end" day ("23:00"),
-// as the patch poster shows it. Each one is optional: the card leaves out what a patch doesn't have
-const HAND_FIELDS = ["version", "banner", "endTime"];
+// as the patch poster shows it, and the preview livestream of the patch ({ start, end, url }, times in UTC; end is an estimate
+// when Kuro gives none). Each one is optional: the card leaves out what a patch doesn't have
+const HAND_FIELDS = ["version", "banner", "endTime", "live"];
 // Names the site shows instead of the sheet's, and the frames expected after the last patch of the sheet, in order
 const SHEET_NAMES = {};
 const NEXT_FRAMES = ["Chrome", "Jetavie"];

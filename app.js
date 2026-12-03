@@ -1129,7 +1129,9 @@ const guideInline = s => esc(s)
   .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
   .replace(/\*([^*]+)\*/g, "<i>$1</i>")
   .replace(/~~([^~]+)~~/g, "<s>$1</s>");
+// The thumbnail comes from this site (functions/api/yt-thumb.js, cached a week), lazy, so the visitor's browser never asks YouTube
 const videoBox = id => `<div class="yt-box"><button type="button" class="yt-facade" data-yt="${id}">
+    <img class="yt-thumb" src="/api/yt-thumb?id=${id}" alt="" width="480" height="360" loading="lazy" decoding="async">
     <svg class="yt-play" viewBox="0 0 68 48" aria-hidden="true"><path d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.2.3 34 .3 34 .3s-21.2 0-26.5 1.4a8.5 8.5 0 0 0-6 6C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.5 8.5 0 0 0 6 6C12.8 47.7 34 47.7 34 47.7s21.2 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3z"/><path class="yt-arrow" d="M27 34V14l18 10z"/></svg>
     <b>${t("Play the video")}</b><small>${t("Loads the YouTube player (youtube-nocookie.com)")}</small></button></div>`;
 /* An "[img:host/path]" line is an image kept on an image site whose direct links don't expire. Only these shapes pass, the
@@ -1203,6 +1205,8 @@ document.addEventListener("click", e => {
   box.querySelectorAll("[data-guide-tab]").forEach(b => { b.classList.toggle("on", b === tab); b.setAttribute("aria-selected", String(b === tab)); });
   box.querySelectorAll(".guide-panel").forEach(panel => { panel.hidden = panel.id !== `guide-${key}`; });
 });
+// A thumbnail that does not come (video gone, local site without the API): the dark facade stays
+document.addEventListener("error", e => { if (e.target.classList?.contains("yt-thumb")) e.target.remove(); }, true);
 document.addEventListener("click", e => {
   const button = e.target.closest("[data-yt]");
   if (!button || !YOUTUBE_ID.test(button.dataset.yt)) return;
@@ -1580,16 +1584,30 @@ function classesPage() {
   const roster = constructRoster();
   // The mechanic is a frame's Class skill text, from skills-data.js, which loads with the page
   if (skillsState !== "ready") loadSkills();
-  const mechanic = frame => {
+  const mechanic = (frame, name) => {
     const skill = skillsState === "ready" && CHARACTER_SKILLS[frame]?.find(s => s[0] === "Class");
     if (!skill) return skillsState === "failed" || skillsState === "ready" ? "" : `<p class="empty">${t("Loading skills...")}</p>`;
-    return `<div class="cls-mech"><h3>${t("Mechanic")}</h3>${describe(t(skill[2]), hasMarks(skill[2]) ? "" : "plain")}<small>${t("Class Skill of {name}", { name: `<a href="${characterHref(frame)}">${esc(frame)}</a>` })}</small></div>`;
+    const text = t(skill[2]), kind = hasMarks(skill[2]) ? "" : "plain";
+    if (name !== "Observer") return `<div class="cls-mech"><h3>${t("Mechanic")}</h3>${describe(text, kind)}</div>`;
+    // Observer: one block per role, with that role's class icon(s). Lines that name no role follow the role above them
+    const icons = list => `<span class="cls-roles">${list.map(r => `<span class="chip-icon" title="${esc(r)}">${filterIcon("Class", r)}</span>`).join("")}</span>`;
+    const roles = line => {
+      const plain = unmark(line);
+      if (/^When there['’]s only one [\w/ ]+ on the team/.test(plain)) return ["Support", "Amplifier", "Overlinker"].filter(r => plain.includes(r));
+      const m = plain.match(/^When \w+ is (Tank|Breaker|Amplifier|Dark Overlinker)\b/);
+      return m ? [m[1] === "Dark Overlinker" ? "Overlinker" : m[1]] : null;
+    };
+    const lines = String(text).split("\n").map(l => l.trim().replace(/^[-•]\s*/, "")).filter(Boolean);
+    const groups = [];
+    for (const line of lines) { const r = roles(line); if (r || !groups.length) groups.push({ roles: r, lines: [line] }); else groups.at(-1).lines.push(line); }
+    const body = groups.map(g => `<div class="cls-role">${g.roles ? icons(g.roles) : ""}${describe(g.lines.join("\n"), kind)}</div>`).join("");
+    return `<div class="cls-mech"><h3>${t("Mechanic")}</h3>${body}</div>`;
   };
   const sections = Object.entries(CLASS_INFO).sort(([a], [b]) => classOrder(a) - classOrder(b)).map(([name, { text, mechanic: frame }]) => {
     const frames = roster.filter(c => CONSTRUCTS[c.name][2] === name).sort((a, b) => CONSTRUCTS[b.name][0] - CONSTRUCTS[a.name][0]);
     const links = frames.map(c => `<a class="slot" href="${characterHref(c.name)}"${tipAttr(c.name)} aria-label="${esc(c.name)}">${pic(c.portrait, 'alt=""')}</a>`).join("");
     return `<section class="cls" id="${slug(name)}"><div class="cls-head"><span class="chip-icon">${filterIcon("Class", name)}</span><div><h2>${esc(t(name))}</h2>
-      ${text ? `<p>${esc(t(text))}</p>` : ""}</div></div>${mechanic(frame)}
+      ${text ? `<p>${esc(t(text))}</p>` : ""}</div></div>${mechanic(frame, name)}
       ${links ? `<small>${tn(frames.length, "{n} construct")}</small><div class="cls-frames">${links}</div>` : ""}</section>`;
   }).join("");
   return `${assetsTrail(t("Classes"), "/assets/classes")}<h1>${t("Classes")}</h1><p class="sub">${t("Each class sets a character's role in the team: what it does, the passive its Class Skill gives, and the constructs of that class.")}</p><div class="cls-list">${sections}</div>`;
@@ -1819,34 +1837,46 @@ function updatesPage() {
   </article>`).join("")}</div>`;
 }
 
-/* ---------- Roadmap: a summary of every CN and Global patch (data/roadmap-data.js, which also draws the page and only loads here) ---------- */
-let roadmapState = "";
+/* ---------- Patch History: two tabs, the full update notes of each patch (/patch-history: data/patch-history.js draws it, the notes
+   are in data/notes/) and a summary of each (/patch-history/summary, the old Roadmap: data/roadmap-data.js draws it) ---------- */
+let roadmapState = "", patchHistoryState = "";
+// One load of roadmap-data.js, shared by both tabs (a second run of the file would redeclare its constants)
+let roadmapScript = null;
+const loadRoadmapScript = () => roadmapScript ||= loadScript("data/roadmap-data.js");
 function loadRoadmap() {
   if (roadmapState) return;
   roadmapState = "loading";
-  loadScript("data/roadmap-data.js").then(() => { roadmapState = "ready"; }, () => { roadmapState = "failed"; }).then(() => route());
+  loadRoadmapScript().then(() => { roadmapState = "ready"; }, () => { roadmapState = "failed"; roadmapScript = null; }).then(() => route());
 }
-function roadmapPage() {
-  const head = `<h1>${t("Roadmap")}</h1><p class="sub">${t("Every patch of the Global and China servers in short: new characters, Leaps and the changes to game systems and modes.")}</p>`;
-  loadRoadmap();
-  if (roadmapState !== "ready") return `${head}<p class="empty">${t(roadmapState === "failed" ? "Could not load this page. Reload the page to try again." : "Loading...")}</p>`;
-  if (location.hash === "#cn") roadmapServer = "cn";
-  return head + roadmapView();
-}
-
-/* ---------- Patch History: the full update notes of each patch (data/patch-history.js draws the page; the notes are in data/notes/) ---------- */
-let patchHistoryState = "";
 function loadPatchHistory() {
   if (patchHistoryState) return;
   patchHistoryState = "loading";
-  Promise.all(["data/roadmap-data.js", "data/patch-notes-index.js", "data/patch-history.js"].map(src => roadmapState === "ready" && src.includes("roadmap") ? null : loadScript(src)))
+  Promise.all(["data/roadmap-data.js", "data/patch-notes-index.js", "data/patch-history.js"].map(src => src.includes("roadmap") ? loadRoadmapScript() : loadScript(src)))
     .then(() => { patchHistoryState = roadmapState = "ready"; }, () => { patchHistoryState = "failed"; }).then(() => route());
 }
-function patchHistoryPage() {
-  const head = `<h1>${t("Patch History")}</h1><p class="sub">${t("The full update notes of every patch of the Global and China servers.")}</p>`;
-  loadPatchHistory();
-  if (patchHistoryState !== "ready") return `${head}<p class="empty">${t(patchHistoryState === "failed" ? "Could not load this page. Reload the page to try again." : "Loading...")}</p>`;
-  if (location.hash.startsWith("#cn")) patchServer = "cn";
+// The two tabs keep the server: on CN (#cn, or #cn-<date> of an open patch) the other tab opens on CN too
+const PATCH_VIEWS = [["", "Full notes"], ["summary", "Summary"]];
+const patchCnHash = () => location.hash.startsWith("#cn") ? "#cn" : "";
+const patchViews = view => `<div class="ph-views" role="navigation" aria-label="${t("Patch History")}">${PATCH_VIEWS.map(([key, name]) =>
+  `<a href="/patch-history${key ? `/${key}` : ""}${patchCnHash()}" data-patch-view${key === view ? ` class="on" aria-current="page"` : ""}>${t(name)}</a>`).join("")}</div>`;
+// The server tabs change the hash without redrawing the page: the link takes it when clicked (capture runs before the router)
+document.addEventListener("click", e => {
+  const link = e.target.closest?.("[data-patch-view]");
+  if (link) link.hash = patchCnHash();
+}, true);
+function patchHistoryPage(view) {
+  const summary = view === "summary";
+  const head = `<h1>${t("Patch History")}</h1><p class="sub">${summary
+    ? t("Every patch of the Global and China servers in short: new characters, Leaps and the changes to game systems and modes.")
+    : t("The full update notes of every patch of the Global and China servers.")}</p>${patchViews(summary ? "summary" : "")}`;
+  if (summary) loadRoadmap(); else loadPatchHistory();
+  const state = summary ? roadmapState : patchHistoryState;
+  if (state !== "ready") return `${head}<p class="empty">${t(state === "failed" ? "Could not load this page. Reload the page to try again." : "Loading...")}</p>`;
+  if (summary) {
+    roadmapServer = patchCnHash() ? "cn" : "global";
+    return head + roadmapView();
+  }
+  patchServer = patchCnHash() ? "cn" : "global";
   return head + patchView();
 }
 
@@ -1855,14 +1885,15 @@ const CALC_SHEET = "https://docs.google.com/spreadsheets/d/1h1fmMIC0zn_XPgAP8iVC
 const CALC_ART = "assets/calculator";
 const RC_ART = `${CALC_ART}/rainbow-card.png`;
 const ODDS_METHOD = "https://wiki.warframe.com/w/User_blog:FINNER/Warframe_Expected_%26_Nearly_Guaranteed_Numbers_-_An_Explanation";
+// "color" is the tint of the number in the final balance and the export; keep it equal to the data-left rules in style.css
 const CURRENCIES = [
-  { key: "bc", name: "Black Cards", art: `${CALC_ART}/black-card.png` },
-  { key: "limited", name: "Limited Tickets", art: `${CALC_ART}/limited-ticket.png` },
-  { key: "weapon", name: "Weapon Tickets", art: `${CALC_ART}/weapon-ticket.png` },
-  { key: "cub", name: "C.U.B. Tickets", art: `${CALC_ART}/cub-ticket.png` },
-  { key: "construct", name: "Construct Tickets", art: `${CALC_ART}/construct-ticket.png` },
-  { key: "voucher", name: "Vouchers", art: `${CALC_ART}/voucher.png` },
-  { key: "shard", name: "Shards", tip: "6★ Weapon Resonance Shards", art: `${CALC_ART}/shard.png` }
+  { key: "bc", name: "Black Cards", art: `${CALC_ART}/black-card.png`, color: "#fbbc04" },
+  { key: "limited", name: "Limited Tickets", art: `${CALC_ART}/limited-ticket.png`, color: "#ff9900" },
+  { key: "weapon", name: "Weapon Tickets", art: `${CALC_ART}/weapon-ticket.png`, color: "#ea4335" },
+  { key: "cub", name: "C.U.B. Tickets", art: `${CALC_ART}/cub-ticket.png`, color: "#00deca" },
+  { key: "construct", name: "Construct Tickets", art: `${CALC_ART}/construct-ticket.png`, color: "#4285f4" },
+  { key: "voucher", name: "Vouchers", art: `${CALC_ART}/voucher.png`, color: "#fcf7cc" },
+  { key: "shard", name: "Shards", tip: "6★ Weapon Resonance Shards", art: `${CALC_ART}/shard.png`, color: "#eb5b07" }
 ];
 // Tooltip name: "tip" when the short name is not enough
 const coinTip = c => t(c.tip || c.name);
@@ -2029,6 +2060,7 @@ function readCalc() {
 function saveCalc() {
   try { localStorage.setItem(CALC_KEY, JSON.stringify(calc)); }
   catch { /* Private windows can refuse storage: the page still works, it just won't remember */ }
+  syncChanged("calculator");
 }
 // "owned" is what was bought or done before today: the day each daily pass was bought, and the rounds already played ("done").
 // The Tactical Assessment level and paid tiers are typed in each patch's card (plans[id])
@@ -2334,7 +2366,7 @@ function patchCard(patch, today, picked) {
 // One row of the final balance column: what each patch leaves. Picking a row picks that patch
 const finalRow = (patch, picked) => `<button class="calc-final-row" type="button" data-pick="${esc(calcId(patch))}" aria-current="${picked}">
   <b>${esc(patch.collab ? patch.frame || "Collab" : patch.patch)}</b>
-  <span class="calc-final-coins">${CURRENCIES.map(c => `<span class="calc-final-coin" title="${esc(coinTip(c))}">${calcIcon(c.art)}<output data-left="${c.key}" aria-label="${esc(coinTip(c))}"></output></span>`).join("")}</span>
+  <span class="calc-final-coins">${CURRENCIES.map(c => `<span class="calc-final-coin" title="${esc(coinTip(c))}"><output data-left="${c.key}" aria-label="${esc(coinTip(c))}"></output></span>`).join("")}</span>
 </button>`;
 // The stop picked last time, or the first one when that patch has already left the plan
 const pickedId = patches => patches.some(p => calcId(p) === calc.pick) ? calc.pick : calcId(patches[0]);
@@ -2516,7 +2548,7 @@ function calculatorPage() {
         </div>
         <section class="calc-card calc-final">
           <div class="calc-final-head"><h3>${t("Final balance")}</h3><button class="tool" type="button" data-calc-export>${t("Export image")}</button></div>
-          <div class="calc-final-list">${patches.map(p => finalRow(p, calcId(p) === picked)).join("")}</div>
+          <div class="calc-final-list"><div class="calc-final-icons calc-final-coins" aria-hidden="true">${CURRENCIES.map(c => `<span class="calc-final-coin" title="${esc(coinTip(c))}">${calcIcon(c.art)}</span>`).join("")}</div>${patches.map(p => finalRow(p, calcId(p) === picked)).join("")}</div>
         </section>
       </div>
       <div class="calc-notes">
@@ -2811,6 +2843,11 @@ function exactTime(ms) {
   const at = new Date(ms), utc = at.toLocaleString("en-US", { ...NUM_DATE, hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
   return `<time datetime="${at.toISOString()}" title="${esc(`${utc} UTC`)}">${esc(at.toLocaleString(loc("en-US"), { ...NUM_DATE, ...CLOCK }))}</time>`;
 }
+// The same moment as plain text for a tooltip: the visitor's own date and hour, then UTC
+function exactText(ms) {
+  const at = new Date(ms), utc = at.toLocaleString("en-US", { ...NUM_DATE, hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
+  return `${at.toLocaleString(loc("en-US"), { ...NUM_DATE, ...CLOCK })} (${utc} UTC)`;
+}
 // The rewards a mode's chip shows for one round: Black Cards, tickets and vouchers (no shards)
 const ROUND_COINS = CURRENCIES.filter(c => c.key !== "shard");
 // Warzone's Trade Vouchers depend on the squad and the place in it, so its chip shows the range: the game's Grade Reward screen
@@ -2854,9 +2891,8 @@ function roundCoins(pay, modeName) {
 }
 const timerChip = ({ name, at, seconds, art, href, main, cls, modeName, pay, alertAt }) => {
   const tag = href ? "a" : "div", alert = alertAt > 0 && Date.now() >= alertAt;
-  return `<${tag} class="pc-time${main ? " main" : ""}${cls ? ` ${cls}` : ""}${alert ? " pc-due" : ""}"${href ? ` href="${esc(href)}"` : ""}${alertAt > Date.now() ? ` data-alert="${alertAt}"` : ""}>${art ? `<span class="pc-time-art">${pic(art)}</span>` : ""}
-    <span class="pc-time-tx"><small title="${esc(name)}">${esc(name)}</small><b data-until="${at}"${seconds ? " data-sec" : ""}>${countdown(at - Date.now(), seconds)}</b>${exactTime(at)}${modeName ? roundCoins(pay, modeName) : ""}
-    ${alert ? `<em class="pc-alert" title="${esc(t("Ticking it as done in the Planner hides this"))}">${esc(t("Less than 24h left to play {mode}", { mode: modeName }))}</em>` : ""}</span></${tag}>`;
+  return `<${tag} class="pc-time${main ? " main" : ""}${cls ? ` ${cls}` : ""}${alert ? " pc-due" : ""}" title="${esc(exactText(at))}"${href ? ` href="${esc(href)}"` : ""}${alertAt > Date.now() ? ` data-alert="${alertAt}"` : ""}>${art ? `<span class="pc-time-art">${pic(art)}</span>` : ""}
+    <span class="pc-time-tx"><small title="${esc(name)}">${esc(name)}</small><span class="pc-time-row"><b data-until="${at}"${seconds ? " data-sec" : ""}>${countdown(at - Date.now(), seconds)}</b>${alert ? `<em class="pc-alert" title="${esc(`${t("Less than 24h left to play {mode}", { mode: modeName })}. ${t("Ticking it as done in the Planner hides this")}`)}">${esc(t("Under 24h left"))}</em>` : ""}</span>${modeName ? roundCoins(pay, modeName) : ""}</span></${tag}>`;
 };
 // "11/05/2026 – 12/16/2026"
 const patchSpan = p => `${numDate(p.start)} – ${numDate(p.end)}`;
@@ -2870,6 +2906,26 @@ function patchFrame(name, label) {
       <span class="pc-badges">${badge("Class", type)}${badge("Element", element)}${badge("Effect", effect)}</span></span>
     <span class="pc-frame-art">${pic(art || constructPortrait(name))}</span></a>`;
 }
+// The next patch's frame inside its card (over the patch banner): one line with its name and badges, linking to its construct page
+function nextConstruct(name) {
+  if (!CONSTRUCTS[name]) return "";
+  const [, element, type, , effect] = CONSTRUCTS[name], [who, ...frame] = name.split(": ");
+  const badge = (group, value) => value ? `<span class="pc-badge" title="${esc(value)}"><span class="chip-icon">${filterIcon(group, value)}</span>${esc(value)}</span>` : "";
+  return `<a class="pc-nc" href="${characterHref(name)}"><small class="pc-kicker">${t("Next construct")}</small><b>${esc(who)}${frame.length ? `<span>: ${esc(frame.join(": "))}</span>` : ""}</b>
+    <span class="pc-badges">${badge("Class", type)}${badge("Element", element)}${badge("Effect", effect)}</span></a>`;
+}
+// The preview livestream of the next patch (live in calculator-data.js), under its name: a countdown before it, a LIVE NOW
+// badge while it runs and the replay after it. The card's ticker draws it again when the countdown runs out, so it changes by itself
+function patchLive(next) {
+  const live = next.live;
+  if (!live) return "";
+  const start = Date.parse(live.start), end = Date.parse(live.end), now = Date.now();
+  // The livestreams are on YouTube: its logo before the text, as the YouTube button of the Team Builder
+  const link = text => `<a href="${esc(live.url)}" target="_blank" rel="noopener"><svg class="pc-yt" viewBox="0 0 24 17" aria-hidden="true"><path d="M23.5 2.7A3 3 0 0 0 21.4.5C19.5 0 12 0 12 0S4.5 0 2.6.5A3 3 0 0 0 .5 2.7C0 4.6 0 8.5 0 8.5s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8z"/><path fill="#fff" d="m9.6 12.1 6.2-3.6-6.2-3.6z"/></svg>${esc(text)} ›</a>`;
+  if (now >= end) return `<p class="pc-live">${link(t("Watch the preview livestream replay"))}</p>`;
+  if (now >= start) return `<p class="pc-live on"><span hidden data-until="${end}"></span><span class="pc-live-dot">${t("LIVE NOW")}</span>${esc(t("Preview livestream"))} ${link(t("Watch live"))}</p>`;
+  return `<p class="pc-live">${esc(t("Preview livestream"))} ${exactTime(start)} · ${t("in")} <b data-until="${start}">${countdown(start - now)}</b> ${link(t("Watch on YouTube"))}</p>`;
+}
 function homePatch() {
   const pair = patchPair(), current = pair.current && withWarzone(pair.current), { next } = pair;
   if (!current && !next) return "";
@@ -2881,7 +2937,7 @@ function homePatch() {
     const coins = CURRENCIES.filter(c => current.gains[c.key]).map(c => `<div class="pc-coin" title="${esc(coinTip(c))}">${pic(c.art, `alt="${esc(coinTip(c))}"`)}
       <span><b>${amount(current.gains[c.key])}</b><small>${t("{n} left", { n: amount(left[c.key] || 0) })}</small></span></div>`).join("");
     now = `<article class="pcard pc-now">
-      ${current.banner ? `<span class="pc-banner" aria-hidden="true">${pic(current.banner)}</span>` : ""}
+      ${current.banner ? `<span class="pc-bg" aria-hidden="true">${pic(current.banner)}</span>` : ""}
       <div class="pc-head"><small class="pc-kicker">${t("Current patch")}</small>
         <h2 class="pc-name">${esc(current.patch)}${current.version ? ` <span class="pc-ver">v${esc(current.version)}</span>` : ""}</h2>
         <p class="pc-span">${patchSpan(current)}${time ? ` · ${t("day {n} of {total}", { n: time.day, total: time.days })}` : ""}</p></div>
@@ -2894,10 +2950,11 @@ function homePatch() {
       ${next.banner ? `<span class="pc-bg" aria-hidden="true">${pic(next.banner)}</span>` : ""}
       <div class="pc-head"><small class="pc-kicker">${t("Next patch")}</small>
         <h2 class="pc-name">${esc(next.patch)}${next.version ? ` <span class="pc-ver">v${esc(next.version)}</span>` : ""}</h2>
-        <p class="pc-span">${t("Starts {date}", { date: numDate(next.start) })}${next.predicted ? ` · ${t("expected")}` : ""}</p>
-        ${current ? `<p class="pc-in">${t("in")} <b data-until="${patchEndsAt(current)}">${countdown(patchEndsAt(current) - Date.now())}</b></p>` : ""}</div>
+        <p class="pc-span">${t("Starts {date}", { date: numDate(next.start) })}${next.predicted ? ` · ${t("expected")}` : ""}${current ? ` · ${t("in")} <b class="pc-in" data-until="${patchEndsAt(current)}">${countdown(patchEndsAt(current) - Date.now())}</b>` : ""}</p>
+        ${nextConstruct(next.frame)}
+        ${patchLive(next)}</div>
     </article>` : "";
-  const frames = [current && patchFrame(current.frame, t("Patch construct")), next && patchFrame(next.frame, t("Next construct"))].filter(Boolean).join("");
+  const frames = current ? patchFrame(current.frame, t("Patch construct")) : "";
   return `<section class="pcards" id="patchCard" aria-label="${t("Current patch")}">${now}<div class="pc-side">${frames}${nextCard}</div></section>`;
 }
 // The countdowns tick every second while the home is open, and the card is drawn again once one of them runs out
@@ -3128,6 +3185,7 @@ const oneTimeOpen = new Set();
 function saveOneTime() {
   try { localStorage.setItem(ONE_TIME_KEY, JSON.stringify([...oneTimeDone])); }
   catch { /* Private windows can refuse storage: the checklist still works until the page closes */ }
+  syncChanged("one-time");
 }
 // The rewards the checklist counts, with the art and names of the Planner (CURRENCIES)
 const ONE_TIME_COINS = [["bc", "Black Cards"], ["limited", "Event Construct R&D Tickets"], ["cub", "C.U.B. R&D Tickets"], ["voucher", "Trade Vouchers"]]
@@ -3395,7 +3453,7 @@ function redrawCommunity(before) {
 
 /* ---------- accounts: log in with Discord, like, report and delete teams (functions/api/) ---------- */
 // The account of this browser, from /api/me. ready turns true once the answer arrives, logged in or not
-const account = { user: null, liked: new Set(), ready: false, teams: null };
+const account = { user: null, liked: new Set(), ready: false, teams: null, drafts: null };
 const loginHref = (back = location.pathname + location.search) => `/api/auth/login?back=${encodeURIComponent(back)}`;
 // The Sign in page (/account while logged out) lists the ways to log in; it remembers the page to come back to
 const signInHref = (back = location.pathname + location.search) => `/account?back=${encodeURIComponent(back)}`;
@@ -3426,7 +3484,89 @@ function loadAccount() {
     account.ready = true;
     drawAccount();
     if (accountPages()) route(true);
+    if (account.user) syncAll();
   });
+}
+
+/* ---------- sync: the Planner, the checklist and the Team Builder's open team follow the account (functions/api/sync.js) ----------
+   The browser's own copy stays the one the page reads and works logged out. Logged in, each edit is also sent to the account,
+   and on load the newest copy wins. The Team Builder adds its own entry to SYNC (editor.js) */
+// get: what is sent. set: puts what came from the account in memory and in this browser
+const SYNC = {
+  calculator: {
+    get: () => calc,
+    blank: () => JSON.stringify(calc) === JSON.stringify(newCalc()),
+    set(data) {
+      for (const key of Object.keys(calc)) delete calc[key];
+      Object.assign(calc, newCalc(), data);
+      if (!PULL_ODDS[calc.pullKind]) calc.pullKind = newCalc().pullKind;
+      for (const key of ["owned", "plans", "pullsBy", "doneEvents"]) if (!calc[key] || typeof calc[key] !== "object") calc[key] = {};
+      try { localStorage.setItem(CALC_KEY, JSON.stringify(calc)); } catch { /* storage blocked: it lasts until the page closes */ }
+    }
+  },
+  "one-time": {
+    get: () => [...(oneTimeDone ||= readOneTime())],
+    blank: () => !(oneTimeDone ||= readOneTime()).size,
+    set(data) {
+      oneTimeDone = new Set(data.filter(id => typeof id === "string"));
+      try { localStorage.setItem(ONE_TIME_KEY, JSON.stringify([...oneTimeDone])); } catch { /* storage blocked: it lasts until the page closes */ }
+    }
+  }
+};
+// Per key: at is when this browser's copy was last edited, base the account's time it was last in step with
+const SYNC_META = "dominik-sync";
+const syncMeta = key => { try { return JSON.parse(localStorage.getItem(SYNC_META))?.[key] || {}; } catch { return {}; } };
+function syncWrite(key, part) {
+  try {
+    const all = JSON.parse(localStorage.getItem(SYNC_META)) || {};
+    all[key] = { ...all[key], ...part };
+    localStorage.setItem(SYNC_META, JSON.stringify(all));
+  } catch { /* storage blocked: the account's copy is checked again on the next visit */ }
+}
+const syncTimers = {};
+// Called after every save of a synced thing in this browser: stamps it, and sends it a moment later when logged in
+function syncChanged(key) {
+  syncWrite(key, { at: Date.now() });
+  if (!account.user) return;
+  clearTimeout(syncTimers[key]);
+  syncTimers[key] = setTimeout(() => syncPush(key), 2000);
+}
+async function syncPush(key) {
+  const { at = 0 } = syncMeta(key);
+  if (!account.user || !SYNC[key] || !at || SYNC[key].paused?.()) return;
+  const result = await postJson("/api/sync", { key, data: SYNC[key].get(), updated: at }, "PUT");
+  // Not sent (offline, logged out, too big, or the account already holds a newer copy): this browser's copy stays,
+  // and the next load compares them again
+  if (result.ok) syncWrite(key, { base: result.updated });
+}
+// Brings this browser and the account into step for one key. Returns true when the account's copy replaced this browser's
+const syncKey = async key => {
+  const spec = SYNC[key], meta = syncMeta(key), { base = 0 } = meta;
+  let { at = 0 } = meta;
+  const remote = await fetch(`/api/sync?key=${key}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  // paused: the thing is not this browser's own copy right now (a published team being edited), so nothing is swapped or sent
+  if (!spec || !remote || spec.paused?.()) return false;
+  // Data made before the sync existed has no stamp: count it as an edit, so it is sent or asked about, never silently replaced
+  if (!at && !base && !spec.blank?.()) syncWrite(key, { at: at = Date.now() });
+  const theirs = remote.updated || 0;
+  if (!remote.data || theirs <= base) {
+    if (at > base) syncPush(key);
+    return false;
+  }
+  // Another device saved after this one was last in step. If this browser also has newer edits that differ, ask which to keep
+  if (at > base && JSON.stringify(spec.get()) !== JSON.stringify(remote.data)
+      && !confirm(t("This device and your account have different saved data for {what}. OK uses your account's copy; Cancel keeps this device's.", { what: t(key === "calculator" ? "the Planner" : key === "one-time" ? "the One-Time checklist" : "the Team Builder") }))) {
+    syncWrite(key, { at: Date.now(), base: theirs });
+    syncPush(key);
+    return false;
+  }
+  spec.set(remote.data);
+  syncWrite(key, { at: theirs, base: theirs });
+  return true;
+};
+async function syncAll() {
+  const changed = await Promise.all(Object.keys(SYNC).map(syncKey));
+  if (changed.some(Boolean)) route(true);
 }
 // A page restored from the back/forward cache keeps the account it had when it was left
 addEventListener("pageshow", e => { if (e.persisted) loadAccount(); });
@@ -3633,6 +3773,11 @@ function accountPage() {
     account.teams = fetch("/api/me?teams=1").then(r => r.json()).then(me => me.teams || []).catch(() => []);
     account.teams.then(list => { account.teams = list; if (location.pathname === "/account") route(true); });
   }
+  if (!account.drafts) {
+    account.drafts = fetch("/api/drafts").then(r => r.json()).then(out => out.drafts || []).catch(() => []);
+    account.drafts.then(list => { account.drafts = list; if (location.pathname === "/account") route(true); });
+  }
+  const drafts = Array.isArray(account.drafts) ? account.drafts : null;
   const teams = Array.isArray(account.teams) ? account.teams : null;
   const row = team => `<li><a href="${esc(buildHref(team.page, `c-${team.id}`, team.name))}">${esc(team.name)}</a> <small>${esc(team.page)} · ${postedOn(localDay(team.created))} · ${gameIcon("like")}${team.likes}${team.status === "approved" ? "" : ` · ${t("taken down by an admin")}`}</small></li>`;
   return `${head}${notice}<section class="account-card">
@@ -3648,8 +3793,11 @@ function accountPage() {
     </section>
     <section class="account-card"><h2>${t("Your teams")}</h2>
       ${!teams ? `<p class="sub">${t("Loading...")}</p>` : teams.length ? `<ul class="account-teams">${teams.map(row).join("")}</ul>` : `<p class="sub">${t("You have not published a team yet. Make one in the {link}.", { link: `<a href="/editor">${t("Team Builder")}</a>` })}</p>`}</section>
+    <section class="account-card"><h2>${t("Your drafts")}</h2>
+      <p class="sub">${t("Teams saved from the Team Builder without publishing. Only you can see them, on any device.")}</p>
+      ${!drafts ? `<p class="sub">${t("Loading...")}</p>` : drafts.length ? `<ul class="account-teams">${drafts.map(d => `<li><a href="/editor?draft=${d.id}">${esc(d.name)}</a> <small>${esc([d.page, d.char].filter(Boolean).join(" · "))} · ${postedOn(localDay(d.updated))}</small></li>`).join("")}</ul>` : `<p class="sub">${t("No drafts yet. Use Save draft in the {link}.", { link: `<a href="/editor">${t("Team Builder")}</a>` })}</p>`}</section>
     <section class="account-card"><h2>${t("Your data")}</h2>
-      <p class="sub">${t("Download everything the site keeps about your account, or erase the account with your teams, likes, comments and reports. Erasing can't be undone.")} <a href="/privacy">${t("Privacy")}</a></p>
+      <p class="sub">${t("Download everything the site keeps about your account, or erase the account with your teams, drafts, likes, comments and reports. Erasing can't be undone.")} <a href="/privacy">${t("Privacy")}</a></p>
       <div class="account-buttons"><a class="tool" href="/api/me/export" download>${gameIcon("download")}${t("Download my data")}</a>${user.owner ? "" : `<button class="tool ed-danger" data-erase>${t("Delete my account")}</button>`}</div>
     </section>`;
 }
@@ -3701,7 +3849,7 @@ function adminPage() {
 
 /* ---------- Privacy: how the site handles personal data (LGPD, GDPR, CCPA) ---------- */
 // Written for visitors. Change PRIVACY_UPDATED whenever the text changes, and keep it true to what functions/api/ does
-const PRIVACY_UPDATED = "2026-11-24";
+const PRIVACY_UPDATED = "2026-12-02";
 const PRIVACY = [
   ["Who is responsible", [
     "Dominik is an independent site run by one person, known on Discord as crazy117, who decides how its data is used (the \"controller\" under Brazil's LGPD and the EU's GDPR). Questions and requests go to crazy117 on Discord or to {mail}; the contact is on the {credits} page.",
@@ -3711,6 +3859,7 @@ const PRIVACY = [
     "Browsing needs no account, and the site itself keeps no record of who visits it.",
     "When you log in with Discord, the site receives your Discord user id and display name, and nothing else: no email, no password, no avatar, no list of servers. The id tells your account apart; the name is shown as the author of your teams.",
     "What you do with an account is kept with it: the teams you publish, the teams you like, the comments you write, and the reports you send.",
+    "When you are logged in, the site also keeps your Planner and One-Time checklist entries, the team open in the Team Builder, and the drafts you save there, so they follow you to other devices. Only you can see them, and they are never published.",
     "When you publish a team or create a short link in the Team Builder, the site keeps your internet address in hashed form (scrambled with a secret, so it can't be turned back into the address) to limit how many each address can send. It is erased after 2 days.",
     "Publishing a team runs Cloudflare Turnstile, a check that tells people from bots without puzzles. Cloudflare Web Analytics counts page views without cookies and without identifying anyone.",
     "A team can show a YouTube video. Nothing loads from YouTube until you press play; then the player comes from youtube-nocookie.com, and YouTube (Google) receives your visit under its own privacy policy.",
@@ -3734,7 +3883,7 @@ const PRIVACY = [
     "Cloudflare's servers are spread around the world, so your data may be handled outside Brazil or the European Union. Cloudflare covers these transfers with the standard contractual clauses and its data processing terms (LGPD art. 33; GDPR chapter V)."
   ]],
   ["How long data is kept", [
-    "Your account, teams, likes, comments and reports: until you delete them or your account.",
+    "Your account, teams, drafts, saved Planner data, likes, comments and reports: until you delete them or your account.",
     "Login sessions: 30 days. Hashed addresses: 2 days. The record of admin actions: 1 year.",
     "A team taken down by an admin stays stored, off the site, so the decision can be reviewed or undone."
   ]],
@@ -5420,7 +5569,7 @@ async function renderCalc(until) {
     const cell = (panelW - name) / CURRENCIES.length;
     left.forEach((value, i) => {
       const cx = x + name + cell * (i + .5), change = value - begin[i];
-      drawText(g, amount(value), cx, fy + 2, exportFont(20), value < 0 ? CALC_RED : "#fff");
+      drawText(g, amount(value), cx, fy + 2, exportFont(20), value < 0 ? CALC_RED : CURRENCIES[i].color);
       if (change) drawText(g, `${change > 0 ? "+" : "-"}${amount(Math.abs(change))}`, cx, fy + 22, exportFont(13), change > 0 ? CALC_GREEN : CALC_RED);
     });
   };
@@ -5544,7 +5693,7 @@ function route(patch = false) {
     history.replaceState(null, "", `${characterHref(character.name)}${location.search}`);
     pageUrl = location.href;
   }
-  const html = kind === "assets" ? assetsPage(key, pick) : kind === "constructs" ? (key || part ? (character ? characterPage(character) : `<p class="empty">${t("Page not found.")}</p>`) : charactersPage()) : kind === "credits" ? creditsPage() : kind === "account" ? accountPage() : kind === "admin" ? adminPage() : kind === "privacy" ? privacyPage() : kind === "updates" ? updatesPage() : kind === "roadmap" ? roadmapPage() : kind === "patch-history" ? patchHistoryPage() : kind === "calculator" ? calculatorPage() : kind === "timeline" ? timelinePage() : kind === "editor" ? editorPage()
+  const html = kind === "assets" ? assetsPage(key, pick) : kind === "constructs" ? (key || part ? (character ? characterPage(character) : `<p class="empty">${t("Page not found.")}</p>`) : charactersPage()) : kind === "credits" ? creditsPage() : kind === "account" ? accountPage() : kind === "admin" ? adminPage() : kind === "privacy" ? privacyPage() : kind === "updates" ? updatesPage() : kind === "patch-history" ? patchHistoryPage(key) : kind === "calculator" ? calculatorPage() : kind === "timeline" ? timelinePage() : kind === "editor" ? editorPage()
     : kind === "teams" ? (key ? `<p class="empty">${t("Page not found.")}</p>` : teamsPage()) : kind === "modes" ? modesPage(key, part) : kind === "one-time" ? oneTimePage(key) : kind === "user" ? userPage(key || "") : path ? team(path, pick) : home();
   // One box around the page, centered on wide screens; each kind of page sets its width in style.css (.page[data-page])
   const page = `${siteNotice()}<div class="page" data-page="${esc(TEAM_LISTS[kind] && key ? "team" : kind || "home")}">${html}</div>${siteFooter()}`;
@@ -5663,7 +5812,7 @@ function dropOldHash() {
 function markNav() {
   const [kind, key] = location.pathname.split("/").filter(Boolean);
   const path = key ? `${kind}/${key}` : kind || "";
-  const navPath = { "assets/memory": "assets/memories", "assets/weapon": "assets/weapons", "assets/resonance": "assets/resonances", "assets/cub": "assets/cubs", "assets/skill": "constructs" }[path] || path;
+  const navPath = { "assets/memory": "assets/memories", "assets/weapon": "assets/weapons", "assets/resonance": "assets/resonances", "assets/cub": "assets/cubs", "assets/skill": "constructs", "patch-history/summary": "patch-history" }[path] || path;
   document.querySelectorAll("#side a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "/" + navPath));
   showGroups();
 }
