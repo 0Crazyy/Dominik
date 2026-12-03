@@ -978,20 +978,19 @@ nav a.sr{justify-content:flex-start;align-items:center;gap:10px;padding:6px 8px;
 /* Final balance: one row per patch, the picked one outlined */
 .calc-final{display:flex;flex-direction:column;min-width:0}
 .calc-final h3{margin-bottom:0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);text-align:center}
-.calc-final-list{display:flex;flex-direction:column;gap:6px}
-.calc-final-row{flex:none;display:grid;gap:6px;width:100%;padding:8px;background:#0f0f10;border:1px solid var(--line);border-radius:4px;color:var(--txt);font:inherit;text-align:center;cursor:pointer}
+.calc-final-list{display:flex;flex-direction:column;gap:6px;max-height:70vh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--red) #0000}
+.calc-final-row{flex:none;min-width:410px;display:grid;gap:6px;width:100%;padding:8px;background:#0f0f10;border:1px solid var(--line);border-radius:4px;color:var(--txt);font:inherit;text-align:center;cursor:pointer}
 .calc-final-row:hover{border-color:var(--mute)}
 .calc-final-row[aria-current=true]{background:#1c1c1e;border-color:var(--red)}
 .calc-final-row>b{font-size:14px}
-.calc-final-coins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 0}
+.calc-final-coins{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 /* Dividers between the coins; the first of each line of four has none, and with seven in a line only the first */
-.calc-final-coin{min-height:26px;padding-inline:6px;border-left:1px solid var(--line);display:flex;align-items:center;justify-content:center;min-width:0;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.calc-final-coin{min-height:26px;padding-inline:3px;border-left:1px solid var(--line);display:flex;align-items:center;justify-content:center;min-width:0;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
 .calc-final-coin output[data-left=bc]{color:#fbbc04}.calc-final-coin output[data-left=limited]{color:#ff9900}.calc-final-coin output[data-left=weapon]{color:#ea4335}.calc-final-coin output[data-left=cub]{color:#00deca}.calc-final-coin output[data-left=construct]{color:#4285f4}.calc-final-coin output[data-left=voucher]{color:#fcf7cc}.calc-final-coin output[data-left=shard]{color:#eb5b07}
-.calc-final-coin:nth-child(4n+1){border-left:0}
+.calc-final-coin:first-child{border-left:0}
 .calc-final-coin output{min-width:0;white-space:nowrap}
-.calc-final-icons{flex:none;position:sticky;top:0;z-index:1;padding:6px 9px;background:var(--panel);border-bottom:1px solid var(--line)}
+.calc-final-icons{flex:none;position:sticky;top:0;z-index:1;min-width:410px;padding:6px 9px;background:var(--panel);border-bottom:1px solid var(--line)}
 .calc-final-icons .calc-icon{width:25px;height:25px}
-@media(max-width:760px),(hover:none) and (max-height:500px){.calc-final-icons{top:61px}}
 .calc-final-coin output.short[data-left]{color:#ff6b6b}
 .calc-notes{display:grid;gap:0 24px}
 .calc-more>summary{display:flex;align-items:center;gap:8px;margin:26px 0 12px;font-size:14px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#c4c4ca;cursor:pointer;list-style:none}
@@ -1034,21 +1033,15 @@ nav a.sr{justify-content:flex-start;align-items:center;gap:10px;padding:6px 8px;
   .calc-side-nav{display:flex}
   .calc-final{grid-column:1/-1}
   .calc-final-list{width:100%;max-width:640px;margin-inline:auto}
-  .calc-final-coins{grid-template-columns:repeat(7,minmax(0,1fr))}
-  .calc-final-coin:nth-child(4n+1){border-left:1px solid var(--line)}.calc-final-coin:first-child{border-left:0}
   .calc-notes{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
 }
 /* Wide screens: three columns, as tall as the balance or the patch, whichever is taller */
 @media(min-width:1400px){
-  .calc-board{grid-template-columns:256px minmax(0,1fr) 284px;gap:12px}
+  .calc-board{grid-template-columns:300px minmax(0,1fr) 284px;gap:12px}
   .calc-final{grid-column:auto}
-  .calc-final-list{flex:1 1 0;grid-template-columns:minmax(0,1fr);contain:size;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin;scrollbar-color:var(--red) #0000}
-  .calc-final-coins{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .calc-final-coin{padding-inline:3px}
-  .calc-final-coin:nth-child(4n+1){border-left:0}
-  .calc-final-coin:nth-child(n+2):not(:nth-child(4n+1)){border-left:1px solid var(--line)}
+  .calc-final-list{flex:1 1 0;max-height:none;contain:size;padding-right:4px}
 }
-@media(min-width:1700px){.calc-board{grid-template-columns:270px minmax(0,1fr) 500px}.calc-final-coins{grid-template-columns:repeat(7,minmax(0,1fr))}.calc-final-coin:nth-child(4n+1){border-left:1px solid var(--line)}.calc-final-coin:first-child{border-left:0}.calc-final-coin{padding-inline:6px}}
+@media(min-width:1700px){.calc-board{grid-template-columns:310px minmax(0,1fr) 420px}}
 @media(max-width:560px){.calc-card{padding:14px}.calc-own{grid-template-columns:minmax(0,1fr) 140px}.calc-track{gap:8px}.calc-stop{width:128px}.calc-patch .calc-field{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.calc-copy,.calc-clear-patch{width:100%}.calc-stat b{font-size:20px}.calc-hero{padding:14px}#calc input[type=number],#calc input[type=date],#calc select{font-size:16px}}
 .mt-name a::after{content:"";position:absolute;inset:0}
 .mt-name small{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--mute)}
