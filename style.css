@@ -78,7 +78,7 @@ nav a.on{background:var(--side-on);box-shadow:inset 3px 0 0 var(--red);color:#ff
 .ico-warzone{--art:url(assets-web/icons/warzone.webp)}
 .ico-ppc{--art:url(assets-web/calculator/mode-ppc.webp)}
 .ico-clash{--art:url(assets-web/calculator/mode-clash.webp)}
-.ico-nrp{--art:url(assets-web/calculator/mode-nrp.webp)}
+.ico-nrp{--art:url(assets-web/calculator/mode-nrp.webp?v=2)}
 .ico-one-time{--art:url(assets-web/icons/one-time.webp)}
 /* Menu icons of the game (atlas/uimain on Huaxu) */
 .ico-box{--art:url(assets-web/icons/game/box.webp)}
