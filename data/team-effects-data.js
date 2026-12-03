@@ -8,6 +8,11 @@
      class (only teammates of that class get it) and max (stacks up to that many times: the box counts all of them).
      A negative value is a debuff on the enemy. Left out: anything tied to one skill, damage dealt, healing, shields.
      Each value has to be written in the sentence (check-assets).
+   only: ["Class", ...] (class skills): the entry counts only with exactly one team member of those classes (Overlink Ascension:
+     "only one Support/Amplifier/Overlinker"; the frame itself counts when it is one of them).
+   mode: [...] (Ishmael: Parhelion's Class skill): the entry counts only when her Observation Notes make her one of those classes
+     (observerMode() in editor.js: the Core skill's rules by the one Tank/Breaker or Support/Amplifier/Overlinker on the team).
+     "Element DMG" in a mode entry is the element of the class she becomes.
    draft: true = guessed by tools/team-effects-draft.mjs, not reviewed yet. Review it and delete the mark.
    Sources: leader by frame, memory by name and pieces (2, 4), weapon by weapon name, harmony by the signature weapon's
    name, resonance by name, cub by folder and skill index (as in CUB_SKILLS), class by frame (its "Class" skill in
@@ -3021,9 +3026,9 @@ const TEAM_EFFECTS = {
     "Adelyde: Anabasis": [
       { kind: "active", to: "team", text: "All switched-in members gain 20% ATK and a 20% DMG Bonus matching the Overlinker's damage type for 10s.", buffs: [{ stat: "ATK", value: 20 }, { stat: "Element DMG", value: 20 }] },
       { kind: "active", to: "team", text: "If the team carries the Ultima Slash effect, Adelyde's damage type is treated as Physical for this bonus.", buffs: [{ stat: "Physical DMG", value: 20 }] },
-      { kind: "active", to: "team", text: "If the team has only one character across the Support, Amplifier, and Overlinker classes, triggering Matrix with any team members grants Overlink Ascension for 4s.", buffs: [] },
-      { kind: "active", to: "team", text: "While Overlink Ascension is active, the team's Dark DMG Boost (All Sources) increases by 25%.", buffs: [{ stat: "Dark DMG", value: 25 }] },
-      { kind: "active", to: "team", text: "If the team carries the Ultima Slash effect, the team's Physical DMG Boost (All Sources) increases by 25% instead.", buffs: [{ stat: "Physical DMG", value: 25 }] }
+      { kind: "active", to: "team", text: "If the team has only one character across the Support, Amplifier, and Overlinker classes, triggering Matrix with any team members grants Overlink Ascension for 4s.", buffs: [], only: ["Support", "Amplifier", "Overlinker"] },
+      { kind: "active", to: "team", text: "While Overlink Ascension is active, the team's Dark DMG Boost (All Sources) increases by 25%.", buffs: [{ stat: "Dark DMG", value: 25 }], only: ["Support", "Amplifier", "Overlinker"] },
+      { kind: "active", to: "team", text: "If the team carries the Ultima Slash effect, the team's Physical DMG Boost (All Sources) increases by 25% instead.", buffs: [{ stat: "Physical DMG", value: 25 }], only: ["Support", "Amplifier", "Overlinker"] }
     ],
     "Bianca: Crepuscule": [
       { kind: "passive", to: "self", text: "Extra DMG Bonus increases by 20%.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }] }
@@ -3287,16 +3292,16 @@ const TEAM_EFFECTS = {
     ],
     "Ishmael: Parhelion": [
       { kind: "active", to: "self", text: "Gains different abilities based on Observation Notes:", buffs: [] },
-      { kind: "active", to: "enemy", text: "- When Ishmael is Tank: Attacks reduce the target’s Extra DMG Reduction by 20% for 5s.", buffs: [{ stat: "Extra DMG Reduction", value: -20 }] },
-      { kind: "active", to: "enemy", text: "- When Ishmael is Breaker: Attacks reduce targets' Extra DMG Reduction by 20% for 5s.", buffs: [{ stat: "Extra DMG Reduction", value: -20 }] },
-      { kind: "active", to: "enemy", text: "When any team member triggers Matrix, gains Hypermatrix Deduction for 4s.", buffs: [] },
-      { kind: "active", to: "enemy", text: "While Hypermatrix Deduction is active, this effect increases to 30% if it's triggered by the Observer.", buffs: [{ stat: "Extra DMG Reduction", value: -30 }] },
-      { kind: "active", to: "team", text: "- When Ishmael is Amplifier: All switched-in members gain an extra 20% ATK.", buffs: [{ stat: "ATK", value: 20 }] },
-      { kind: "active", to: "self", text: "Ishmael: Parhelion's DMG Bonus of the corresponding element increases by 20% for 10s.", buffs: [{ stat: "Element DMG", value: 20 }] },
-      { kind: "active", to: "team", text: "- When Ishmael is Dark Overlinker: All switched-in members gain 20% extra ATK.", buffs: [{ stat: "ATK", value: 20 }] },
-      { kind: "active", to: "self", text: "Ishmael: Parhelion's DMG Bonus of the corresponding element increases by 20% for 10s.", buffs: [{ stat: "Element DMG", value: 20 }] },
-      { kind: "active", to: "team", text: "When there's only one Support/Amplifier/Overlinker on the team, all members gain Overlink Ascension for 4s upon triggering Matrix.", buffs: [] },
-      { kind: "active", to: "team", text: "While Overlink Ascension is active, all team members gain 25% Nihil DMG Bonus from all sources.", buffs: [{ stat: "Nihil DMG", value: 25 }] }
+      { kind: "active", to: "enemy", text: "- When Ishmael is Tank: Attacks reduce the target’s Extra DMG Reduction by 20% for 5s.", buffs: [{ stat: "Extra DMG Reduction", value: -20 }], mode: ["Tank"] },
+      { kind: "active", to: "enemy", text: "- When Ishmael is Breaker: Attacks reduce targets' Extra DMG Reduction by 20% for 5s.", buffs: [{ stat: "Extra DMG Reduction", value: -20 }], mode: ["Breaker"] },
+      { kind: "active", to: "enemy", text: "When any team member triggers Matrix, gains Hypermatrix Deduction for 4s.", buffs: [], mode: ["Tank", "Breaker"] },
+      { kind: "active", to: "enemy", text: "While Hypermatrix Deduction is active, this effect increases to 30% if it's triggered by the Observer.", buffs: [{ stat: "Extra DMG Reduction", value: -30 }], mode: ["Tank", "Breaker"] },
+      { kind: "active", to: "team", text: "- When Ishmael is Amplifier: All switched-in members gain an extra 20% ATK.", buffs: [{ stat: "ATK", value: 20 }], mode: ["Amplifier"] },
+      { kind: "active", to: "self", text: "Ishmael: Parhelion's DMG Bonus of the corresponding element increases by 20% for 10s.", buffs: [{ stat: "Element DMG", value: 20 }], mode: ["Amplifier"] },
+      { kind: "active", to: "team", text: "- When Ishmael is Dark Overlinker: All switched-in members gain 20% extra ATK.", buffs: [{ stat: "ATK", value: 20 }], mode: ["Overlinker"] },
+      { kind: "active", to: "self", text: "Ishmael: Parhelion's DMG Bonus of the corresponding element increases by 20% for 10s.", buffs: [{ stat: "Element DMG", value: 20 }], mode: ["Overlinker"] },
+      { kind: "active", to: "team", text: "When there's only one Support/Amplifier/Overlinker on the team, all members gain Overlink Ascension for 4s upon triggering Matrix.", buffs: [], only: ["Support", "Amplifier", "Overlinker"] },
+      { kind: "active", to: "team", text: "While Overlink Ascension is active, all team members gain 25% Nihil DMG Bonus from all sources.", buffs: [{ stat: "Nihil DMG", value: 25 }], only: ["Support", "Amplifier", "Overlinker"] }
     ],
     "Jetavie: Daybreak": [
       { kind: "passive", to: "self", text: "Extra DMG Bonus increases by 20%.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }] }
@@ -3313,25 +3318,21 @@ const TEAM_EFFECTS = {
   },
   skill: {
     "Adelyde: Anabasis": [
-      { kind: "active", to: "team", text: "With the Ultima Slash effect, allies healed by Adelyde gain Steadfast Edge, which increases Ultima Slash DMG by 10%.", buffs: [{ stat: "Ultima Slash DMG", value: 10 }], skill: "SSS-Rank", rank: "SS3", draft: true },
-      { kind: "active", to: "team", text: "With the Ultima Slash effect, allies healed by Adelyde gain the Steadfast Edge effect, which increases Ultima Slash DMG by 10%.", buffs: [{ stat: "Ultima Slash DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS", draft: true }
-    ],
-    "Chaos": [
-      { kind: "passive", to: "team", text: "Extra DMG Bonus of All Wishes Return to Void increases by 65%.", buffs: [{ stat: "Extra DMG Bonus", value: 65 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "team", text: "With the Ultima Slash effect, allies healed by Adelyde gain Steadfast Edge, which increases Ultima Slash DMG by 10%.", buffs: [{ stat: "Ultima Slash DMG", value: 10 }], skill: "SSS-Rank", rank: "SS3" },
+      { kind: "active", to: "team", text: "With the Ultima Slash effect, allies healed by Adelyde gain the Steadfast Edge effect, which increases Ultima Slash DMG by 10%.", buffs: [{ stat: "Ultima Slash DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Hanying: Solacetune": [
       { kind: "active", to: "enemy", text: "Inflicts Piercing Blow on enemies within the field every second, reducing their Physical Defense by 20% for 8s; inflicts Penetrating Pivot, reducing their Physical Resistance by 10% for 8s.", buffs: [{ stat: "Physical Resistance", value: -10 }], skill: "Core" },
       { kind: "active", to: "enemy", text: "Penetrating Pivot reduces the target’s Physical Resistance by 10% for 8s.", buffs: [{ stat: "Physical Resistance", value: -10 }], skill: "QTE" },
-      { kind: "active", to: "self", text: "During Attacker Mode, Extra DMG increases by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SS3", draft: true },
+      { kind: "active", to: "self", text: "During Attacker Mode, Extra DMG increases by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SS3" },
       { kind: "passive", to: "self", text: "The Lamplight & Moonlight effect granted by Hanying: Solacetune increases by 50%, and the Penetrating Pivot effect increases by 5%.", buffs: [{ stat: "Physical Resistance", value: -5, adds: true }], skill: "SSS-Rank", rank: "SS3" },
       { kind: "active", to: "enemy", text: "Lv.9: When carrying the Ultima Slash effect, Hanying's Penetrating Pivot effect that reduces targets' Physical Resistance becomes Dimensional Rend effect that reduces targets' Ultima Slash Resistance by 15%.", buffs: [{ stat: "Ultima Slash Resistance", value: -15 }], skill: "Leap Skill", leap: true },
       { kind: "active", to: "self", text: "New Effect of [Passive - Magpie Stroll Lv.1] added: Dimensional Rend effect increases by 5%.", buffs: [{ stat: "Ultima Slash Resistance", value: -5, adds: true }], skill: "Leap Skill", rank: "SS3", leap: true },
       { kind: "active", to: "self", text: "New Effect of [Passive - Magpie Stroll Lv.2] added: Dimensional Rend effect increases by 10%.", buffs: [{ stat: "Ultima Slash Resistance", value: -10, adds: true }], skill: "Leap Skill", rank: "SSS", leap: true }
     ],
     "Helentine: Lacrimosa": [
-      { kind: "active", to: "team", text: "If carrying the Glaciation effect, allies healed by Helentine gain the Imprisoned Star effect, increasing Glaciation DMG by 10%.", buffs: [{ stat: "Glaciation DMG", value: 10 }], skill: "SSS-Rank", rank: "SS3", draft: true },
-      { kind: "active", to: "team", text: "If carrying the Glaciation effect, allies healed by Helentine gain the Imprisoned Star effect, increasing Glaciation DMG by 10%.", buffs: [{ stat: "Glaciation DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS", draft: true },
-      { kind: "passive", to: "self", text: "Metaphor Surge and Illusory Vision Extra DMG increased by 75%.", buffs: [{ stat: "Extra DMG Bonus", value: 75 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "team", text: "If carrying the Glaciation effect, allies healed by Helentine gain the Imprisoned Star effect, increasing Glaciation DMG by 10%.", buffs: [{ stat: "Glaciation DMG", value: 10 }], skill: "SSS-Rank", rank: "SS3" },
+      { kind: "active", to: "team", text: "If carrying the Glaciation effect, allies healed by Helentine gain the Imprisoned Star effect, increasing Glaciation DMG by 10%.", buffs: [{ stat: "Glaciation DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Kamui: Aeternion": [
       { kind: "active", to: "enemy", text: "Applies a Scorching Invasion effect to enemies, reducing their Fire Resistance by 25% for 2s.", buffs: [{ stat: "Fire Resistance", value: -25 }], skill: "Core" },
@@ -3344,11 +3345,11 @@ const TEAM_EFFECTS = {
       { kind: "passive", to: "self", text: "Scorching Invasion and Coiled Tempest effects increase by 10%.", buffs: [{ stat: "Fire Resistance", value: -10, adds: true }, { stat: "Plasma Beam Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Karenina: Effulgence": [
-      { kind: "active", to: "enemy", text: "Inflicts the Piercing Blow effect, reducing Physical DEF by 20%, and the Penetrating Pivot effect, reducing Physical Resistance by 10%, on the target for 2s.", buffs: [{ stat: "DEF", value: -20 }, { stat: "Physical Resistance", value: -10 }], skill: "Core", draft: true },
+      { kind: "active", to: "enemy", text: "Inflicts the Piercing Blow effect, reducing Physical DEF by 20%, and the Penetrating Pivot effect, reducing Physical Resistance by 10%, on the target for 2s.", buffs: [{ stat: "DEF", value: -20 }, { stat: "Physical Resistance", value: -10 }], skill: "Core" },
       { kind: "active", to: "team", text: "If the team carries the Darkflow effect and has only one Tank/Breaker member, this instead inflicts the Infernal Finality effect, reducing Darkflow Resistance by 40%, for 2s.", buffs: [{ stat: "Darkflow Resistance", value: -40, class: "Tank" }], skill: "Core", solo: true },
-      { kind: "active", to: "self", text: "Field DMG applies the Piercing Blow effect, reducing Physical DEF by 20%, and the Penetrating Pivot effect, reducing Physical Resistance by 10%, for 8s.", buffs: [{ stat: "DEF", value: -20 }, { stat: "Physical Resistance", value: -10 }], skill: "Signature", draft: true },
+      { kind: "active", to: "enemy", text: "Field DMG applies the Piercing Blow effect, reducing Physical DEF by 20%, and the Penetrating Pivot effect, reducing Physical Resistance by 10%, for 8s.", buffs: [{ stat: "DEF", value: -20 }, { stat: "Physical Resistance", value: -10 }], skill: "Signature" },
       { kind: "active", to: "team", text: "If the team carries the Darkflow effect and there is only one Tank/Breaker member in the team, it instead applies the Infernal Finality effect, reducing Darkflow Resistance by 40%, for 8s.", buffs: [{ stat: "Darkflow Resistance", value: -40, class: "Tank" }], skill: "Signature", solo: true },
-      { kind: "active", to: "self", text: "Initially deals 600% Physical DMG and applies the Piercing Blow effect, reducing Physical DEF by 20%, along with the Penetrating Pivot effect, reducing Physical Resistance by 10%, for 8s.", buffs: [{ stat: "DEF", value: -20 }, { stat: "Physical Resistance", value: -10 }], skill: "QTE", draft: true },
+      { kind: "active", to: "enemy", text: "Initially deals 600% Physical DMG and applies the Piercing Blow effect, reducing Physical DEF by 20%, along with the Penetrating Pivot effect, reducing Physical Resistance by 10%, for 8s.", buffs: [{ stat: "DEF", value: -20 }, { stat: "Physical Resistance", value: -10 }], skill: "QTE" },
       { kind: "active", to: "team", text: "If there is only one Tank/Breaker member in the team, applies the Infernal Finality effect, reducing Darkflow Resistance by 40%, for 8s.", buffs: [{ stat: "Darkflow Resistance", value: -40, class: "Tank" }], skill: "QTE", solo: true },
       { kind: "passive", to: "self", text: "Penetrating Pivot effect increases by 5%, and Infernal Finality effect increases by 10%.", buffs: [{ stat: "Physical Resistance", value: -5, adds: true }, { stat: "Darkflow Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SS3" },
       { kind: "passive", to: "self", text: "Penetrating Pivot effect increases by 10%, and Infernal Finality effect increases by 10%.", buffs: [{ stat: "Physical Resistance", value: -10, adds: true }, { stat: "Darkflow Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SSS" }
@@ -3366,12 +3367,11 @@ const TEAM_EFFECTS = {
       { kind: "passive", to: "self", text: "The effects of Frost Corrosion and Coldstar Effect applied by Fortunaster increase by 10%.", buffs: [{ stat: "Ice Resistance", value: -10, adds: true }, { stat: "Glaciation Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Lucia: Inverse Crown": [
-      { kind: "active", to: "self", text: "While in Abyssborn Form, Extra DMG Bonus increases by 20%.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "self", text: "When Inverse Crown casts 3-Ping Silent Night or fully charged Sonus or Outro, gains 1 stack of Hellish Trial, each stack increasing ATK by 5%. Max 6 stacks. The effect lasts 9s. Duration resets every time the effect is triggered.", buffs: [{ stat: "ATK", value: 5 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "self", text: "When carrying Ignition Effect, Wild Inferno's Ignition DMG increase effect doubles, and Myriad Calamity DMG increase changes to 60%.", buffs: [{ stat: "Ignition DMG", value: 60 }], skill: "SSS-Rank", rank: "SSS", draft: true }
+      { kind: "active", to: "self", text: "While in Abyssborn Form, Extra DMG Bonus increases by 20%.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "active", to: "self", text: "When Inverse Crown casts 3-Ping Silent Night or fully charged Sonus or Outro, gains 1 stack of Hellish Trial, each stack increasing ATK by 5%. Max 6 stacks. The effect lasts 9s. Duration resets every time the effect is triggered.", buffs: [{ stat: "ATK", value: 5, max: 6 }], skill: "SS-Rank", rank: "SS" }
     ],
     "Lucia: Pyroath": [
-      { kind: "active", to: "self", text: "Gains a 25% Extra DMG Bonus during the Fire Thunder Form or when airborne.", buffs: [{ stat: "Extra DMG Bonus", value: 25 }], skill: "SS-Rank", rank: "SS", draft: true }
+      { kind: "active", to: "self", text: "Gains a 25% Extra DMG Bonus during the Fire Thunder Form or when airborne.", buffs: [{ stat: "Extra DMG Bonus", value: 25 }], skill: "SS-Rank", rank: "SS" }
     ],
     "Nanami: Startrail": [
       { kind: "active", to: "enemy", text: "Applies a Turbulence Interference effect to enemies, reducing their Lightning Resistance by 25% for 2s.", buffs: [{ stat: "Lightning Resistance", value: -25 }], skill: "Core" },
@@ -3389,24 +3389,20 @@ const TEAM_EFFECTS = {
       { kind: "passive", to: "self", text: "The resistance reduction effect of Chain Fusion increases by 10%.", buffs: [{ stat: "Dark Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SS3" },
       { kind: "passive", to: "self", text: "The resistance reduction effect of Chain Fusion increases by 10%.", buffs: [{ stat: "Dark Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SSS" }
     ],
-    "Veronica: Aegis": [
-      { kind: "active", to: "self", text: "When having Ember Mark or Searing Sight, deals 1 additional instance of Ignition DMG per second equal to Ignition stacks x50% while in Ignition status.", buffs: [{ stat: "Ignition DMG", value: 50 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "self", text: "When having Ember Mark or Searing Sight, deals 2 additional instances of Ignition DMG per second equal to Ignition stacks x50% while in Ignition status.", buffs: [{ stat: "Ignition DMG", value: 50 }], skill: "SSS-Rank", rank: "SSS", draft: true }
-    ],
     "Wanshi: Lucid Dreamer": [
       { kind: "active", to: "enemy", text: "Upon entering Calibration Mode, inflicts Frost Corrosion that reduces Ice Resistance by 25% for 8s.", buffs: [{ stat: "Ice Resistance", value: -25 }], skill: "Core" },
       { kind: "active", to: "self", text: "Dealing damage with Condensation Projeciles will also inflict Frost Corrosion that reduces Ice Resistance by 25% for 8s.", buffs: [{ stat: "Ice Resistance", value: -25 }], skill: "Core" },
       { kind: "active", to: "self", text: "Deals 600% Ice DMG and inflicts Frost Corrosion that reduces Ice Resistance by 25% for 8s.", buffs: [{ stat: "Ice Resistance", value: -25 }], skill: "QTE" },
       { kind: "passive", to: "self", text: "Effectiveness of Frost Corrosion inflicted by Lucid Dreamer increases by 10%.", buffs: [{ stat: "Ice Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SS3" },
       { kind: "passive", to: "self", text: "Effectiveness of Frost Corrosion inflicted by Lucid Dreamer increases by 10%.", buffs: [{ stat: "Ice Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SSS" },
-      { kind: "passive", to: "self", text: "In Calibration Mode, Extra DMG increases by 10%.", buffs: [{ stat: "Extra DMG Bonus", value: 10 }], skill: "SSS+ Rank", rank: "SSS6", draft: true }
+      { kind: "active", to: "self", text: "In Calibration Mode, Extra DMG increases by 10%.", buffs: [{ stat: "Extra DMG Bonus", value: 10 }], skill: "SSS+ Rank", rank: "SSS6" }
     ],
     "Watanabe: Epitaph": [
       { kind: "active", to: "enemy", text: "Scorching Invasion reduces the target's Fire Resistance by 25% for 8s.", buffs: [{ stat: "Fire Resistance", value: -25 }], skill: "Red Orb" },
       { kind: "active", to: "enemy", text: "Scorching Invasion reduces the target’s Fire Resistance by 25% for 8s.", buffs: [{ stat: "Fire Resistance", value: -25 }], skill: "Core" },
       { kind: "active", to: "enemy", text: "Scorching Invasion reduces the target’s Fire Resistance by 25% for 10s.", buffs: [{ stat: "Fire Resistance", value: -25 }], skill: "Signature" },
       { kind: "active", to: "enemy", text: "Scorching Invasion reduces the target’s Fire Resistance by 25% for 8s.", buffs: [{ stat: "Fire Resistance", value: -25 }], skill: "QTE" },
-      { kind: "passive", to: "self", text: "Under Assault Mode, Extra DMG increases by 30%.", buffs: [{ stat: "Extra DMG Bonus", value: 30 }], skill: "SS-Rank", rank: "SS", draft: true },
+      { kind: "active", to: "self", text: "Under Assault Mode, Extra DMG increases by 30%.", buffs: [{ stat: "Extra DMG Bonus", value: 30 }], skill: "SS-Rank", rank: "SS" },
       { kind: "passive", to: "self", text: "The effect of Watanabe: Epitaph's Scorching Invasion increases by 10%.", buffs: [{ stat: "Fire Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SS3" },
       { kind: "passive", to: "self", text: "The effect of Watanabe: Epitaph's Scorching Invasion increases by 10%.", buffs: [{ stat: "Fire Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SSS" },
       { kind: "active", to: "enemy", text: "Lv.9 — When there is [Dark Transformation], Watanabe: Epitaph will inflict Infernal Finality that reduces the target's Darkflow Resistance by 40% instead of Scorching Invasion that reduces the target's Fire Resistance.", buffs: [{ stat: "Darkflow Resistance", value: -40 }], skill: "Leap Skill", leap: true },
@@ -3414,81 +3410,81 @@ const TEAM_EFFECTS = {
       { kind: "active", to: "self", text: "New Effect of [Passive - Siege Break Lv.2]: Infernal Finality's effect increases by 10%.", buffs: [{ stat: "Darkflow Resistance", value: -10, adds: true }], skill: "Leap Skill", rank: "SSS", leap: true }
     ],
     "Lucia: Lotus": [
-      { kind: "active", to: "self", text: "When attacking airborne targets, deal extra 20% Physical DMG per attack.", buffs: [{ stat: "Physical DMG", value: 20 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "self", text: "During Burst Form, Extra DMG Bonus increases by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SSS", draft: true }
+      { kind: "active", to: "self", text: "When attacking airborne targets, deal extra 20% Physical DMG per attack.", buffs: [{ stat: "Physical DMG", value: 20 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "active", to: "self", text: "During Burst Form, Extra DMG Bonus increases by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Liv: Eclipse": [
-      { kind: "active", to: "team", text: "When Liv: Eclipse is not in battle, teammates that are currently in battle gain the Battlefield Analysis effect that increases their Physical DMG by 10%.", buffs: [{ stat: "Physical DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS", draft: true },
-      { kind: "passive", to: "self", text: "Extra DMG Bonus increases by 20% for 8s.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "team", text: "When Liv: Eclipse is not in battle, teammates that are currently in battle gain the Battlefield Analysis effect that increases their Physical DMG by 10%.", buffs: [{ stat: "Physical DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS" },
+      { kind: "active", to: "self", text: "Extra DMG Bonus increases by 20% for 8s.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Lee: Palefire": [
-      { kind: "active", to: "self", text: "When hitting enemies in the burning area of Infernal Shot, Extra DMG Bonus increases by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "passive", to: "self", text: "Extra DMG Bonus increases by 15% before taking any damage.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SSS", draft: true }
+      { kind: "active", to: "self", text: "When hitting enemies in the burning area of Infernal Shot, Extra DMG Bonus increases by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "active", to: "self", text: "Extra DMG Bonus increases by 15% before taking any damage.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Kamui: Bastion": [
-      { kind: "active", to: "self", text: "Reduces the target's DEF by 10% for 6s.", buffs: [{ stat: "DEF", value: -10 }], skill: "QTE", draft: true },
-      { kind: "active", to: "self", text: "Reduces Physical DMG taken by 10% and deals 8% more Physical DMG when there are over 60 Charge Points.", buffs: [{ stat: "Physical DMG", value: 8 }], skill: "SSS-Rank", rank: "SSS", draft: true }
+      { kind: "active", to: "enemy", text: "Reduces the target's DEF by 10% for 6s.", buffs: [{ stat: "DEF", value: -10 }], skill: "QTE" },
+      { kind: "active", to: "self", text: "Reduces Physical DMG taken by 10% and deals 8% more Physical DMG when there are over 60 Charge Points.", buffs: [{ stat: "Physical DMG", value: 8 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Nanami: Storm": [
-      { kind: "active", to: "enemy", text: "Reduces the targets'DEF by 10% / 20% / 30% and gains 20% / 40% / 60% Physical Resistance for 4 / 4.5 / 5s based on the number of orbs pinged.", buffs: [{ stat: "DEF", value: -10 }], skill: "Blue Orb", draft: true },
-      { kind: "active", to: "self", text: "Physical Resistance increase by 30% while Core Passive is active.", buffs: [{ stat: "Physical Resistance", value: 30 }], skill: "SSS-Rank", rank: "SSS", draft: true },
-      { kind: "active", to: "self", text: "Extra DMG Bonus increase by 20% for 8s after casting Signature - Crystal Barrier.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "enemy", text: "Reduces the targets'DEF by 10% / 20% / 30% and gains 20% / 40% / 60% Physical Resistance for 4 / 4.5 / 5s based on the number of orbs pinged.", buffs: [{ stat: "DEF", value: -10 }], skill: "Blue Orb" },
+      { kind: "active", to: "self", text: "Physical Resistance increase by 30% while Core Passive is active.", buffs: [{ stat: "Physical Resistance", value: 30 }], skill: "SSS-Rank", rank: "SSS" },
+      { kind: "active", to: "self", text: "Extra DMG Bonus increase by 20% for 8s after casting Signature - Crystal Barrier.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Karenina: Blast": [
-      { kind: "active", to: "self", text: "When attacking a target Marked by Detonative Projectile, Extra DMG Bonus increases by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SSS", draft: true }
+      { kind: "active", to: "self", text: "When attacking a target Marked by Detonative Projectile, Extra DMG Bonus increases by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Watanabe: Nightblade": [
-      { kind: "active", to: "self", text: "When attacking a target from behind, Extra DMG Bonus for that attacks increase by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "self", text: "When a shade is present, Extra DMG Bonus increases by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SSS", draft: true },
+      { kind: "active", to: "self", text: "When attacking a target from behind, Extra DMG Bonus for that attacks increase by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "active", to: "self", text: "When a shade is present, Extra DMG Bonus increases by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SSS" },
       { kind: "active", to: "self", text: "Reduces Physical Resistance of enemies hit by the Signature Move by 15% for 10s.", buffs: [{ stat: "Physical Resistance", value: -15 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Liv: Lux": [
-      { kind: "passive", to: "team", text: "Lightning Surge increases Lightning DMG of allies by 20%.", buffs: [{ stat: "Lightning DMG", value: 20 }], skill: "SS-Rank", rank: "SS", draft: true }
+      { kind: "active", to: "team", text: "Lightning Surge increases Lightning DMG of allies by 20%.", buffs: [{ stat: "Lightning DMG", value: 20 }], skill: "SS-Rank", rank: "SS" }
     ],
     "Lucia: Dawn": [
-      { kind: "passive", to: "self", text: "Within the Lightning Field, Lightning DMG increases by 20%.", buffs: [{ stat: "Lightning DMG", value: 20 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "self", text: "Extra DMG Bonus increases by 15% for 10 seconds after performing a Signature Move. Triggering this effect again can refresh its duration", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "passive", to: "self", text: "Within the Lightning Field, Lightning DMG increases by 20%.", buffs: [{ stat: "Lightning DMG", value: 20 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "active", to: "self", text: "Extra DMG Bonus increases by 15% for 10 seconds after performing a Signature Move. Triggering this effect again can refresh its duration", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Ayla: Brilliance": [
-      { kind: "active", to: "self", text: "The attacks reduce the target's DEF by 10% for 6s.", buffs: [{ stat: "DEF", value: -10 }], skill: "QTE", draft: true },
-      { kind: "active", to: "self", text: "Hitting a target with a Yellow Orb skill increases Brilliance's DEF and Physical DMG by 10% for 5s.", buffs: [{ stat: "Physical DMG", value: 10 }, { stat: "DEF", value: 10 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "self", text: "Hitting targets with Brilliance's Core Passive will lower their DEF by 15% for 5s.", buffs: [{ stat: "DEF", value: -15 }], skill: "SSS-Rank", rank: "SSS", draft: true },
-      { kind: "active", to: "self", text: "Extra DMG Bonus increases by 20% for 10s after casting a Signature Move.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "enemy", text: "The attacks reduce the target's DEF by 10% for 6s.", buffs: [{ stat: "DEF", value: -10 }], skill: "QTE" },
+      { kind: "active", to: "self", text: "Hitting a target with a Yellow Orb skill increases Brilliance's DEF and Physical DMG by 10% for 5s.", buffs: [{ stat: "Physical DMG", value: 10 }, { stat: "DEF", value: 10 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "active", to: "enemy", text: "Hitting targets with Brilliance's Core Passive will lower their DEF by 15% for 5s.", buffs: [{ stat: "DEF", value: -15 }], skill: "SSS-Rank", rank: "SSS" },
+      { kind: "active", to: "self", text: "Extra DMG Bonus increases by 20% for 10s after casting a Signature Move.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Lee: Entropy": [
-      { kind: "active", to: "self", text: "Extra DMG Bonus increases by 20% when attacking a target by Backstep Firing.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }], skill: "SSS-Rank", rank: "SSS", draft: true },
-      { kind: "active", to: "self", text: "Increases Physical DMG by 10% for 5 seconds after a 3-Ping, can be stacked up to 3 times. Duration refreshes when stacks overlap.", buffs: [{ stat: "Physical DMG", value: 10, max: 3 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "self", text: "Extra DMG Bonus increases by 20% when attacking a target by Backstep Firing.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }], skill: "SSS-Rank", rank: "SSS" },
+      { kind: "active", to: "self", text: "Increases Physical DMG by 10% for 5 seconds after a 3-Ping, can be stacked up to 3 times. Duration refreshes when stacks overlap.", buffs: [{ stat: "Physical DMG", value: 10, max: 3 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Liv: Luminance": [
-      { kind: "active", to: "self", text: "Extra DMG Bonus against enemies in Gray Raven Field increases by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "team", text: "After using a Signature Move, Extra DMG of all party members increases by 15% for 5 seconds.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "self", text: "Extra DMG Bonus against enemies in Gray Raven Field increases by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "active", to: "team", text: "After using a Signature Move, Extra DMG of all party members increases by 15% for 5 seconds.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Kamui: Tenebrion": [
       { kind: "active", to: "enemy", text: "Chain Fusion reduces the target's Dark Resistance by 10% for 6s.", buffs: [{ stat: "Dark Resistance", value: -10 }], skill: "QTE" },
       { kind: "passive", to: "self", text: "The Resistance Reduction of Chain Fusion increases by 15%.", buffs: [{ stat: "Dark Resistance", value: -15, adds: true }], skill: "SS-Rank", rank: "SS" },
-      { kind: "passive", to: "self", text: "In Dark Form, Dark DMG increases by 20%.", buffs: [{ stat: "Dark DMG", value: 20 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "self", text: "In Dark Form, Dark DMG increases by 20%.", buffs: [{ stat: "Dark DMG", value: 20 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Karenina: Ember": [
-      { kind: "active", to: "self", text: "Extra Fire DMG Bonus increases by 10% after entering Thermal mode.", buffs: [{ stat: "Fire DMG", value: 10 }], skill: "SS-Rank", rank: "SS", draft: true },
+      { kind: "active", to: "self", text: "Extra Fire DMG Bonus increases by 10% after entering Thermal mode.", buffs: [{ stat: "Fire DMG", value: 10 }], skill: "SS-Rank", rank: "SS" },
       { kind: "passive", to: "self", text: "Reduces Fire DMG Resistance of enemies that took burning damage from a Signature Move by 15% for 5 seconds.", buffs: [{ stat: "Fire Resistance", value: -15 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Nanami: Pulse": [
       { kind: "active", to: "self", text: "In this state, her Basic Attacks deal Fire DMG instead for 5.4s and reduce the Fire Resistance of the targets hit by 15% for 8s.", buffs: [{ stat: "Fire Resistance", value: -15 }], skill: "Core" },
       { kind: "active", to: "enemy", text: "Scorching Invasion reduces the target's Fire Resistance by 10% for 6s.", buffs: [{ stat: "Fire Resistance", value: -10 }], skill: "QTE" },
-      { kind: "passive", to: "self", text: "Extra DMG Reduction increases by 20% and Fire DMG increases by 15% for 8s.", buffs: [{ stat: "Extra DMG Reduction", value: 20 }, { stat: "Fire DMG", value: 15 }], skill: "SSS-Rank", rank: "SSS", draft: true },
-      { kind: "active", to: "self", text: "Extra DMG Bonus increases by 15% for 8s after casting a Signature Move.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "self", text: "Extra DMG Reduction increases by 20% and Fire DMG increases by 15% for 8s.", buffs: [{ stat: "Extra DMG Reduction", value: 20 }, { stat: "Fire DMG", value: 15 }], skill: "SSS-Rank", rank: "SSS" },
+      { kind: "active", to: "self", text: "Extra DMG Bonus increases by 15% for 8s after casting a Signature Move.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Lucia: Crimson Abyss": [
-      { kind: "active", to: "self", text: "Physical DMG increases by 10% upon a Red 3-Ping for 4s.", buffs: [{ stat: "Physical DMG", value: 10 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "passive", to: "self", text: "Extra DMG increases by 5%.", buffs: [{ stat: "Extra DMG Bonus", value: 5 }], skill: "SSS-Rank", rank: "SSS", draft: true }
+      { kind: "active", to: "self", text: "Physical DMG increases by 10% upon a Red 3-Ping for 4s.", buffs: [{ stat: "Physical DMG", value: 10 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "passive", to: "self", text: "Extra DMG increases by 5%.", buffs: [{ stat: "Extra DMG Bonus", value: 5 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Watanabe: Astral": [
-      { kind: "active", to: "self", text: "Dark DMG increases by 20% while Core Passive is active.", buffs: [{ stat: "Dark DMG", value: 20 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "self", text: "Dark DMG increases by 20% while Core Passive is active.", buffs: [{ stat: "Dark DMG", value: 20 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Bianca: Veritas": [
-      { kind: "active", to: "self", text: "Extra DMG Bonus against targets pierced by the Red Orb skill increases by 10% for 8s.", buffs: [{ stat: "Extra DMG Bonus", value: 10 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "self", text: "Extra DMG bonus against targets within the Yellow Orb skill's lightning zone increses by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SSS", draft: true },
-      { kind: "active", to: "self", text: "Lightning DMG increases by 20% while Core Passive is active.", buffs: [{ stat: "Lightning DMG", value: 20 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "self", text: "Extra DMG Bonus against targets pierced by the Red Orb skill increases by 10% for 8s.", buffs: [{ stat: "Extra DMG Bonus", value: 10 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "active", to: "self", text: "Extra DMG bonus against targets within the Yellow Orb skill's lightning zone increses by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SSS" },
+      { kind: "active", to: "self", text: "Lightning DMG increases by 20% while Core Passive is active.", buffs: [{ stat: "Lightning DMG", value: 20 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Sophia: Silverfang": [
       { kind: "active", to: "enemy", text: "Hitting a target with Signature Move also reduces their Fire Resistance by 15% for 5s.", buffs: [{ stat: "Fire Resistance", value: -15 }], skill: "SSS+ Rank", rank: "SSS+" }
@@ -3498,62 +3494,62 @@ const TEAM_EFFECTS = {
       { kind: "passive", to: "enemy", text: "Fulgurant Flurry reduces the target's Lightning Resistance by 15% for 8s.", buffs: [{ stat: "Lightning Resistance", value: -15 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Lucia: Plume": [
-      { kind: "active", to: "self", text: "Ice DMG increases by 20% while Core Passive is active.", buffs: [{ stat: "Ice DMG", value: 20 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "self", text: "Ice DMG increases by 20% while Core Passive is active.", buffs: [{ stat: "Ice DMG", value: 20 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Vera: Rozen": [
-      { kind: "active", to: "self", text: "Increases ATK by 5% for 5s when casting core attacks. This effect stacks up to 3 times.", buffs: [{ stat: "ATK", value: 5, max: 3 }], skill: "SS-Rank", rank: "SS", draft: true }
+      { kind: "active", to: "self", text: "Increases ATK by 5% for 5s when casting core attacks. This effect stacks up to 3 times.", buffs: [{ stat: "ATK", value: 5, max: 3 }], skill: "SS-Rank", rank: "SS" }
     ],
     "Camu: Crocotta": [
-      { kind: "active", to: "self", text: "Extra DMG Bonus increases by 10% for 10s when pinging Yellow Orbs.", buffs: [{ stat: "Extra DMG Bonus", value: 10 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "self", text: "When in Berserk Form, Extra DMG Bonus increases by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SSS", draft: true }
+      { kind: "active", to: "self", text: "Extra DMG Bonus increases by 10% for 10s when pinging Yellow Orbs.", buffs: [{ stat: "Extra DMG Bonus", value: 10 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "active", to: "self", text: "When in Berserk Form, Extra DMG Bonus increases by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Rosetta: Rigor": [
-      { kind: "active", to: "self", text: "Lance of Perception reduces the target's Physical DEF by 20% for 8s.", buffs: [{ stat: "DEF", value: -20 }], skill: "Blue Orb", draft: true },
-      { kind: "active", to: "self", text: "After hitting an enemy with a Red Orb skill, Extra DMG Bonus against this enemy increases by 10% for 8s.", buffs: [{ stat: "Extra DMG Bonus", value: 10 }], skill: "SS-Rank", rank: "SS", draft: true },
+      { kind: "active", to: "enemy", text: "Lance of Perception reduces the target's Physical DEF by 20% for 8s.", buffs: [{ stat: "DEF", value: -20 }], skill: "Blue Orb" },
+      { kind: "active", to: "self", text: "After hitting an enemy with a Red Orb skill, Extra DMG Bonus against this enemy increases by 10% for 8s.", buffs: [{ stat: "Extra DMG Bonus", value: 10 }], skill: "SS-Rank", rank: "SS" },
       { kind: "active", to: "enemy", text: "New effect of [Passive - Lance of Eternity] added: Lance of Perception inflicts Penetrating Pivot that reduces target's Physical Resistance by 5%.", buffs: [{ stat: "Physical Resistance", value: -5 }], skill: "Leap Skill", rank: "SSS", leap: true }
     ],
     "Qu: Pavo": [
-      { kind: "active", to: "self", text: "Physical DMG Bonus increases by 10% for 8s after performing Signature Move.", buffs: [{ stat: "Physical DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS", draft: true }
+      { kind: "active", to: "self", text: "Physical DMG Bonus increases by 10% for 8s after performing Signature Move.", buffs: [{ stat: "Physical DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Changyu: Qilin": [
       { kind: "active", to: "enemy", text: "Frost Corrosion reduces the enemy's Ice Resistance by 5% and lasts 8s (the duration will refresh as long as the enemies are inside the Crystal Ice Mirror).", buffs: [{ stat: "Ice Resistance", value: -5 }], skill: "Blue Orb" },
-      { kind: "active", to: "self", text: "Ice DMG and DEF increase by 15% when in the Selfless State.", buffs: [{ stat: "Ice DMG", value: 15 }, { stat: "DEF", value: 15 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "self", text: "Air-Cracking Palm will increase his Ice DMG by 10% for 4 / 6 / 8s based on the number of orbs pinged.", buffs: [{ stat: "Ice DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS", draft: true },
-      { kind: "active", to: "enemy", text: "When enemies are hit by Follow-Up skills or Flowing Whirlpool, their Ice Resistance decreases by 5% for 8s and Changyu: Qilin's Ice DMG increases by 20% for 8s.", buffs: [{ stat: "Ice Resistance", value: -5 }, { stat: "Ice DMG", value: 20 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "self", text: "Ice DMG and DEF increase by 15% when in the Selfless State.", buffs: [{ stat: "Ice DMG", value: 15 }, { stat: "DEF", value: 15 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "active", to: "self", text: "Air-Cracking Palm will increase his Ice DMG by 10% for 4 / 6 / 8s based on the number of orbs pinged.", buffs: [{ stat: "Ice DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS" },
+      { kind: "active", to: "enemy", text: "When enemies are hit by Follow-Up skills or Flowing Whirlpool, their Ice Resistance decreases by 5% for 8s and Changyu: Qilin's Ice DMG increases by 20% for 8s.", buffs: [{ stat: "Ice Resistance", value: -5 }], skill: "SSS+ Rank", rank: "SSS+" },
+      { kind: "active", to: "self", text: "When enemies are hit by Follow-Up skills or Flowing Whirlpool, their Ice Resistance decreases by 5% for 8s and Changyu: Qilin's Ice DMG increases by 20% for 8s.", buffs: [{ stat: "Ice DMG", value: 20 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Luna: Laurel": [
-      { kind: "active", to: "self", text: "Dark DMG increases by 5% while in Annihilation State.", buffs: [{ stat: "Dark DMG", value: 5 }], skill: "SSS-Rank", rank: "SSS", draft: true }
+      { kind: "active", to: "self", text: "Dark DMG increases by 5% while in Annihilation State.", buffs: [{ stat: "Dark DMG", value: 5 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "2B": [
-      { kind: "active", to: "self", text: "Weaken reduces ATK by 60% for 12s.", buffs: [{ stat: "ATK", value: -60 }], skill: "Yellow Orb", draft: true },
-      { kind: "active", to: "team", text: "If 2B, 9S or A2 in the team casts a Signature Move, CRIT Rate of 9S and A2 increases by 10% while 2B's CRIT Rate increases by 25% for 12s.", buffs: [{ stat: "CRIT Rate", value: 10 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "self", text: "Gains 30% Extra DMG Reduction while casting skills.", buffs: [{ stat: "Extra DMG Reduction", value: 30 }], skill: "SSS+ Rank", rank: "SSS+", draft: true },
-      { kind: "active", to: "team", text: "Physical DMG increases by 10% while Battle Stance is active (if 9S and A2 are also in the team, this effect increases to 20%).", buffs: [{ stat: "Physical DMG", value: 10 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "enemy", text: "Weaken reduces ATK by 60% for 12s.", buffs: [{ stat: "ATK", value: -60 }], skill: "Yellow Orb" },
+      { kind: "active", to: "self", text: "Gains 30% Extra DMG Reduction while casting skills.", buffs: [{ stat: "Extra DMG Reduction", value: 30 }], skill: "SSS+ Rank", rank: "SSS+" },
+      { kind: "active", to: "self", text: "Physical DMG increases by 10% while Battle Stance is active (if 9S and A2 are also in the team, this effect increases to 20%).", buffs: [{ stat: "Physical DMG", value: 10 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "9S": [
-      { kind: "passive", to: "self", text: "E-Drug: Increases Physical DMG by 10% for 8s.", buffs: [{ stat: "Physical DMG", value: 10 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "team", text: "Triggering Overclock Indicator makes 9S invincible for 0.3s and increases Physical DMG by 10% for 5s (if 2B and A2 are also in the team, this effect increases to 20%).", buffs: [{ stat: "Physical DMG", value: 10 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "self", text: "E-Drug: Increases Physical DMG by 10% for 8s.", buffs: [{ stat: "Physical DMG", value: 10 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "active", to: "self", text: "Triggering Overclock Indicator makes 9S invincible for 0.3s and increases Physical DMG by 10% for 5s (if 2B and A2 are also in the team, this effect increases to 20%).", buffs: [{ stat: "Physical DMG", value: 10 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "A2": [
-      { kind: "active", to: "enemy", text: "Seeker missiles also Taunt the target, reducing their DEF by 20% for 5s.", buffs: [{ stat: "DEF", value: -20 }], skill: "Core", draft: true },
-      { kind: "passive", to: "enemy", text: "Enemies within the range of A140: Gravity have their Extra DMG Bonus reduced by 70%.", buffs: [{ stat: "Extra DMG Bonus", value: -70 }], skill: "SSS-Rank", rank: "SSS", draft: true },
-      { kind: "active", to: "self", text: "Additionally, while A2 has Berserk Mode activated with POD: Shield, Signature - Berserk's cost is reduced to 2.5% of max HP per second, and its Extra DMG Bonus increases by 10%.", buffs: [{ stat: "Extra DMG Bonus", value: 10 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "enemy", text: "Seeker missiles also Taunt the target, reducing their DEF by 20% for 5s.", buffs: [{ stat: "DEF", value: -20 }], skill: "Core" },
+      { kind: "active", to: "enemy", text: "Enemies within the range of A140: Gravity have their Extra DMG Bonus reduced by 70%.", buffs: [{ stat: "Extra DMG Bonus", value: -70 }], skill: "SSS-Rank", rank: "SSS" },
+      { kind: "active", to: "self", text: "Additionally, while A2 has Berserk Mode activated with POD: Shield, Signature - Berserk's cost is reduced to 2.5% of max HP per second, and its Extra DMG Bonus increases by 10%.", buffs: [{ stat: "Extra DMG Bonus", value: 10 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Selena: Tempest": [
-      { kind: "active", to: "self", text: "Reduces the targets Extra DMG Bonus by 30% for 8s.", buffs: [{ stat: "Extra DMG Bonus", value: -30 }], skill: "Core", draft: true },
-      { kind: "passive", to: "self", text: "Lightning DMG increases by 10%.", buffs: [{ stat: "Lightning DMG", value: 10 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "passive", to: "self", text: "Lightning DMG increases by 10%.", buffs: [{ stat: "Lightning DMG", value: 10 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "enemy", text: "Reduces the targets Extra DMG Bonus by 30% for 8s.", buffs: [{ stat: "Extra DMG Bonus", value: -30 }], skill: "Core" },
+      { kind: "passive", to: "self", text: "Lightning DMG increases by 10%.", buffs: [{ stat: "Lightning DMG", value: 10 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "passive", to: "self", text: "Lightning DMG increases by 10%.", buffs: [{ stat: "Lightning DMG", value: 10 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Chrome: Glory": [
       { kind: "active", to: "self", text: "Frost Corrosion: Deals 150% Ice DMG to enemies every 0.5s and reduces their Ice Resistance by 15% for 8s.", buffs: [{ stat: "Ice Resistance", value: -15 }], skill: "Core" },
       { kind: "passive", to: "self", text: "The effect of Chrome: Glory's Frost Corrosion increases by 10%.", buffs: [{ stat: "Ice Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SSS" },
-      { kind: "passive", to: "self", text: "Triggering Condensed Frost also recovers 100% of Glorious Shield and increases self ATK by 10% for 5s.", buffs: [{ stat: "ATK", value: 10 }], skill: "SSS-Rank", rank: "SSS", draft: true },
-      { kind: "active", to: "self", text: "While in Frost Spirit form, Chrome: Glory's Ice DMG increases by 20%.", buffs: [{ stat: "Ice DMG", value: 20 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "passive", to: "self", text: "Triggering Condensed Frost also recovers 100% of Glorious Shield and increases self ATK by 10% for 5s.", buffs: [{ stat: "ATK", value: 10 }], skill: "SSS-Rank", rank: "SSS" },
+      { kind: "active", to: "self", text: "While in Frost Spirit form, Chrome: Glory's Ice DMG increases by 20%.", buffs: [{ stat: "Ice DMG", value: 20 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "No.21: XXI": [
-      { kind: "active", to: "self", text: "When No. 21: XXI has Shield, her Extra DMG Bonus increases by 5%.", buffs: [{ stat: "Extra DMG Bonus", value: 5 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "self", text: "If not, her Extra DMG Reduction increases by 10%.", buffs: [{ stat: "Extra DMG Reduction", value: 10 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "team", text: "When creating a Twilight Matrix, grants allies on the field 20% Extra DMG Reduction and 25% Extra Dodge Gauge Recovery Speed for 2s. This effect can stack up to 3 times.", buffs: [{ stat: "Extra DMG Reduction", value: 20, max: 3 }], skill: "SSS-Rank", rank: "SSS", draft: true },
+      { kind: "active", to: "self", text: "When No. 21: XXI has Shield, her Extra DMG Bonus increases by 5%.", buffs: [{ stat: "Extra DMG Bonus", value: 5 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "active", to: "self", text: "If not, her Extra DMG Reduction increases by 10%.", buffs: [{ stat: "Extra DMG Reduction", value: 10 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "active", to: "team", text: "When creating a Twilight Matrix, grants allies on the field 20% Extra DMG Reduction and 25% Extra Dodge Gauge Recovery Speed for 2s. This effect can stack up to 3 times.", buffs: [{ stat: "Extra DMG Reduction", value: 20, max: 3 }], skill: "SSS-Rank", rank: "SSS" },
       { kind: "passive", to: "enemy", text: "Enemies in the Duskglow Realm will be afflicted with Chain Fusion (Dark Resistance decreases by 10%) for 5s.", buffs: [{ stat: "Dark Resistance", value: -10 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Vera: Garnet": [
@@ -3562,98 +3558,86 @@ const TEAM_EFFECTS = {
       { kind: "active", to: "self", text: "New Effect of [Passive - Unyielding Breacher]: The Turbulence Interference effect inflicted by Vera: Garnet increases by 10%.", buffs: [{ stat: "Lightning Resistance", value: -10, adds: true }], skill: "Leap Skill", rank: "SSS", leap: true }
     ],
     "Roland: Flambeau": [
-      { kind: "active", to: "self", text: "During Apex of Trickery, Fire DMG increases by 15% and the Extra DMG Bonus of Signal Orb skills increases by 30%.", buffs: [{ stat: "Fire DMG", value: 15 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "self", text: "During Apex of Trickery, Fire DMG increases by 15% and the Extra DMG Bonus of Signal Orb skills increases by 30%.", buffs: [{ stat: "Fire DMG", value: 15 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Liv: Empyrea": [
-      { kind: "passive", to: "self", text: "Fire Tempered: Fire DMG Bonus increases by 10%.", buffs: [{ stat: "Fire DMG", value: 10 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "team", text: "Amplifiers' Class Skill effect increases by 100%, Core Passive - Ode for Everlight charges 100% faster, and the Fire DMG Bonus granted by Fire Tempered increases to 20%.", buffs: [{ stat: "Fire DMG", value: 20 }], skill: "SSS-Rank", rank: "SSS", draft: true }
+      { kind: "passive", to: "self", text: "Fire Tempered: Fire DMG Bonus increases by 10%.", buffs: [{ stat: "Fire DMG", value: 10 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "passive", to: "self", text: "Amplifiers' Class Skill effect increases by 100%, Core Passive - Ode for Everlight charges 100% faster, and the Fire DMG Bonus granted by Fire Tempered increases to 20%.", buffs: [{ stat: "Fire DMG", value: 20 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Pulao: Dragontoll": [
-      { kind: "passive", to: "self", text: "CRIT Rate increases by 20%.", buffs: [{ stat: "CRIT Rate", value: 20 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "passive", to: "self", text: "Physical DMG increases by 10%.", buffs: [{ stat: "Physical DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS", draft: true },
-      { kind: "active", to: "self", text: "When casting Spirit Blade: Falling Stars, leaves a Dragon Cloudspring for 10s, during which the Kowloong units within the area receive a 20% CRIT DMG Bonus and 10% Physical DMG Bonus.", buffs: [{ stat: "CRIT DMG", value: 20 }, { stat: "Physical DMG", value: 10 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "passive", to: "self", text: "CRIT Rate increases by 20%.", buffs: [{ stat: "CRIT Rate", value: 20 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "passive", to: "self", text: "Physical DMG increases by 10%.", buffs: [{ stat: "Physical DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Nanami: Starfarer": [
       { kind: "passive", to: "enemy", text: "Scorching Invasion reduces the enemy's Fire Resistance by 15% for 8s.", buffs: [{ stat: "Fire Resistance", value: -15 }], skill: "SS-Rank", rank: "SS" },
       { kind: "passive", to: "self", text: "Scorching Invasion's effect increases by 10%.", buffs: [{ stat: "Fire Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Haicma: Starveil": [
-      { kind: "passive", to: "self", text: "Ice DMG increases by 10%.", buffs: [{ stat: "Ice DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS", draft: true }
+      { kind: "passive", to: "self", text: "Ice DMG increases by 10%.", buffs: [{ stat: "Ice DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Karenina: Scire": [
       { kind: "active", to: "enemy", text: "Chain Fusion reduces the target's Dark Resistance by 15% for 3s.", buffs: [{ stat: "Dark Resistance", value: -15 }], skill: "Yellow Orb" },
       { kind: "active", to: "enemy", text: "Chain Fusion reduces the target's Dark Resistance by 15% for 12s.", buffs: [{ stat: "Dark Resistance", value: -15 }], skill: "QTE" },
       { kind: "active", to: "self", text: "Upon dealing damage, inflicts a Chain Fusion effect that reduces the target's Dark Resistance by 15% for 3s.", buffs: [{ stat: "Dark Resistance", value: -15 }], skill: "SS-Rank", rank: "SS" },
       { kind: "active", to: "enemy", text: "Upon casting Starshatter Horizon, Karenina: Scire will generate a 15s Thermal Field, dealing 75% Dark DMG once to targets entering the field and inflicting them with Chain Fusion that reduces Dark Resistance by 15% for 10s.", buffs: [{ stat: "Dark Resistance", value: -15 }], skill: "SSS-Rank", rank: "SS3" },
-      { kind: "active", to: "self", text: "When in the Anti-gravity status, Karenina: Scire deals 10% more Dark DMG.", buffs: [{ stat: "Dark DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS", draft: true },
+      { kind: "active", to: "self", text: "When in the Anti-gravity status, Karenina: Scire deals 10% more Dark DMG.", buffs: [{ stat: "Dark DMG", value: 10 }], skill: "SSS-Rank", rank: "SSS" },
       { kind: "active", to: "enemy", text: "New effect of [Passive - Banishing Sunglow Lv.2] added: The Chain Fusion applied by Scire reduces the target's Dark Resistance by a further 10%.", buffs: [{ stat: "Dark Resistance", value: -10, adds: true }], skill: "Leap Skill", rank: "SSS", leap: true },
       { kind: "active", to: "self", text: "Dissociation Electric Field deals 75% Plasma Beam DMG once to targets caught within, and inflicts them with a Turbulence Interference effect every 2s, reducing their Lightning Resistance by 15% for 2s.", buffs: [{ stat: "Lightning Resistance", value: -15 }], skill: "Leap Skill", leap: true }
     ],
     "Noan: Arca": [
-      { kind: "active", to: "self", text: "ATK increases by 5% and, every time entering battle, Gear Level goes up by 1.", buffs: [{ stat: "ATK", value: 5 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "passive", to: "self", text: "Lightning DMG increases by 20% with each Gear Level. This effect stacks up to 3 times, and each lasts 8s. Triggering this effect again will refresh its duration.", buffs: [{ stat: "Lightning DMG", value: 20, max: 3 }], skill: "SSS-Rank", rank: "SSS", draft: true }
+      { kind: "active", to: "self", text: "ATK increases by 5% and, every time entering battle, Gear Level goes up by 1.", buffs: [{ stat: "ATK", value: 5 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "active", to: "self", text: "Lightning DMG increases by 20% with each Gear Level. This effect stacks up to 3 times, and each lasts 8s. Triggering this effect again will refresh its duration.", buffs: [{ stat: "Lightning DMG", value: 20, max: 3 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Bianca: Stigmata": [
-      { kind: "passive", to: "self", text: "CRIT Rate increases by 20%.", buffs: [{ stat: "CRIT Rate", value: 20 }], skill: "SS-Rank", rank: "S5", draft: true }
+      { kind: "passive", to: "self", text: "CRIT Rate increases by 20%.", buffs: [{ stat: "CRIT Rate", value: 20 }], skill: "SS-Rank", rank: "S5" }
     ],
     "Bambinata: Vitrum": [
-      { kind: "passive", to: "self", text: "Ice DMG increases by 20%.", buffs: [{ stat: "Ice DMG", value: 20 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "passive", to: "self", text: "For every 1 stack of Pact of Memory, Extra DMG Bonus increases by 7%", buffs: [{ stat: "Extra DMG Bonus", value: 7 }], skill: "SSS-Rank", rank: "SSS", draft: true }
+      { kind: "passive", to: "self", text: "Ice DMG increases by 20%.", buffs: [{ stat: "Ice DMG", value: 20 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "active", to: "self", text: "For every 1 stack of Pact of Memory, Extra DMG Bonus increases by 7%", buffs: [{ stat: "Extra DMG Bonus", value: 7 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Lee: Hyperreal": [
-      { kind: "passive", to: "self", text: "Lee: Hyperreal gains a 25% Extra DMG Bonus in Hypermatrix.", buffs: [{ stat: "Extra DMG Bonus", value: 25 }], skill: "SS-Rank", rank: "SS", draft: true }
+      { kind: "passive", to: "self", text: "Lee: Hyperreal gains a 25% Extra DMG Bonus in Hypermatrix.", buffs: [{ stat: "Extra DMG Bonus", value: 25 }], skill: "SS-Rank", rank: "SS" }
     ],
     "Ayla: Kaleido": [
-      { kind: "active", to: "self", text: "Increases Extra DMG Bonus by 20% when the Signature - Painter's Realm is expanded.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }], skill: "SS-Rank", rank: "SS", draft: true }
+      { kind: "active", to: "self", text: "Increases Extra DMG Bonus by 20% when the Signature - Painter's Realm is expanded.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }], skill: "SS-Rank", rank: "SS" }
     ],
     "Lucia: Crimson Weave": [
-      { kind: "active", to: "self", text: "When Alpha is holding the odachi, making a 3-Ping will grant her a 15% Extra DMG Bonus.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SSS", draft: true }
+      { kind: "active", to: "self", text: "When Alpha is holding the odachi, making a 3-Ping will grant her a 15% Extra DMG Bonus.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Hanying: Zitherwoe": [
-      { kind: "passive", to: "self", text: "CRIT Rate increases by 20%.", buffs: [{ stat: "CRIT Rate", value: 20 }], skill: "SS-Rank", rank: "S5", draft: true },
-      { kind: "passive", to: "team", text: "ATK of other Kowloong Uniframes in the team increases by 30%.", buffs: [{ stat: "ATK", value: 30 }], skill: "SSS-Rank", rank: "SSS", draft: true }
+      { kind: "passive", to: "self", text: "CRIT Rate increases by 20%.", buffs: [{ stat: "CRIT Rate", value: 20 }], skill: "SS-Rank", rank: "S5" }
     ],
     "Noctis: Indomitus": [
-      { kind: "passive", to: "self", text: "Lightning DMG increases by 30%.", buffs: [{ stat: "Lightning DMG", value: 30 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "passive", to: "self", text: "Extra DMG Bonus increases by 30% in the Thunder Burst Form.", buffs: [{ stat: "Extra DMG Bonus", value: 30 }], skill: "SSS-Rank", rank: "SSS", draft: true }
+      { kind: "passive", to: "self", text: "Lightning DMG increases by 30%.", buffs: [{ stat: "Lightning DMG", value: 30 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "passive", to: "self", text: "Extra DMG Bonus increases by 30% in the Thunder Burst Form.", buffs: [{ stat: "Extra DMG Bonus", value: 30 }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Alisa: Echo": [
-      { kind: "active", to: "self", text: "While Judgment Zone is active, Extra DMG Bonus increases by 30%.", buffs: [{ stat: "Extra DMG Bonus", value: 30 }], skill: "SS-Rank", rank: "SS", draft: true }
+      { kind: "active", to: "self", text: "While Judgment Zone is active, Extra DMG Bonus increases by 30%.", buffs: [{ stat: "Extra DMG Bonus", value: 30 }], skill: "SS-Rank", rank: "SS" }
     ],
     "Lamia: Lost Lullaby": [
-      { kind: "passive", to: "self", text: "Gains 15% Extra DMG Bonus in Dark Tide Form.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SS-Rank", rank: "SS", draft: true }
+      { kind: "passive", to: "self", text: "Gains 15% Extra DMG Bonus in Dark Tide Form.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SS-Rank", rank: "SS" }
     ],
     "BLACK★ROCK SHOOTER": [
-      { kind: "passive", to: "self", text: "Fire DMG increases by 25%.", buffs: [{ stat: "Fire DMG", value: 25 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "passive", to: "self", text: "ATK increases in Azure Awakening by 15%.", buffs: [{ stat: "ATK", value: 15 }], skill: "SSS+ Rank", rank: "SSS6", draft: true }
+      { kind: "passive", to: "self", text: "Fire DMG increases by 25%.", buffs: [{ stat: "Fire DMG", value: 25 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "passive", to: "self", text: "ATK increases in Azure Awakening by 15%.", buffs: [{ stat: "ATK", value: 15 }], skill: "SSS+ Rank", rank: "SSS6" }
     ],
     "Teddy: Decryptor": [
-      { kind: "active", to: "self", text: "Decryptor's Dark DMG increases by 20% when in Analysis Mode.", buffs: [{ stat: "Dark DMG", value: 20 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "passive", to: "self", text: "Decryptor's Dark Radiation increases Karenina: Scire's ATK by 10%.", buffs: [{ stat: "ATK", value: 10 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "active", to: "self", text: "Decryptor's Dark DMG increases by 20% when in Analysis Mode.", buffs: [{ stat: "Dark DMG", value: 20 }], skill: "SS-Rank", rank: "SS" },
+      { kind: "active", to: "self", text: "Decryptor's Dark Radiation increases Karenina: Scire's ATK by 10%.", buffs: [{ stat: "ATK", value: 10 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Bridget: Ardeo": [
       { kind: "active", to: "enemy", text: "Scorching Invasion reduces the target’s Fire Resistance by 10% for 8s.", buffs: [{ stat: "Fire Resistance", value: -10 }], skill: "Red Orb" },
       { kind: "active", to: "enemy", text: "Scorching Invasion reduces the target’s Fire Resistance by 10% for 8s.", buffs: [{ stat: "Fire Resistance", value: -10 }], skill: "QTE" },
-      { kind: "passive", to: "self", text: "Ignition DMG from Ardeo increases by 30%.", buffs: [{ stat: "Ignition DMG", value: 30 }], skill: "SSS-Rank", rank: "SSS", draft: true },
-      { kind: "passive", to: "enemy", text: "Scorching Invasion inflicted by Ardeo can further reduce the target's Fire DMG Resistance by 5%.", buffs: [{ stat: "Fire Resistance", value: -5, adds: true }], skill: "SSS-Rank", rank: "SSS" },
-      { kind: "passive", to: "self", text: "Ignition DMG from Ardeo increases by 30%.", buffs: [{ stat: "Ignition DMG", value: 30 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
+      { kind: "passive", to: "enemy", text: "Scorching Invasion inflicted by Ardeo can further reduce the target's Fire DMG Resistance by 5%.", buffs: [{ stat: "Fire Resistance", value: -5, adds: true }], skill: "SSS-Rank", rank: "SSS" }
     ],
     "Ishmael: Parhelion": [
-      { kind: "active", to: "self", text: "Deals 30% more Extra DMG during the Dominator Form.", buffs: [{ stat: "Extra DMG Bonus", value: 30 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "passive", to: "self", text: "Signature - Prime Entity and Signature - Silent Punishment deal 30% more Extra DMG.", buffs: [{ stat: "Extra DMG Bonus", value: 30 }], skill: "SSS+ Rank", rank: "SSS3", draft: true },
-      { kind: "passive", to: "self", text: "Phantom Annihilation and Signal Orbs deal 30% more Extra DMG.", buffs: [{ stat: "Extra DMG Bonus", value: 30 }], skill: "SSS+ Rank", rank: "SSS6", draft: true }
+      { kind: "active", to: "self", text: "Deals 30% more Extra DMG during the Dominator Form.", buffs: [{ stat: "Extra DMG Bonus", value: 30 }], skill: "SS-Rank", rank: "SS" }
     ],
     "Jetavie: Daybreak": [
-      { kind: "active", to: "self", text: "Extra DMG Bonus increases by 30% during the Panoptic Segmentation Mode.", buffs: [{ stat: "Extra DMG Bonus", value: 30 }], skill: "SS-Rank", rank: "SS", draft: true }
+      { kind: "active", to: "self", text: "Extra DMG Bonus increases by 30% during the Panoptic Segmentation Mode.", buffs: [{ stat: "Extra DMG Bonus", value: 30 }], skill: "SS-Rank", rank: "SS" }
     ],
     "Vergil": [
-      { kind: "passive", to: "self", text: "Signature Moves and additional damage dealt by Judgment Cut End at the cost of Truewill gain a 30% Extra DMG Bonus.", buffs: [{ stat: "Extra DMG Bonus", value: 30 }], skill: "SSS+ Rank", rank: "SSS3", draft: true },
-      { kind: "active", to: "self", text: "Basic Attacks, Judgment Cuts, and follow-up damage dealt by Judgment Cuts at the cost of Truewill gain a 50% Extra DMG Bonus.", buffs: [{ stat: "Extra DMG Bonus", value: 50 }], skill: "SSS+ Rank", rank: "SSS6", draft: true },
-      { kind: "passive", to: "self", text: "In SDT Form, Vergil gains a 20% Extra DMG Bonus.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }], skill: "SSS+ Rank", rank: "SSS+", draft: true }
-    ],
-    "Discord: Secator": [
-      { kind: "passive", to: "self", text: "Devouring Etch Stacks provide a 20% higher Extra DMG Bonus.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }], skill: "SS-Rank", rank: "SS", draft: true },
-      { kind: "active", to: "self", text: "The Extra DMG Bonus granted for Purgatory Shear by performing 3-Pings during Converding Edge now increases by 45% more.", buffs: [{ stat: "Extra DMG Bonus", value: 45 }], skill: "SSS-Rank", rank: "SS3", draft: true }
+      { kind: "passive", to: "self", text: "In SDT Form, Vergil gains a 20% Extra DMG Bonus.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }], skill: "SSS+ Rank", rank: "SSS+" }
     ]
   }
 };

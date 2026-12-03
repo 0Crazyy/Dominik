@@ -530,6 +530,18 @@ const FX_STAT_ORDER = ["ATK", "DMG", "Extra DMG Bonus", "All Elemental DMG", ...
 // Every effect of the team as { kind, to, texts, buffs, source, art, info, owners: [{ slot, count }], draft }: the sentences of
 // one source with the same kind and target make one entry. The same source worn by two characters is one entry with both
 // owners; a resonance worn twice by one character counts 2
+// What Ishmael: Parhelion becomes (Core skill "Observation Notes"): with only one Ice/Nihil/Fire/Lightning Tank/Breaker, the Amplifier of its
+// element; with only one Dark Tank/Breaker, the Overlinker of Dark (the only Overlinker there is); with only one Dark/Nihil/Fire/Ice
+// Support/Amplifier/Overlinker, the Breaker of its element; with only one Support/Amplifier of the other elements, the Tank of its element
+function observerMode(team, slot) {
+  const others = team.cards.map((c, i) => i === slot ? null : edChar(c.char)).filter(Boolean);
+  const tb = others.filter(c => ["Tank", "Breaker"].includes(c.class)), sao = others.filter(c => ["Support", "Amplifier", "Overlinker"].includes(c.class));
+  if (tb.length === 1 && ["Ice", "Nihil", "Fire", "Lightning"].includes(tb[0].element)) return { mode: "Amplifier", element: tb[0].element };
+  if (tb.length === 1 && tb[0].element === "Dark") return { mode: "Overlinker", element: "Dark" };
+  if (sao.length === 1 && ["Dark", "Nihil", "Fire", "Ice"].includes(sao[0].element)) return { mode: "Breaker", element: sao[0].element };
+  if (sao.length === 1) return { mode: "Tank", element: sao[0].element };
+  return null;
+}
 function teamEffects(team) {
   const fx = typeof TEAM_EFFECTS === "object" ? TEAM_EFFECTS : null, found = new Map();
   if (!fx) return [];
@@ -554,13 +566,21 @@ function teamEffects(team) {
       else item.owners.push({ slot, count: 1 });
     }
   };
-  const tankBreakers = team.cards.filter(c => ["Tank", "Breaker"].includes(edChar(c.char)?.class)).length;
+  // The class a member counts as: Ishmael: Parhelion is the class her Observation Notes make her
+  const classOf = (c, i) => { const ch = edChar(c.char); return ch?.class === "Observer" ? observerMode(team, i)?.mode : ch?.class; };
+  const tankBreakers = team.cards.filter((c, i) => ["Tank", "Breaker"].includes(classOf(c, i))).length;
   team.cards.forEach((c, slot) => {
     const ch = edChar(c.char);
     if (!ch) return;
     if (slot === team.captain && LEADER_SKILLS[ch.name]) add(fx.leader[ch.name], slot, LEADER_SKILLS[ch.name][0], ch.portrait, LEADER_SKILLS[ch.name][1]);
     // The class of each frame (its Class skill): one stack per class, so two Amplifiers don't add up
-    add(fx.class?.[ch.name], slot, `${ch.name} · ${t(ch.class)}`, ch.skillArt?.Class || ch.symbol, "", "", `class:${ch.class}`);
+    // "only": counts with exactly one team member of those classes (Overlink Ascension: "only one Support/Amplifier/Overlinker")
+    const only = list => team.cards.filter((m, i) => i !== slot && list.includes(classOf(m, i)) || i === slot && list.includes(ch.class)).length === 1;
+    // Ishmael: Parhelion's Observation Notes (her Core skill): the one Tank/Breaker or Support/Amplifier/Overlinker of the team makes her a class of its element
+    const observer = ch.class === "Observer" ? observerMode(team, slot) : null;
+    const modes = (fx.class?.[ch.name] || []).filter(e => (!e.only || only(e.only)) && (!e.mode || e.mode.includes(observer?.mode)))
+      .map(e => observer && e.mode ? { ...e, buffs: e.buffs.map(b => b.stat === "Element DMG" ? { ...b, stat: `${observer.element} DMG` } : b) } : e);
+    add(modes, slot, `${ch.name} · ${t(ch.class)}`, ch.skillArt?.Class || ch.symbol, "", "", `class:${ch.class}`);
     // The other skills: a rank skill's level only from the rank it unlocks at, a Leap skill only with the Leap on the card
     const reached = rank => CATALOG.ranks.indexOf(c.rank) >= CATALOG.ranks.indexOf(rank);
     // solo: only with exactly one Tank or Breaker in the team ("if there is only one Tank/Breaker member")
