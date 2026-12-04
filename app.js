@@ -280,7 +280,7 @@ const ICON_FIT = {
 const menuIcon = (dir, e) => pic(`assets/${dir}/${e}.png`, `alt=""${ICON_FIT[e] ? ` style="transform:${ICON_FIT[e]}"` : ""}`);
 const group = (label, key, arr, iconDir) =>
   `<button class="sub" data-grp="${key}" aria-expanded="false">${key === "special" ? `<svg class="ico" aria-hidden="true"><use href="#i-special"/></svg>` : `<span class="ico ico-art ico-${key}" aria-hidden="true"></span>`}${label} <i>▾</i></button>` +
-  `<div class="subList" data-list="${key}" hidden>${arr.map(e => `<a href="/${key}/${slug(e)}">${menuIcon(iconDir, e)}${e}</a>`).join("") || `<p class="subEmpty">${t("Nothing here yet")}</p>`}</div>`;
+  `<div class="subList" data-list="${key}" hidden>${arr.map(e => `<a href="/${key}/${slug(e)}">${menuIcon(iconDir, e)}${t(e)}</a>`).join("") || `<p class="subEmpty">${t("Nothing here yet")}</p>`}</div>`;
 menu.innerHTML = group(t(TEAM_LISTS.energy.label), "energy", ENERGY, "energy-type") + group(t(TEAM_LISTS.effect.label), "effect", EFFECT, "effects") +
   group(t(TEAM_LISTS.special.label), "special", SPECIAL_EFFECT, "effects");
 // A list of the side menu glides open and shut at one pace, so the group closing and the one opening balance out. Only clicks animate: a page opening its own group doesn't
@@ -433,7 +433,9 @@ function rotationIcon(name, text) {
 }
 // A rotation step or turn as written ("Tap Red Orb 2x", "Turn 1: Start"): its own entry in the dictionary, or else only its first word.
 // The icon is still found in the English text
-const tRot = (text = "") => LANG !== "pt" || I18N_PT[text] ? t(text) : text.replace(/^(Tap|Hold|Turn)(?= )/, word => t(word));
+// Button names inside a step ("Tap Signature") also take their Portuguese name when they have one
+const ROTATION_NAMES = new RegExp(`\\b(${ROTATION_MOVES.map(m => m.name).join("|")})\\b`, "g");
+const tRot = (text = "") => LANG !== "pt" || I18N_PT[text] ? t(text) : text.replace(/^(Tap|Hold|Turn)(?= )/, word => t(word)).replace(ROTATION_NAMES, word => t(word));
 function rotationLine(name, text) {
   return `<span class="rot-line">${rotationIcon(name, text)}<span>${esc(tRot(text))}</span></span>`;
 }
@@ -905,7 +907,7 @@ function homeGrid() {
     return `<a class="tile${count ? "" : " none"}" style="--c:${color}" href="/${p}/${slug(e)}"${tag ? ` data-new="${esc(key)}"` : ""}>
       <span class="t-bg" aria-hidden="true" style="--art:url('${esc(web(`assets/${iconDir}/${e}.png`))}')"></span>
       <span class="t-ic">${menuIcon(iconDir, e)}</span>
-      <span class="t-tx"><b>${e}</b><small>${count ? tn(count, "{n} team") : t("No teams yet")}</small></span>
+      <span class="t-tx"><b>${t(e)}</b><small>${count ? tn(count, "{n} team") : t("No teams yet")}</small></span>
       ${tag ? `<span class="t-new">${t("New")}</span>` : ""}
     </a>`;
   };
@@ -1005,8 +1007,8 @@ function costTags(b) {
   const bcTip = [t("Black Cards to own this team at the banners' worst case (pity), after the free shop shards:"), ...lines,
     ...cost.voucher.length ? [t("Some rank-ups can be bought with Trade Vouchers instead: see the team's page.")] : []].join("\n");
   return `${version ? `<i class="tag-ver" style="--h:${versionHue(patch)}"${when ? ` title="${esc(when)}"` : ""}>${esc(version)}</i>` : ""}`
-    + `<i class="tag-cost" title="${esc(bcTip)}">${amount(cost.bc)} BC${cost.voucher.length ? "*" : ""}</i>`
-    + `<i class="tag-cost" title="${esc(t("Weapon resonance slots filled on the team's 6★ weapons"))}">${esc(tn(cost.resonances, "{n} Weapon Res.", "{n} Weapon Res."))}</i>`;
+    + `<i class="tag-cost tag-bc" title="${esc(bcTip)}">${amount(cost.bc)} BC${cost.voucher.length ? "*" : ""}</i>`
+    + `<i class="tag-cost tag-res" title="${esc(t("Weapon resonance slots filled on the team's 6★ weapons"))}">${esc(tn(cost.resonances, "{n} Weapon Res.", "{n} Weapon Res."))}</i>`;
 }
 // The same facts on a team's page, as plain text with icons: its patch (number and name, linked to its notes), the
 // Black Cards, and for frames whose shards the Voucher Shop sells, the range of Black Cards (all from the banner, or
@@ -1031,7 +1033,7 @@ function buildCost(v) {
     + (shards ? item(`${CALC_ART}/voucher.png`, `${amount(shards * ED_VOUCHER.promo)}–${amount(shards * ED_VOUCHER.regular)}`, voucherTip, t("Trade Vouchers")) : "")
     + item("assets/icons/weapon-resonance-material.png", amount(cost.resonances), t("Weapon resonance slots filled on the team's 6★ weapons"), t("Weapon Resonances")) + "</p>";
 }
-// extra: more tags for the row (the page, on a user's page)
+// extra: more tags for the row (the page, on a user's page); the author's own tags follow in alphabetical order
 function listRow(path, b, extra = []) {
   const { name: patch } = COMPS[b.comp];
   const main = focusCard(b), mates = b.cards.filter(c => c !== main);
@@ -1042,7 +1044,7 @@ function listRow(path, b, extra = []) {
     <span class="brow-art">${main.portrait ? pic(main.portrait) : ""}</span>
     <span class="brow-tx"><b>${esc(b.name)}</b>${b.sub ? `<span class="brow-sub">${esc(b.sub)}</span>` : ""}${b.author || b.date ? `<span class="brow-by">${byLine(b.author, b.date, b.user, true)}</span>` : ""}
       <small>${t("{main} with {mates}", { main: `<em>${esc(main.name)}</em>`, mates: mates.map(c => esc(c.name.split(":")[0])).join(t(" and ")) })}</small>
-      <span class="brow-tags">${costTags(b)}${buildTags(b.comp, b.group, tag, [...extra, ...b.tags])}</span></span>
+      <span class="brow-tags">${costTags(b)}${buildTags(b.comp, b.group, tag, [...extra, ...[...b.tags].sort((x, y) => x.localeCompare(y))])}</span></span>
     <span class="b-mates brow-mates" aria-hidden="true">${mates.map(c => `<span class="slot">${c.portrait ? pic(c.portrait) : ""}</span>`).join("")}</span>
     ${b.teamId ? `<span class="brow-votes" title="${esc(tn(b.likes || 0, "{n} like", "{n} likes"))}"><small>${t("Likes")}</small><b>${gameIcon("like")}${b.likes || 0}</b></span>` : ""}
   </a>`;
@@ -1145,7 +1147,7 @@ function team(path, pick) {
   if (!list) return `<p class="empty">${t("Page not found.")}</p>`;
   const ids = PAGES[path] || [];
   // Where the page sits: Teams › Energy › Fire, and on a build the character it is shown by
-  const trail = [[t("Teams"), "/teams"], [t(TEAM_LISTS[kind].label)], [list, `/${path}`]];
+  const trail = [[t("Teams"), "/teams"], [t(TEAM_LISTS[kind].label)], [t(list), `/${path}`]];
   if (pick) {
     if (!shown) return `${crumbs(trail)}<p class="empty">${t("Build not found.")}</p>`;
     const v = pickedVariant(shown), name = v?.name || COMPS[shown].name, by = byLine(v?.author, v?.date, v?.user);
@@ -1157,7 +1159,7 @@ function team(path, pick) {
       ${by ? `<p class="brow-by">${by}</p>` : ""}${v?.updated && v.updated !== v.date ? `<p class="brow-by">${t("Last updated {date}", { date: `<time datetime="${esc(v.updated)}">${postedOn(v.updated)}</time>` })}${patchOn(v.updated) ? ` (${esc(PATCH_VERSIONS[patchOn(v.updated).patch] || patchOn(v.updated).patch)})` : ""}</p>` : ""}${buildCost(v)}${tags ? `<p class="brow-tags build-tags">${tags}</p>` : ""}</div>${like ? `<div class="build-head-acts">${like}</div>` : ""}</div>
       <div id="compBox">${compBody(shown)}</div>${v?.team ? teamEffectsHtml(v.team) : ""}${teamGuide(v, name)}`;
   }
-  const head = `${crumbs(trail)}<h1>${list}</h1>${typeInfo(kind, list)}`;
+  const head = `${crumbs(trail)}<h1>${t(list)}</h1>${typeInfo(kind, list)}`;
   // The whole box opens the Team Builder
   if (!ids.length) return head + `<a class="empty empty-link" href="/editor">${t("No teams yet. Make your own in the {link} and publish it.", { link: `<u>${t("Team Builder")}</u>` })}</a>`;
   return head + buildList(path) + pageCharacters(path);
@@ -1165,7 +1167,7 @@ function team(path, pick) {
 // Under the title of a Teams page: the game's text for the Energy or Effect (ENERGY_INFO), the Energy and Effects it pairs
 // with, and which values change its damage (DMG_RULES, from the game's "DMG Boost Description")
 function typeInfo(kind, name) {
-  const link = (dir, other) => `<a class="ti-link" href="/${dir}/${slug(other)}"><span class="chip-icon">${menuIcon(dir === "energy" ? "energy-type" : "effects", other)}</span>${esc(other)}</a>`;
+  const link = (dir, other) => `<a class="ti-link" href="/${dir}/${slug(other)}"><span class="chip-icon">${menuIcon(dir === "energy" ? "energy-type" : "effects", other)}</span>${esc(t(other))}</a>`;
   const effectDir = e => SPECIAL_EFFECT.includes(e) ? "special" : "effect";
   // An energy lists its effects, each under the name of its kind (Derivative, Special Derivative); an effect lists its energy
   const rows = kind === "energy"
@@ -1513,7 +1515,7 @@ function constructFilters() {
       const on = (constructFilter[group] || "") === value;
       const style = group === "Element" && value ? ` style="--c:${TILE_COLOR[value] || ""}"` : "";
       const icon = value ? `<span class="chip-icon">${filterIcon(group, value)}</span>` : "";
-      const name = group === "Rank" && value ? t("Rank {n}", { n: esc(value) }) : esc(value ? label : t(label));
+      const name = group === "Rank" && value ? t("Rank {n}", { n: esc(value) }) : esc(t(label));
       return `<button class="tool chip${on ? " on" : ""}"${style} data-filter="${group}" data-value="${esc(value)}" aria-pressed="${on}"${value ? ` title="${name}" aria-label="${name} ${tally.get(value)}"` : ""}>${icon}${value ? "" : name}${value ? ` <small class="chip-n">${tally.get(value)}</small>` : ""}</button>`;
     };
     return `<div class="filter filter-${group.toLowerCase()}" role="group" aria-label="${t(groupLabel(group))}"><span>${t(groupLabel(group))}</span><div class="filter-bar-tools">${chip("All", "")}${values.map(v => chip(v, v)).join("")}</div></div>`;
@@ -1529,12 +1531,12 @@ function constructCards() {
     .sort((a, b) => close(a) - close(b) || CONSTRUCTS[b.name][0] - CONSTRUCTS[a.name][0]);
   const count = `<p class="cx-count">${tn(list.length, "{n} construct, newest first", "{n} constructs, newest first")}</p>`;
   if (!list.length) return `${count}<p class="sub">${t("No constructs match these filters.")}</p>`;
-  const badge = (group, value) => value ? `<span class="ct-b" title="${esc(value)}"><span class="chip-icon">${filterIcon(group, value)}</span></span>` : "";
+  const badge = (group, value) => value ? `<span class="ct-b" title="${esc(t(value))}"><span class="chip-icon">${filterIcon(group, value)}</span></span>` : "";
   const tile = c => {
     const [, element, type, rank, effect] = CONSTRUCTS[c.name];
     const [who, ...frame] = c.name.split(": ");
-    const info = [c.name, [type, element, effect].filter(Boolean).join(" · "), c.builds.length ? tn(c.builds.length, "{n} build") : t("No builds yet")].join("\n");
-    return `<a class="ctile" href="${characterHref(c.name)}" style="--c:${TILE_COLOR[element] || "#5a5a62"}" title="${esc(info)}" aria-label="${esc(`${c.name.replace(": ", " ")}, ${type}, ${element}${effect ? `, ${effect}` : ""}, ${t("Rank {n}", { n: rank })}`)}">
+    const info = [c.name, [type, element, effect].filter(Boolean).map(v => t(v)).join(" · "), c.builds.length ? tn(c.builds.length, "{n} build") : t("No builds yet")].join("\n");
+    return `<a class="ctile" href="${characterHref(c.name)}" style="--c:${TILE_COLOR[element] || "#5a5a62"}" title="${esc(info)}" aria-label="${esc(`${c.name.replace(": ", " ")}, ${t(type)}, ${t(element)}${effect ? `, ${t(effect)}` : ""}, ${t("Rank {n}", { n: rank })}`)}">
       <div class="slot">${c.portrait ? pic(c.portrait, 'alt=""') : ""}</div>
       <span class="ct-top">${badge("Class", type)}${badge("Element", element)}</span><span class="ct-fx">${badge("Effect", effect)}</span>
       <span class="ct-name"><b>${esc(who)}</b>${frame.length ? ` <small>${esc(frame.join(": "))}</small>` : ""}</span></a>`;
@@ -1571,7 +1573,7 @@ function usedBy(names) {
   const roster = new Map(constructRoster().map(ch => [ch.name, ch]));
   const links = names.filter(name => roster.has(name)).map(name => {
     const [, element, role] = CONSTRUCTS[name];
-    return `<a href="${characterHref(name)}">${pic(roster.get(name).portrait)}<span><b>${esc(name)}</b><small>${esc([element, role].join(" · "))}</small></span></a>`;
+    return `<a href="${characterHref(name)}">${pic(roster.get(name).portrait)}<span><b>${esc(name)}</b><small>${esc([t(element), t(role)].join(" · "))}</small></span></a>`;
   }).join("");
   return links ? `<section class="used"><h2>${t("Used by")}</h2><div class="used-list">${links}</div></section>` : "";
 }
@@ -1673,8 +1675,8 @@ function classesPage() {
 }
 const cubRow = cub => `<tr>
     <td><div class="mt-name"><div class="mt-art cub-art">${thumb(cub.art, cub.rank === "A" ? starOverlay(5) : STARS)}</div>
-      <div><a href="${cubHref(cub.name)}">${esc(cub.name)}</a><small><span class="desk">${t("Rank {n}", { n: cub.rank })}</span><span class="mob">${cub.owner ? ownerLink(cub.owner) : t("Rank {n}", { n: cub.rank })} · ${esc(cub.element)}</span></small></div></div></td>
-    <td class="txt wide">${cub.owner ? ownerLink(cub.owner) : "—"}</td><td class="txt wide">${esc(cub.element)}</td>${CUB_PATCH[cub.name] ? `<td class="txt rel" data-label="${t("Release")}">${esc(CUB_PATCH[cub.name])}</td>` : patchCell(cub.owner)}</tr>`;
+      <div><a href="${cubHref(cub.name)}">${esc(cub.name)}</a><small><span class="desk">${t("Rank {n}", { n: cub.rank })}</span><span class="mob">${cub.owner ? ownerLink(cub.owner) : t("Rank {n}", { n: cub.rank })} · ${esc(t(cub.element))}</span></small></div></div></td>
+    <td class="txt wide">${cub.owner ? ownerLink(cub.owner) : "—"}</td><td class="txt wide">${esc(t(cub.element))}</td>${CUB_PATCH[cub.name] ? `<td class="txt rel" data-label="${t("Release")}">${esc(CUB_PATCH[cub.name])}</td>` : patchCell(cub.owner)}</tr>`;
 // The Active skill with a picker for the element it is cast in: one block per element, only the chosen one shown
 function activeSkill(cub, folder, name, effect) {
   const ext = cub.skills[0]?.match(/\.(\w+)$/)?.[1] || "png", chosen = CUB_ELEMENTS.includes(cub.element) ? cub.element : CUB_ELEMENTS[0];
@@ -2961,7 +2963,7 @@ const patchSpan = p => `${numDate(p.start)} – ${numDate(p.end)}`;
 function patchFrame(name, label) {
   if (!CONSTRUCTS[name]) return "";
   const [, element, type, , effect] = CONSTRUCTS[name], [who, ...frame] = name.split(": ");
-  const art = FRAME_SPRITES[name], badge = (group, value) => value ? `<span class="pc-badge" title="${esc(value)}"><span class="chip-icon">${filterIcon(group, value)}</span>${esc(value)}</span>` : "";
+  const art = FRAME_SPRITES[name], badge = (group, value) => value ? `<span class="pc-badge" title="${esc(t(value))}"><span class="chip-icon">${filterIcon(group, value)}</span>${esc(t(value))}</span>` : "";
   return `<a class="pc-frame${art ? "" : " pc-portrait"}" href="${characterHref(name)}" style="--c:${TILE_COLOR[element] || "#5a5a62"}">
     <span class="pc-frame-tx"><small class="pc-kicker">${esc(label)}</small><b>${esc(who)}${frame.length ? `<span>: ${esc(frame.join(": "))}</span>` : ""}</b>
       <span class="pc-badges">${badge("Class", type)}${badge("Element", element)}${badge("Effect", effect)}</span></span>
@@ -2971,7 +2973,7 @@ function patchFrame(name, label) {
 function nextConstruct(name) {
   if (!CONSTRUCTS[name]) return "";
   const [, element, type, , effect] = CONSTRUCTS[name], [who, ...frame] = name.split(": ");
-  const badge = (group, value) => value ? `<span class="pc-badge" title="${esc(value)}"><span class="chip-icon">${filterIcon(group, value)}</span>${esc(value)}</span>` : "";
+  const badge = (group, value) => value ? `<span class="pc-badge" title="${esc(t(value))}"><span class="chip-icon">${filterIcon(group, value)}</span>${esc(t(value))}</span>` : "";
   return `<a class="pc-nc" href="${characterHref(name)}"><small class="pc-kicker">${t("Next construct")}</small><b>${esc(who)}${frame.length ? `<span>: ${esc(frame.join(": "))}</span>` : ""}</b>
     <span class="pc-badges">${badge("Class", type)}${badge("Element", element)}${badge("Effect", effect)}</span></a>`;
 }
@@ -3143,7 +3145,7 @@ function wzTotal(s) {
     const [, pct, name] = part.match(/^(\d+%)\s+(.+?)(?:\s+DMG)?$/) || [null, "", part];
     const icon = ENERGY.includes(name) ? menuIcon("energy-type", name) : EFFECT.includes(name) || SPECIAL_EFFECT.includes(name) ? menuIcon("effects", name)
       : name === "CRIT" ? pic("assets/icons/CRIT.png", 'alt=""') : menuIcon("energy-type", s.element);
-    return `<span>${icon}${esc(`${pct} ${name}`.trim())}</span>`;
+    return `<span>${icon}${esc(`${pct} ${t(name)}`.trim())}</span>`;
   };
   return `<span class="wz-total">${s.total.split(/,\s*/).map(line).join("")}</span>`;
 }
@@ -3250,7 +3252,7 @@ function ppcBosses() {
   const tabs = `<div class="calc-tabs ppc-tabs" role="group" aria-label="${t("Boss Codex")}">${tab("pool", "Current", PPC_BOSSES.list.length)}${tab("archive", "Outlier", PPC_BOSSES.archive.length)}${tab("intensive", "Intensive Battle", 0)}</div>`;
   const stats = t("Stats with three values are Knight · Chaos · Hell.");
   if (ppcCodex === "intensive") return `${tabs}${ppcIntensive()}`;
-  if (ppcCodex === "archive") return `${tabs}<p class="mode-note">${t("Bosses taken out of the weekly draw. They can be fought at any time in the Ultimate Zone, with no AP cost, so their achievements stay open.")} ${stats}</p>
+  if (ppcCodex === "archive") return `${tabs}<p class="mode-note">${t("Bosses taken out of the weekly rotation. They can be fought at any time in the Ultimate Zone, with no AP cost, so their achievements stay open.")} ${stats}</p>
     <div class="ppc-cards">${PPC_BOSSES.archive.map(ppcCard).join("")}</div>`;
   return `${tabs}<p class="mode-note">${t("The bosses that can come in Ultimate. Each week draws three of them at random, never the same boss twice.")} ${stats}</p>
     <div class="ppc-cards">${PPC_BOSSES.list.map(ppcCard).join("")}</div>`;
@@ -4514,13 +4516,13 @@ function timelineChart(view) {
   return `<div class="tl-scroll${timelineZoom > 1 ? " zoomed" : ""}"><div class="tl-chart" style="--z:${timelineZoom}">
     <div class="tl-row tl-years"><span></span><div class="tl-track">${months.map(m => `<b class="mo" style="left:${at(m.day)}%">${TL_MONTHS[m.month]}</b>`).join("")}${years.map(year => `<b style="left:${at(dayNumber(`${year}-01-01`))}%">${year}</b>`).join("")}</div></div>
     <div class="tl-row tl-marks"><span></span><div class="tl-track">${marks.map((mark, i) => `<b class="${i % 2 ? "low" : ""}" style="left:${at(dayNumber(mark.date))}%"${tipAttr(mark.text, monthYear(mark.date))}>${esc(mark.text)}</b>`).join("")}</div></div>
-    ${timelineShown(view).map(({ group, lanes }) => `<section class="tl-group" style="--c:${tlColor(group)}"><h2>${menuIcon(view.dir, group)}${esc(group)}</h2>${lanes.map((l, i, all) => lane(l, i, all, group)).join("")}</section>`).join("")}
+    ${timelineShown(view).map(({ group, lanes }) => `<section class="tl-group" style="--c:${tlColor(group)}"><h2>${menuIcon(view.dir, group)}${esc(t(group))}</h2>${lanes.map((l, i, all) => lane(l, i, all, group)).join("")}</section>`).join("")}
   </div></div>`;
 }
 function timelineList(view) {
   const item = r => `<a class="tl-item${r.next ? "" : " now"}"${reignHref(r.name)}>${pic(r.head, 'alt=""')}<span><b>${esc(r.name)}${r.collab ? `<em class="tl-free tl-collab">Collab</em>` : TL_FREE[r.name] ? `<em class="tl-free">${t("Free")}</em>` : ""}${r.special ? practicalTag() : ""}</b><small>${esc(r.patch)}</small><small>${t("{from} to {to}", { from: monthYear(r.date), to: r.next ? monthYear(r.next.date) : t("today") })}</small>${r.next && r.next.role !== r.role ? `<small class="tl-by">↳ ${esc(r.next.name)} (${esc(r.next.role)})</small>` : ""}${r.leap ? `<small class="tl-by tl-leapby">◆ ${leapNote(r)}</small>` : ""}</span><em>${t("{n} days", { n: amount(r.days) })}</em></a>`;
   return `<div class="tl-list"><p class="tl-chips">${timelineMarks(view).map(mark => `<span>${monthYear(mark.date)} · ${esc(mark.text)}</span>`).join("")}</p>
-    ${timelineShown(view).map(({ group, lanes }, i) => `<details class="tl-fold" style="--c:${tlColor(group)}"${i ? "" : " open"}><summary>${menuIcon(view.dir, group)}${esc(group)}</summary>
+    ${timelineShown(view).map(({ group, lanes }, i) => `<details class="tl-fold" style="--c:${tlColor(group)}"${i ? "" : " open"}><summary>${menuIcon(view.dir, group)}${esc(t(group))}</summary>
       ${lanes.map(({ role, reigns }) => `<p class="tl-lane">${pic(roleArt(role))}${esc(role)}${forecastNote(group, role)}</p>${[...reigns].reverse().map(item).join("")}`).join("")}</details>`).join("")}</div>`;
 }
 function timelineBody() {
@@ -4649,7 +4651,7 @@ function timelineBody() {
   const classTabs = `<div class="tl-seg tl-classtabs" role="group" aria-label="${t("Class")}">${[["replaced", t("Until replaced")], ["release", t("Next frame")]].map(([key, text]) => `<button class="tool${timelineClassTab === key ? " on" : ""}" type="button" data-tl-classtab="${key}" aria-pressed="${timelineClassTab === key}">${esc(text)}</button>`).join("")}</div>`;
   // Filters are icons, with the name on hover. Clicking the one that is on turns it off
   const iconButton = (attr, on, art, label) => `<button class="tool ico${on ? " on" : ""}" type="button" ${attr} title="${esc(label)}" aria-label="${esc(label)}" aria-pressed="${on}">${art}</button>`;
-  const groupFilters = `<button class="tool${timelineGroup ? "" : " on"}" type="button" data-tl-group="" aria-pressed="${!timelineGroup}">${t("All")}</button>${view.groups().filter(group => reigns.some(r => r.group === group)).map(group => iconButton(`data-tl-group="${esc(group)}"`, timelineGroup === group, menuIcon(view.dir, group), group)).join("")}`;
+  const groupFilters = `<button class="tool${timelineGroup ? "" : " on"}" type="button" data-tl-group="" aria-pressed="${!timelineGroup}">${t("All")}</button>${view.groups().filter(group => reigns.some(r => r.group === group)).map(group => iconButton(`data-tl-group="${esc(group)}"`, timelineGroup === group, menuIcon(view.dir, group), t(group))).join("")}`;
   const roleFilters = TL_ROLES.filter(role => reigns.some(r => r.role === role)).map(role => iconButton(`data-tl-role="${esc(role)}"`, timelineRole === role, pic(roleArt(role), 'alt=""'), role)).join("");
   return `<div class="tl-summary">
     <div class="tl-records">${forecastPanel}${leapPanel}${ranking}</div>
@@ -4978,7 +4980,7 @@ function skillCard(ch, [type, name, effect], i) {
   const scales = SKILL_SCALES.has(type), level = skillLevelOf(ch, type);
   const slider = scales ? `<label class="cx-level">Lv <b>${level}</b><input type="range" min="1" max="${SKILL_MAX}" value="${level}" data-sk-level="${esc(type)}" aria-label="${esc(t("{name} level", { name }))}"></label>` : "";
   const cn = BETA_PREVIEW[ch.name]?.cn?.[name], heads = BETA_PREVIEW[ch.name]?.headIcons?.[name];
-  return `<section class="cx-skill" id="cxSk-${i}" data-sk-type="${esc(type)}" data-sk-name="${esc(name)}"><div class="cx-sk-top">${heads ? `<div class="cx-sk-icons">${heads.map(f => thumb(f)).join("")}</div>` : thumb(skillIcon(ch.name, type, name))}<div><p class="kind">${esc(type)}</p><h3>${esc(name)}${cn ? ` <small class="cn" lang="zh">${esc(cn)}</small>` : ""}</h3></div>${slider}</div><div class="cx-sk-body">${skillBody(betaInline(ch, name, t(effect)), scales && scaleRule(ch, type), level, { frame: ch.name, type, name })}</div>${betaChanges(ch, name)}</section>`;
+  return `<section class="cx-skill" id="cxSk-${i}" data-sk-type="${esc(type)}" data-sk-name="${esc(name)}"><div class="cx-sk-top">${heads ? `<div class="cx-sk-icons">${heads.map(f => thumb(f)).join("")}</div>` : thumb(skillIcon(ch.name, type, name))}<div><p class="kind">${esc(t(type))}</p><h3>${esc(name)}${cn ? ` <small class="cn" lang="zh">${esc(cn)}</small>` : ""}</h3></div>${slider}</div><div class="cx-sk-body">${skillBody(betaInline(ch, name, t(effect)), scales && scaleRule(ch, type), level, { frame: ch.name, type, name })}</div>${betaChanges(ch, name)}</section>`;
 }
 // What each beta version changed in a skill (BETA_PREVIEW changes, newest version first): [note, marks, kind].
 // The text stays as the source writes it: each mark (the exact part that changed or was added; "context {part} context"
@@ -5040,7 +5042,7 @@ const betaTab = ch => Array.isArray(BETA_PREVIEW[ch.name]?.groups) && BETA_PREVI
 // An icon scrolls to its skill (the data-jump handler below), and the one on screen is marked
 function skillCards(ch) {
   const skills = (skillGroups(ch).find(([name]) => name === skillTab) || ["", []])[1];
-  const rail = skills.map(([type, name], i) => `<button type="button" class="${i ? "" : "on"}" data-jump="cxSk-${i}" aria-label="${esc(name)}"><span class="ic">${pic(skillIcon(ch.name, type, name))}</span><small>${esc(type)}</small></button>`).join("");
+  const rail = skills.map(([type, name], i) => `<button type="button" class="${i ? "" : "on"}" data-jump="cxSk-${i}" aria-label="${esc(name)}"><span class="ic">${pic(skillIcon(ch.name, type, name))}</span><small>${esc(t(type))}</small></button>`).join("");
   return `<nav class="cx-sk-rail" aria-label="${t("Skills in this tab")}">${rail}</nav><div class="cx-sk-list">${betaTab(ch)}${skills.map((skill, i) => skillCard(ch, skill, i)).join("")}</div>`;
 }
 // The marked icon follows the scroll: the last skill whose top has passed a line a little below the top of the window
@@ -5161,21 +5163,23 @@ $("#main").addEventListener("click", e => {
 // a file of the frame's combo folder ("~file") or one of its skill icons
 const COMBO_JOIN = /^(→|\+|=|or|\/|←|⇒|×\d+)(?: (.+))?$/;
 const comboIcon = (ch, icon) => COMBO_ICONS[icon] || (icon.startsWith("~") ? `${CHARS}/${charId(ch.name)}/combo/${icon.slice(1)}.png` : skillIcon(ch.name, icon));
+// A combo text that means something else elsewhere on the site ("Release" is also a table column) has its own "combo: " key
+const comboT = text => LANG === "pt" && I18N_PT[`combo: ${text}`] || t(text);
 function comboItem(ch, item) {
   const join = item.match(COMBO_JOIN);
-  if (join) return `<span class="cb-join">${join[2] ? `<small>${esc(t(join[2]))}</small>` : ""}<b>${esc(t(join[1]))}</b></span>`;
+  if (join) return `<span class="cb-join">${join[2] ? `<small>${esc(comboT(join[2]))}</small>` : ""}<b>${esc(t(join[1]))}</b></span>`;
   const [, icon, count, caption] = item.match(/^([^*|]+)(?:\*(\d+))?(?:\|(.+))?$/);
-  const name = icon.startsWith("~") ? caption || "" : icon;
+  const name = comboT(icon.startsWith("~") ? caption || "" : icon);
   // Energy bars (huaxu uifightenergy, "*progress*") are long and flat, so they get a wide rectangle instead of the circle
   const wide = /progress/.test(icon) ? " wide" : "";
-  return `<figure class="cb-step"${tipAttr(name)}><span class="cb-icon${wide}">${pic(comboIcon(ch, icon), `alt="${esc(name)}"`)}${count ? `<b class="cb-n">×${count}</b>` : ""}</span>${caption ? `<figcaption>${esc(t(caption))}</figcaption>` : ""}</figure>`;
+  return `<figure class="cb-step"${tipAttr(name)}><span class="cb-icon${wide}">${pic(comboIcon(ch, icon), `alt="${esc(name)}"`)}${count ? `<b class="cb-n">×${count}</b>` : ""}</span>${caption ? `<figcaption>${esc(comboT(caption))}</figcaption>` : ""}</figure>`;
 }
 function comboSection(ch) {
   const rows = COMBOS[ch.name];
   if (!rows) return "";
   return `<h2 class="grp">${t("Basic Combo")}</h2><div class="cx-combo">${rows.map(row => {
     const note = row.find(item => item.startsWith("::"));
-    return `<div class="cb-row">${row.filter(item => !item.startsWith("::")).map(item => comboItem(ch, item)).join("")}</div>${note ? `<p class="cb-note">${esc(t(note.slice(2)))}</p>` : ""}`;
+    return `<div class="cb-row">${row.filter(item => !item.startsWith("::")).map(item => comboItem(ch, item)).join("")}</div>${note ? `<p class="cb-note">${esc(comboT(note.slice(2)))}</p>` : ""}`;
   }).join("")}</div>`;
 }
 // The other frames of the same character ("Lucia: Lotus" and "Lucia: Dawn"), oldest first, as portrait links
@@ -5206,7 +5210,7 @@ function characterPage(ch) {
     const href = attrHref(group, value);
     const [open, close] = href ? [`<a class="cx-attr" href="${href}">`, "</a>"] : ['<div class="cx-attr">', "</div>"];
     // The data calls it Element; the game and the Teams menu call it Energy
-    return `${open}<span class="chip-icon">${filterIcon(group, value)}</span><div><small>${t(groupLabel(group))}</small><span>${esc(group === "Rank" ? t("Rank {n}", { n: value }) : value)}</span></div>${close}`;
+    return `${open}<span class="chip-icon">${filterIcon(group, value)}</span><div><small>${t(groupLabel(group))}</small><span>${esc(group === "Rank" ? t("Rank {n}", { n: value }) : t(value))}</span></div>${close}`;
   };
   // The frame's own weapon, else its 6-star signature, else the 5-star one the site recommends. With none, the card shows only the type
   const weapon = frameWeapon(ch.name);
@@ -6391,9 +6395,9 @@ function searchData() {
     ...WEAPONS.map(([owner, name, , file, effect, rank]) => ({ label: name, kind: owner ? `${t("Weapon")} · ${owner}` : t("{n}-star weapon", { n: rank || weaponRank(name, file) }), href: weaponHref(name), art: file && weaponFile(file), desc: unmark(both(effect || "")) })),
     ...cubList().map(c => ({ label: c.name, kind: `C.U.B. · ${c.owner || t("Rank {n}", { n: c.rank })}`, href: cubHref(c.name), art: c.art, desc: (CUB_SKILLS[c.art.split("/").at(-2)] || []).map(([, text]) => unmark(both(text))).join(" ") })),
     ...Object.entries(RESONANCE_EFFECTS).map(([name, effect]) => ({ label: name, kind: t("Weapon Resonance"), href: resonanceHref(name), art: WEAPON_RES(name), desc: both(effect) })),
-    ...ENERGY.map(e => ({ label: e, kind: t("Energy teams"), href: `/energy/${slug(e)}`, art: `assets/energy-type/${e}.png` })),
-    ...EFFECT.map(e => ({ label: e, kind: t("Effect teams"), href: `/effect/${slug(e)}`, art: `assets/effects/${e}.png` })),
-    ...SPECIAL_EFFECT.map(e => ({ label: e, kind: t("Special Effect teams"), href: `/special/${slug(e)}`, art: `assets/effects/${e}.png` })),
+    ...ENERGY.map(e => ({ label: t(e), desc: e, kind: t("Energy teams"), href: `/energy/${slug(e)}`, art: `assets/energy-type/${e}.png` })),
+    ...EFFECT.map(e => ({ label: t(e), desc: e, kind: t("Effect teams"), href: `/effect/${slug(e)}`, art: `assets/effects/${e}.png` })),
+    ...SPECIAL_EFFECT.map(e => ({ label: t(e), desc: e, kind: t("Special Effect teams"), href: `/special/${slug(e)}`, art: `assets/effects/${e}.png` })),
     ...Object.keys(MEMORY_TABS).map(tab => ({ label: t("{tab} memories", { tab: t(tab) }), kind: t("Memories"), href: `/assets/memories/${slug(tab)}`, art: "", desc: both(`${tab} memories`) })),
     ...[["Constructs", "/constructs"], ["Teams", "/teams"], ["Assets", "/assets"], ["Memories", "/assets/memories"], ["Weapons", "/assets/weapons"], ["Weapon Resonance", "/assets/resonances"], ["C.U.B.s", "/assets/cubs"], ["Classes", "/assets/classes"], ["Updates", "/updates"], ["Credits", "/credits"]]
       .map(([label, href]) => ({ label: t(label), kind: t("Page"), href, art: "", desc: both(label) })),

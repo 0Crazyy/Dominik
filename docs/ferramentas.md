@@ -15,7 +15,7 @@ Nada aqui foi instalado. Cada item diz o que faz, por que serve neste projeto e 
 
 | Ferramenta | Tipo | Por que aqui | Como instalar |
 |---|---|---|---|
-| **Skill do projeto `patch-notes`** (nova) | Skill local | Transforma as notas de patch (export do Discord) em itens para `notas-update.md` e em pendências de dados (frame novo, memória reformulada, mudança de dano para `calculo-de-dano.md`). | `.claude/skills/patch-notes/SKILL.md` |
+| **Skill do projeto `patch-notes`** (nova) | Skill local | Transforma as notas de patch (export do Discord) em itens para `drafts/notas-update.md` e em pendências de dados (frame novo, memória reformulada, mudança de dano para `calculo-de-dano.md`). | `.claude/skills/patch-notes/SKILL.md` |
 | **frontend-design** (anthropics/skills) | Skill | Para as melhorias de `docs/revisao-visual.md` (filtros compactos, Team Builder). Respeita HTML/CSS puros. | `npx skills add https://github.com/anthropics/skills --skill frontend-design` |
 | **axe Accessibility Linter** (`deque-systems.vscode-axe-linter`) | Extensão VS Code | Aponta no editor os mesmos problemas que o `smoke --a11y` acha, só que no HTML de `index.html`/`review-gui.html`. Não lê os templates do `app.js`, então é complemento. | `code --install-extension deque-systems.vscode-axe-linter` |
 | **Code Spell Checker** (`streetsidesoftware.code-spell-checker`) | Extensão VS Code | Pegaria erros como "Sucessor's RGB" e "360o" nos dados. Precisa de dicionário do projeto com os nomes do jogo (gera muito aviso no começo). | `code --install-extension streetsidesoftware.code-spell-checker` |

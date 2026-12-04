@@ -161,7 +161,7 @@ function roadmapFrames(date, global) {
 function roadmapEntry(p, global) {
   const { frames, leaps } = roadmapFrames(p.date, global);
   const free = name => TL_FREE[name] ? `<em class="tl-free">${t("Free")}</em>` : "";
-  const card = c => `<a class="hist-frame"${reignHref(c.name)} title="${esc(c.name)}">${pic(c.head, `alt="${esc(c.name)}"`)}<span>${esc(c.name)}${free(c.name)}<small>${esc(c.rank === "A" ? "A-Rank" : "S-Rank")} · ${esc(c.element)} · ${esc(t(c.role))}</small></span></a>`;
+  const card = c => `<a class="hist-frame"${reignHref(c.name)} title="${esc(c.name)}">${pic(c.head, `alt="${esc(c.name)}"`)}<span>${esc(c.name)}${free(c.name)}<small>${esc(c.rank === "A" ? "A-Rank" : "S-Rank")} · ${esc(t(c.element))} · ${esc(t(c.role))}</small></span></a>`;
   const notes = [
     ...p.versions ? [t("Bundles the China versions {list}.", { list: p.versions.join(", ") })] : [],
     ...leaps.length ? [`${t("Leap")}: ${leaps.map(c => c.name).join(", ")}`] : [],

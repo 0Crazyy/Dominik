@@ -488,8 +488,8 @@ const TEAM_EFFECTS = {
         { kind: "passive", to: "self", text: "Ice DMG and Raydiance DMG increase by 5%.", buffs: [{ stat: "Ice DMG", value: 5 }, { stat: "Raydiance DMG", value: 5 }] }
       ],
       4: [
-        { kind: "passive", to: "self", text: "Digital Space: Flash Retention DMG increases by 125%.", buffs: [] },
-        { kind: "passive", to: "self", text: "Digital Space: Barrier Rift DMG doubles.", buffs: [] }
+        { kind: "passive", to: "self", text: "Data Domain: Flash Retention DMG increases by 125%.", buffs: [] },
+        { kind: "passive", to: "self", text: "Data Domain: Barrier Rift DMG doubles.", buffs: [] }
       ]
     },
     "Keats": {
@@ -3391,7 +3391,7 @@ const TEAM_EFFECTS = {
     ],
     "Wanshi: Lucid Dreamer": [
       { kind: "active", to: "enemy", text: "Upon entering Calibration Mode, inflicts Frost Corrosion that reduces Ice Resistance by 25% for 8s.", buffs: [{ stat: "Ice Resistance", value: -25 }], skill: "Core" },
-      { kind: "active", to: "self", text: "Dealing damage with Condensation Projeciles will also inflict Frost Corrosion that reduces Ice Resistance by 25% for 8s.", buffs: [{ stat: "Ice Resistance", value: -25 }], skill: "Core" },
+      { kind: "active", to: "self", text: "Dealing damage with Condensation Projectiles will also inflict Frost Corrosion that reduces Ice Resistance by 25% for 8s.", buffs: [{ stat: "Ice Resistance", value: -25 }], skill: "Core" },
       { kind: "active", to: "self", text: "Deals 600% Ice DMG and inflicts Frost Corrosion that reduces Ice Resistance by 25% for 8s.", buffs: [{ stat: "Ice Resistance", value: -25 }], skill: "QTE" },
       { kind: "passive", to: "self", text: "Effectiveness of Frost Corrosion inflicted by Lucid Dreamer increases by 10%.", buffs: [{ stat: "Ice Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SS3" },
       { kind: "passive", to: "self", text: "Effectiveness of Frost Corrosion inflicted by Lucid Dreamer increases by 10%.", buffs: [{ stat: "Ice Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SSS" },
@@ -3405,7 +3405,7 @@ const TEAM_EFFECTS = {
       { kind: "active", to: "self", text: "Under Assault Mode, Extra DMG increases by 30%.", buffs: [{ stat: "Extra DMG Bonus", value: 30 }], skill: "SS-Rank", rank: "SS" },
       { kind: "passive", to: "self", text: "The effect of Watanabe: Epitaph's Scorching Invasion increases by 10%.", buffs: [{ stat: "Fire Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SS3" },
       { kind: "passive", to: "self", text: "The effect of Watanabe: Epitaph's Scorching Invasion increases by 10%.", buffs: [{ stat: "Fire Resistance", value: -10, adds: true }], skill: "SSS-Rank", rank: "SSS" },
-      { kind: "active", to: "enemy", text: "Lv.9 — When there is [Dark Transformation], Watanabe: Epitaph will inflict Infernal Finality that reduces the target's Darkflow Resistance by 40% instead of Scorching Invasion that reduces the target's Fire Resistance.", buffs: [{ stat: "Darkflow Resistance", value: -40 }], skill: "Leap Skill", leap: true },
+      { kind: "active", to: "enemy", text: "Lv.9 — When there is [Dark Morph], Watanabe: Epitaph will inflict Infernal Finality that reduces the target's Darkflow Resistance by 40% instead of Scorching Invasion that reduces the target's Fire Resistance.", buffs: [{ stat: "Darkflow Resistance", value: -40 }], skill: "Leap Skill", leap: true },
       { kind: "active", to: "self", text: "New Effect of [Passive - Siege Break Lv.1]: Infernal Finality's effect increases by 10%.", buffs: [{ stat: "Darkflow Resistance", value: -10, adds: true }], skill: "Leap Skill", rank: "SS3", leap: true },
       { kind: "active", to: "self", text: "New Effect of [Passive - Siege Break Lv.2]: Infernal Finality's effect increases by 10%.", buffs: [{ stat: "Darkflow Resistance", value: -10, adds: true }], skill: "Leap Skill", rank: "SSS", leap: true }
     ],
@@ -3483,7 +3483,7 @@ const TEAM_EFFECTS = {
     ],
     "Bianca: Veritas": [
       { kind: "active", to: "self", text: "Extra DMG Bonus against targets pierced by the Red Orb skill increases by 10% for 8s.", buffs: [{ stat: "Extra DMG Bonus", value: 10 }], skill: "SS-Rank", rank: "SS" },
-      { kind: "active", to: "self", text: "Extra DMG bonus against targets within the Yellow Orb skill's lightning zone increses by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SSS" },
+      { kind: "active", to: "self", text: "Extra DMG bonus against targets within the Yellow Orb skill's lightning zone increases by 15%.", buffs: [{ stat: "Extra DMG Bonus", value: 15 }], skill: "SSS-Rank", rank: "SSS" },
       { kind: "active", to: "self", text: "Lightning DMG increases by 20% while Core Passive is active.", buffs: [{ stat: "Lightning DMG", value: 20 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Sophia: Silverfang": [
@@ -3536,7 +3536,7 @@ const TEAM_EFFECTS = {
       { kind: "active", to: "self", text: "Additionally, while A2 has Berserk Mode activated with POD: Shield, Signature - Berserk's cost is reduced to 2.5% of max HP per second, and its Extra DMG Bonus increases by 10%.", buffs: [{ stat: "Extra DMG Bonus", value: 10 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],
     "Selena: Tempest": [
-      { kind: "active", to: "enemy", text: "Reduces the targets Extra DMG Bonus by 30% for 8s.", buffs: [{ stat: "Extra DMG Bonus", value: -30 }], skill: "Core" },
+      { kind: "active", to: "enemy", text: "Reduces the target's Extra DMG Bonus by 30% for 8s.", buffs: [{ stat: "Extra DMG Bonus", value: -30 }], skill: "Core" },
       { kind: "passive", to: "self", text: "Lightning DMG increases by 10%.", buffs: [{ stat: "Lightning DMG", value: 10 }], skill: "SS-Rank", rank: "SS" },
       { kind: "passive", to: "self", text: "Lightning DMG increases by 10%.", buffs: [{ stat: "Lightning DMG", value: 10 }], skill: "SSS+ Rank", rank: "SSS+" }
     ],

@@ -1,0 +1,4 @@
+{
+  // Live Server: any address that is not a file opens index.html, which draws the page (as the smoke does)
+  "liveServer.settings.file": "index.html"
+}

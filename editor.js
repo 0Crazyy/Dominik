@@ -6,9 +6,9 @@
 const EDITOR_KEY = "dominik-editor";
 const ED_BARS = ["blue", "red", "gold"];
 const ED_SLOTS = ["Blue", "Red", "Yellow"];
-// Tags are free text, written by whoever publishes: up to 5, 2 to 24 letters, numbers, spaces and - + & '. The same rules
+// Tags are free text, written by whoever publishes: up to 3, 2 to 12 letters, numbers, spaces and - + & '. The same rules
 // are in server/team.js (cleanTag): keep the two alike. The seeds are suggested next to the tags the site's teams use
-const ED_TAG_MAX = 5, ED_TAG_LEN = 24;
+const ED_TAG_MAX = 3, ED_TAG_LEN = 12;
 const ED_TAG_SEEDS = ["Budget", "Warzone", "PPC", "General", "F2P", "Boss", "Beginner"];
 // One tag as it is kept: only the allowed characters, single spaces, no more than ED_TAG_LEN long; "" when too short
 function edTag(raw) {
@@ -819,7 +819,7 @@ function edPageBody(team) {
   const dir = kind => kind === "Energy" ? "energy-type" : "effects";
   return Object.entries(edGroupBy(CATALOG.pages, p => p.kind)).map(([kind, list]) => `<div class="ed-page-group">
     <small>${esc(t(kind))}</small><div class="ed-page-options">${list.map(p => `<button type="button" class="ed-page-option${p.path === team.page ? " on" : ""}"
-      data-ed-page="${esc(p.path)}" aria-pressed="${p.path === team.page}"${tipAttr(p.name, t(kind))}>${menuIcon(dir(kind), p.name)}<span>${esc(p.name)}</span></button>`).join("")}</div></div>`).join("");
+      data-ed-page="${esc(p.path)}" aria-pressed="${p.path === team.page}"${tipAttr(t(p.name), t(kind))}>${menuIcon(dir(kind), p.name)}<span>${esc(t(p.name))}</span></button>`).join("")}</div></div>`).join("");
 }
 // The tag field: the team's tags as chips, then a box to type in. Typing lists the tags other teams already use
 // (most used first), and Enter or a comma adds what is typed as it is, the way Tenor tags a GIF
@@ -1099,7 +1099,7 @@ function edPickerOptions(kind, i, side) {
     const fits = character => !page || (page.kind === "Energy" ? character.element === page.name : (CONSTRUCTS[character.name]?.[4] || "") === page.name);
     return CATALOG.characters.map(character => ({
       value: character.name, label: character.name, art: character.portrait,
-      info: [character.element, character.class].filter(Boolean).join(" · "), more: !fits(character)
+      info: [character.element, character.class].filter(Boolean).map(v => t(v)).join(" · "), more: !fits(character)
     })).sort((a, b) => (CONSTRUCTS[b.value]?.[0] ?? 0) - (CONSTRUCTS[a.value]?.[0] ?? 0)); // newest first
   }
   // What puts a memory up front for this character: its signature, a bonus that fits it, or being in a build of this team or of the site
@@ -1557,8 +1557,8 @@ function edRotPalette(i) {
   const ch = edChar(edDraft.cards[i].char);
   return ED_ROT_GROUPS.map(([label, names]) => `<div class="ed-rot-group"><small>${t(label)}</small><div>${names.map(name => {
     const move = ROTATION_MOVES.find(m => m.name === name);
-    return `<button type="button" class="ed-rot-move" data-rot-act="add" data-rot-i="${i}" data-rot-move="${esc(name)}" aria-label="${esc(t("Add {name}", { name }))}">
-      ${edRotIcon(ch, move.word) || `<span class="ed-rot-glyph" aria-hidden="true">+</span>`}<span>${esc(name)}</span></button>`;
+    return `<button type="button" class="ed-rot-move" data-rot-act="add" data-rot-i="${i}" data-rot-move="${esc(name)}" aria-label="${esc(t("Add {name}", { name: t(name) }))}">
+      ${edRotIcon(ch, move.word) || `<span class="ed-rot-glyph" aria-hidden="true">+</span>`}<span>${esc(t(name))}</span></button>`;
   }).join("")}</div></div>`).join("");
 }
 // The turns and steps, redrawn on every change; the palette and the text box around it stay where they are

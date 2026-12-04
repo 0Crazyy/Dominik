@@ -2,8 +2,8 @@
 // Everything in a team is a name from the catalog or a short text, so a stored team can never carry an image path or markup.
 import { CATALOG } from "./catalog.js";
 
-// Tags are free text: up to 5, 2 to 24 letters, numbers, spaces and - + & '. Same as edTag()/edTagList() in editor.js: keep them alike
-export const TAG_MAX = 5, TAG_LEN = 24;
+// Tags are free text: up to 3, 2 to 12 letters, numbers, spaces and - + & '. Same as edTag()/edTagList() in editor.js: keep them alike
+export const TAG_MAX = 3, TAG_LEN = 12;
 export function cleanTag(raw) {
   const tag = typeof raw === "string" ? raw.normalize("NFKC").replace(/[^\p{L}\p{N} '+&-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, TAG_LEN).trim() : "";
   return [...tag].length >= 2 ? tag : "";

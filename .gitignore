@@ -1,5 +1,4 @@
-# Local Netlify and Cloudflare folders, and the copy tools/deploy.mjs publishes
-.netlify
+# Local Cloudflare folder, and the copy tools/deploy.mjs publishes
 .wrangler
 .deploy
 
@@ -11,9 +10,6 @@ node_modules
 .smoke
 # Local copies of the API secrets, for wrangler pages dev
 .dev.vars
-
-# Local notes for the next Updates post (not published)
-notas-update.md
 
 # Pages already sent to IndexNow by tools/indexnow.mjs
 tools/.indexnow-sent.json

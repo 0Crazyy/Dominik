@@ -16,7 +16,7 @@ const twice = declared.filter(([name, , file]) => declared.some(([other, , where
 if (twice.length) throw new Error(`Name declared in more than one script: ${[...new Set(twice.map(([name, , file]) => `${name} (${file})`))].join(", ")}`);
 
 export default [
-  { ignores: ["drafts/", "data/notes/", "node_modules/", "assets/", "assets-web/", ".deploy/", ".smoke/", ".wrangler/", ".netlify/"] },
+  { ignores: ["drafts/", "data/notes/", "node_modules/", "assets/", "assets-web/", ".deploy/", ".smoke/", ".wrangler/"] },
   js.configs.recommended,
   // { rank, ...plan } is how the code drops a field from a copy
   { rules: { "no-unused-vars": ["error", { ignoreRestSiblings: true }] } },

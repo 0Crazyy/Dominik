@@ -350,6 +350,11 @@ h2.grp::after{content:"";flex:1;height:1px;background:var(--line)}
    gets older (--h, versionHue in app.js), and what it costs in green */
 .brow-tags i.tag-ver{background:hsl(var(--h,120) 45% 28%);color:hsl(var(--h,120) 75% 85%)}
 .brow-tags i.tag-cost{background:#2f4a2a;color:#cfe8c4;text-transform:none}
+/* Fixed widths, so these three line up from row to row; the users' own tags follow at their own width */
+.brow-tags i.tag-ver,.brow-tags i.tag-cost{text-align:center}
+.brow-tags i.tag-ver{min-width:3.4em}
+.brow-tags i.tag-bc{min-width:7.6em}
+.brow-tags i.tag-res{min-width:9.1em}
 /* A team's page: its patch, Black Cards, Trade Vouchers and weapon resonances as plain text, each with its icon (buildCost) */
 .bcost{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 16px;font-size:14px;color:var(--txt)}
 .bcost-item{display:inline-flex;align-items:center;gap:6px}
