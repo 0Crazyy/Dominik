@@ -4,7 +4,7 @@
 // _headers doesn't reach these answers, so they carry its security headers themselves (server/security-headers.js)
 import { secured } from "./security-headers.js";
 
-export const SITE = "https://dominiko.pages.dev";
+export const SITE = "https://dominiko.app";
 
 const html = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const clip = (s, max) => s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;

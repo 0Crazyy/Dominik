@@ -11,7 +11,7 @@ import vm from "node:vm";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const STAGE = join(ROOT, ".deploy");
-const SITE = "https://dominiko.pages.dev";
+const SITE = "https://dominiko.app";
 const read = file => readFileSync(join(ROOT, file), "utf8");
 // app.js touches the page right after its data, so only the part before this line can run outside a browser
 const app = read("app.js"), dataEnd = app.indexOf("const $ = (s, r = document)");

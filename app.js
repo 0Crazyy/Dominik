@@ -5801,7 +5801,7 @@ async function renderBuild(cards, { id, title, theme = COMPS[id] }) {
   g.fillRect(0, 0, width, height);
   drawText(g, cards.length > 1 ? title : `${cards[0].name} · ${title}`, EXPORT_PAD, 44, exportFont(cards.length > 1 ? 26 : 16), "#fff", "left");
   cards.forEach((c, i) => drawCard(g, c, art, theme.cp, EXPORT_PAD + i * EXPORT_W, EXPORT_HEAD, cards.length > 1));
-  drawText(g, "dominiko.pages.dev", width - EXPORT_PAD, height - 14, exportFont(13, 400), "#c4c4ca", "right");
+  drawText(g, "dominiko.app", width - EXPORT_PAD, height - 14, exportFont(13, 400), "#c4c4ca", "right");
   return canvas;
 }
 // The image opens in a preview first. Nothing is downloaded until the visitor chooses Save: the browser's file dialog then lets them
@@ -6072,7 +6072,7 @@ async function renderCalc(until) {
   // How the plan was counted, which the panels can't say
   drawText(g, t(`Calibration mode ${calc.calibration ? "on" : "off"} · Missing Shards bought with Vouchers ${calc.useVouchers ? "yes" : "no"} · Tickets are spent first and BC covers any shortfall`), pad, tableEnd + 8, exportFont(11, 400), CALC_DIM, "left");
   drawText(g, t("Plan made on {date}", { date: shortDate(today) }), pad, tableEnd + 26, exportFont(11, 400), CALC_DIM, "left");
-  drawText(g, "dominiko.pages.dev/calculator", w - pad, height - 18, exportFont(13, 400), "#c4c4ca", "right");
+  drawText(g, "dominiko.app/calculator", w - pad, height - 18, exportFont(13, 400), "#c4c4ca", "right");
   return canvas;
 }
 async function exportCalc(button) {

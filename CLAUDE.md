@@ -1,6 +1,6 @@
 # Dominik
 
-Site de builds de Punishing: Gray Raven em HTML, CSS e JS puros, sem build e sem dependências em produção. Publicado em https://dominiko.pages.dev (Cloudflare Pages). `package.json` existe só para as ferramentas de desenvolvimento.
+Site de builds de Punishing: Gray Raven em HTML, CSS e JS puros, sem build e sem dependências em produção. Publicado em https://dominiko.app (Cloudflare Pages, domínio próprio; o endereço antigo `dominiko.pages.dev` manda os visitantes para lá com os dados do navegador, pelo `move.js`). `package.json` existe só para as ferramentas de desenvolvimento.
 
 Textos do site e comentários do código ficam em inglês. Mensagens das ferramentas em `tools/` ficam em português.
 

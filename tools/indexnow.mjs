@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const STAGE = join(ROOT, ".deploy");
 const STATE = join(ROOT, "tools", ".indexnow-sent.json");
-const SITE = "https://dominiko.pages.dev";
+const SITE = "https://dominiko.app";
 const dry = process.argv.includes("--dry");
 
 const keys = readdirSync(ROOT).filter(name => /^[0-9a-f]{32}\.txt$/.test(name));

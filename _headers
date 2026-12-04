@@ -7,7 +7,7 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
 
 # Every deploy also stays online at its own address (883abd19.dominiko.pages.dev): keep those copies out of search results.
-# The site itself, dominiko.pages.dev, has no part before the project name, so this rule doesn't match it
+# The old address, dominiko.pages.dev, has no part before the project name, so this rule doesn't match it (move.js sends its visitors to dominiko.app)
 https://:version.dominiko.pages.dev/*
   X-Robots-Tag: noindex
 

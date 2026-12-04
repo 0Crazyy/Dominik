@@ -4,4 +4,4 @@ Disallow: /admin
 Disallow: /account
 Disallow: /api/
 
-Sitemap: https://dominiko.pages.dev/sitemap.xml
+Sitemap: https://dominiko.app/sitemap.xml

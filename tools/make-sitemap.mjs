@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SITE = "https://dominiko.pages.dev";
+const SITE = "https://dominiko.app";
 const app = readFileSync(join(ROOT, "app.js"), "utf8");
 const { PAGES, CONSTRUCTS } = vm.runInNewContext(`${readFileSync(join(ROOT, "data/assets-data.js"), "utf8")}\n${app.slice(0, app.indexOf("const $ = (s, r = document)"))}\n;({ PAGES, CONSTRUCTS })`);
 // Same address as constructId in app.js
