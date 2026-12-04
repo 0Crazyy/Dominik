@@ -3037,7 +3037,7 @@ const TEAM_EFFECTS = {
       { kind: "passive", to: "self", text: "Extra DMG Bonus increases by 20%.", buffs: [{ stat: "Extra DMG Bonus", value: 20 }] },
       { kind: "passive", to: "team", text: "Elemental Resistance Reduction and Elemental DMG Bonus effects applied by team members are converted into All Elemental Resistance Reduction and All Elemental DMG Bonus effects, respectively.", buffs: [] },
       { kind: "active", to: "team", text: "When Chaos is in the team, if exactly one of the other members is a non-Nihil-type character, and is not an Attacker, Annihilator, or Vanguard, that character gains the Nihil’s Blessing effect: They are treated as a Nihil-type character, and all Elemental DMG they deal is converted into Nihil DMG.", buffs: [] },
-      { kind: "active", to: "team", text: "Their Base DMG efficiency against Equilibrium Field increases to 200%. 6 seconds after entry, that character enters Fading Wish State, reducing their DMG dealt by 40%. 10 seconds after entry, that character transitions into Dimming Mercy State, reducing their DMG dealt by 60%.", buffs: [] },
+      { kind: "active", to: "team", text: "Their Base DMG efficiency against Equilibrium Field increases to 200%. 6 seconds after entry, that character enters Fading Wish State, reducing their DMG dealt by 50%. 10 seconds after entry, that character transitions into Dimming Mercy State, reducing their DMG dealt by 70%.", buffs: [] },
       { kind: "active", to: "team", text: "Leaving the field clears these States.", buffs: [] }
     ],
     "Hanying: Solacetune": [

@@ -440,7 +440,7 @@ h2.grp::after{content:"";flex:1;height:1px;background:var(--line)}
 .res{display:grid;grid-auto-flow:column;grid-template-rows:auto auto auto;grid-template-columns:1fr 1fr;align-content:center;justify-items:center;gap:2px 4px;padding:calc(4*var(--u));background:#0000002b;font-size:calc(12*var(--u));font-weight:700}
 .res .slot{width:100%;max-width:calc(58*var(--u));aspect-ratio:1;background:#00000033;border:0}
 .res img{object-fit:contain}
-.res-name{max-width:100%;min-height:2.3em;font-size:calc(11*var(--u));font-weight:600;line-height:1.15;color:#d8e2ea;text-align:center;overflow-wrap:anywhere}
+.res-name{max-width:100%;min-height:2.3em;font-size:calc(11*var(--u));font-weight:600;line-height:1.15;color:#d8e2ea;text-align:center;overflow-wrap:normal;word-break:normal;hyphens:none}
 .ed-live .res-name{display:none}
 .kit{display:grid;grid-template-columns:1.2fr repeat(6,1fr);gap:calc(9*var(--u))}
 .slot{position:relative;display:grid;place-items:center;background:#0000004b;border:1px solid #ffffff30;color:#ffffff80;font-size:11px;overflow:hidden}

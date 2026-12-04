@@ -437,7 +437,11 @@ const WARZONE_SUPPORTS = {
 //   Naively, Norman; tabs "Boss Data" and "Boss Stats").
 // - stats, from the spreadsheet's "Boss Stats" tab (Ultimate): hp [Knight, Chaos, Hell]; def (flat DEF), res (Elemental
 //   Resistance, %), sa (Super Armor) and edr (Extra DMG Reduction), each one number or [Knight, Chaos, Hell]; start: the
-//   sheet's "Start Time" in seconds. null: the sheet doesn't have the boss.
+//   sheet's "Start Time" in seconds. null: the sheet doesn't have the boss. The Pseudo-Unwinged and Melinoe, which the sheet
+//   doesn't have yet, come from Ravenpedia (https://ravenpedia.pages.dev/#/bosses; its Res 2,000 is 20%), without a Start
+//   Time ("5.XX" there). Melinoe's Knight and Chaos HP there equal Overseer's, likely copied, so they are estimates instead
+//   (hpEstimate, "~" on the page): her Hell HP times the share the recent bosses keep (Madam Monzano to The Pseudo-Unwinged:
+//   Knight 13.79M and Chaos 20.69M of a 30M Hell, 45.97% and 68.97%), asked by the site's owner on 2026-12-04.
 // The spreadsheet's groups (α, β, γ) are left out: the game no longer has them.
 // art: file name in assets/modes/phantom-pain-cage/bosses/ (the Codex portraits, glb/image/uifubenbosssingle/bosssingletab<n> on Huaxu)
 // note: a line under the card, for a boss not yet in the game (Margaret: unofficial translation of the CN test server
@@ -457,11 +461,10 @@ const PPC_BOSSES = {
   checked: "2026-12-03",
   pool: "2026-12-03",
   source: "https://docs.google.com/spreadsheets/d/16z8o9xw3NUhSAymJIRtsWyQsxqEndpgYS4OCb1GYyAQ",
-  wiki: "https://grayravens.com/wiki/Phantom_Pain_Cage/Bosses",
-  list: [
+  wiki: "https://grayravens.com/wiki/Phantom_Pain_Cage/Bosses",  list: [
     { name: "Margaret", art: "Margaret", weakness: "Nihil", affix: "Steady-State Dissociation", trait: "Margaret enters the battle in a steady state she has constructed. Based on this trait, Nihil DMG received is increased significantly.", effect: null, stats: null, note: "Coming in the next patch. Unofficial translation of the CN test server text; the English name and trait may change." },
-    { name: "The Pseudo-Unwinged", art: "The Pseudo-Unwinged", weakness: "Ice", affix: "Frost", trait: "The phenomenon of freezing expansion will occur at low temperatures. Ice DMG received is increased significantly.", effect: null, stats: null },
-    { name: "Melinoe", art: "Melinoe", weakness: "Dark", affix: "Corrosion", trait: "The internal structure has been corroded by excessively stored radiant energy. Dark DMG received is increased significantly.", effect: null, stats: null },
+    { name: "The Pseudo-Unwinged", art: "The Pseudo-Unwinged", weakness: "Ice", affix: "Frost", trait: "The phenomenon of freezing expansion will occur at low temperatures. Ice DMG received is increased significantly.", effect: null, stats: { hp: [19200000, 28900000, 42000000], def: 1500, res: 20, sa: 0, edr: 0, start: null } },
+    { name: "Melinoe", art: "Melinoe", weakness: "Dark", affix: "Corrosion", trait: "The internal structure has been corroded by excessively stored radiant energy. Dark DMG received is increased significantly.", effect: null, stats: { hp: [17467000, 26207000, 38000000], hpEstimate: [true, true, false], def: 1500, res: 20, sa: 0, edr: 0, start: null } },
     { name: "Overseer", art: "Overseer", weakness: "Lightning", affix: "Electrode", trait: "Electric shocks will overload the circuits and thus cause paralysis. Lightning DMG received is increased significantly.", effect: "Final Lightning DMG is doubled.", stats: { hp: [15230080, 23500000, 34363001], def: 1500, res: 20, sa: 0, edr: 0, start: 5.25 } },
     { name: "Chiko", art: "Chiko", weakness: "Physical", affix: "Frail", trait: "Cannot resist physical impacts after the structure is weakened. Physical DMG received is increased significantly.", effect: "Final Physical DMG is doubled.", stats: { hp: [13790000, 20690000, 30000000], def: 1500, res: 20, sa: 0, edr: 0, start: 5.15 } },
     { name: "Ephialtes", art: "Ephialtes", weakness: "Dark", affix: "Corrosion", trait: "The internal structure has been corroded by excessively stored radiant energy. Dark DMG received is increased significantly.", effect: "Final Dark DMG is doubled.", stats: { hp: [16092000, 24138000, 35000000], def: 1500, res: 20, sa: 0, edr: 0, start: 5.19 } },

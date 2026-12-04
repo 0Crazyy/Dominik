@@ -89,6 +89,11 @@ function fortnightPay(mode, from, to) {
   return total;
 }
 // Where each currency sits in a patch tab. Column M is left out: the planner does not use it
+// Rows of a patch tab that are permanent content: the story, Journal of Promise, Character Challenge and Celica's Class.
+// They stay out of the patch total (see patchIncome). Not here: Simulated Battlefield, always a limited event with an end
+// date, and the Tactical Assessment manual, which the calculator already counts by level (basicIntel in app.js)
+const PERMANENT = /^(Story|Journal of Promise|Character Challenge|Celica's Class)/i;
+const BASIC_INTEL = /^Tactical Ass/i;
 const TAB_COLUMNS = { bc: 6, limited: 8, construct: 10, weapon: 14, cub: 16, voucher: 18, shard: 20 };
 // The first "Modes" block of a patch tab lists what repeats: rows starting with "Daily" are dailies, Norman Revival Plan and
 // Clash Reflection go to "fortnightly", and the rest are weeklies.
@@ -123,26 +128,51 @@ async function patchIncome({ patch, start, end, gains }) {
       income.gains[key] += (income.fortnightly[mode.key][key] || 0) - (sheet[key] || 0);
     }
   }
-  // Below that block come the events. Only the ones with an end date inside the patch are kept (see below for the ones that last
+  // Below that block come the events. Rows with an end date are kept, even one after the patch ends (Time Trace runs into the next patch). Permanent rows have no end date (see below for the ones that last
   // all of it): an event with no end date, or with an end before its start, counts until the end too
   const total = lines.findIndex(line => line[1]?.startsWith("All Tickets TOTAL"));
+  // Permanent content is paid once and stays
+  // available, so it is taken out of the patch total: the planner counts only what a patch adds with a deadline.
+  // Compensation is not permanent, it stays in the total
+  const removed = {}, names = [];
+  const takeOut = line => {
+    const own = {};
+    names.push([line[1].trim(), own]);
+    for (const [key, column] of Object.entries(TAB_COLUMNS)) {
+      if (!/^\d[\d.]*$/.test(line[column] || "")) continue;
+      const amount = own[key] = number(line[column]);
+      income.gains[key] -= amount;
+      removed[key] = (removed[key] || 0) + amount;
+    }
+  };
   for (const line of lines.slice(last + 1, total)) {
     // Compensation repays a problem of that patch, so the forecast can't expect it again
-    if (/Compensation|Letter to Commandant/i.test(line[1] || "")) {
+    const compensation = /Compensation|Letter to Commandant/i.test(line[1] || "");
+    if (compensation) {
       for (const [key, column] of Object.entries(TAB_COLUMNS)) {
         if (line[column]) income.oneOff[key] = (income.oneOff[key] || 0) + number(line[column]);
       }
     }
-    if (!/^\d\d\/\d\d\/\d\d$/.test(line[5] || "")) continue;
+    if (!/^\d\d\/\d\d\/\d\d$/.test(line[5] || "")) {
+      // A row with no end date is permanent only when it is one of these: the others are limited events the sheet left undated
+      if (PERMANENT.test(line[1]?.trim() || "")) takeOut(line);
+      continue;
+    }
     const eventEnd = date(line[5]);
-    if (eventEnd > end || eventEnd < date(line[4])) continue;
+    if (eventEnd < date(line[4])) continue;
     const gains = {};
     for (const [key, column] of Object.entries(TAB_COLUMNS)) if (line[column]) gains[key] = number(line[column]);
-    // An event that lasts the whole patch is still a limited event (Dreamhouse Tycoon) unless it is permanent content: a row
-    // that pays only Black Cards (Simulated Battlefield) or the Tactical Assessment manual
-    if (eventEnd === end && (Object.keys(gains).every(key => key === "bc") || /^Tactical Ass/i.test(line[1].trim()))) continue;
+    // An event that lasts the whole patch is still a limited event (Dreamhouse Tycoon) unless it only pays Black Cards or is the
+    // Tactical Assessment manual: those are not listed as events, and only what PERMANENT names leaves the total
+    if (eventEnd === end && (Object.keys(gains).every(key => key === "bc") || BASIC_INTEL.test(line[1].trim()))) {
+      if (PERMANENT.test(line[1].trim())) takeOut(line);
+      continue;
+    }
     income.events.push({ name: line[1].trim(), end: eventEnd, gains });
   }
+  for (const key in income.gains) income.gains[key] = Math.max(0, income.gains[key]);
+  if (Object.keys(removed).length) console.log([`${patch}: fora do total (permanente) ${JSON.stringify(removed)}`,
+    ...names.map(([name, own]) => `  ${name} ${JSON.stringify(own)}`)].join("\n"));
   return income;
 }
 

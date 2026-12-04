@@ -1014,7 +1014,8 @@ function costTags(b) {
   const { cost } = b, day = lastActive(b), patch = patchOn(day), version = patch && PATCH_VERSIONS[patch.patch], collab = collabNames(cost);
   const when = patch && t(b.updated && day === b.updated ? "Updated in {patch}" : "Posted in {patch}", { patch: patch.patch });
   const bcTip = [t("Black Cards to own this team at the banners' worst case (pity), after the free shop shards:"), ...costLines(cost),
-    ...cost.voucher.length ? [t("Some rank-ups can be bought with Trade Vouchers instead: see the team's page.")] : [],
+    ...cost.voucher.length ? [t(cost.voucher.some(f => f.whole) ? "Some frames can be bought with Trade Vouchers instead: see the team's page."
+      : "Some rank-ups can be bought with Trade Vouchers instead: see the team's page.")] : [],
     ...collab.length ? [`† ${collabNote(collab)}`] : []].join("\n");
   return `${version ? `<i class="tag-ver" style="--h:${versionHue(patch)}"${when ? ` title="${esc(when)}"` : ""}>${esc(version)}</i>` : ""}`
     + `<i class="tag-cost tag-bc" title="${esc(bcTip)}">${amount(cost.bc)} BC${cost.voucher.length ? "*" : ""}${collab.length ? "†" : ""}</i>`
@@ -1029,15 +1030,32 @@ function buildCost(v) {
   // name: the currency, shown only by its icon (alt text) and its hover text
   const item = (icon, html, tip = "", name = "") => `<span class="bcost-item"${tip ? ` title="${esc(tip)}"` : ""}>${pic(icon, `alt="${esc(name)}"`)}${html}</span>`;
   const when = patch && t(v.updated && day === v.updated ? "Updated in {patch}" : "Posted in {patch}", { patch: patch.patch });
-  const shards = cost.voucher.reduce((sum, f) => sum + f.voucher, 0), saved = cost.voucher.reduce((sum, f) => sum + f.rankBc, 0);
+  // A Leap frame is bought whole with vouchers (first copy too); the other Voucher Shop frames only their rank-ups (edFrameCost)
+  const shards = cost.voucher.reduce((sum, f) => sum + f.voucher, 0), saved = cost.voucher.reduce((sum, f) => sum + (f.voucherBc ?? f.rankBc), 0);
+  const names = list => list.map(f => f.name).join(", "), whole = cost.voucher.filter(f => f.whole), ranks = cost.voucher.filter(f => !f.whole);
   const bcTip = [t("Black Cards to own this team at the banners' worst case (pity), after the free shop shards:"), ...costLines(cost),
-    ...shards ? [t("The lower value buys the rank-ups of {names} with Trade Vouchers instead.", { names: cost.voucher.map(f => f.name).join(", ") })] : []].join("\n");
-  const voucherTip = t("{n} Inver-Shards from the Voucher Shop: {promo} Trade Vouchers at the monthly discount ({per} a month), {regular} at the regular price.", {
-    n: amount(shards), promo: amount(shards * ED_VOUCHER.promo), per: ED_VOUCHER.promoPerMonth, regular: amount(shards * ED_VOUCHER.regular) });
+    ...whole.length ? [t("The lower value buys {names} with Trade Vouchers instead, first copy included.", { names: names(whole) })] : [],
+    ...ranks.length ? [t("The lower value buys the rank-ups of {names} with Trade Vouchers instead.", { names: names(ranks) })] : []].join("\n");
+  // Each end of a range has its own hover text, saying where that number comes from
+  const value = (html, tip) => `<span class="bcost-val" title="${esc(tip)}">${html}</span>`;
+  // What each Voucher Shop frame takes: shards to unlock it (Leap frames) and its rank-up shards
+  const shardLines = cost.voucher.map(f => f.whole
+    ? t("{name} {rank}: {unlock} Inver-Shards to unlock + {ranks} for the ranks = {n}", { name: f.name, rank: f.rank, unlock: ED_UNLOCK_SHARDS.S, ranks: f.shards, n: f.voucher })
+    : t("{name} {rank}: {n} Inver-Shards for the ranks", { name: f.name, rank: f.rank, n: f.voucher }));
+  const bcMaxTip = [t("All from the banners at the worst case (pity), after the free shop shards:"), ...costLines(cost)].join("\n");
+  const bcMinTip = [t("With Trade Vouchers in place of these Black Cards ({max} − {saved} BC):", { max: amount(cost.bc), saved: amount(saved) }),
+    ...cost.voucher.map(f => `${f.name} ${f.rank}: −${amount(f.voucherBc ?? f.rankBc)} BC (${f.whole ? t("the whole frame") : t("the rank-ups")})`),
+    t("The rest still comes from the banners.")].join("\n");
+  const months = Math.ceil(shards / ED_VOUCHER.promoPerMonth);
+  const promoTip = [t("{n} Inver-Shards × {price} Trade Vouchers, the monthly discount. Only {per} a month are discounted, so this takes {months} months.", {
+    n: amount(shards), price: amount(ED_VOUCHER.promo), per: ED_VOUCHER.promoPerMonth, months }), ...shardLines].join("\n");
+  const regularTip = [t("{n} Inver-Shards × {price} Trade Vouchers, the regular price, all at once.", { n: amount(shards), price: amount(ED_VOUCHER.regular) }), ...shardLines].join("\n");
   return `<p class="bcost">${patch ? item("assets/icons/game/book.png",
       `<a href="/patch-history#gl-${esc(patch.start)}"${when ? ` title="${esc(when)}"` : ""}>${esc(patchLabel(patch))}</a>`) : ""}`
-    + item(`${CALC_ART}/black-card.png`, `${shards ? `${amount(cost.bc - saved)}–` : ""}${amount(cost.bc)}`, bcTip, t("Black Cards"))
-    + (shards ? item(`${CALC_ART}/voucher.png`, `${amount(shards * ED_VOUCHER.promo)}–${amount(shards * ED_VOUCHER.regular)}`, voucherTip, t("Trade Vouchers")) : "")
+    + item(`${CALC_ART}/black-card.png`, shards ? `${value(amount(cost.bc - saved), bcMinTip)}–${value(amount(cost.bc), bcMaxTip)}` : amount(cost.bc),
+      shards ? "" : bcTip, t("Black Cards"))
+    + (shards ? item(`${CALC_ART}/voucher.png`, `${value(amount(shards * ED_VOUCHER.promo), promoTip)}–${value(amount(shards * ED_VOUCHER.regular), regularTip)}`,
+      "", t("Trade Vouchers")) : "")
     + item("assets/icons/weapon-resonance-material.png", amount(cost.resonances), t("Weapon resonance slots filled on the team's 6★ weapons"), t("Weapon Resonances"))
     + (collabNames(cost).length ? `<span class="bcost-collab">${esc(collabNote(collabNames(cost)))}</span>` : "") + "</p>";
 }
@@ -1659,7 +1677,7 @@ function classesPage() {
     const text = t(skill[2]), kind = hasMarks(skill[2]) ? "" : "plain";
     if (name !== "Observer") return `<div class="cls-mech"><h3>${t("Mechanic")}</h3>${describe(text, kind)}</div>`;
     // Observer: one block per role, with that role's class icon(s). Lines that name no role follow the role above them
-    const icons = list => `<span class="cls-roles">${list.map(r => `<span class="chip-icon" title="${esc(r)}">${filterIcon("Class", r)}</span>`).join("")}</span>`;
+    const icons = list => `<span class="cls-roles">${list.map(r => `<span class="chip-icon" title="${esc(t(r))}">${filterIcon("Class", r)}</span>`).join("")}</span>`;
     const roles = line => {
       const plain = unmark(line);
       if (/^When there['’]s only one [\w/ ]+ on the team/.test(plain)) return ["Support", "Amplifier", "Overlinker"].filter(r => plain.includes(r));
@@ -1813,7 +1831,7 @@ const creditsPage = () => `<div class="credits-page"><h1>${t("Credits")}</h1><p 
       <p class="contact-label">Discord</p>
       <div class="contact-name"><span class="credit-art big">${pic("assets/credits/crazy117.png")}</span><strong>crazy117</strong><button class="tool" data-copy="crazy117">${t("Copy")}</button></div>
       <p class="contact-label contact-gap">Email</p>
-      <div class="contact-name"><strong class="contact-mail"><a href="mailto:info.dominik@proton.me">info.dominik@proton.me</a></strong><button class="tool" data-copy="info.dominik@proton.me">${t("Copy")}</button></div>
+      <div class="contact-name"><strong class="contact-mail"><a href="mailto:info@dominiko.app">info@dominiko.app</a></strong><button class="tool" data-copy="info@dominiko.app">${t("Copy")}</button></div>
       <div class="contact-links">
         <a class="tool contact-kofi" href="${DISCORD_INVITE}" target="_blank" rel="noopener noreferrer">${pic("assets/credits/discord.png")}${t("Join the Discord server")}</a>
         <a class="tool contact-kofi icon-only" href="${KOFI}" target="_blank" rel="noopener noreferrer" aria-label="${t("Support me on Ko-fi")}" title="${t("Support me on Ko-fi")}">${pic("assets/credits/kofi.png")}</a>
@@ -1833,7 +1851,7 @@ const siteFooter = () => {
   const out = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
   return `<footer class="site-foot">
   <div class="foot-row"><a class="foot-logo" href="/">${pic("assets/logo.webp")}<span>Dominik</span></a>
-    <div class="foot-links">${out(DISCORD_INVITE, "Discord")}${out(KOFI, "Ko-fi")}<a href="/credits">${t("Credits")}</a><a href="mailto:info.dominik@proton.me">${t("Contact")}</a><a href="/privacy">${t("Privacy")}</a></div></div>
+    <div class="foot-links">${out(DISCORD_INVITE, "Discord")}${out(KOFI, "Ko-fi")}<a href="/credits">${t("Credits")}</a><a href="mailto:info@dominiko.app">${t("Contact")}</a><a href="/privacy">${t("Privacy")}</a></div></div>
   <p class="legal">© ${new Date().getFullYear()} Dominik. ${t("Dominik is an independent, unofficial project and is not affiliated with Kuro Games. Punishing: Gray Raven and its characters and art belong to their respective owners.")}</p></footer>`;
 };
 
@@ -2315,16 +2333,23 @@ function boughtDaysLeft(date, days, today) {
   return Math.max(0, Math.min(dayNumber(date), dayNumber(today)) + days - dayNumber(today));
 }
 // Each patch starts with what the one before it left. Copies of the same daily pass run one after the other, and what doesn't fit moves on.
-// A daily pass bought before today runs first
+// In the patch running now, the first copy of a daily pass is the one bought on the day typed in, and only its days left count
 function calcRun() {
   const today = calcToday(), patches = calcPlan();
   let balance = Object.fromEntries(CURRENCIES.map(({ key }) => [key, calc.balance[key] || 0]));
   // Pulls already made in each banner, used up by the first copies planned
   // Pulls already made in each banner at this point of the plan, by spending key
   const credit = Object.fromEntries(BANNER_SPENDING.map(({ key }) => [key, 0]));
-  const queued = Object.fromEntries(DAILY_PASSES.map(({ key, days }) => [key, boughtDaysLeft(calc.owned[key], days, today)]));
+  const queued = Object.fromEntries(DAILY_PASSES.map(({ key }) => [key, 0]));
   return patches.map(patch => {
     const plan = { ...calc.plans[calcId(patch)] }, passDays = {}, passLeft = {}, extra = {}, level = levelOf(patch);
+    // In the patch running now, the first copy of a daily pass is the one bought on the day typed in: it was paid before today,
+    // so it costs nothing here and only its remaining days count. The other copies run after it
+    if (patchTime(patch, today)) for (const { key, days } of DAILY_PASSES) {
+      if (!plan[key] || !/^\d{4}-\d{2}-\d{2}$/.test(calc.owned[key] || "")) continue;
+      queued[key] = boughtDaysLeft(calc.owned[key], days, today);
+      plan[key]--;
+    }
     // A paid tier bought in a patch only pays the levels above the one reached by then
     if (level && !patch.collab) for (const { key, intel } of INTEL_PASSES) {
       if (!plan[key]) continue;
@@ -2412,8 +2437,8 @@ function patchCard(patch, today, picked) {
     const control = intel ? `<input type="checkbox" data-state="${key}"${plan[key] ? " checked" : ""} aria-label="${esc(name)}">`
       : max > 1 ? `<select data-plan="${key}" aria-label="${esc(name)}">${Array.from({ length: max + 1 }, (_, n) => `<option${n === (plan[key] || 0) ? " selected" : ""}>${n}</option>`).join("")}</select>`
         : `<input type="checkbox" data-plan="${key}"${plan[key] ? " checked" : ""} aria-label="${esc(name)}">`;
-    // A daily pass bought before today: its day is the same in every card, since its remaining days run before any copy planned
-    const bought = DAILY_PASSES.some(p => p.key === key)
+    // A daily pass: the day the first copy was bought, asked only in the patch running now (it is the first copy of that card)
+    const bought = time && DAILY_PASSES.some(p => p.key === key)
       ? `<span class="calc-pass-own">${t("Already bought on")}<input type="date" data-own="${key}" max="${today}" value="${esc(calc.owned[key] || "")}" aria-label="${esc(t("{name}: day it was bought", { name }))}"></span>` : "";
     return `<label class="calc-pass${intel ? " intel" : ""}">${calcIcon(art)}<span class="calc-pass-tx"><b title="${esc(name)}">${esc(pass.short || name)} <small>${rc} RC${max > 1 ? t(" each") : ""}</small></b>${passLegend(pass)}</span>${control}${bought}</label>`;
   }).join("");
@@ -2545,6 +2570,14 @@ function ownedBox(now) {
   return `<p class="calc-label">${t("Already done this round")}</p>
     <div class="calc-owned"><div class="calc-own-checks">${modes.map(round).join("")}</div></div>`;
 }
+// Events of earlier patches that are still running when this one starts (Time Trace spans two patches). They keep the id of the
+// patch whose sheet pays them, so ticking one here or there is the same mark, and only that patch's income changes
+function carriedEvents(patch, patches) {
+  const own = new Set(patchEvents(patch).map(event => event.name.trim().toLowerCase()));
+  return patches.filter(p => !p.collab && !p.forecast && p.start < patch.start).flatMap(p => patchEvents(p)
+    .filter(event => event.end > p.end && event.end >= patch.start && !own.has(event.name.trim().toLowerCase()))
+    .map(event => ({ ...event, carried: calcId(p) })));
+}
 // The menu behind the "Events List" button: the timed events of each patch, to tick the ones already done
 function eventsMenu(patches) {
   const gainChips = gains => CURRENCIES.filter(c => gains[c.key]).map(c => `<span class="calc-ev-gain" title="${esc(coinTip(c))}">${calcIcon(c.art)}${amount(gains[c.key])}</span>`).join("");
@@ -2553,9 +2586,9 @@ function eventsMenu(patches) {
   const toggle = (event, set, label, tip) => ended(event)
     ? `<button type="button" data-ev-set="${set}" disabled aria-pressed="false" title="${t("This event has ended: its rewards are already out of the count")}">${label}</button>`
     : `<button type="button" data-event="${esc(event.id)}" data-ev-set="${set}" title="${tip}" aria-pressed="${calc.doneEvents[event.id] === (set === "skip" ? "skip" : true)}">${label}</button>`;
-  const row = event => `<div class="calc-ev${ended(event) ? " ended" : ""}"><span>${esc(event.name)}<small>${t(ended(event) ? "Ended {date}" : "Ends {date}", { date: esc(event.end) })}</small></span><span class="calc-ev-gains">${gainChips(event.gains)}</span><span class="calc-ev-state" role="group" aria-label="${esc(event.name)}">${toggle(event, "done", t("Done"), t("Already did it"))}${toggle(event, "skip", t("Skip"), t("Won't do it"))}</span></div>`;
+  const row = event => `<div class="calc-ev${ended(event) ? " ended" : ""}${event.carried ? " carried" : ""}"><span>${esc(event.name)}<small>${t(ended(event) ? "Ended {date}" : "Ends {date}", { date: esc(event.end) })}${event.carried ? ` · ${t("from {patch}", { patch: esc(event.carried) })}` : ""}</small></span><span class="calc-ev-gains">${gainChips(event.gains)}</span><span class="calc-ev-state" role="group" aria-label="${esc(event.name)}">${toggle(event, "done", t("Done"), t("Already did it"))}${toggle(event, "skip", t("Skip"), t("Won't do it"))}</span></div>`;
   const group = (title, events) => events.length ? `<p class="calc-ev-group">${title}</p>${events.map(row).join("")}` : "";
-  const sections = patches.filter(p => !p.collab && !p.forecast).map(p => ({ patch: p, events: patchEvents(p) })).filter(s => s.events.length);
+  const sections = patches.filter(p => !p.collab && !p.forecast).map(p => ({ patch: p, events: [...patchEvents(p), ...carriedEvents(p, patches)] })).filter(s => s.events.length);
   return `<dialog class="calc-events" id="calcEvents" aria-label="${t("Events List")}">
     <div class="calc-ev-head"><h2>${t("Events List")}</h2><button class="tool" type="button" data-events-close aria-label="${t("Close")}">✕</button></div>
     <p class="calc-hint">${strong(t("Mark each timed event as **Done** or **Skip** (you won't do it). Either way its rewards are taken out of that patch, so they aren't counted twice. The list follows the spreadsheet, so new, changed and removed events show up after each update."))}</p>
@@ -2569,7 +2602,7 @@ function eventsMenu(patches) {
 function syncEvents() {
   const marked = {};
   document.querySelectorAll("#calcEvents [data-ev-patch]").forEach(section => {
-    const rows = [...section.querySelectorAll(".calc-ev:not(.ended)")], mark = row => calc.doneEvents[row.querySelector("[data-event]").dataset.event];
+    const rows = [...section.querySelectorAll(".calc-ev:not(.ended):not(.carried)")], mark = row => calc.doneEvents[row.querySelector("[data-event]").dataset.event];
     const done = rows.filter(row => mark(row) === true).length, skipped = rows.filter(row => mark(row) === "skip").length;
     marked[section.dataset.evPatch] = done + skipped;
     section.querySelectorAll("[data-ev-set][data-event]").forEach(button => button.setAttribute("aria-pressed", calc.doneEvents[button.dataset.event] === (button.dataset.evSet === "skip" ? "skip" : true)));
@@ -2630,7 +2663,7 @@ function calculatorPage() {
         ${calcMore("How it's calculated", `<section class="calc-card">${calcNotes([
           ["Worst-case costs", t("A frame counts as 60/60 pulls (15,000) and a weapon as 30/30 (7,500). Its rank, S or A, comes from the spreadsheet, or from the forecast for later patches.")],
           ["Current patch", t("Dailies shrink with the days left, weeklies with the Monday resets left, Norman Revival Plan and Clash Reflection with their own resets left (every other Thursday, taking turns), and timed events leave after their last day. Today's dailies and running events count in full, even if you already collected them. Every reset happens at 05:00 UTC.")],
-          ["Daily passes", t(`Monthly Pass A and C and the Weapon Resonance bundle pay part when bought and the rest once a day for 30 days. A second copy of the same pass adds 30 more days, not more per day. Days that don't fit move to the next patch. Serum and other rewards the calculator doesn't track are left out.`)],
+          ["Daily passes", t(`Monthly Pass A and C and the Weapon Resonance bundle pay part when bought and the rest once a day for 30 days. A second copy of the same pass adds 30 more days, not more per day. Days that don't fit move to the next patch. Serum and other rewards the calculator doesn't track are left out.`) + " " + t("In the patch running now, \"Already bought on\" is the day the first copy was bought: it costs nothing here and only its days left count.")],
           ["Tactical Assessment", t(`Basic Intel is free and counts in every patch. Encrypted and Top-Secret Pass pay their rewards over levels 1 to {top}. Type the level you have reached in each patch's card: Basic Intel and a pass bought in that patch pay only the levels above it, so use 0 for a patch you start from scratch.`, { top: INTEL_TOP })],
           ["Already bought", t("A daily pass bought before today pays only its days still to come, and they run before any copy planned now: set the day in its row in the first patch card. A round of Warzone, Phantom Pain Cage, Norman Revival Plan or Clash Reflection that already reset can still be played, so it counts as income left until you tick it as done. A Warzone round ticked as done still counts its rank reward, which arrives only when it closes on Sunday at 18:00 UTC; from then on the round leaves the income, done or not.")],
           ["Patch income", t("Only the highest difficulty of each mode counts.")],
@@ -3212,13 +3245,17 @@ const PPC_ART = "assets/modes/phantom-pain-cage";
 const ppcNum = n => n.toLocaleString(loc("en-US"));
 // A boss's stats from the spreadsheet: one value, or one per difficulty (Knight · Chaos · Hell). HP in millions or thousands
 const ppcShort = n => n >= 1e6 ? `${(n / 1e6).toLocaleString(loc("en-US"), { maximumFractionDigits: 1 })}M` : `${Math.round(n / 1e3).toLocaleString(loc("en-US"))}K`;
-const ppcStat = (v, fmt = ppcNum) => Array.isArray(v) ? v.map(fmt).join(" · ") : fmt(v);
+// A value no source confirms is null: "?"
+const ppcStat = (v, fmt = ppcNum) => (Array.isArray(v) ? v : [v]).map(n => n == null ? "?" : fmt(n)).join(" · ");
 function ppcStats(st) {
   if (!st) return "";
   const row = (label, value, tip) => `<div title="${esc(t(tip))}"><dt>${t(label)}</dt><dd>${value}</dd></div>`;
   const per = "Knight · Chaos · Hell";
-  return `<dl class="ppc-stats">${row("HP", ppcStat(st.hp, ppcShort), per)}${row("DEF", ppcStat(st.def), "Flat DEF")}${row("Res", ppcStat(st.res, n => `${ppcNum(n)}%`), "Elemental Resistance")}
-    ${st.sa ? row("Armor", ppcStat(st.sa, ppcShort), `${t("Super Armor")}: ${ppcStat(st.sa)}`) : ""}${st.edr ? row("EDR", ppcStat(st.edr), "Extra DMG Reduction") : ""}${row("Start", `${ppcNum(st.start)}s`, "The spreadsheet's Start Time")}</dl>`;
+  // hpEstimate: a difficulty no source gives, worked out from the share of the Hell HP the other bosses keep
+  const hp = st.hpEstimate ? st.hp.map((n, i) => n == null ? "?" : `${st.hpEstimate[i] ? "~" : ""}${ppcShort(n)}`).join(" · ") : ppcStat(st.hp, ppcShort);
+  const hpTip = st.hpEstimate ? `${t(per)}. ${t("~: an estimate from the share of the Hell HP the recent bosses keep; no source gives it yet.")}` : per;
+  return `<dl class="ppc-stats">${row("HP", hp, hpTip)}${row("DEF", ppcStat(st.def), "Flat DEF")}${row("Res", ppcStat(st.res, n => `${ppcNum(n)}%`), "Elemental Resistance")}
+    ${st.sa ? row("Armor", ppcStat(st.sa, ppcShort), `${t("Super Armor")}: ${ppcStat(st.sa)}`) : ""}${st.edr ? row("EDR", ppcStat(st.edr), "Extra DMG Reduction") : ""}${row("Start", st.start == null ? "?" : `${ppcNum(st.start)}s`, "The spreadsheet's Start Time")}</dl>`;
 }
 // A Boss Codex card: the game's portrait, then name, weakness, the Trait (its name and text), what it does in numbers, and the stats
 function ppcCard(b) {
@@ -4373,7 +4410,7 @@ const PRIVACY = [
   ]]
 ];
 function privacyPage() {
-  const links = { mail: `<a href="mailto:info.dominik@proton.me">info.dominik@proton.me</a>`, credits: `<a href="/credits">${t("Credits")}</a>`, account: `<a href="/account">${t("Account")}</a>`, updates: `<a href="/updates">${t("Updates")}</a>` };
+  const links = { mail: `<a href="mailto:info@dominiko.app">info@dominiko.app</a>`, credits: `<a href="/credits">${t("Credits")}</a>`, account: `<a href="/account">${t("Account")}</a>`, updates: `<a href="/updates">${t("Updates")}</a>` };
   return `<div class="privacy-page"><h1>${t("Privacy")}</h1>
     <p class="sub">${t("How Dominik handles your data, under Brazil's LGPD, the EU's GDPR, US state laws and similar laws.")}</p>
     ${PRIVACY.map(([title, paragraphs]) => `<section><h2>${t(title)}</h2>${paragraphs.map(text => `<p>${t(text, links)}</p>`).join("")}</section>`).join("")}
@@ -4473,7 +4510,7 @@ function forecastNote(group, role) {
   if (r.confirmed) return `<small class="tl-next ok" title="${esc(t("Confirmed: {name} comes out {date}, in {n} days", { name: r.next.name, date: longDate(r.next.date), n: amount(left) }))}">${t("Next: {date}", { date: monthYear(r.next.date) })}</small>`;
   const text = left > 0 ? t("Next ≈ {date}", { date: monthYear(new Date(r.expected * 864e5).toISOString().slice(0, 10)) }) : t("Replacement overdue");
   const tip = left > 0 ? t("in about {n} days", { n: amount(left) }) : t("{n} days past the class average", { n: amount(-left) });
-  return `<small class="tl-next${left > 0 ? "" : " late"}" title="${esc(t("Estimate: {name} released + average {role} line life ({n} days), {tip}", { name: r.name, role, n: amount(Math.round(r.average)), tip }))}">${text}</small>`;
+  return `<small class="tl-next${left > 0 ? "" : " late"}" title="${esc(t("Estimate: {name} released + average {role} line life ({n} days), {tip}", { name: r.name, role: t(role), n: amount(Math.round(r.average)), tip }))}">${text}</small>`;
 }
 const reignHref = name => CONSTRUCTS[name] ? ` href="${characterHref(name)}"` : "";
 // What the page shows after the filters. The numbers at the top always use every character
@@ -4501,7 +4538,7 @@ const TL_EVENTS = [
 ];
 function timelineMarks(view) {
   const frames = tlFrames(view);
-  const debuts = TL_ROLES.filter(role => frames.some(c => c.role === role)).map(role => ({ date: frames.find(c => c.role === role).date, text: t("{role} debut", { role }) })).filter(mark => mark.date > frames[0].date);
+  const debuts = TL_ROLES.filter(role => frames.some(c => c.role === role)).map(role => ({ date: frames.find(c => c.role === role).date, text: t("{role} debut", { role: t(role) }) })).filter(mark => mark.date > frames[0].date);
   const events = TL_EVENTS.filter(([, , , field]) => field === "vanguards" ? timelineVanguards : !field || field === view.field).map(([cn, gl, label]) => {
     const [text, effect] = label.split("|");
     return { date: timelineServer === "global" ? gl : cn, text: t(text, { effect }) };
@@ -4528,7 +4565,7 @@ function timelineChart(view) {
     return r.next && r.next.role !== r.role && rows > 0 ? `<b class="tl-link" style="left:${at(dayNumber(r.next.date))}%;height:${rows * TL_ROW - 36}px"></b>` : "";
   };
   const leap = r => r.leap ? `<i class="tl-leap${r.leap > calcToday() ? " soon" : ""}" style="left:${at(dayNumber(r.leap))}%"${tipAttr(`${r.name} · Leap`, leapNote(r))}></i>` : "";
-  const lane = ({ role, reigns }, row, lanes, group) => `<div class="tl-row"><span class="tl-role">${row && roleLine(role).includes(lanes[row - 1].role) ? "<em>↳</em>" : ""}<span>${pic(roleArt(role))}</span><span class="tl-rname">${esc(role)}${forecastNote(group, role)}</span></span><div class="tl-track">${lines}${reigns.map(r => link(r, row, lanes)).join("")}${reigns.map(reign).join("")}${reigns.map(leap).join("")}</div></div>`;
+  const lane = ({ role, reigns }, row, lanes, group) => `<div class="tl-row"><span class="tl-role">${row && roleLine(role).includes(lanes[row - 1].role) ? "<em>↳</em>" : ""}<span>${pic(roleArt(role))}</span><span class="tl-rname">${esc(t(role))}${forecastNote(group, role)}</span></span><div class="tl-track">${lines}${reigns.map(r => link(r, row, lanes)).join("")}${reigns.map(reign).join("")}${reigns.map(leap).join("")}</div></div>`;
   return `<div class="tl-scroll${timelineZoom > 1 ? " zoomed" : ""}"><div class="tl-chart" style="--z:${timelineZoom}">
     <div class="tl-row tl-years"><span></span><div class="tl-track">${months.map(m => `<b class="mo" style="left:${at(m.day)}%">${TL_MONTHS[m.month]}</b>`).join("")}${years.map(year => `<b style="left:${at(dayNumber(`${year}-01-01`))}%">${year}</b>`).join("")}</div></div>
     <div class="tl-row tl-marks"><span></span><div class="tl-track">${marks.map((mark, i) => `<b class="${i % 2 ? "low" : ""}" style="left:${at(dayNumber(mark.date))}%"${tipAttr(mark.text, monthYear(mark.date))}>${esc(mark.text)}</b>`).join("")}</div></div>
@@ -4658,21 +4695,21 @@ function timelineBody() {
     return { ...row, every, latest, expected, confirmed: latest && latest.start > today ? latest : null };
   });
   const releaseRow = row => {
-    if (row.retired) return `<div class="tl-average retired" title="${esc(t("Retired: no new {role} since the first {next} ({date})", { role: row.name, next: row.retired.role, date: monthYear(row.retired.first) }))}">${pic(roleArt(row.name))}<span>${esc(row.name)}<small>${t("replaced by {role}", { role: row.retired.role })}</small></span><b>${t("No new frames")}</b><i style="width:0"></i></div>`;
-    if (!row.expected) return `<div class="tl-average">${pic(roleArt(row.name))}<span>${esc(row.name)}<small>${t("Last: {name} ({date})", { name: row.latest.name, date: monthYear(row.latest.date) })}</small></span><b>${t("Not enough data")}</b><i style="width:0"></i></div>`;
+    if (row.retired) return `<div class="tl-average retired" title="${esc(t("Retired: no new {role} since the first {next} ({date})", { role: t(row.name), next: t(row.retired.role), date: monthYear(row.retired.first) }))}">${pic(roleArt(row.name))}<span>${esc(t(row.name))}<small>${t("replaced by {role}", { role: t(row.retired.role) })}</small></span><b>${t("No new frames")}</b><i style="width:0"></i></div>`;
+    if (!row.expected) return `<div class="tl-average">${pic(roleArt(row.name))}<span>${esc(t(row.name))}<small>${t("Last: {name} ({date})", { name: row.latest.name, date: monthYear(row.latest.date) })}</small></span><b>${t("Not enough data")}</b><i style="width:0"></i></div>`;
     const left = row.expected - today, since = Math.min(1, Math.max(0, 1 - left / row.every));
     const note = [row.confirmed ? t("after {name}, confirmed for {date}", { name: row.confirmed.name, date: longDate(row.confirmed.date) }) : t("Last: {name} ({date})", { name: row.latest.name, date: monthYear(row.latest.date) }), t("every ≈ {n} days", { n: amount(Math.round(row.every)) })];
-    return `<div class="tl-average${timelineRole && row.name !== timelineRole ? " dim" : ""}${left > 0 ? "" : " late"}" title="${esc(t("Estimate: latest {role} release + average time between releases ({n} days)", { role: row.name, n: amount(Math.round(row.every)) }))}">${pic(roleArt(row.name))}<span>${esc(row.name)}<small>${left > 0 ? "≈ " + monthYear(dayDate(row.expected)) + " · " : t("Past the estimate: a new frame should come soon") + " · "}${note.join(" · ")}</small></span><b>${left > 0 ? t("in {n} days", { n: amount(left) }) : t("{n} days late", { n: amount(-left) })}</b><i style="width:${(since * 100).toFixed(1)}%"></i></div>`;
+    return `<div class="tl-average${timelineRole && row.name !== timelineRole ? " dim" : ""}${left > 0 ? "" : " late"}" title="${esc(t("Estimate: latest {role} release + average time between releases ({n} days)", { role: t(row.name), n: amount(Math.round(row.every)) }))}">${pic(roleArt(row.name))}<span>${esc(t(row.name))}<small>${left > 0 ? "≈ " + monthYear(dayDate(row.expected)) + " · " : t("Past the estimate: a new frame should come soon") + " · "}${note.join(" · ")}</small></span><b>${left > 0 ? t("in {n} days", { n: amount(left) }) : t("{n} days late", { n: amount(-left) })}</b><i style="width:${(since * 100).toFixed(1)}%"></i></div>`;
   };
   const classTabs = `<div class="tl-seg tl-classtabs" role="group" aria-label="${t("Class")}">${[["replaced", t("Until replaced")], ["release", t("Next frame")]].map(([key, text]) => `<button class="tool${timelineClassTab === key ? " on" : ""}" type="button" data-tl-classtab="${key}" aria-pressed="${timelineClassTab === key}">${esc(text)}</button>`).join("")}</div>`;
   // Filters are icons, with the name on hover. Clicking the one that is on turns it off
   const iconButton = (attr, on, art, label) => `<button class="tool ico${on ? " on" : ""}" type="button" ${attr} title="${esc(label)}" aria-label="${esc(label)}" aria-pressed="${on}">${art}</button>`;
   const groupFilters = `<button class="tool${timelineGroup ? "" : " on"}" type="button" data-tl-group="" aria-pressed="${!timelineGroup}">${t("All")}</button>${view.groups().filter(group => reigns.some(r => r.group === group)).map(group => iconButton(`data-tl-group="${esc(group)}"`, timelineGroup === group, menuIcon(view.dir, group), t(group))).join("")}`;
-  const roleFilters = TL_ROLES.filter(role => reigns.some(r => r.role === role)).map(role => iconButton(`data-tl-role="${esc(role)}"`, timelineRole === role, pic(roleArt(role), 'alt=""'), role)).join("");
+  const roleFilters = TL_ROLES.filter(role => reigns.some(r => r.role === role)).map(role => iconButton(`data-tl-role="${esc(role)}"`, timelineRole === role, pic(roleArt(role), 'alt=""'), t(role))).join("");
   return `<div class="tl-summary">
     <div class="tl-records">${forecastPanel}${leapPanel}${ranking}</div>
     <details class="tl-averages"${calcPhone.matches ? "" : " open"}><summary>${t(timelineClassTab === "release" ? "Next frame of each class, estimated" : "Average time until replaced, by class")}</summary>${classTabs}
-      ${timelineClassTab === "release" ? releaseRows.map(releaseRow).join("") : `${averages.map(row => `<div class="tl-average${timelineRole && row.name !== timelineRole ? " dim" : ""}${row.retired ? " retired" : ""}"${row.retired ? ` title="${esc(t("Retired: no new {role} since the first {next} ({date})", { role: row.name, next: row.retired.role, date: monthYear(row.retired.first) }))}"` : nextOf(row.name) ? ` title="${esc(t("Next: {when}", { when: when(nextOf(row.name)) }))}"` : ""}>${pic(roleArt(row.name))}<span>${esc(row.name)}<small>${t("Since {date} · {n} replaced", { date: monthYear(row.first), n: row.replaced })}${row.retired ? ` · ${t("replaced by {role}", { role: row.retired.role })}` : ""}${row.pooled ? ` · ${t("average with {roles}", { roles: row.pooled.join(", ") })}` : ""}${nextOf(row.name) ? ` · ${t("next")} ${nextOf(row.name).expected > today ? (nextOf(row.name).confirmed ? "" : "≈ ") + monthYear(dayDate(nextOf(row.name).expected)) : t("overdue")}` : ""}</small></span><b>${row.days ? days(row.days) : t("None yet")}</b><i style="width:${(row.days / top * 100).toFixed(1)}%"></i></div>`).join("")}`}
+      ${timelineClassTab === "release" ? releaseRows.map(releaseRow).join("") : `${averages.map(row => `<div class="tl-average${timelineRole && row.name !== timelineRole ? " dim" : ""}${row.retired ? " retired" : ""}"${row.retired ? ` title="${esc(t("Retired: no new {role} since the first {next} ({date})", { role: t(row.name), next: t(row.retired.role), date: monthYear(row.retired.first) }))}"` : nextOf(row.name) ? ` title="${esc(t("Next: {when}", { when: when(nextOf(row.name)) }))}"` : ""}>${pic(roleArt(row.name))}<span>${esc(t(row.name))}<small>${t("Since {date} · {n} replaced", { date: monthYear(row.first), n: row.replaced })}${row.retired ? ` · ${t("replaced by {role}", { role: t(row.retired.role) })}` : ""}${row.pooled ? ` · ${t("average with {roles}", { roles: row.pooled.map(t).join(", ") })}` : ""}${nextOf(row.name) ? ` · ${t("next")} ${nextOf(row.name).expected > today ? (nextOf(row.name).confirmed ? "" : "≈ ") + monthYear(dayDate(nextOf(row.name).expected)) : t("overdue")}` : ""}</small></span><b>${row.days ? days(row.days) : t("None yet")}</b><i style="width:${(row.days / top * 100).toFixed(1)}%"></i></div>`).join("")}`}
     </details>
   </div>
   ${calcMore("How replacement works", timelineNotes(view))}
@@ -4686,7 +4723,7 @@ function timelineNotes(view) {
   const link = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
   const list = lines => `<ul class="tl-notes">${lines.filter(Boolean).map(line => `<li>${line}</li>`).join("")}</ul>`;
   const block = (title, body, size) => `<section class="tl-help-block${size ? ` ${size}` : ""}"><h3>${t(title)}</h3>${body}</section>`;
-  const role = name => `<span class="tl-help-role">${pic(roleArt(name), 'alt=""')}${esc(name)}</span>`;
+  const role = name => `<span class="tl-help-role">${pic(roleArt(name), 'alt=""')}${esc(t(name))}</span>`;
   const lines = `<div class="tl-help-lines">${TL_LINES.map(([from, ...to]) => `<div>${role(from)}<span class="tl-help-arrow" aria-hidden="true">→</span>${to.map(role).join("")}</div>`).join("")}</div>`;
   const rule = t(`A character counts as replaced when a new {rank}-Rank frame with the same ${view.rule} comes out. Breakers are the next step of Tanks, Amplifiers and Overlinkers of Supports, and Originators of Annihilators, so they replace them too.`, { rank: view.rank });
   return `<div class="tl-help">
@@ -4715,7 +4752,7 @@ function timelineNotes(view) {
 }
 const timelineSub = () => t(timelineServer === "global" ? "How long each character held their place in the meta on the Global server, where several patches of the Chinese server arrive at once." : "How long each character held their place in the meta on the Chinese server, the first to get each frame.");
 // Collabs, In place and Practical meta sit above the tabs, outside the body that is redrawn, so a click refreshes them by hand
-const timelineOpts = () => `<button class="tool tog collab${timelineCollabs ? " on" : ""}" type="button" data-tl-collab aria-pressed="${timelineCollabs}" title="${t("Count collab frames too")}">Collabs</button><button class="tool tog vanguard${timelineVanguards ? " on" : ""}" type="button" data-tl-vanguard aria-pressed="${timelineVanguards}" title="${t("Count Uniframes (Vanguard class) too")}">Vanguards</button><button class="tool tog place${timelineNow ? " on" : ""}" type="button" data-tl-now aria-pressed="${timelineNow}" title="${t("Only characters not replaced yet")}">${t("In place")}</button><button class="tool tog practical${timelinePractical ? " on" : ""}" type="button" data-tl-practical aria-pressed="${timelinePractical}" title="${esc(t("Count as replaced the frames the community stopped using, even with nothing newer of their kind"))}">${t("Practical meta")}</button>`;
+const timelineOpts = () => `<button class="tool tog collab${timelineCollabs ? " on" : ""}" type="button" data-tl-collab aria-pressed="${timelineCollabs}" title="${t("Count collab frames too")}">Collabs</button><button class="tool tog vanguard${timelineVanguards ? " on" : ""}" type="button" data-tl-vanguard aria-pressed="${timelineVanguards}" title="${t("Count Uniframes (Vanguard class) too")}">${t("Vanguards")}</button><button class="tool tog place${timelineNow ? " on" : ""}" type="button" data-tl-now aria-pressed="${timelineNow}" title="${t("Only characters not replaced yet")}">${t("In place")}</button><button class="tool tog practical${timelinePractical ? " on" : ""}" type="button" data-tl-practical aria-pressed="${timelinePractical}" title="${esc(t("Count as replaced the frames the community stopped using, even with nothing newer of their kind"))}">${t("Practical meta")}</button>`;
 function timelinePage() {
   const tab = key => `<button class="tool${timelineView === key ? " on" : ""}" type="button" data-tl-view="${key}">${t(TL_VIEWS[key].name)}</button>`;
   return `<h1>${t("Meta Timeline")}</h1><p class="sub" id="timelineSub">${timelineSub()}</p>

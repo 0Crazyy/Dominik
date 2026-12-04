@@ -120,7 +120,7 @@ Object.assign(I18N_PT, {
   "Physical DMG increases by 5% and Extra DMG Bonus increases by 5%.": "O Dano Físico aumenta em 5% e Bônus de Dano Extra aumenta em 5%.",
   "The Base DMG of Imprisoning Co-Strike and Soulbreaking Co-Strike increases by 100%. Allies healed by Echo gain an extra 20% CRIT DMG and 75% CRIT Rate for 8s. Triggering this effect again will renew its duration.": "O Dano Base de Imprisoning Co-Strike e Soulbreaking Co-Strike aumenta em 100%. Aliados curados por Echo ganham 20% de Dano Crítico e 75% de CRIT Rate extras por 8s. Ativar esse efeito de novo renova a duração.",
   "Nihil DMG increases by 10%.": "O Dano de Nihil aumenta em 10%.",
-  "Casting Phantom Annihilation grants 18/36/36/36/54 Collapse Points based on the hit count. Casting Ethereal Mirage grants 150 Phantom Points immediately. Casting Dimensional Collapse increases the Base DMG of the next Signature - Silent Punishment by 100%. When hitting enemies with Hyperspace Realm as a Tank/Breaker, reduces enemy Elemental Resistance based on Observation Notes. When Hyperspace Realm is active, as an Amplifier/Overlinker, heals allies for 8% of ATK per second and increases their Elemental DMG based on Observation Notes.": "Usar Phantom Annihilation dá 18/36/36/36/54 Collapse Points conforme o número de acertos. Usar Ethereal Mirage dá 150 Phantom Points na hora. Usar Dimensional Collapse aumenta em 100% o Dano Base da próxima Signature - Silent Punishment. Ao atingir inimigos com Hyperspace Realm como Tank/Breaker, reduz a Resistência Elemental deles conforme as Observation Notes. Com Hyperspace Realm ativo, como Amplifier/Overlinker, cura os aliados em 8% do ATK por segundo e aumenta o Dano Elemental deles conforme as Observation Notes.",
+  "Casting Phantom Annihilation grants 18/36/36/36/54 Collapse Points based on the hit count. Casting Ethereal Mirage grants 150 Phantom Points immediately. Casting Dimensional Collapse increases the Base DMG of the next Signature - Silent Punishment by 100%. When hitting enemies with Hyperspace Realm as a Tank/Breaker, reduces enemy Elemental Resistance based on Observation Notes. When Hyperspace Realm is active, as an Amplifier/Overlinker, heals allies for 8% of ATK per second and increases their Elemental DMG based on Observation Notes.": "Usar Phantom Annihilation dá 18/36/36/36/54 Collapse Points conforme o número de acertos. Usar Ethereal Mirage dá 150 Phantom Points na hora. Usar Dimensional Collapse aumenta em 100% o Dano Base da próxima Signature - Silent Punishment. Ao atingir inimigos com Hyperspace Realm como Tanque/Rompedor, reduz a Resistência Elemental deles conforme as Observation Notes. Com Hyperspace Realm ativo, como Amplificador/Sobreligador, cura os aliados em 8% do ATK por segundo e aumenta o Dano Elemental deles conforme as Observation Notes.",
   "ATK increases by 5% and Lightning DMG increases by 5%": "ATK aumenta em 5% e Dano de Raio aumenta em 5%",
   "DMG from Spear Lunge increases by 50%. Victorious War Flag causes Turbulence Interference on the target for 2s. Refreshes every time it is triggered. Basic DMG from Lightning Fall increases by 100%.": "O Dano de Spear Lunge aumenta em 50%. Victorious War Flag aplica Turbulence Interference no alvo por 2s. Renova toda vez que é ativado. O Dano básico de Lightning Fall aumenta em 100%.",
   "Hypermatrix Strike and Signature - Collapsing Realm's Base DMG increases by 100%. Casting Hypermatrix Strike in Hypermatrix increases the duration of Hypermatrix by 1s.": "O Dano Base de Hypermatrix Strike e Signature - Collapsing Realm aumenta em 100%. Usar Hypermatrix Strike em Hypermatrix aumenta a duração do Hypermatrix em 1s.",
@@ -184,7 +184,7 @@ Object.assign(I18N_PT, {
   "Movement Speed greatly increases and all enemies' Extra DMG Reduction decreases by 10% in Matrix.": "Em Matrix, a Movement Speed aumenta muito e a Redução de Dano Extra de todos os inimigos diminui em 10%.",
   "Max dodge increases by 400.": "A esquiva máxima aumenta em 400.",
   "When using a healing skill or effect, increases the healing effect by 30% for 5s, CD for 8s.": "Ao usar uma skill ou efeito de cura, aumenta o efeito de cura em 30% por 5s. Recarga de 8s.",
-  "The duration of effect inflicted by Tank class skill increases to 8s. Repeated triggering refreshes the duration.": "A duração do efeito aplicado pela class skill de Tank sobe para 8s. Novas ativações renovam a duração.",
+  "The duration of effect inflicted by Tank class skill increases to 8s. Repeated triggering refreshes the duration.": "A duração do efeito aplicado pela class skill de Tanque sobe para 8s. Novas ativações renovam a duração.",
   "When taking damage, releases a shockwave that deals damage equal to 50% of own ATK, pushing enemies away and reducing enemies' Movement Speed by 35% for 5s, CD for 8s.": "Ao receber dano, libera uma onda de choque que causa dano igual a 50% do próprio ATK, empurra os inimigos e reduz a Movement Speed deles em 35% por 5s. Recarga de 8s.",
   "Gain 2s of Invincible time when attacked, CD for 15s.": "Ganha 2s de Invincible ao ser atacado. Recarga de 15s.",
   "On QTE, restores dodge gauge by 400 for the Construct in control.": "No QTE, restaura 400 da barra de esquiva do Construct controlado.",
@@ -358,28 +358,28 @@ Object.assign(I18N_PT, {
 
 /* Leader skills: the tooltip of the LEADER tag on a build card */
 Object.assign(I18N_PT, {
-  "Increases all team members' ATK by 10% and Overlinkers' Drk DMG and Ultima Slash DMG by 5%.": "Aumenta o ATK de todos os membros do time em 10%, e o Dano de Trevas e o Dano de Laceração dos Overlinkers em 5%.",
-  "Increases Dark DMG and Raydiance DMG of all members by 10%. Increases ATK of all Attackers in the team by 10%.": "Aumenta o Dano de Trevas e o Dano de Radiância de todos os membros em 10%. Aumenta o ATK de todos os Attackers do time em 10%.",
-  "Increases Physical DMG of all members by 10%. Increases DMG of all Tank Omniframes in the team by 5%.": "Aumenta o Dano Físico de todos os membros em 10%. Aumenta o Dano de todos os Omniframes Tank do time em 5%.",
-  "All members' ATK increases by 10%. All Amplifiers' Lightning DMG and Glaciation DMG increase by 5%.": "O ATK de todos os membros aumenta em 10%. O Dano de Raio e o Dano de Glaciação de todos os Amplifiers aumentam em 5%.",
-  "Increases Fire DMG and Plasma Beam DMG of all members by 10%. Increases DMG of all Breaker Omniframes in the team by 5%.": "Aumenta o Dano de Fogo e o Dano de Fotoplasma de todos os membros em 10%. Aumenta o Dano de todos os Omniframes Breaker do time em 5%.",
-  "Increases Physical DMG and Darkflow DMG of all members by 10%. Increases DMG of all Breaker Omniframes in the team by 5%.": "Aumenta o Dano Físico e o Dano de Umbra de todos os membros em 10%. Aumenta o Dano de todos os Omniframes Breaker do time em 5%.",
-  "Increases Dark DMG of all members by 10%. Increases ATK of all Attackers in the team by 10%.": "Aumenta o Dano de Trevas de todos os membros em 10%. Aumenta o ATK de todos os Attackers do time em 10%.",
-  "Increases Ice DMG of all members by 10%. Increases DMG of all Breaker Omniframes in the team by 5%.": "Aumenta o Dano de Gelo de todos os membros em 10%. Aumenta o Dano de todos os Omniframes Breaker do time em 5%.",
-  "All members gain 10% ATK. Amplifiers deal 5% more Dark DMG and Plasma Beam DMG.": "Todos os membros ganham 10% de ATK. Os Amplifiers causam 5% a mais de Dano de Trevas e Dano de Fotoplasma.",
-  "Increases Lightning DMG and Darkflow DMG of all members by 10%. Increases ATK of all Attackers in the team by 10%.": "Aumenta o Dano de Raio e o Dano de Umbra de todos os membros em 10%. Aumenta o ATK de todos os Attackers do time em 10%.",
-  "Increases Ice DMG and Ignition DMG of all members by 10%. Increases ATK of all Attackers in the team by 10%.": "Aumenta o Dano de Gelo e o Dano de Ignição de todos os membros em 10%. Aumenta o ATK de todos os Attackers do time em 10%.",
-  "Increases Fire DMG and Plasma Beam DMG of all members by 10%. Increases ATK of all Attacker Omniframes in the team by 10%.": "Aumenta o Dano de Fogo e o Dano de Fotoplasma de todos os membros em 10%. Aumenta o ATK de todos os Omniframes Attacker do time em 10%.",
-  "Increases Nihil DMG of all members by 10%. Increases ATK of all Annihilators by 20%.": "Aumenta o Dano de Nihil de todos os membros em 10%. Aumenta o ATK de todos os Annihilators em 20%.",
-  "Increases Lightning DMG and Ignition DMG of all members by 10%. Increases DMG of all Tank Omniframes in the team by 5%.": "Aumenta o Dano de Raio e o Dano de Ignição de todos os membros em 10%. Aumenta o Dano de todos os Omniframes Tank do time em 5%.",
-  "Increases Nihil DMG of all members by 10%. Increases Nihil DMG of all Amplifiers in the team by 5%.": "Aumenta o Dano de Nihil de todos os membros em 10%. Aumenta o Dano de Nihil de todos os Amplifiers do time em 5%.",
-  "Increases Dark and Ultima Slash damage of all members by 10%. Increases DMG of all Breaker Omniframes in the team by 5%.": "Aumenta o dano de Trevas e de Laceração de todos os membros em 10%. Aumenta o Dano de todos os Omniframes Breaker do time em 5%.",
-  "Increases Physical DMG and Glaciation DMG of all members by 10%. Increases ATK of all Attackers in the team by 10%.": "Aumenta o Dano Físico e o Dano de Glaciação de todos os membros em 10%. Aumenta o ATK de todos os Attackers do time em 10%.",
-  "Increases ATK of all members by 10%. Increases Ice DMG and Raydiance DMG of all Amplifiers in the team by 5%.": "Aumenta o ATK de todos os membros em 10%. Aumenta o Dano de Gelo e o Dano de Radiância de todos os Amplifiers do time em 5%.",
-  "Increases ATK of all members by 10%. Increases Fire DMG and Darkflow DMG of all Amplifiers in the team by 5%.": "Aumenta o ATK de todos os membros em 10%. Aumenta o Dano de Fogo e o Dano de Umbra de todos os Amplifiers do time em 5%.",
-  "Increases ATK of all members by 10%. Increases Physical DMG and Ignition DMG of all Amplifiers in the team by 5%.": "Aumenta o ATK de todos os membros em 10%. Aumenta o Dano Físico e o Dano de Ignição de todos os Amplifiers do time em 5%.",
-  "Increases Ice DMG of all members by 10%. Increases DMG of all Tank Omniframes in the team by 5%.": "Aumenta o Dano de Gelo de todos os membros em 10%. Aumenta o Dano de todos os Omniframes Tank do time em 5%.",
-  "Increases Fire DMG of all members by 10%. Increases DMG of all Tank Omniframes in the team by 5%.": "Aumenta o Dano de Fogo de todos os membros em 10%. Aumenta o Dano de todos os Omniframes Tank do time em 5%.",
+  "Increases all team members' ATK by 10% and Overlinkers' Drk DMG and Ultima Slash DMG by 5%.": "Aumenta o ATK de todos os membros do time em 10%, e o Dano de Trevas e o Dano de Laceração dos Sobreligadores em 5%.",
+  "Increases Dark DMG and Raydiance DMG of all members by 10%. Increases ATK of all Attackers in the team by 10%.": "Aumenta o Dano de Trevas e o Dano de Radiância de todos os membros em 10%. Aumenta o ATK de todos os Atacantes do time em 10%.",
+  "Increases Physical DMG of all members by 10%. Increases DMG of all Tank Omniframes in the team by 5%.": "Aumenta o Dano Físico de todos os membros em 10%. Aumenta o Dano de todos os Omniframes Tanque do time em 5%.",
+  "All members' ATK increases by 10%. All Amplifiers' Lightning DMG and Glaciation DMG increase by 5%.": "O ATK de todos os membros aumenta em 10%. O Dano de Raio e o Dano de Glaciação de todos os Amplificadores aumentam em 5%.",
+  "Increases Fire DMG and Plasma Beam DMG of all members by 10%. Increases DMG of all Breaker Omniframes in the team by 5%.": "Aumenta o Dano de Fogo e o Dano de Fotoplasma de todos os membros em 10%. Aumenta o Dano de todos os Omniframes Rompedor do time em 5%.",
+  "Increases Physical DMG and Darkflow DMG of all members by 10%. Increases DMG of all Breaker Omniframes in the team by 5%.": "Aumenta o Dano Físico e o Dano de Umbra de todos os membros em 10%. Aumenta o Dano de todos os Omniframes Rompedor do time em 5%.",
+  "Increases Dark DMG of all members by 10%. Increases ATK of all Attackers in the team by 10%.": "Aumenta o Dano de Trevas de todos os membros em 10%. Aumenta o ATK de todos os Atacantes do time em 10%.",
+  "Increases Ice DMG of all members by 10%. Increases DMG of all Breaker Omniframes in the team by 5%.": "Aumenta o Dano de Gelo de todos os membros em 10%. Aumenta o Dano de todos os Omniframes Rompedor do time em 5%.",
+  "All members gain 10% ATK. Amplifiers deal 5% more Dark DMG and Plasma Beam DMG.": "Todos os membros ganham 10% de ATK. Os Amplificadores causam 5% a mais de Dano de Trevas e Dano de Fotoplasma.",
+  "Increases Lightning DMG and Darkflow DMG of all members by 10%. Increases ATK of all Attackers in the team by 10%.": "Aumenta o Dano de Raio e o Dano de Umbra de todos os membros em 10%. Aumenta o ATK de todos os Atacantes do time em 10%.",
+  "Increases Ice DMG and Ignition DMG of all members by 10%. Increases ATK of all Attackers in the team by 10%.": "Aumenta o Dano de Gelo e o Dano de Ignição de todos os membros em 10%. Aumenta o ATK de todos os Atacantes do time em 10%.",
+  "Increases Fire DMG and Plasma Beam DMG of all members by 10%. Increases ATK of all Attacker Omniframes in the team by 10%.": "Aumenta o Dano de Fogo e o Dano de Fotoplasma de todos os membros em 10%. Aumenta o ATK de todos os Omniframes Atacante do time em 10%.",
+  "Increases Nihil DMG of all members by 10%. Increases ATK of all Annihilators by 20%.": "Aumenta o Dano de Nihil de todos os membros em 10%. Aumenta o ATK de todos os Aniquiladores em 20%.",
+  "Increases Lightning DMG and Ignition DMG of all members by 10%. Increases DMG of all Tank Omniframes in the team by 5%.": "Aumenta o Dano de Raio e o Dano de Ignição de todos os membros em 10%. Aumenta o Dano de todos os Omniframes Tanque do time em 5%.",
+  "Increases Nihil DMG of all members by 10%. Increases Nihil DMG of all Amplifiers in the team by 5%.": "Aumenta o Dano de Nihil de todos os membros em 10%. Aumenta o Dano de Nihil de todos os Amplificadores do time em 5%.",
+  "Increases Dark and Ultima Slash damage of all members by 10%. Increases DMG of all Breaker Omniframes in the team by 5%.": "Aumenta o dano de Trevas e de Laceração de todos os membros em 10%. Aumenta o Dano de todos os Omniframes Rompedor do time em 5%.",
+  "Increases Physical DMG and Glaciation DMG of all members by 10%. Increases ATK of all Attackers in the team by 10%.": "Aumenta o Dano Físico e o Dano de Glaciação de todos os membros em 10%. Aumenta o ATK de todos os Atacantes do time em 10%.",
+  "Increases ATK of all members by 10%. Increases Ice DMG and Raydiance DMG of all Amplifiers in the team by 5%.": "Aumenta o ATK de todos os membros em 10%. Aumenta o Dano de Gelo e o Dano de Radiância de todos os Amplificadores do time em 5%.",
+  "Increases ATK of all members by 10%. Increases Fire DMG and Darkflow DMG of all Amplifiers in the team by 5%.": "Aumenta o ATK de todos os membros em 10%. Aumenta o Dano de Fogo e o Dano de Umbra de todos os Amplificadores do time em 5%.",
+  "Increases ATK of all members by 10%. Increases Physical DMG and Ignition DMG of all Amplifiers in the team by 5%.": "Aumenta o ATK de todos os membros em 10%. Aumenta o Dano Físico e o Dano de Ignição de todos os Amplificadores do time em 5%.",
+  "Increases Ice DMG of all members by 10%. Increases DMG of all Tank Omniframes in the team by 5%.": "Aumenta o Dano de Gelo de todos os membros em 10%. Aumenta o Dano de todos os Omniframes Tanque do time em 5%.",
+  "Increases Fire DMG of all members by 10%. Increases DMG of all Tank Omniframes in the team by 5%.": "Aumenta o Dano de Fogo de todos os membros em 10%. Aumenta o Dano de todos os Omniframes Tanque do time em 5%.",
 
   /* class texts (CLASS_INFO, the game's "Class Details" screen) */
   "Focused on attacking, with various attack and support skills.": "Focado em ataque, com várias habilidades de ataque e de suporte.",
@@ -389,7 +389,7 @@ Object.assign(I18N_PT, {
   "Focused on penetration, can weaken enemies while boosting allies' overall combat performance.": "Focado em penetração, pode enfraquecer inimigos e melhorar o desempenho geral de combate dos aliados.",
   "Specializes in pushing the limits of Battle Power and helping teammates achieve Hypertuned output.": "Especializado em levar o Poder de Batalha ao limite e ajudar os aliados a atingir um dano Hipertunado.",
   "Focused on integration, can convert allies' damage to all Elemental types.": "Focado em integração, pode converter o dano dos aliados em todos os tipos Elementais.",
-  "Focused on balancing, can adapt to be Tank, Breaker, Amplifier or Overlinker.": "Focado em equilíbrio, pode se adaptar para ser Tank, Breaker, Amplifier ou Overlinker.",
+  "Focused on balancing, can adapt to be Tank, Breaker, Amplifier or Overlinker.": "Focado em equilíbrio, pode se adaptar para ser Tanque, Rompedor, Amplificador ou Sobreligador.",
   "Focused on burst, has attack skills that deal severe burst damage.": "Focado em dano explosivo, tem habilidades de ataque com alto dano explosivo.",
   /* energy and effect texts (ENERGY_INFO, the game's "Energy and Effect" screen) */
   "Direct attacks that deal Physical DMG.": "ataques diretos que causam Dano Físico.",
@@ -571,4 +571,18 @@ Object.assign(I18N_PT, {
   "Obtain Signature Energy": "Obtém Energia de Assinatura",
   "combo: Signature Move": "Assinatura",
   "combo: Signature Move Rage": "Fúria da Assinatura",
+  "ATK increases by [r]5%[/r]. Nihil DMG increases by [r]5%[/r].":
+    "O ATK aumenta em [r]5%[/r]. O Dano de Nihil aumenta em [r]5%[/r].",
+  "Consuming Signal Orbs increases the amount of [r]Prayer[/r] and [r]Glory[/r] gained by [r]50%[/r]. Base DMG of the Follow-Up Attack from [r]I Among All Things[/r] increases by [r]36%[/r].":
+    "Consumir Orbes de Sinal aumenta em [r]50%[/r] a quantidade de [r]Prayer[/r] e [r]Glory[/r] obtida. O Dano Base do Ataque Sequencial de [r]I Among All Things[/r] aumenta em [r]36%[/r].",
+  "Nihil DMG of all members increases by 10%. ATK of all Originator members in the team increases by 20%.":
+    "O Dano de Nihil de todos os membros aumenta em 10%. O ATK de todos os membros Originador do time aumenta em 20%.",
+  "Core Passive - Light of Awakening +1":
+    "Núcleo Passivo - Light of Awakening +1",
+  "Signature Move: Cosmic Rebirth +1":
+    "Assinatura: Cosmic Rebirth +1",
+  "Core Passive: Classical Romanticism +1":
+    "Núcleo Passivo: Classical Romanticism +1",
+  "Signature: Fugal Sonata +1":
+    "Assinatura: Fugal Sonata +1",
 });

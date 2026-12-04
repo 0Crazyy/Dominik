@@ -2,7 +2,7 @@
 // A team is kept as names from CATALOG, never as image paths: edCards() turns it into the cards the site draws.
 // Submitted teams have this same shape, and the server checks them against the same catalog (server/team.js).
 // The cards are the editor: equipment slots open searchable icon pickers directly on the card.
-/* exported teamBuilder, edPaint, edClean, edCards, edTheme, edFocus, edTeamCost, ED_VOUCHER */ // app.js calls these
+/* exported teamBuilder, edPaint, edClean, edCards, edTheme, edFocus, edTeamCost, ED_VOUCHER, ED_UNLOCK_SHARDS */ // app.js calls these
 const EDITOR_KEY = "dominik-editor";
 const ED_BARS = ["blue", "red", "gold"];
 const ED_SLOTS = ["Blue", "Red", "Yellow"];
@@ -511,6 +511,7 @@ function edInvestment(c) {
    - Black Cards per copy, banner and weapon costs: COST and COLLAB_COST in app.js (the Planner's own numbers).
    - Voucher Shop (Trade Vouchers): Inver-Shards of S-Rank frames that got a Leap or an Ascension buff, and of some free
      frames. 804 each for the first 20 of the month, 1,200 after (grayravens.com wiki, "Tactical Assessment Manual").
+     A Leap frame can be bought whole with them: 50 shards unlock an S-Rank frame (the site's owner, 2026-12-04).
    - Frames given away for good (TL_FREE in app.js: Dorm Dispatch, Service Shop, modes, missions): the first copy, the
      signature weapon and the C.U.B. came free with them, so none of the three counts. The copies after the first do, in
      Black Cards or, for the frames the Voucher Shop sells (Leaps included, like Alisa: Echo), Trade Vouchers.
@@ -525,10 +526,14 @@ const ED_RANK_SHARDS = { S: 0, S5: 15, SS: 30, SS3: 57, SS6: 84, SSS: 120, SSS3:
 // Wanshi (TL_FREE in app.js) and Teddy: Spectre (Sightline Breach notes, data/notes/gl-2025-12-23.js)
 const ED_VOUCHER_EXTRA = new Set(["Selena: Capriccio", "Ayla: Kaleido", "Kamui: Tenebrion", "Karenina: Ember", "Lee: Entropy", "Wanshi: Lucid Dreamer", "Teddy: Spectre"]);
 const ED_VOUCHER = { promo: 804, regular: 1200, promoPerMonth: 20 };
+// Inver-Shards that unlock a frame not owned yet, by its base rank (the site's owner, 2026-12-04). The Voucher Shop sells a
+// Leap frame's shards, so the whole frame can be bought there: these plus the rank-up shards
+const ED_UNLOCK_SHARDS = { S: 50, A: 30 };
 // A frame given away for good with its whole kit (see above): any free frame but a collab one (collab in TIMELINE)
 const edFreeKit = name => Boolean(TL_FREE[name]) && !TIMELINE.find(f => f.name === name)?.collab;
-// One card's frame: { name, rank, bc, rankBc, shards, voucher, free, freeKit, firstFree, collab }. rankBc: the part of bc that pays
-// the rank-ups (copies after the first). voucher (frames in the Voucher Shop): the rank-up shards it can buy there instead.
+// One card's frame: { name, rank, bc, rankBc, shards, voucher, voucherBc, whole, free, freeKit, firstFree, collab }. rankBc: the part
+// of bc that pays the rank-ups (copies after the first). voucher (frames in the Voucher Shop): the shards it can buy there instead,
+// the rank-ups only, or the whole frame (whole: a Leap frame whose first copy costs); voucherBc: the Black Cards they replace.
 // free: no Black Cards for any copy (B-Rank). freeKit: given away for good, so only the copies after the first cost (edFreeKit).
 // firstFree: a collab frame whose first copy was free during its collab (9S, A2, Dante)
 function edFrameCost(c) {
@@ -567,9 +572,13 @@ function edFrameCost(c) {
   }
   const today = localDay(Date.now());
   const leap = (info.leapGl || info.leap) && (info.leapGl || info.leap) <= today && info.rank === "S";
-  const voucher = (leap || ED_VOUCHER_EXTRA.has(ch.name)) && need ? need : 0;
+  // A Leap frame can be bought whole there: its first copy too (ED_UNLOCK_SHARDS), unless it came free
+  const whole = Boolean(leap) && !freeKit && !free;
+  const voucher = whole ? need + ED_UNLOCK_SHARDS.S : ED_VOUCHER_EXTRA.has(ch.name) || leap ? need : 0;
+  // voucherBc: the Black Cards those shards stand in for
+  const voucherBc = !voucher ? 0 : whole ? bc : rankBc;
   // collab: obtainable only during its collab, with no rerun announced (the Black Cards are what it cost then)
-  return { name: ch.name, rank: c.rank, bc, rankBc, free: free && !firstFree, freeKit, firstFree, collab: Boolean(info.collab), shards: need, voucher };
+  return { name: ch.name, rank: c.rank, bc, rankBc, free: free && !firstFree, freeKit, firstFree, collab: Boolean(info.collab), shards: need, voucher, voucherBc, whole };
 }
 // The whole team: { bc, frames, weapons, cubs, freeWeapons, freeCubs, resonances, cards: [per card], voucher: [frames with a Voucher Shop way] }.
 // freeWeapons and freeCubs: the ones that came free with a frame given away at launch (c.weapon names the weapon's owner)

@@ -1361,7 +1361,7 @@ const PHYLOTREE = ["Liv: Limpidity", "Lucia: Inverse Crown", "Chaos"];
 const BETA_PREVIEW = {
   "Chaos": {
     groups: "all",
-    version: "V2.0",
+    version: "V3.0",
     // Icons of each form's move, as the CN Beta Translation doc shows them, by skill and then by the move's heading in the
     // text (skillBody in app.js draws them before the heading). A name that is no heading goes before its first mention instead
     // Skills whose card shows several icons in place of the usual one (skillCard in app.js)
@@ -1383,23 +1383,39 @@ const BETA_PREVIEW = {
     // was added (a string or a list of them, written as in skills-data.js), highlighted in the text; each must appear once in the
     // skill, or it is skipped. "context {part} context" highlights only the part in braces. A change the text no longer shows (removed, or changed again later) has no marks
     changes: {
+      "V3.0": {
+        "Origin of All Things": [
+          ["Absolute Annihilation: Execution DMG 680% → 760% every 0.5 seconds.", "[r]760%[/r]", "changed"]
+        ],
+        "All Things Return to Void": [
+          ["All Wishes Return to Void: DMG 3000% → 3400%.", "[r]3400%[/r]", "changed"],
+          ["Arrival of Fate: DMG 3600% → 4000%.", "[r]4000%[/r]", "changed"],
+          ["I Among All Things: the Arrival of Fate follow-ups deal 920% → 1020% each, up to 11040% → 12240% in total.", ["[r]1020%[/r]", "[r]12240%[/r]"], "changed"]
+        ],
+        "Originator": [
+          ["Nihil's Blessing: DMG dealt reduction of Fading Wish 40% → 50%, and of Dimming Mercy 60% → 70%.", ["[r]Fading Wish[/r] State, reducing their DMG dealt by {[r]50%[/r]}", "[r]Dimming Mercy[/r] State, reducing their DMG dealt by {[r]70%[/r]}"], "changed"]
+        ],
+        "Chaos of All Dreams": [
+          ["Lv. 2: Base DMG of Butterfly Effect and Absolute Annihilation +115% → +150%.", ["[r]Butterfly Effect[/r] increases by {[r]150%[/r]}", "[r]Absolute Annihilation[/r] increases by {[r]150%[/r]}"], "changed"]
+        ]
+      },
       "V2.0": {
         "Origin of All Things": [
           ["Butterfly Effect: DMG 3920% → 4400%.", "[r]4400%[/r]", "changed"],
           ["Butterfly Effect: DMG passed from the projection to the original target 20% → 24%.", "[r]24%[/r]", "changed"],
           ["Absolute Annihilation: DMG 3720% → 4200%.", "[r]4200%[/r]", "changed"],
-          ["Absolute Annihilation: Execution DMG 360% → 680% every 0.5 seconds.", "[r]680%[/r]", "changed"],
+          ["Absolute Annihilation: Execution DMG 360% → 680% every 0.5 seconds. Changed again in V3.0.", null, "changed"],
           ["Divine Execution: total DMG 5900% → 6200%.", "[r]6200%[/r]", "changed"],
           ["Enlighten All Ages: DMG 5070% → 5330%.", "[r]5330%[/r]", "changed"],
           ["Unstable Beacon (new effect): while a projection extracted by Butterfly Effect exists, Base DMG Efficiency against the Equilibrium Field increases by another 30%.", "When a projection extracted by [r]Butterfly Effect[/r] exists, Base DMG Efficiency against Equilibrium Field additionally increases by [r]30%[/r].", "new"]
         ],
         "All Things Return to Void": [
-          ["All Wishes Return to Void: DMG 2600% → 3000%.", "[r]3000%[/r]", "changed"],
-          ["Arrival of Fate: DMG 3000% → 3600%.", "[r]3600%[/r]", "changed"],
+          ["All Wishes Return to Void: DMG 2600% → 3000%. Changed again in V3.0.", null, "changed"],
+          ["Arrival of Fate: DMG 3000% → 3600%. Changed again in V3.0.", null, "changed"],
           ["Arrival of Fate (new effect): holding the Omen Orb plays the Glorious Arrival animation without triggering Time Lag Calculation.", "Holding the [r]Omen Orb[/r] plays the [r]Glorious Arrival[/r] animation without triggering [r]Time Lag Calculation[/r].", "new"],
           ["I Among All Things: DMG 1950% → 2250%.", "[r]2250%[/r]", "changed"],
-          ["I Among All Things: the Arrival of Fate follow-ups deal 720% → 920% each.", "[r]920%[/r]", "changed"],
-          ["I Among All Things (new text): the total DMG of the follow-ups, up to 1200% after Sealed Words and 11040% after Arrival of Fate.", ["dealing up to [r]1200%[/r] Nihil DMG in total", "dealing up to [r]11040%[/r] Nihil DMG in total"], "new"]
+          ["I Among All Things: the Arrival of Fate follow-ups deal 720% → 920% each. Changed again in V3.0.", null, "changed"],
+          ["I Among All Things (new text): the total DMG of the follow-ups, up to 1200% after Sealed Words and 11040% after Arrival of Fate (12240% since V3.0).", "dealing up to [r]1200%[/r] Nihil DMG in total", "new"]
         ],
         "Chaos of All Dreams": [
           ["Lv. 2 (new effect): each of the first cast of Eternal Void and Enlighten All Ages in each entry resets the Matrix cooldown and immediately triggers it.", "Each of the first cast of [r]Eternal Void[/r] and [r]Enlighten All Ages[/r] in each entry resets the Matrix cooldown and immediately triggers it.", "new"]
@@ -1417,7 +1433,7 @@ const BETA_PREVIEW = {
       }
     },
     // The video shows its Class at Lv.19: only the Extra DMG bonus scales (20.59%); these stay as they are
-    fixed: { Class: ["200", "40", "60"] },
+    fixed: { Class: ["200", "50", "70"] },
     source: [["CN Beta Translation (community doc)", "https://docs.google.com/document/d/1l1KkKgN0LrVBU5uCPYtHtom4N0QBc6n7i7wBlRZoSDo/edit?tab=t.an6j4hd3uftp#heading=h.l6kcznu1n792"], ["CN test-server showcase by -阿呆蛙之神-", "https://b23.tv/yhSSgof"], ["Official info: @PGR_GLOBAL", "https://x.com/PGR_GLOBAL"]],
     note: "Names and skill values (Lv.18) follow the community CN Beta Translation doc. The changes of each beta version are listed under the skills they touch.",
     cn: {
@@ -1443,9 +1459,17 @@ const BETA_PREVIEW = {
     groups: ["Leap"],
     source: [["CN Beta Translation (community doc)", "https://docs.google.com/document/d/1l1KkKgN0LrVBU5uCPYtHtom4N0QBc6n7i7wBlRZoSDo/edit?tab=t.an6j4hd3uftp#heading=h.l6kcznu1n792"], ["CN beta screenshots"]],
     note: "Leap Skills shown at total level 18. Names and texts follow the community CN Beta Translation doc.",
-    version: "V2.0",
+    version: "V3.0",
     // Same format as Chaos's changes
     changes: {
+      "V3.0": {
+        "Voyage Across the Void": [
+          ["Level 18: Base DMG bonus of the next Silent Punishment after consuming Red Signal Orbs during Dimensional Collapse 40% → 50%.", "[r]Silent Punishment[/r] increases by {[r]50%[/r]}", "changed"]
+        ],
+        "Death of Dark Star": [
+          ["Level 9: the additional Nihil DMG attack triggered after consuming all Collapse Marks can now benefit from multiple DMG bonus effects (the same ones that apply to Dimensional Collapse).", null, "changed"]
+        ]
+      },
       "V2.0": {
         "Stellar Reversal": [
           ["Level 1: Time Lag Calculation triggers on a Dimensional Collapse that consumed 360 Collapse Points, once per entry (before: during the first two Dimensional Collapse casts of each entry that consumed 360 Collapse Points).", "If [r]360[/r] [r]Collapse Points[/r] were consumed when casting [r]Dimensional Collapse[/r], [r]Time Lag Calculation[/r] is triggered during that cast. This effect can only trigger once per entry.", "changed"]
