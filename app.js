@@ -3942,6 +3942,8 @@ function syncWrite(key, part) {
   } catch { /* storage blocked: the account's copy is checked again on the next visit */ }
 }
 const syncTimers = {};
+// Keys whose copies differ and wait for their page to be opened to ask which one to keep
+const syncWaiting = new Set();
 // Called after every save of a synced thing in this browser: stamps it, and sends it a moment later when logged in
 function syncChanged(key) {
   syncWrite(key, { at: Date.now() });
@@ -3971,9 +3973,15 @@ const syncKey = async key => {
     if (at > base) syncPush(key);
     return false;
   }
-  // Another device saved after this one was last in step. If this browser also has newer edits that differ, ask which to keep
-  if (at > base && JSON.stringify(spec.get()) !== JSON.stringify(remote.data)
-      && !confirm(t("This device and your account have different saved data for {what}. OK uses your account's copy; Cancel keeps this device's.", { what: t(key === "calculator" ? "the Planner" : key === "one-time" ? "the One-Time checklist" : "the Team Builder") }))) {
+  // Another device saved after this one was last in step. If this browser also has newer edits that differ, ask which to keep,
+  // but only on that thing's own page (/calculator, /one-time, /editor): elsewhere nothing changes until the visitor opens it
+  const differ = at > base && JSON.stringify(spec.get()) !== JSON.stringify(remote.data);
+  if (differ && location.pathname.split("/")[1] !== key) {
+    syncWaiting.add(key);
+    return false;
+  }
+  syncWaiting.delete(key);
+  if (differ && !confirm(t("This device and your account have different saved data for {what}. OK uses your account's copy; Cancel keeps this device's.", { what: t(key === "calculator" ? "the Planner" : key === "one-time" ? "the One-Time checklist" : "the Team Builder") }))) {
     syncWrite(key, { at: Date.now(), base: theirs });
     syncPush(key);
     return false;
@@ -6187,6 +6195,10 @@ function route(patch = false) {
   const heading = kind && $("h1", main)?.textContent;
   document.title = heading ? `${heading} - Dominik` : SITE_TITLE;
   markNav();
+  if (syncWaiting.has(kind) && SYNC[kind]) {
+    syncWaiting.delete(kind);
+    syncKey(kind).then(changed => changed && route(true));
+  }
   const picker = $(".picker");
   if (!picker) return;
   // The search and the filters only hide and reorder rows
