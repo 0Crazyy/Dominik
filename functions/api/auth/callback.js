@@ -1,6 +1,7 @@
 // GET /api/auth/callback: where Discord sends the browser after the login. Checks the state, trades the code for the
 // account's id and name, creates or refreshes the account and starts a session. The owner (OWNER_DISCORD_ID) is always an admin.
-// A banned account gets no session. Discord also says whether the account has two-factor login (mfa_enabled): an admin needs it.
+// A banned account gets no session. Discord also says whether the account has two-factor login (mfa_enabled): an admin, the owner too,
+// needs it to act as one (isAdmin in server/session.js), so it is read again at every login.
 import { cleanName, isOwner, json, nameKey, nameTaken, readCookie, safeBack, setCookie, startSession } from "../../../server/session.js";
 
 const away = (request, path) => new Response(null, { status: 302,

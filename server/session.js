@@ -66,7 +66,10 @@ export const setCookie = (request, base, value, maxAge) =>
 
 /* ---------- accounts ---------- */
 export const isOwner = (env, id) => Boolean(env.OWNER_DISCORD_ID) && id === env.OWNER_DISCORD_ID;
-export const isAdmin = (env, user) => Boolean(user) && (user.role === "admin" || isOwner(env, user.id));
+// Holds the role: an admin account or the owner. Acting as one also needs two-factor login on Discord (mfa, read at each login):
+// without it, a stolen Discord password alone would be enough to take teams down or ban accounts
+export const hasAdminRole = (env, user) => Boolean(user) && (user.role === "admin" || isOwner(env, user.id));
+export const isAdmin = (env, user) => hasAdminRole(env, user) && Boolean(user.mfa);
 
 // Only a path of this site: "/x" but never "//other.site" or "/\other.site", which browsers read as another site
 export const safeBack = back => typeof back === "string" && back.length < 300 && /^\/(?![/\\])/.test(back) ? back : "/";
@@ -75,7 +78,7 @@ export const safeBack = back => typeof back === "string" && back.length < 300 &&
 export async function currentUser(request, env) {
   const token = readCookie(request, "dk_session");
   if (!token || !env.DB) return null;
-  return env.DB.prepare(`SELECT u.id, u.name, u.role, u.created, u.name_changed FROM sessions s JOIN users u ON u.id = s.user_id
+  return env.DB.prepare(`SELECT u.id, u.name, u.role, u.created, u.name_changed, u.mfa FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ? AND s.expires > ? AND u.banned = 0`).bind(await sha(token), Date.now()).first();
 }
 
@@ -102,7 +105,8 @@ export async function needUser(request, env, { write = true } = {}) {
 export async function needAdmin(request, env, options) {
   const found = await needUser(request, env, options);
   if (found.error) return found;
-  return isAdmin(env, found.user) ? found : { error: json({ error: "admin" }, 403) };
+  if (isAdmin(env, found.user)) return found;
+  return { error: json({ error: hasAdminRole(env, found.user) ? "no-2fa" : "admin" }, 403) };
 }
 
 // Every admin action is written down, and entries older than a year are dropped

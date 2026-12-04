@@ -510,45 +510,85 @@ function edInvestment(c) {
      (docs/mecanicas-pgr.md).
    - Black Cards per copy, banner and weapon costs: COST and COLLAB_COST in app.js (the Planner's own numbers).
    - Voucher Shop (Trade Vouchers): Inver-Shards of S-Rank frames that got a Leap or an Ascension buff, and of some free
-     frames. 804 each for the first 20 of the month, 1,200 after (grayravens.com wiki, "Tactical Assessment Manual"). */
+     frames. 804 each for the first 20 of the month, 1,200 after (grayravens.com wiki, "Tactical Assessment Manual").
+   - Frames given away for good (TL_FREE in app.js: Dorm Dispatch, Service Shop, modes, missions): the first copy, the
+     signature weapon and the C.U.B. came free with them, so none of the three counts. The copies after the first do, in
+     Black Cards or, for the frames the Voucher Shop sells (Leaps included, like Alisa: Echo), Trade Vouchers.
+     Collab frames were only ever free for a while (Dante, A2, 9S: during their event), so their weapon and C.U.B. count.
+     NieR: 9S and A2 got only their first copy free (see edFrameCost). From the Devil May Cry collab on (ED_COLLAB_BONUS), each
+     copy pulled on the banner brought 1 bonus copy, 2 at most, and Dante got his first copy from the
+     collab story, so only his banner pulls count. BLACK★ROCK SHOOTER was an A-Rank: a copy every 10 pulls
+     (COLLAB_COST.A). Confirmed by the site's owner on 2026-12-04. */
+const ED_COLLAB_BONUS = "2025-05-22";
 const ED_RANK_SHARDS = { S: 0, S5: 15, SS: 30, SS3: 57, SS6: 84, SSS: 120, SSS3: 174, SSS6: 228, "SSS+": 300 };
 // Frames whose shards the Voucher Shop sells besides the S-Rank Leaps: the battle pass shop's first list (Ascension buffs),
 // Wanshi (TL_FREE in app.js) and Teddy: Spectre (Sightline Breach notes, data/notes/gl-2025-12-23.js)
 const ED_VOUCHER_EXTRA = new Set(["Selena: Capriccio", "Ayla: Kaleido", "Kamui: Tenebrion", "Karenina: Ember", "Lee: Entropy", "Wanshi: Lucid Dreamer", "Teddy: Spectre"]);
 const ED_VOUCHER = { promo: 804, regular: 1200, promoPerMonth: 20 };
-// One card's frame: { name, rank, bc, rankBc, shards, voucher, free }. rankBc: the part of bc that pays the rank-ups
-// (copies after the first). voucher (frames in the Voucher Shop): the rank-up shards it can buy there instead.
-// free: a frame anyone gets without pulling (no Black Cards for it)
+// A frame given away for good with its whole kit (see above): any free frame but a collab one (collab in TIMELINE)
+const edFreeKit = name => Boolean(TL_FREE[name]) && !TIMELINE.find(f => f.name === name)?.collab;
+// One card's frame: { name, rank, bc, rankBc, shards, voucher, free, freeKit, firstFree, collab }. rankBc: the part of bc that pays
+// the rank-ups (copies after the first). voucher (frames in the Voucher Shop): the rank-up shards it can buy there instead.
+// free: no Black Cards for any copy (B-Rank). freeKit: given away for good, so only the copies after the first cost (edFreeKit).
+// firstFree: a collab frame whose first copy was free during its collab (9S, A2, Dante)
 function edFrameCost(c) {
   const ch = edChar(c.char), info = ch && TIMELINE.find(f => f.name === ch.name);
   if (!info) return null;
-  const free = Boolean(TL_FREE[ch.name]) || info.rank === "B", uniframe = info.role === "Vanguard", rankA = info.rank === "A";
+  const freeKit = edFreeKit(ch.name), free = !freeKit && (Boolean(TL_FREE[ch.name]) || info.rank === "B"), uniframe = info.role === "Vanguard", rankA = info.rank === "A";
   const fromS = ED_RANK_SHARDS[c.rank] ?? 0;
-  // The shops' 30 free shards: S Omniframes and Uniframes only (no source for collab frames)
-  const shopShards = rankA || info.collab ? 0 : 30;
+  // The shops' 30 free shards: S Omniframes and Uniframes. BLACK★ROCK SHOOTER got 30 from the Chessboard Realms event
+  // (docs/patch-notes-cn.md, 2023-08-24); none for the other collab frames
+  const shopShards = info.collab ? (rankA ? 30 : 0) : rankA ? 0 : 30;
   const need = Math.max(0, fromS + (rankA ? 20 : 0) - shopShards);
   const perCopy = rankA ? 18 : 30;
   const dupes = Math.ceil(need / perCopy);
-  let bc = 0, rankBc = 0;
-  if (!free) {
-    const each = info.collab ? COLLAB_COST.S : rankA ? COST.A : uniframe ? 2500 : COST.S;
+  let bc = 0, rankBc = 0, firstFree = false;
+  if (info.collab && info.date >= ED_COLLAB_BONUS) {
+    // From the Devil May Cry collab on (Global notes: data/notes/gl-2025-08-06.js, gl-2026-09-24.js): 175 BC a pull, and the
+    // first two copies pulled each bring a bonus copy. Dante also got one copy from his collab story
+    // (TL_FREE). Free pulls an event gave (Kurumi Tokisaki's 24) don't count: the site's owner wants the full price shown
+    firstFree = Boolean(TL_FREE[ch.name]);
+    const pulls = collabPulls(info, 1 + dupes - (firstFree ? 1 : 0));
+    bc = pulls * COLLAB_COST.S;
+    rankBc = firstFree ? bc : pulls ? (pulls - 1) * COLLAB_COST.S : 0;
+  } else if (info.collab && !rankA) {
+    // NieR (grayravens.com wiki, "NieR Collab"): 10,500 BC a copy with the banner's rebate, no free pulls. 9S came from the
+    // login rewards and A2 from farmed shards, so only their later copies count. Evolving gave bonus shards in the first run:
+    // 30 on reaching SS, 60 more on reaching SSS
+    firstFree = Boolean(TL_FREE[ch.name]);
+    const bonus = (fromS > ED_RANK_SHARDS.SS ? 30 : 0) + (fromS > ED_RANK_SHARDS.SSS ? 60 : 0);
+    rankBc = Math.ceil(Math.max(0, need - bonus) / perCopy) * COLLAB_COST.S;
+    bc = (firstFree ? 0 : COLLAB_COST.S) + rankBc;
+  } else if (!free) {
+    // BLACK★ROCK SHOOTER was an A-Rank collab frame: a copy every 10 pulls, the first one too
+    const each = info.collab ? COLLAB_COST.A : rankA ? COST.A : uniframe ? 2500 : COST.S;
     rankBc = dupes * each;
-    bc = (info.collab ? COLLAB_COST.firstFrame : each) + rankBc;
+    bc = (freeKit ? 0 : each) + rankBc;
   }
   const today = localDay(Date.now());
   const leap = (info.leapGl || info.leap) && (info.leapGl || info.leap) <= today && info.rank === "S";
   const voucher = (leap || ED_VOUCHER_EXTRA.has(ch.name)) && need ? need : 0;
-  return { name: ch.name, rank: c.rank, bc, rankBc, free, shards: need, voucher };
+  // collab: obtainable only during its collab, with no rerun announced (the Black Cards are what it cost then)
+  return { name: ch.name, rank: c.rank, bc, rankBc, free: free && !firstFree, freeKit, firstFree, collab: Boolean(info.collab), shards: need, voucher };
 }
-// The whole team: { bc, frames, weapons, cubs, resonances, cards: [per card], voucher: [frames with a Voucher Shop way] }
+// The whole team: { bc, frames, weapons, cubs, freeWeapons, freeCubs, resonances, cards: [per card], voucher: [frames with a Voucher Shop way] }.
+// freeWeapons and freeCubs: the ones that came free with a frame given away at launch (c.weapon names the weapon's owner)
 function edTeamCost(team) {
   const cards = team.cards.filter(c => edChar(c.char));
   const frames = cards.map(edFrameCost).filter(Boolean);
-  const weapons = cards.filter(c => c.weapon && c.weaponRank === "6").length;
-  const cubs = cards.filter(c => c.cub).length;
+  const sixStar = cards.filter(c => c.weapon && c.weaponRank === "6"), withCub = cards.filter(c => c.cub);
+  // Any C.U.B. fits any frame, but only S-Rank ones are a frame's own (signature, owner in EXTRA_CUBS); A-Rank ones are for
+  // general use, with no owner. So a C.U.B. is free only when it is the S-Rank one of a frame given away for good.
+  // Camu: Crocotta and Selena: Capriccio have no signature C.U.B.: whatever they carry counts as usual
+  const cubFree = c => {
+    const cub = EXTRA_CUBS.find(([name, , , , dir, , ext = "png"]) => `${dir}/CUB - ${name}.${ext}` === c.cub);
+    return cub?.[2] === "S" && edFreeKit(cub[1]);
+  };
+  const freeWeapons = sixStar.filter(c => edFreeKit(c.weapon)).length, freeCubs = withCub.filter(cubFree).length;
+  const weapons = sixStar.length - freeWeapons, cubs = withCub.length - freeCubs;
   const resonances = cards.reduce((sum, c) => sum + (c.weapon && c.weaponRank === "6" ? c.matrix.filter(Boolean).length : 0), 0);
   const framesBc = frames.reduce((sum, f) => sum + f.bc, 0);
-  return { bc: framesBc + weapons * COST.weapon + cubs * COST.cub, framesBc, weapons, cubs, resonances, frames,
+  return { bc: framesBc + weapons * COST.weapon + cubs * COST.cub, framesBc, weapons, cubs, freeWeapons, freeCubs, resonances, frames,
     voucher: frames.filter(f => f.voucher) };
 }
 // The slot the team is shown by (portrait of its row, end of the page path): the one chosen in the Team Builder, or else

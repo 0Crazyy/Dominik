@@ -38,7 +38,7 @@ export async function onRequestGet({ request, env }) {
     const n = binds.push(`%${q.replace(/[%_]/g, "")}%`);
     where.push(`(t.team LIKE ?${n} OR t.page LIKE ?${n} OR COALESCE(u.name, t.author) LIKE ?${n})`);
   }
-  const { results } = await env.DB.prepare(`SELECT t.id, t.page, t.team, t.status, t.created, t.reason, t.user_id, COALESCE(u.name, t.author) AS author, u.banned,
+  const { results } = await env.DB.prepare(`SELECT t.id, t.page, t.team, t.status, t.created, t.reason, t.user_id, COALESCE(u.name, t.author) AS author, u.banned, u.role AS author_role,
       (SELECT COUNT(*) FROM likes l WHERE l.team_id = t.id) AS likes,
       (SELECT COUNT(*) FROM dislikes d WHERE d.team_id = t.id) AS dislikes,
       (SELECT COUNT(*) FROM reports r WHERE r.team_id = t.id AND r.resolved IS NULL) AS report_count,

@@ -10,6 +10,8 @@
 <title>Dominik - Punishing: Gray Raven Builds &amp; Plans</title>
 <meta name="description" content="Punishing: Gray Raven team builds by energy type and effect, game data on memories, weapons and C.U.B.s, and tools for planning your pulls.">
 <meta name="theme-color" content="#cf1424">
+<!-- The site is already dark: without this, browsers with a forced dark mode (Samsung Internet, Chrome) darken the drawn menu icons, painted as a background -->
+<meta name="color-scheme" content="dark">
 <!-- The site name Google shows above the result (without it, it may show only the domain).
      A data block, not a script: the CSP doesn't block it. tools/make-embeds.mjs keeps it only on the home page -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Dominik","alternateName":"Dominik PGR","url":"https://dominiko.app/"}</script>
@@ -61,30 +63,30 @@
       <svg class="ico search-ico" aria-hidden="true"><use href="#i-search"/></svg>
       <div id="searchResults" hidden></div>
     </div>
-    <a href="/constructs"><span class="ico ico-art ico-constructs" aria-hidden="true"></span>Constructs</a>
-    <div class="nav-group"><a class="nav-head" href="/teams"><span class="ico ico-art ico-teams" aria-hidden="true"></span>Teams</a><button id="teamsBtn" class="nav-caret" aria-expanded="false" aria-controls="teamsMenu" aria-label="Teams pages"><i>▾</i></button></div>
+    <a href="/constructs"><svg class="ico ico-art ico-constructs" aria-hidden="true"><rect width="100%" height="100%"/></svg>Constructs</a>
+    <div class="nav-group"><a class="nav-head" href="/teams"><svg class="ico ico-art ico-teams" aria-hidden="true"><rect width="100%" height="100%"/></svg>Teams</a><button id="teamsBtn" class="nav-caret" aria-expanded="false" aria-controls="teamsMenu" aria-label="Teams pages"><i>▾</i></button></div>
     <div id="teamsMenu" hidden></div>
-    <a href="/editor"><span class="ico ico-art ico-builder" aria-hidden="true"></span>Team Builder</a>
-    <div class="nav-group"><a class="nav-head" href="/assets"><span class="ico ico-art ico-box" aria-hidden="true"></span>Assets</a><button id="assetsBtn" class="nav-caret" aria-expanded="false" aria-controls="assetsMenu" aria-label="Assets pages"><i>▾</i></button></div>
+    <a href="/editor"><svg class="ico ico-art ico-builder" aria-hidden="true"><rect width="100%" height="100%"/></svg>Team Builder</a>
+    <div class="nav-group"><a class="nav-head" href="/assets"><svg class="ico ico-art ico-box" aria-hidden="true"><rect width="100%" height="100%"/></svg>Assets</a><button id="assetsBtn" class="nav-caret" aria-expanded="false" aria-controls="assetsMenu" aria-label="Assets pages"><i>▾</i></button></div>
     <div id="assetsMenu" class="subList" hidden>
-      <a href="/assets/memories"><span class="ico ico-art ico-memories" aria-hidden="true"></span>Memories</a>
-      <a href="/assets/weapons"><span class="ico ico-art ico-weapons" aria-hidden="true"></span>Weapons</a>
-      <a href="/assets/resonances"><span class="ico ico-art ico-resonance" aria-hidden="true"></span>Weapon Resonance</a>
-      <a href="/assets/cubs"><span class="ico ico-art ico-cubs" aria-hidden="true"></span>C.U.B.s</a>
-      <a href="/assets/classes"><span class="ico ico-art ico-classes" aria-hidden="true"></span>Classes</a>
+      <a href="/assets/memories"><svg class="ico ico-art ico-memories" aria-hidden="true"><rect width="100%" height="100%"/></svg>Memories</a>
+      <a href="/assets/weapons"><svg class="ico ico-art ico-weapons" aria-hidden="true"><rect width="100%" height="100%"/></svg>Weapons</a>
+      <a href="/assets/resonances"><svg class="ico ico-art ico-resonance" aria-hidden="true"><rect width="100%" height="100%"/></svg>Weapon Resonance</a>
+      <a href="/assets/cubs"><svg class="ico ico-art ico-cubs" aria-hidden="true"><rect width="100%" height="100%"/></svg>C.U.B.s</a>
+      <a href="/assets/classes"><svg class="ico ico-art ico-classes" aria-hidden="true"><rect width="100%" height="100%"/></svg>Classes</a>
     </div>
-    <div class="nav-group"><a class="nav-head" href="/modes"><span class="ico ico-art ico-events" aria-hidden="true"></span>Game Modes</a><button id="modesBtn" class="nav-caret" aria-expanded="false" aria-controls="modesMenu" aria-label="Game Modes pages"><i>▾</i></button></div>
+    <div class="nav-group"><a class="nav-head" href="/modes"><svg class="ico ico-art ico-events" aria-hidden="true"><rect width="100%" height="100%"/></svg>Game Modes</a><button id="modesBtn" class="nav-caret" aria-expanded="false" aria-controls="modesMenu" aria-label="Game Modes pages"><i>▾</i></button></div>
     <div id="modesMenu" class="subList" hidden>
-      <a href="/modes/warzone"><span class="ico ico-art ico-warzone" aria-hidden="true"></span>Warzone</a>
-      <a href="/modes/phantom-pain-cage"><span class="ico ico-art ico-ppc" aria-hidden="true"></span>Phantom Pain Cage</a>
-      <a href="/modes/norman-revival-plan"><span class="ico ico-art ico-nrp" aria-hidden="true"></span>Norman Revival Plan</a>
-      <a href="/modes/clash-reflection" data-draft><span class="ico ico-art ico-clash" aria-hidden="true"></span>Clash Reflection</a>
-      <a href="/one-time" data-draft><span class="ico ico-art ico-one-time" aria-hidden="true"></span>One-Time Rewards</a>
+      <a href="/modes/warzone"><svg class="ico ico-art ico-warzone" aria-hidden="true"><rect width="100%" height="100%"/></svg>Warzone</a>
+      <a href="/modes/phantom-pain-cage"><svg class="ico ico-art ico-ppc" aria-hidden="true"><rect width="100%" height="100%"/></svg>Phantom Pain Cage</a>
+      <a href="/modes/norman-revival-plan"><svg class="ico ico-art ico-nrp" aria-hidden="true"><rect width="100%" height="100%"/></svg>Norman Revival Plan</a>
+      <a href="/modes/clash-reflection" data-draft><svg class="ico ico-art ico-clash" aria-hidden="true"><rect width="100%" height="100%"/></svg>Clash Reflection</a>
+      <a href="/one-time" data-draft><svg class="ico ico-art ico-one-time" aria-hidden="true"><rect width="100%" height="100%"/></svg>One-Time Rewards</a>
     </div>
-    <a href="/calculator"><span class="ico ico-art ico-planner" aria-hidden="true"></span>Planner</a>
-    <a href="/timeline"><span class="ico ico-art ico-timeline" aria-hidden="true"></span>Meta Timeline</a>
-    <a href="/patch-history"><span class="ico ico-art ico-book" aria-hidden="true"></span>Patch History</a>
-    <div class="nav-foot"><a href="/updates"><span class="ico ico-art ico-updates" aria-hidden="true"></span>Updates</a><a class="nav-minor" href="/credits"><svg class="ico" aria-hidden="true"><use href="#i-contact"/></svg>Credits</a><button id="pinBtn" aria-pressed="false"><svg class="ico pin-switch" viewBox="0 0 24 24" aria-hidden="true"><rect class="pin-track" x="2.5" y="7" width="19" height="10"/><rect class="pin-knob" x="5" y="9.5" width="5" height="5"/></svg>Keep menu open</button><button id="langBtn" aria-label="Language"></button></div>
+    <a href="/calculator"><svg class="ico ico-art ico-planner" aria-hidden="true"><rect width="100%" height="100%"/></svg>Planner</a>
+    <a href="/timeline"><svg class="ico ico-art ico-timeline" aria-hidden="true"><rect width="100%" height="100%"/></svg>Meta Timeline</a>
+    <a href="/patch-history"><svg class="ico ico-art ico-book" aria-hidden="true"><rect width="100%" height="100%"/></svg>Patch History</a>
+    <div class="nav-foot"><a href="/updates"><svg class="ico ico-art ico-updates" aria-hidden="true"><rect width="100%" height="100%"/></svg>Updates</a><a class="nav-minor" href="/credits"><svg class="ico" aria-hidden="true"><use href="#i-contact"/></svg>Credits</a><button id="pinBtn" aria-pressed="false"><svg class="ico pin-switch" viewBox="0 0 24 24" aria-hidden="true"><rect class="pin-track" x="2.5" y="7" width="19" height="10"/><rect class="pin-knob" x="5" y="9.5" width="5" height="5"/></svg>Keep menu open</button><button id="langBtn" aria-label="Language"></button></div>
     <div id="accountBox" class="nav-account"></div>
   </nav>
 </aside>

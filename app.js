@@ -183,7 +183,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 // ?v=4: browsers kept the old rank badges for 7 days under these same names, and a new address is the only way past that copy
 const web = src => src.replace("assets/", "assets-web/").replace(/\.[^./]+$/, ".webp") +(src.startsWith("assets/rank/") ? "?v=6" : "");
 // A white icon of the game as a mask, so it takes the colour of the text around it (art in assets/icons/game, classes in style.css)
-const gameIcon = name => `<span class="gi gi-${name}" aria-hidden="true"></span>`;
+const gameIcon = name => `<svg class="gi gi-${name}" aria-hidden="true"><rect width="100%" height="100%"/></svg>`;
 const pic = (src, attrs = 'alt=""') => `<img src="${esc(web(src))}" data-full="${esc(src)}" ${attrs} loading="lazy" decoding="async">`;
 // Name shown when hovering an icon, read from its file name ("Memoria - Cottie 1-4.png" is "Cottie")
 function iconName(src = "") {
@@ -279,7 +279,7 @@ const ICON_FIT = {
 };
 const menuIcon = (dir, e) => pic(`assets/${dir}/${e}.png`, `alt=""${ICON_FIT[e] ? ` style="transform:${ICON_FIT[e]}"` : ""}`);
 const group = (label, key, arr, iconDir) =>
-  `<button class="sub" data-grp="${key}" aria-expanded="false">${key === "special" ? `<svg class="ico" aria-hidden="true"><use href="#i-special"/></svg>` : `<span class="ico ico-art ico-${key}" aria-hidden="true"></span>`}${label} <i>▾</i></button>` +
+  `<button class="sub" data-grp="${key}" aria-expanded="false">${key === "special" ? `<svg class="ico" aria-hidden="true"><use href="#i-special"/></svg>` : `<svg class="ico ico-art ico-${key}" aria-hidden="true"><rect width="100%" height="100%"/></svg>`}${label} <i>▾</i></button>` +
   `<div class="subList" data-list="${key}" hidden>${arr.map(e => `<a href="/${key}/${slug(e)}">${menuIcon(iconDir, e)}${t(e)}</a>`).join("") || `<p class="subEmpty">${t("Nothing here yet")}</p>`}</div>`;
 menu.innerHTML = group(t(TEAM_LISTS.energy.label), "energy", ENERGY, "energy-type") + group(t(TEAM_LISTS.effect.label), "effect", EFFECT, "effects") +
   group(t(TEAM_LISTS.special.label), "special", SPECIAL_EFFECT, "effects");
@@ -810,7 +810,7 @@ function heroBelt() {
 const HOME_ART_ICONS = new Set(["constructs", "memories", "weapons", "resonance", "cubs", "classes", "planner", "timeline", "builder"]);
 const homeLink = ([name, href, icon, text]) => `<a class="home-link" href="${href}"><span class="hl-art">${
     HOME_ART_ICONS.has(icon)
-      ? `<span class="ico ico-art ico-${icon}" aria-hidden="true"></span>`
+      ? `<svg class="ico ico-art ico-${icon}" aria-hidden="true"><rect width="100%" height="100%"/></svg>`
       : `<svg class="ico" aria-hidden="true"><use href="#i-${icon}"/></svg>`
   }</span><span class="hl-tx"><b>${t(name)}</b><small>${text}</small></span></a>`;
 // The game data, with live counts: the home lists it, and the Assets page (/assets) too
@@ -995,19 +995,29 @@ const VERSION_AGE_YELLOW = 6;
 const versionHue = p => Math.round(120 - Math.min(patchAge(p), VERSION_AGE_YELLOW) / VERSION_AGE_YELLOW * 70);
 // The day a team last changed: its edit, or else its post
 const lastActive = b => b.updated && b.updated > (b.date || "") ? b.updated : b.date || "";
+// The hover text of a team's Black Cards: one line per frame, then the 6★ weapons and C.U.B.s that cost and those that came
+// free with a frame given away at launch (edTeamCost in editor.js)
+const costLines = cost => [...cost.frames.map(f => `${f.name} ${f.rank}: ${f.free || (f.freeKit || f.firstFree) && !f.bc ? t("free")
+    : f.freeKit || f.firstFree ? t("{bc} BC (first copy free)", { bc: amount(f.bc) }) : `${amount(f.bc)} BC`}`),
+  ...cost.weapons ? [`${tn(cost.weapons, "{n} 6★ weapon", "{n} 6★ weapons")}: ${amount(cost.weapons * COST.weapon)} BC`] : [],
+  ...cost.cubs ? [`${tn(cost.cubs, "{n} C.U.B.", "{n} C.U.B.s")}: ${amount(cost.cubs * COST.cub)} BC`] : [],
+  ...cost.freeWeapons ? [`${tn(cost.freeWeapons, "{n} 6★ weapon", "{n} 6★ weapons")}: ${t("free with its frame")}`] : [],
+  ...cost.freeCubs ? [`${tn(cost.freeCubs, "{n} C.U.B.", "{n} C.U.B.s")}: ${t("free with its frame")}`] : []];
+// Collab frames could only be had during their collab, with no rerun announced: the team's cost says so
+const collabNames = cost => [...new Set(cost.frames.filter(f => f.collab).map(f => f.name))];
+const collabNote = names => t(names.length > 1 ? "{names}: collab frames, only obtainable during their collab, with no rerun announced."
+  : "{names}: collab frame, only obtainable during its collab, with no rerun announced.", { names: names.join(", ") });
 // The first tags of a community team, as on overframe.gg: the patch it was posted or last updated in, the Black Cards
 // it takes at the banners' worst case, and its weapon resonances (edTeamCost in editor.js)
 function costTags(b) {
   if (!b.cost) return "";
-  const { cost } = b, day = lastActive(b), patch = patchOn(day), version = patch && PATCH_VERSIONS[patch.patch];
+  const { cost } = b, day = lastActive(b), patch = patchOn(day), version = patch && PATCH_VERSIONS[patch.patch], collab = collabNames(cost);
   const when = patch && t(b.updated && day === b.updated ? "Updated in {patch}" : "Posted in {patch}", { patch: patch.patch });
-  const lines = [...cost.frames.map(f => `${f.name} ${f.rank}: ${f.free ? t("free") : `${amount(f.bc)} BC`}`),
-    ...cost.weapons ? [`${tn(cost.weapons, "{n} 6★ weapon", "{n} 6★ weapons")}: ${amount(cost.weapons * COST.weapon)} BC`] : [],
-    ...cost.cubs ? [`${tn(cost.cubs, "{n} C.U.B.", "{n} C.U.B.s")}: ${amount(cost.cubs * COST.cub)} BC`] : []];
-  const bcTip = [t("Black Cards to own this team at the banners' worst case (pity), after the free shop shards:"), ...lines,
-    ...cost.voucher.length ? [t("Some rank-ups can be bought with Trade Vouchers instead: see the team's page.")] : []].join("\n");
+  const bcTip = [t("Black Cards to own this team at the banners' worst case (pity), after the free shop shards:"), ...costLines(cost),
+    ...cost.voucher.length ? [t("Some rank-ups can be bought with Trade Vouchers instead: see the team's page.")] : [],
+    ...collab.length ? [`† ${collabNote(collab)}`] : []].join("\n");
   return `${version ? `<i class="tag-ver" style="--h:${versionHue(patch)}"${when ? ` title="${esc(when)}"` : ""}>${esc(version)}</i>` : ""}`
-    + `<i class="tag-cost tag-bc" title="${esc(bcTip)}">${amount(cost.bc)} BC${cost.voucher.length ? "*" : ""}</i>`
+    + `<i class="tag-cost tag-bc" title="${esc(bcTip)}">${amount(cost.bc)} BC${cost.voucher.length ? "*" : ""}${collab.length ? "†" : ""}</i>`
     + `<i class="tag-cost tag-res" title="${esc(t("Weapon resonance slots filled on the team's 6★ weapons"))}">${esc(tn(cost.resonances, "{n} Weapon Res.", "{n} Weapon Res."))}</i>`;
 }
 // The same facts on a team's page, as plain text with icons: its patch (number and name, linked to its notes), the
@@ -1020,10 +1030,7 @@ function buildCost(v) {
   const item = (icon, html, tip = "", name = "") => `<span class="bcost-item"${tip ? ` title="${esc(tip)}"` : ""}>${pic(icon, `alt="${esc(name)}"`)}${html}</span>`;
   const when = patch && t(v.updated && day === v.updated ? "Updated in {patch}" : "Posted in {patch}", { patch: patch.patch });
   const shards = cost.voucher.reduce((sum, f) => sum + f.voucher, 0), saved = cost.voucher.reduce((sum, f) => sum + f.rankBc, 0);
-  const bcTip = [t("Black Cards to own this team at the banners' worst case (pity), after the free shop shards:"),
-    ...cost.frames.map(f => `${f.name} ${f.rank}: ${f.free ? t("free") : `${amount(f.bc)} BC`}`),
-    ...cost.weapons ? [`${tn(cost.weapons, "{n} 6★ weapon", "{n} 6★ weapons")}: ${amount(cost.weapons * COST.weapon)} BC`] : [],
-    ...cost.cubs ? [`${tn(cost.cubs, "{n} C.U.B.", "{n} C.U.B.s")}: ${amount(cost.cubs * COST.cub)} BC`] : [],
+  const bcTip = [t("Black Cards to own this team at the banners' worst case (pity), after the free shop shards:"), ...costLines(cost),
     ...shards ? [t("The lower value buys the rank-ups of {names} with Trade Vouchers instead.", { names: cost.voucher.map(f => f.name).join(", ") })] : []].join("\n");
   const voucherTip = t("{n} Inver-Shards from the Voucher Shop: {promo} Trade Vouchers at the monthly discount ({per} a month), {regular} at the regular price.", {
     n: amount(shards), promo: amount(shards * ED_VOUCHER.promo), per: ED_VOUCHER.promoPerMonth, regular: amount(shards * ED_VOUCHER.regular) });
@@ -1031,7 +1038,8 @@ function buildCost(v) {
       `<a href="/patch-history#gl-${esc(patch.start)}"${when ? ` title="${esc(when)}"` : ""}>${esc(patchLabel(patch))}</a>`) : ""}`
     + item(`${CALC_ART}/black-card.png`, `${shards ? `${amount(cost.bc - saved)}–` : ""}${amount(cost.bc)}`, bcTip, t("Black Cards"))
     + (shards ? item(`${CALC_ART}/voucher.png`, `${amount(shards * ED_VOUCHER.promo)}–${amount(shards * ED_VOUCHER.regular)}`, voucherTip, t("Trade Vouchers")) : "")
-    + item("assets/icons/weapon-resonance-material.png", amount(cost.resonances), t("Weapon resonance slots filled on the team's 6★ weapons"), t("Weapon Resonances")) + "</p>";
+    + item("assets/icons/weapon-resonance-material.png", amount(cost.resonances), t("Weapon resonance slots filled on the team's 6★ weapons"), t("Weapon Resonances"))
+    + (collabNames(cost).length ? `<span class="bcost-collab">${esc(collabNote(collabNames(cost)))}</span>` : "") + "</p>";
 }
 // extra: more tags for the row (the page, on a user's page); the author's own tags follow in alphabetical order
 function listRow(path, b, extra = []) {
@@ -1998,7 +2006,8 @@ const frameTicket = patch => patch.rank === "A" ? "construct" : "limited";
 const eachCost = (n, ticket) => t("{n} each", { n: `${amount(n)} <span class="calc-cost-icons">${coinIcon("bc")}/${coinIcon(ticket)}</span>` });
 const CALC_SPENDING = [
   // A collab has one frame banner, so it shows a single "Frame copies" row
-  { key: "themed", name: "Themed Construct", note: patch => patch.collab ? t("{first} BC the first, {n} BC each after", { first: amount(COLLAB_COST.firstFrame), n: amount(COLLAB_COST[patch.rank]) }) : eachCost(frameCost(patch.rank, "Themed Construct"), frameTicket(patch)) },
+  { key: "themed", name: "Themed Construct", note: patch => patch.collab ? t(patch.rank === "S" ? "{first} BC the first, {n} BC each after. The first 2 pulled bring a bonus copy each"
+    : "{first} BC the first, {n} BC each after", { first: amount(COLLAB_COST.firstFrame), n: amount(COLLAB_COST[patch.rank]) }) : eachCost(frameCost(patch.rank, "Themed Construct"), frameTicket(patch)) },
   { key: "arrival", name: "Arrival Construct", note: patch => eachCost(frameCost(patch.rank, "Arrival Construct"), frameTicket(patch)) },
   { key: "weapons", name: "Weapon Target", note: patch => patch.collab ? t("{first} BC the first, {n} BC each after", { first: amount(COLLAB_COST.firstWeapon), n: amount(COST.weapon) }) : eachCost(COST.weapon, "weapon") },
   { key: "cubs", name: "CUB Target", note: () => eachCost(COST.cub, "cub") },
@@ -2009,12 +2018,15 @@ const CALC_SPENDING = [
   { key: "shards", name: "Frame shards", note: "804 Vouchers each" }
 ];
 // Codashop prices of the Android packs (BRL from its Brazilian page, USD from its US page): [RC, BRL, USD]. tools/update-prices.mjs rewrites these two lines
-const RC_PRICES_DATE = "3 Dec 2026";
+const RC_PRICES_DATE = "4 Dec 2026";
 const RC_PACKS = [[5, 4.99, 0.99], [28, 25.99, 4.99], [34, 31.99, 5.99], [59, 52.99, 9.99], [71, 62.99, 11.99], [119, 104.99, 19.99], [299, 264.99, 49.99], [600, 529.99, 99.99]];
 const RC_STORE = { USD: "https://www.codashop.com/en-us/punishing-gray-raven", BRL: "https://www.codashop.com/pt-br/punishing-gray-raven" };
 const COST = { S: 15000, A: 2500, weapon: 7500, cub: 5000, frameShard: 804, resonance: 150, shardVouchers: 120 };
 // A collab gives free pulls, so its first frame and weapon are cheaper. It pays in BC only, and tickets carry over untouched
 const COLLAB_COST = { S: 10500, A: 2500, firstFrame: 6300, firstWeapon: 4000 };
+// Since the Devil May Cry collab, the first two copies of an S-Rank collab frame pulled on its banner each bring a bonus copy
+// (data/notes/gl-2025-08-06.js, gl-2026-09-24.js), so the copies planned take fewer pulls. BLACK★ROCK SHOOTER (A-Rank) had none
+const collabPulls = (patch, copies) => patch.rank !== "S" || copies <= 0 ? Math.max(0, copies) : copies <= 4 ? Math.ceil(copies / 2) : copies - 2;
 // Base rates from each banner's in-game Drop Details. The first key is the banner the page opens on
 // "pity" is the pull that is guaranteed, or [first, last] when the game draws it at random. "cost" is the worst case in BC
 const PULL_BC = 250;
@@ -2066,8 +2078,8 @@ function patchResult(patch, start, plan, { calibration, useVouchers }, passDays 
   const left = { ...start };
   let bcSpent = count("custom");
   if (patch.collab) {
-    const copies = count("themed") + count("arrival");
-    if (copies) bcSpent += COLLAB_COST.firstFrame + (copies - 1) * COLLAB_COST[rank];
+    const pulled = collabPulls(patch, count("themed") + count("arrival"));
+    if (pulled) bcSpent += COLLAB_COST.firstFrame + (pulled - 1) * COLLAB_COST[rank];
     if (count("weapons")) bcSpent += COLLAB_COST.firstWeapon + (count("weapons") - 1) * weaponCost;
     bcSpent += count("cubs") * COST.cub;
   } else {
@@ -3963,7 +3975,10 @@ async function syncPush(key) {
 }
 // Brings this browser and the account into step for one key. Returns true when the account's copy replaced this browser's
 const syncKey = async key => {
-  const spec = SYNC[key], meta = syncMeta(key), { base = 0 } = meta;
+  const spec = SYNC[key], meta = syncMeta(key);
+  // The server never stamps more than 5 minutes ahead (functions/api/sync.js): a base further on was not written by it,
+  // and trusting it would send this browser's copy over the account's without asking. Read as never in step
+  const base = meta.base > Date.now() + 10 * 60e3 ? 0 : meta.base || 0;
   let { at = 0 } = meta;
   const remote = await fetch(`/api/sync?key=${key}`).then(r => r.ok ? r.json() : null).catch(() => null);
   // paused: the thing is not this browser's own copy right now (a published team being edited), so nothing is swapped or sent
@@ -4004,9 +4019,9 @@ function drawAccount() {
   if (!box) return;
   const user = account.user;
   box.innerHTML = user
-    ? `<a class="account-me" href="/account"><span class="ico ico-art ico-person" aria-hidden="true"></span><span>${esc(user.name)}</span></a>`
-      + (user.admin ? `<a class="account-admin" href="/admin"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg>${t("Admin panel")}</a>` : "")
-    : `<a class="account-login" href="${esc(signInHref())}" data-signin><span class="ico ico-art ico-person" aria-hidden="true"></span>${t("Sign in")}</a>`;
+    ? `<a class="account-me" href="/account"><svg class="ico ico-art ico-person" aria-hidden="true"><rect width="100%" height="100%"/></svg><span>${esc(user.name)}</span></a>`
+      + (user.admin || user.no2fa ? `<a class="account-admin" href="/admin"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg>${t("Admin panel")}</a>` : "")
+    : `<a class="account-login" href="${esc(signInHref())}" data-signin><svg class="ico ico-art ico-person" aria-hidden="true"><rect width="100%" height="100%"/></svg>${t("Sign in")}</a>`;
 }
 // A login link carries the page the visitor is on, which changes as they browse
 document.addEventListener("click", e => {
@@ -4229,8 +4244,8 @@ function accountPage() {
   const row = team => `<li><a href="${esc(buildHref(team.page, `c-${team.id}`, team.name))}">${esc(team.name)}</a> <small>${esc(team.page)} · ${postedOn(localDay(team.created))} · ${gameIcon("like")}${team.likes}${team.status === "approved" ? "" : ` · ${t("taken down by an admin")}`}</small></li>`;
   return `${head}${notice}<section class="account-card">
       <div class="account-who"><div><strong>${esc(user.name)}</strong>
-        <small>${user.admin ? t("Admin") : t("Member")} · Discord ${esc(user.id)}</small></div></div>
-      <div class="account-buttons">${user.admin ? `<a class="tool" href="/admin">${t("Admin panel")}</a>` : ""}<button class="tool" data-logout>${t("Log out")}</button></div>
+        <small>${user.admin || user.no2fa ? t("Admin") : t("Member")} · Discord ${esc(user.id)}</small></div></div>
+      <div class="account-buttons">${user.admin || user.no2fa ? `<a class="tool" href="/admin">${t("Admin panel")}</a>` : ""}<button class="tool" data-logout>${t("Log out")}</button></div>
     </section>
     <section class="account-card"><h2>${t("Username")}</h2>
       <p class="sub">${t("The name shown as the author of your teams and comments. You can change it once an hour.")}</p>
@@ -4283,6 +4298,7 @@ function adminPage() {
   const head = `<h1>${t("Admin panel")}</h1>`;
   if (!account.ready) return `${head}<p class="empty">${t("Loading...")}</p>`;
   if (!account.user) return `${head}<p class="empty">${t("Log in with an admin account to open this page.")} <a href="${esc(signInHref("/admin"))}">${t("Sign in")}</a></p>`;
+  if (account.user.no2fa) return `${head}<p class="empty">${t("Admin actions need two-factor login on your Discord account. Turn it on, then log out and back in here.")}</p>`;
   if (!account.user.admin) return `${head}<p class="empty">${t("Admins only.")}</p>`;
   if (adminState === "ready") return adminPanel();
   if (adminState === "failed") return `${head}<p class="empty">${t("The admin panel failed to load. Reload the page to try again.")}</p>`;

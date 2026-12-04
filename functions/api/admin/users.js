@@ -4,7 +4,7 @@
 // POST { id, action, removeTeams }: ban (logs the account out everywhere and blocks new logins; removeTeams also
 // takes its teams off the site), unban, promote (make admin), demote. Promoting is stricter: only the owner can do it, the
 // account must have two-factor login on Discord (as of its last login), and { confirm } must be the account's name, typed. The owner (OWNER_DISCORD_ID) can't be banned or
-// demoted, and an admin can't do either to their own account
+// demoted, an admin can't do either to their own account, and only the owner can ban or demote another admin
 import { isOwner, json, logAdmin, needAdmin, readJson } from "../../../server/session.js";
 
 const LIMIT = 50;
@@ -21,7 +21,8 @@ export async function onRequestGet({ request, env }) {
   // The counts are columns of the inner query, so the filter and the order can use them
   const { results } = await env.DB.prepare(`SELECT * FROM (SELECT u.id, u.name, u.role, u.banned, u.created, u.seen, u.mfa,
       (SELECT COUNT(*) FROM teams t WHERE t.user_id = u.id AND t.status = 'approved') AS teams,
-      (SELECT COUNT(*) FROM reports r JOIN teams t ON t.id = r.team_id WHERE t.user_id = u.id) AS reported
+      (SELECT COUNT(*) FROM reports r JOIN teams t ON t.id = r.team_id WHERE t.user_id = u.id) AS reported,
+      (SELECT COUNT(*) FROM reports r WHERE r.user_id = u.id) AS sent
       FROM users u WHERE ?1 = '' OR u.id = ?1 OR u.name LIKE ?2) u
       WHERE 1 = 1${filter} ORDER BY ${order} LIMIT ${LIMIT + 1} OFFSET ${offset}`).bind(q, `%${q.replace(/[%_]/g, "")}%`).all();
   const users = results.slice(0, LIMIT).map(u => ({ ...u, banned: Boolean(u.banned), mfa: Boolean(u.mfa), owner: isOwner(env, u.id), admin: u.role === "admin" || isOwner(env, u.id) }));
@@ -36,8 +37,10 @@ export async function onRequestPost({ request, env }) {
   const id = typeof body?.id === "string" ? body.id : "", action = body?.action;
   if (!id || !ACTIONS.includes(action)) return json({ error: "bad" }, 400);
   if (["ban", "demote"].includes(action) && (isOwner(env, id) || id === user.id)) return json({ error: isOwner(env, id) ? "owner" : "self" }, 400);
-  const target = await env.DB.prepare("SELECT id, name, mfa FROM users WHERE id = ?").bind(id).first();
+  const target = await env.DB.prepare("SELECT id, name, mfa, role FROM users WHERE id = ?").bind(id).first();
   if (!target) return json({ error: "gone" }, 404);
+  // One admin can't take another out: a stolen admin account could otherwise remove the rest
+  if (["ban", "demote"].includes(action) && target.role === "admin" && !isOwner(env, user.id)) return json({ error: "owner-only" }, 403);
   if (action === "promote") {
     if (!isOwner(env, user.id)) return json({ error: "owner-only" }, 403);
     if (!target.mfa) return json({ error: "mfa" }, 400);

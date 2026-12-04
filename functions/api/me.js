@@ -1,7 +1,7 @@
 // /api/me: the account of this browser.
 // GET answers { user, liked, disliked } (user is null when logged out); with ?teams=1 it adds the account's own teams, for /account.
 // DELETE erases the account and everything it made (LGPD art. 18 VI, GDPR art. 17): its teams, drafts, saved Planner data, likes, dislikes, reports, comments and sessions.
-import { isAdmin, isOwner, json, needUser, RENAME_COOLDOWN, setCookie } from "../../server/session.js";
+import { hasAdminRole, isAdmin, isOwner, json, needUser, RENAME_COOLDOWN, setCookie } from "../../server/session.js";
 
 export async function onRequestGet({ request, env }) {
   const { user } = await needUser(request, env, { write: false });
@@ -9,6 +9,8 @@ export async function onRequestGet({ request, env }) {
   const [liked, disliked] = await Promise.all(["likes", "dislikes"].map(table =>
     env.DB.prepare(`SELECT team_id FROM ${table} WHERE user_id = ?`).bind(user.id).all()));
   const out = { user: { id: user.id, name: user.name, admin: isAdmin(env, user), owner: isOwner(env, user.id),
+    // An admin whose Discord has no two-factor login: /admin explains what to do
+    no2fa: hasAdminRole(env, user) && !isAdmin(env, user),
     nameNext: user.name_changed ? user.name_changed + RENAME_COOLDOWN : 0 }, liked: liked.results.map(r => r.team_id),
     disliked: disliked.results.map(r => r.team_id) };
   if (new URL(request.url).searchParams.get("teams")) {

@@ -2,8 +2,9 @@
 import { json, needAdmin } from "../../../server/session.js";
 
 const LIMIT = 100;
-// The actions the admin routes record (remove also covers teams and comments taken down from their page; edit, a team changed by an admin)
-const ACTIONS = ["remove", "restore", "approve", "reject", "dismiss", "edit", "ban", "unban", "promote", "demote"];
+// The actions the admin routes record (remove also covers teams and comments taken down from their page; edit, a team changed by an admin;
+// purge, archived reports deleted)
+const ACTIONS = ["remove", "restore", "approve", "reject", "dismiss", "edit", "ban", "unban", "promote", "demote", "purge"];
 
 export async function onRequestGet({ request, env }) {
   const { error } = await needAdmin(request, env, { write: false });

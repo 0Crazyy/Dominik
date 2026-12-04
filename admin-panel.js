@@ -16,7 +16,8 @@ const ADM_USER_FILTERS = [["all", "All accounts"], ["admins", "Admins"], ["banne
 const ADM_USER_SORTS = [["seen", "Last login"], ["new", "Newest"], ["teams", "Most teams"], ["reports", "Most reports"]];
 // The actions the Log records, with their label and color (bad: takes something away, good: gives it back)
 const ADM_LOG_ACTIONS = { remove: ["Take down", "bad"], restore: ["Restore", "good"], approve: ["Approve", "good"], reject: ["Reject", "bad"],
-  dismiss: ["Reports closed", ""], edit: ["Edit", ""], ban: ["Ban", "bad"], unban: ["Unban", "good"], promote: ["Make admin", "good"], demote: ["Remove admin", "bad"] };
+  dismiss: ["Reports closed", ""], edit: ["Edit", ""], ban: ["Ban", "bad"], unban: ["Unban", "good"], promote: ["Make admin", "good"], demote: ["Remove admin", "bad"],
+  purge: ["Delete archived reports", "bad"] };
 // The counts at the top: [stats key, label, tab it opens, filter it sets there, color]
 const ADM_TILES = [["reported", "Open reports", "reported", {}, "bad"], ["approved", "Teams on the site", "teams", { status: "approved" }, ""],
   ["removed", "Taken down", "teams", { status: "removed" }, ""], ["users", "Accounts", "users", { filter: "all" }, ""], ["banned", "Banned", "users", { filter: "banned" }, ""]];
@@ -26,7 +27,9 @@ const ADM_TILES = [["reported", "Open reports", "reported", {}, "bad"], ["approv
 const adm = {
   tab: "reported",
   views: { reported: { q: "", page: "", sort: "reports" }, teams: { q: "", status: "approved", page: "", sort: "new" }, users: { q: "", filter: "all", sort: "seen" }, log: { action: "" } },
-  rows: null, more: false, error: "", loading: false, asked: 0, message: "", stats: null, statsAsked: false, toggled: new Set()
+  rows: null, more: false, error: "", loading: false, asked: 0, message: "", stats: null, statsAsked: false, toggled: new Set(),
+  // The reports of each account opened in Users (/api/admin/reports), by Discord id: { received, sent } or { loading } or { error }
+  reports: {}
 };
 
 function adminPanel() {
@@ -143,7 +146,9 @@ function admTeam(row) {
   const button = ([action, label]) => `<button class="tool${["remove", "reject", "ban"].includes(action) ? " ed-danger" : ""}" data-adm-team="${row.id}" data-adm-action="${action}">${t(label)}</button>`;
   const main = (ADM_TEAM_ACTIONS[row.status] || []).map(button).join("");
   const more = [...(row.reports.length ? [["dismiss", "Keep it, close the reports"]] : [])].map(button);
-  if (row.user_id && !row.banned) more.push(`<button class="tool ed-danger" data-adm-user="${esc(row.user_id)}" data-adm-action="ban">${t("Ban the author")}</button>`);
+  // An admin author can be banned by the owner alone, and never by themselves (functions/api/admin/users.js)
+  const adminAuthor = row.author_role === "admin";
+  if (row.user_id && !row.banned && row.user_id !== account.user?.id && (!adminAuthor || account.user?.owner)) more.push(`<button class="tool ed-danger" data-adm-user="${esc(row.user_id)}" data-adm-action="ban">${t("Ban the author")}</button>`);
   if (row.user_id) more.push(`<button class="tool" data-adm-find="${esc(row.author || "")}">${t("Their teams")}</button>`);
   let details = "";
   if (open) {
@@ -168,19 +173,68 @@ function admTeam(row) {
 
 function admUser(user) {
   const self = user.id === account.user?.id, actions = [];
-  if (!user.owner && !self) actions.push(user.banned ? ["unban", "Unban"] : ["ban", "Ban"]);
+  // Another admin can be banned or demoted by the owner alone (functions/api/admin/users.js)
+  const owner = Boolean(account.user?.owner);
+  if (!user.owner && !self && (!user.admin || owner)) actions.push(user.banned ? ["unban", "Unban"] : ["ban", "Ban"]);
   if (!user.banned) {
-    if (!user.admin) { if (account.user?.owner) actions.push(["promote", "Make admin"]); }
-    else if (!user.owner && !self) actions.push(["demote", "Remove admin"]);
+    if (!user.admin) { if (owner) actions.push(["promote", "Make admin"]); }
+    else if (!user.owner && !self && owner) actions.push(["demote", "Remove admin"]);
   }
   const tags = [user.owner && [t("owner"), "good"], user.admin && [t("admin"), "good"], user.banned && [t("banned"), "bad"], user.mfa && [t("2FA"), ""], self && [t("you"), ""]]
     .filter(Boolean).map(([tag, tone]) => `<i class="adm-tag${tone ? ` ${tone}` : ""}">${tag}</i>`).join(" ");
   const cell = (label, value, tone = "") => `<span class="adm-cell"><small>${t(label)}</small><b${tone ? ` class="${tone}"` : ""}>${value}</b></span>`;
-  return `<li class="adm-row"><div class="adm-line adm-ugrid">
+  const open = adm.toggled.has(`u:${user.id}`);
+  const reports = user.reported || user.sent ? `<button class="tool adm-s2" data-adm-reports="${esc(user.id)}" aria-expanded="${open}">${t("Reports")}</button>` : "";
+  return `<li class="adm-row${open ? " open" : ""}"><div class="adm-line adm-ugrid">
       <div class="adm-main"><strong>${admUserLink(user.id, user.name)}</strong> ${tags}<small>Discord ${esc(user.id)}</small></div>
       ${cell("Teams", user.teams)}${cell("Reports", user.reported, user.reported ? "bad" : "")}${cell("Joined", admDay(user.created))}${cell("Last login", admDay(user.seen))}
-      <div class="adm-actions">${user.teams ? `<button class="tool" data-adm-find="${esc(user.name)}">${t("Their teams")}</button>` : ""}${actions.map(([action, label]) =>
-        `<button class="tool${["ban", "demote"].includes(action) ? " ed-danger" : ""}" data-adm-user="${esc(user.id)}" data-adm-action="${action}">${t(label)}</button>`).join("")}</div></div></li>`;
+      <div class="adm-actions adm-uacts">${user.teams ? `<button class="tool adm-s1" data-adm-find="${esc(user.name)}">${t("Their teams")}</button>` : ""}${reports}${actions.map(([action, label]) =>
+        `<button class="tool ${["ban", "unban"].includes(action) ? "adm-s3" : "adm-s4"}${["ban", "demote"].includes(action) ? " ed-danger" : ""}" data-adm-user="${esc(user.id)}" data-adm-action="${action}">${t(label)}</button>`).join("")}</div></div>${open ? admUserReports(user) : ""}</li>`;
+}
+
+// Under an account: the reports on its teams and the ones it sent, open and archived. Archived ones can be deleted, one or all
+function admUserReports(user) {
+  const got = adm.reports[user.id];
+  if (!got || got.loading) return `<div class="adm-more"><p class="adm-none">${t("Loading...")}</p></div>`;
+  if (got.error) return `<div class="adm-more"><p class="adm-none">${t("The list could not be loaded. Reload the page to try again.")}</p></div>`;
+  const archived = [...got.received, ...got.sent].filter(r => r.resolved).length;
+  const list = (title, rows, other) => `<h3 class="adm-rh">${t(title)} <span class="adm-badge">${rows.length}</span></h3>${rows.length
+    ? `<ul class="adm-rlist">${rows.map(r => admReportRow(user, r, other)).join("")}</ul>` : `<p class="adm-none">${t("None.")}</p>`}`;
+  return `<div class="adm-more">${list("On their teams", got.received, "sent by {name}")}${list("Sent by them", got.sent, "team by {name}")}
+    ${archived ? `<div class="adm-actions"><button class="tool ed-danger" data-adm-purge="${esc(user.id)}">${t("Delete all archived ({n})", { n: archived })}</button></div>` : ""}</div>`;
+}
+function admReportRow(user, r, other) {
+  const team = r.status === "approved" ? `<a href="${esc(buildHref(r.page, `c-${r.team_id}`, r.team || ""))}" target="_blank" rel="noopener">${esc(r.team || "?")}</a>` : esc(r.team || "?");
+  const state = r.resolved ? `<i class="adm-tag">${t("Archived")}</i>` : `<i class="adm-tag bad">${t("Open")}</i>`;
+  return `<li class="adm-rrow"><div><strong><span class="adm-id">#${r.team_id}</span> ${team} ${state}</strong>
+      <p>${esc(t(r.reason))}</p>
+      <small>${t(other, { name: admUserLink(r.other_id, r.other) })} · ${admDate(r.created)}${r.resolved ? ` · ${t("closed {date}", { date: admDate(r.resolved) })}` : ""}</small></div>
+    ${r.resolved ? `<button class="tool ed-danger" data-adm-purge="${esc(user.id)}" data-adm-report="${r.id}">${t("Delete")}</button>` : ""}</li>`;
+}
+async function admLoadReports(id) {
+  adm.reports[id] = { loading: true };
+  const answer = await fetch(`/api/admin/reports?user=${encodeURIComponent(id)}`).then(r => r.json()).catch(() => ({ error: "network" }));
+  adm.reports[id] = answer.error ? { error: answer.error } : answer;
+  admDraw();
+}
+// One archived report (report: its id) or all of the account's archived ones
+async function admPurge(id, report) {
+  const got = adm.reports[id];
+  if (!got?.received) return;
+  const ids = report ? [Number(report)] : [...got.received, ...got.sent].filter(r => r.resolved).map(r => r.id);
+  if (!ids.length || !confirm(report ? t("Delete this archived report for good?") : t("Delete all {n} archived reports of this account for good?", { n: ids.length }))) return;
+  const result = await postJson("/api/admin/reports", { user: id, ids });
+  adm.message = result.ok ? tn(result.deleted, "{n} report deleted.", "{n} reports deleted.") : { "no-2fa": t("Admin actions need two-factor login on your Discord account. Turn it on, then log out and back in here.") }[result.error] || t("That did not work. Try again.");
+  if (result.ok) {
+    const gone = new Set(ids), row = adm.rows.find(u => u.id === id);
+    if (row) {
+      row.reported -= got.received.filter(r => gone.has(r.id)).length;
+      row.sent -= got.sent.filter(r => gone.has(r.id)).length;
+    }
+    got.received = got.received.filter(r => !gone.has(r.id));
+    got.sent = got.sent.filter(r => !gone.has(r.id));
+  }
+  admDraw();
 }
 
 // "team 12" opens that team in the Teams tab, "user 1234" that account in Users
@@ -208,7 +262,8 @@ async function admAct(kind, id, action) {
   } else if (["remove", "demote", "reject"].includes(action) && !confirm(t("Are you sure?"))) return;
   const result = await postJson(`/api/admin/${kind === "team" ? "teams" : "users"}`, body);
   adm.message = result.ok ? t("Done.") : { state: t("Someone changed this first. The list was loaded again."), owner: t("The owner's account can't be changed."), self: t("You can't do that to your own account."),
-    mfa: t("This account needs two-factor login on Discord, and must log in to the site again so it shows. Then try again."), confirm: t("The name did not match, so nothing changed."), "owner-only": t("Only the owner can make someone an admin.") }[result.error] || t("That did not work. Try again.");
+    mfa: t("This account needs two-factor login on Discord, and must log in to the site again so it shows. Then try again."), confirm: t("The name did not match, so nothing changed."), "owner-only": t("Only the owner can make someone an admin, or ban or demote an admin."),
+    "no-2fa": t("Admin actions need two-factor login on your Discord account. Turn it on, then log out and back in here.") }[result.error] || t("That did not work. Try again.");
   if (result.error === "state") return admLoad();
   if (result.ok) {
     markFresh();
@@ -245,7 +300,7 @@ function admApply(kind, id, action, result, removeTeams) {
 
 $("#main").addEventListener("click", e => {
   if (location.pathname !== "/admin") return;
-  const el = e.target.closest("[data-adm-tab], [data-adm-tile], [data-adm-open], [data-adm-more], [data-adm-find], [data-adm-goto], [data-adm-action]");
+  const el = e.target.closest("[data-adm-tab], [data-adm-tile], [data-adm-open], [data-adm-more], [data-adm-find], [data-adm-goto], [data-adm-action], [data-adm-reports], [data-adm-purge]");
   if (!el) {
     // A click anywhere on a team's line, outside its links and buttons, opens it too
     const line = !e.target.closest("a, button, select, input") && e.target.closest("[data-adm-line]");
@@ -259,6 +314,16 @@ $("#main").addEventListener("click", e => {
   else if ("admMore" in d) { admLoad(true); admDraw(); }
   else if ("admFind" in d) admOpen("teams", { q: d.admFind, status: "approved", page: "" });
   else if (d.admGoto) admOpen(d.admGoto, d.admGoto === "users" ? { q: d.admId, filter: "all" } : { q: d.admId, page: "" });
+  else if (d.admReports) {
+    const key = `u:${d.admReports}`;
+    if (!adm.toggled.delete(key)) {
+      adm.toggled.add(key);
+      // Opened again: read again, an admin elsewhere may have closed or deleted some
+      admLoadReports(d.admReports);
+    }
+    admDraw();
+  }
+  else if (d.admPurge) admPurge(d.admPurge, d.admReport);
   else if (d.admAction) admAct(d.admTeam ? "team" : "user", d.admTeam || d.admUser, d.admAction);
 });
 function admToggle(id) {
