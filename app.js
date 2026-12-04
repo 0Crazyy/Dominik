@@ -1779,15 +1779,17 @@ function charactersPage() {
 }
 // Credits page. No art = the first letter of the name in a circle; art goes in assets/credits
 const CREDITS = [
-  { name: "sidewayz.", text: "An extremely skilled graphic designer; this site wouldn't be possible without him. Co-designed the layout and look with me, remastered game icons in higher resolution (skills, classes, energies), co-made the Tickets Income spreadsheet behind the Planner, and helps with the site overall.", art: "assets/credits/sidewayz.png" },
+  { name: "sidewayz.", text: "An extremely skilled graphic designer; this site wouldn't be possible without him. Co-designed the layout and look with me, remastered game icons in higher resolution (skills, classes, energies), co-made the Tickets Income spreadsheet behind the Planner, and helps with the site overall.", art: "assets/credits/sidewayz.png", youtube: "https://youtube.com/@sidewayzs" },
   { name: "blacknovatech", text: "Creator of Huaxu, the foundation this site is built on. Game art and icons, skill text colors, Leap skills, weapon, memory and C.U.B. effects, and War Zone records. Huaxu also inspired some of the site's designs.", href: "https://huaxu.app/na/wiki", art: "assets/credits/blacknovatech.png", support: "https://ko-fi.com/blacknova" },
   { name: "GRAY RAVENS wiki", text: "Skill texts, weapon and memory stats, resonances, game mode rules and Leap dates.", href: "https://grayravens.com/wiki", art: "assets/credits/grayravens.png" },
   { name: "Weisstersire", text: "CN Beta translation doc, the source of every CN beta preview on the site.", href: "https://x.com/Weisstersire2", art: "assets/credits/weisstersire.png" }
 ];
 const KOFI = "https://ko-fi.com/ofcrazy";
 const DISCORD_INVITE = "https://discord.gg/cMmqgRaKGq";
-const creditRow = ({ name, text, href, art, support }) => `<li><span class="credit-art">${art ? pic(art) : esc(name[0].toUpperCase())}</span>
-  <span class="credit-body"><span class="credit-name">${href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>` : `<strong>${esc(name)}</strong>`}${support ? `<a class="tool contact-kofi icon-only credit-kofi" href="${esc(support)}" target="_blank" rel="noopener noreferrer" aria-label="${t("Support on Ko-fi")}" title="${t("Support on Ko-fi")}">${pic("assets/credits/kofi.png")}</a>` : ""}</span>
+// youtube and support (Ko-fi) are icon buttons at the right end of the name line
+const creditButton = (href, label, art) => `<a class="tool contact-kofi icon-only credit-kofi" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="${t(label)}" title="${t(label)}">${pic(art)}</a>`;
+const creditRow = ({ name, text, href, art, support, youtube }) => `<li><span class="credit-art">${art ? pic(art) : esc(name[0].toUpperCase())}</span>
+  <span class="credit-body"><span class="credit-name">${href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>` : `<strong>${esc(name)}</strong>`}${youtube ? creditButton(youtube, "YouTube channel", "assets/credits/youtube.png") : ""}${support ? creditButton(support, "Support on Ko-fi", "assets/credits/kofi.png") : ""}</span>
   <span class="credit-desc">${esc(t(text))}</span></span></li>`;
 const MADE_WITH = [
   { name: "Claude", info: "AI coding assistant. It wrote code around the designs and organised existing data from the sources above, like skills, stats and the patch history. The layout, the look and the art direction were made by hand.", art: "assets/credits/made-with/claude.png" },
@@ -3033,11 +3035,12 @@ setInterval(() => {
 // Address of each mode page, by its key in ROUND_MODES. Known before the data loads, for the side menu and the search
 const MODE_PAGES = [["warzone", "warzone"], ["ppc", "phantom-pain-cage"], ["nrp", "norman-revival-plan"], ["clash", "clash-reflection"]];
 const modeHref = key => `/modes/${MODE_PAGES.find(([k]) => k === key)[1]}`;
-// Still being built: only Warzone goes live. tools/deploy.mjs publishes this switched off, and the published site then lists
-// only Warzone on the /modes index, answers the other modes and /one-time with "Page not found" and leaves them out of the menu, home and search.
+// Still being built: only the modes in MODES_PUBLISHED go live. tools/deploy.mjs publishes this switched off, and the published site then lists
+// only those on the /modes index, answers the other modes and /one-time with "Page not found" and leaves them out of the menu, home and search.
 // The local site shows them all. Their menu links carry data-draft in index.html, and tools/make-embeds.mjs takes those out
 const MODES_DRAFT = true;
-const modeLive = key => MODES_DRAFT || key === "warzone";
+const MODES_PUBLISHED = ["warzone", "ppc", "nrp"];
+const modeLive = key => MODES_DRAFT || MODES_PUBLISHED.includes(key);
 // Wide art behind the title of a mode page, from the game files (assets.huaxu.app). Phantom Pain Cage's is Warzone's globe
 // recolored red and black (by luminance: dark background to black, lit lines to red)
 const MODE_BANNERS = { warzone: "assets/modes/warzone/Banner.png", ppc: "assets/modes/phantom-pain-cage/Banner.png", clash: "assets/modes/clash-reflection/Banner.png", nrp: "assets/modes/norman-revival-plan/Banner.png" };

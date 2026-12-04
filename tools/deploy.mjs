@@ -40,7 +40,7 @@ if (i18n.split("const I18N_ENABLED = false;").length !== 2) { console.error("ERR
 writeFileSync(join(STAGE, "i18n.js"), i18n);
 const appJs = readFileSync(join(STAGE, "app.js"), "utf8").replace("const DAMAGE_ENABLED = true;", "const DAMAGE_ENABLED = false;");
 if (appJs.split("const DAMAGE_ENABLED = false;").length !== 2) { console.error("ERRO   app.js sem a linha \"const DAMAGE_ENABLED = false;\": o deploy parou para não publicar a calculadora de dano."); process.exit(1); }
-// Of the game modes, only Warzone is ready: the published app.js hides the other mode pages and /one-time (MODES_DRAFT)
+// Of the game modes, Clash Reflection is not ready: the published app.js hides it and /one-time (MODES_DRAFT)
 const liveJs = appJs.replace("const MODES_DRAFT = true;", "const MODES_DRAFT = false;");
 if (liveJs.split("const MODES_DRAFT = false;").length !== 2) { console.error("ERRO   app.js sem a linha \"const MODES_DRAFT = false;\": o deploy parou para não publicar as páginas de modos em construção."); process.exit(1); }
 writeFileSync(join(STAGE, "app.js"), liveJs);

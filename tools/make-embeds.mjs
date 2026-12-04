@@ -226,10 +226,10 @@ add("timeline", "Meta Timeline", `How long each of ${sFrames.length} S-Rank fram
 add("editor", "Team Builder", "Put a full team together from the site's characters, memories and resonances\nSee its cards as the site shows them\nShare it as a link or an image, or publish it on the site", DEFAULT_IMAGE);
 /* ---------- game modes ---------- */
 // Names and art as ROUND_MODES in app.js; the texts come from data/modes-data.js.
-// Only Warzone is published for now (MODES_DRAFT in app.js, switched off by tools/deploy.mjs): the other modes and /one-time
+// Only Warzone, Phantom Pain Cage and Norman Revival Plan are published for now (MODES_DRAFT in app.js, switched off by tools/deploy.mjs): the other modes and /one-time
 // get no page here, and their menu links (data-draft in index.html) come out of the template. The /modes index lists the live ones.
-// To publish another, add its key here (and to modeLive in app.js); the /modes index and /one-time come back once all four are in
-const MODES_LIVE = ["warzone"];
+// To publish another, add its key here (and to MODES_PUBLISHED in app.js); the /modes index and /one-time come back once all four are in
+const MODES_LIVE = ["warzone", "ppc", "nrp"];
 const { MODES_INFO, WARZONE_ZONES, WARZONE_SUPPORTS, PPC_BOSSES, ONE_TIME } = vm.runInNewContext(`${read("data/modes-data.js")}\n;({ MODES_INFO, WARZONE_ZONES, WARZONE_SUPPORTS, PPC_BOSSES, ONE_TIME })`);
 const MODE_LIST = [["warzone", "warzone", "Warzone"], ["ppc", "phantom-pain-cage", "Phantom Pain Cage"], ["nrp", "norman-revival-plan", "Norman Revival Plan"], ["clash", "clash-reflection", "Clash Reflection"]];
 const modeLinks = MODE_LIST.filter(([key]) => MODES_LIVE.includes(key)).map(([, path, name]) => [name, `modes/${path}`]);

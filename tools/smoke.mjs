@@ -659,7 +659,7 @@ const FLOWS = {
     if (await page.locator("#ppcCodex .ppc-card").count() < 20) throw new Error("a aba Outlier do Boss Codex não mostrou os chefes antigos");
   },
   // The modes as tools/deploy.mjs publishes them: app.js with MODES_DRAFT switched off, and the page without the menu links
-  // marked data-draft (tools/make-embeds.mjs). Only Warzone is left; the other modes and /one-time answer "Page not found"
+  // marked data-draft (tools/make-embeds.mjs). Warzone, Phantom Pain Cage and Norman Revival Plan are left; Clash Reflection and /one-time answer "Page not found"
   "modos: como no site publicado": async page => {
     await page.route(/\/app\.js(\?|$)/, async route => {
       const body = await (await route.fetch()).text();
@@ -670,13 +670,13 @@ const FLOWS = {
       const response = await route.fetch();
       await route.fulfill({ response, body: (await response.text()).replace(/^.*\sdata-draft[\s>].*\r?\n/gm, "") });
     });
-    const draftLinks = 'a[href="/one-time"], a[href^="/modes/"]:not([href="/modes/warzone"])';
+    const draftLinks = 'a[href="/one-time"], a[href="/modes/clash-reflection"]';
     await page.goto("/modes");
     await page.waitForSelector(".mode-tile");
     const tiles = await page.locator(".mode-tile").evaluateAll(links => links.map(a => a.getAttribute("href")));
-    if (tiles.join() !== "/modes/warzone") throw new Error(`o índice /modes publicado mostra ${tiles.join(", ")}, não só o Warzone`);
+    if (tiles.join() !== "/modes/warzone,/modes/phantom-pain-cage,/modes/norman-revival-plan") throw new Error(`o índice /modes publicado mostra ${tiles.join(", ")}, não Warzone, PPC e NRP`);
     if (await page.locator(draftLinks).count()) throw new Error("o menu publicado ainda tem links de modos em construção");
-    for (const path of ["/modes/phantom-pain-cage", "/modes/clash-reflection", "/modes/norman-revival-plan", "/one-time"]) {
+    for (const path of ["/modes/clash-reflection", "/one-time"]) {
       await page.goto(path);
       await page.waitForSelector("#main .empty");
       if (!/Page not found/.test(await page.locator("#main").innerText())) throw new Error(`${path} abre no site publicado`);

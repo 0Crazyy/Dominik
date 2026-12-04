@@ -207,6 +207,7 @@ Object.assign(I18N_PT, {
 
   /* credits */
   "Support on Ko-fi": "Apoie no Ko-fi",
+  "YouTube channel": "Canal no YouTube",
   "Found a wrong build, or have a question or suggestion? Send me a message. The people behind the data and art are credited below.":
     "Achou uma build errada, ou tem uma dúvida ou sugestão? Me mande uma mensagem. As pessoas por trás dos dados e da arte estão creditadas abaixo.",
   "Join the Discord server": "Entrar no servidor do Discord",
