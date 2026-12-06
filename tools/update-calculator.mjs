@@ -18,11 +18,13 @@ const HEADER = `// Patch income for the BC calculator, from the RESUME tab of th
 // Written by hand for the patch card of the home (homePatch in app.js), and kept when a patch is refreshed: the game's
 // version ("4.9.0"), the patch banner (an image in assets/patches/) and the UTC hour the patch ends on its "end" day ("23:00"),
 // as the patch poster shows it, and the preview livestream of the patch ({ start, end, url }, times in UTC; end is an estimate
-// when Kuro gives none). Each one is optional: the card leaves out what a patch doesn't have
-const HAND_FIELDS = ["version", "banner", "endTime", "live"];
+// when Kuro gives none), and the livestream gift codes ({ until, list, reward }). Each one is optional: the card leaves out what a patch doesn't have
+const HAND_FIELDS = ["version", "banner", "endTime", "live", "codes"];
 // Names the site shows instead of the sheet's, and the frames expected after the last patch of the sheet, in order
 const SHEET_NAMES = {};
-const NEXT_FRAMES = ["Chrome", "Jetavie"];
+// (order of the 7th Anniversary preview livestream; a patch with no frame yet is named after the month it starts)
+const NEXT_FRAMES = ["Hanying", "Chrome", "Jetavie", "Luna", "Miriam"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const PATCHES_PER_YEAR = 9;
 // A confirmed patch whose income jumps this much is held back as a likely typo. To accept a real fix: node tools/update-calculator.mjs --force
 const MAX_CHANGE = 0.5, MIN_CHANGE = 500, FORCE = process.argv.includes("--force");
@@ -47,14 +49,14 @@ const date = text => {
   return `20${y}-${m}-${d}`;
 };
 function readRow(cells) {
-  // F rank, G patch, H empty, I start, J days, K end, L BC, M limited, N construct, O not used by the planner, P weapon, Q C.U.B., R voucher, S shard
-  const [rank, patch, , start, , end, bc, limited, construct, , weapon, cub, voucher, shard] = cells;
+  // F rank, G patch, H empty, I start, J days, K end, L BC, M limited, N construct, O basic weapon, P weapon, Q C.U.B., R voucher, S shard
+  const [rank, patch, , start, , end, bc, limited, construct, basic, weapon, cub, voucher, shard] = cells;
   if (!patch) return null;
   return {
     patch: SHEET_NAMES[patch] || patch, start: date(start), end: date(end),
     // "?" marks a patch still unconfirmed: its income is a prediction. The planner treats it as an S-Rank
     rank: rank === "A" ? "A" : "S", ...(rank === "?" && { predicted: true }),
-    gains: { bc: number(bc), limited: number(limited), weapon: number(weapon), cub: number(cub), construct: number(construct), voucher: number(voucher), shard: number(shard) }
+    gains: { bc: number(bc), limited: number(limited), weapon: number(weapon), cub: number(cub), construct: number(construct), basicWeapon: number(basic || "0"), voucher: number(voucher), shard: number(shard) }
   };
 }
 
@@ -88,13 +90,15 @@ function fortnightPay(mode, from, to) {
   }
   return total;
 }
-// Where each currency sits in a patch tab. Column M is left out: the planner does not use it
+// Where each currency sits in a patch tab (column M is the Basic Weapon Ticket, the Weapon Research pool of the Omniframe banner)
 // Rows of a patch tab that are permanent content: the story, Journal of Promise, Character Challenge and Celica's Class.
 // They stay out of the patch total (see patchIncome). Not here: Simulated Battlefield, always a limited event with an end
 // date, and the Tactical Assessment manual, which the calculator already counts by level (basicIntel in app.js)
 const PERMANENT = /^(Story|Journal of Promise|Character Challenge|Celica's Class)/i;
 const BASIC_INTEL = /^Tactical Ass/i;
-const TAB_COLUMNS = { bc: 6, limited: 8, construct: 10, weapon: 14, cub: 16, voucher: 18, shard: 20 };
+// What the sheet counts for the Daily Log-in calendar in each patch. The page replaces it with the real calendar (LOGIN_PAY in app.js)
+const LOGIN = /^Daily Log-?in/i;
+const TAB_COLUMNS = { bc: 6, limited: 8, construct: 10, basicWeapon: 12, weapon: 14, cub: 16, voucher: 18, shard: 20 };
 // The first "Modes" block of a patch tab lists what repeats: rows starting with "Daily" are dailies, Norman Revival Plan and
 // Clash Reflection go to "fortnightly", and the rest are weeklies.
 // A patch with no tab of its own gets nothing here (the sheet answers with another tab), and counts in full on the page
@@ -106,11 +110,12 @@ async function patchIncome({ patch, start, end, gains }) {
   if (first < 0 || lines[first + 1][1] !== "Daily") return {};
   const last = lines.findIndex((line, i) => i > first && line[1] === "Modes");
   const found = [];
-  const income = { daily: {}, weekly: {}, weeklyModes: {}, fortnightly: Object.fromEntries(FORTNIGHTLY.map(mode => [mode.key, {}])), events: [], oneOff: {} };
+  const income = { daily: {}, login: {}, weekly: {}, weeklyModes: {}, fortnightly: Object.fromEntries(FORTNIGHTLY.map(mode => [mode.key, {}])), events: [], oneOff: {} };
   for (const line of lines.slice(first + 1, last).filter(line => line[1])) {
     const mode = FORTNIGHTLY.find(mode => line[1].startsWith(mode.name));
     if (mode) found.push(mode);
-    const part = line[1].startsWith("Daily") ? income.daily : mode ? income.fortnightly[mode.key] : income.weekly;
+    // "Daily Log-In" is not a daily: it is the 28-day calendar, paid on every 7th day you log in, so it gets its own part
+    const part = LOGIN.test(line[1]) ? income.login : line[1].startsWith("Daily") ? income.daily : mode ? income.fortnightly[mode.key] : income.weekly;
     const weekly = WEEKLY_MODES.find(m => line[1].startsWith(m.name));
     for (const [key, column] of Object.entries(TAB_COLUMNS)) {
       if (!line[column]) continue;
@@ -215,7 +220,7 @@ function forecast(slot, after, name, frame) {
     + rescale(slot.weekly?.[key], mondays(start, end), mondays(from, to))
     + FORTNIGHTLY.reduce((total, mode) => total + (slot.fortnightly?.[mode.key]
       ? (fortnightPay(mode, start, end)[key] || 0) - (slot.fortnightly[mode.key][key] || 0) : 0), 0))]));
-  return { patch: name, start: isoOf(start), end: isoOf(end), rank: slot.rank, predicted: true, forecast: true, gains, frame };
+  return { patch: name, start: isoOf(start), end: isoOf(end), rank: slot.rank, predicted: true, forecast: true, gains, ...(slot.login && { login: slot.login }), frame };
 }
 // Name of a forecast patch that is an x.0 one, by its dates (China dates, since the sync): the first patch of a year is Chinese New Year,
 // the one covering Jun 5 is the Half Anniversary, and the one starting in Dec 6-31 is the Anniversary (Let There Be Tomorrow was the first
@@ -234,7 +239,8 @@ const nextFrames = NEXT_FRAMES.filter(name => !merged.some(patch => patch.frame 
 for (let i = 0; i < PATCHES_PER_YEAR; i++) {
   const frame = nextFrames[i] || "";
   const slot = series[series.length - PATCHES_PER_YEAR], after = series.at(-1);
-  const next = forecast(slot, after, milestone(after, slot) || `Future patch ${i + 1}`, frame);
+  const start = isoOf(dayOf(after.end) + 1);
+  const next = forecast(slot, after, milestone(after, slot) || frame || MONTHS[+start.slice(5, 7) - 1], frame);
   series.push(next);
   merged.push(next);
 }

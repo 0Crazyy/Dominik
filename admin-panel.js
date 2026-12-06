@@ -167,7 +167,7 @@ function admTeam(row) {
       <button class="adm-toggle" data-adm-open="${row.id}" aria-expanded="${open}" aria-label="${t("Details")}">▸</button>
       <span class="adm-faces">${faces}</span>
       <div class="adm-main"><strong><span class="adm-id">#${row.id}</span> ${name}${status}</strong>
-        <small>${esc(admPageName(row.page))} · ${t("by {name}", { name: admUserLink(row.user_id, row.author) })}${row.banned ? ` <i class="adm-tag bad">${t("banned")}</i>` : ""} · ${admDate(row.created)} · ${gameIcon("like")}${row.likes} <span class="adm-dislikes" title="${t("Dislikes (only admins see them)")}">${gameIcon("like")}${row.dislikes || 0}</span></small></div>
+        <small><span class="adm-m adm-m-page">${esc(admPageName(row.page))} · </span><span class="adm-m adm-m-by">${t("by {name}", { name: admUserLink(row.user_id, row.author) })}${row.banned ? ` <i class="adm-tag bad">${t("banned")}</i>` : ""} · </span><span class="adm-m adm-m-date">${admDate(row.created)} · </span><span class="adm-m adm-m-n">${gameIcon("like")}${row.likes}</span> <span class="adm-m adm-m-n adm-dislikes" title="${t("Dislikes (only admins see them)")}">${gameIcon("like")}${row.dislikes || 0}</span></small></div>
       ${reports}<div class="adm-actions">${main}</div></div>${details}</li>`;
 }
 

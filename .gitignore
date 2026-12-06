@@ -13,3 +13,7 @@ node_modules
 
 # Pages already sent to IndexNow by tools/indexnow.mjs
 tools/.indexnow-sent.json
+
+# References of tools/huaxu-diff.mjs and tools/watch-news.mjs
+tools/.huaxu-seen.json
+tools/.news-seen.json

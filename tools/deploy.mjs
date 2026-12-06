@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const STAGE = join(ROOT, ".deploy");
-const SITE_FILES = ["_headers", "_redirects", "404.html", "robots.txt", "sitemap.xml", "google634861644d6eea1e.html", "BingSiteAuth.xml", "bea319c537daaed1f3742f0f0812552f.txt", "index.html", "move.js", "style.css", "app.js", "i18n.js", "editor.js", "admin-panel.js", "data", "assets", "assets-web"];
+const SITE_FILES = ["_headers", "_redirects", "404.html", "robots.txt", "favicon.ico", "sitemap.xml", "google634861644d6eea1e.html", "BingSiteAuth.xml", "bea319c537daaed1f3742f0f0812552f.txt", "index.html", "move.js", "style.css", "app.js", "i18n.js", "editor.js", "admin-panel.js", "data", "assets", "assets-web"];
 
 const run = (command, args) => {
   const { status } = spawnSync(command, args, { cwd: ROOT, stdio: "inherit", shell: true });
@@ -31,13 +31,11 @@ run("node", ["tools/check-assets.mjs"]);
 // Before the copy, so new ones go up now. Without Python, the copies already there are used
 if (spawnSync("python", ["tools/whatsapp-icons.py"], { cwd: ROOT, stdio: "inherit" }).status) console.warn("AVISO  tools/whatsapp-icons.py falhou: ícones brancos novos aparecem como um quadrado branco no WhatsApp.");
 rmSync(STAGE, { recursive: true, force: true });
-// The Portuguese translation is not finished: data/pt/ stays out and the published i18n.js is switched off (English only, no language button).
-// Nor is the damage calculator: its two data files stay out and the published app.js has it switched off
-const DRAFT_PATHS = [join(ROOT, "data", "pt"), join(ROOT, "data", "damage-formulas.js"), join(ROOT, "data", "damage-data.js")];
+// The damage calculator is not ready: its two data files stay out and the published app.js has it switched off
+const DRAFT_PATHS = [join(ROOT, "data", "damage-formulas.js"), join(ROOT, "data", "damage-data.js")];
 for (const file of SITE_FILES) cpSync(join(ROOT, file), join(STAGE, file), { recursive: true, filter: src => !DRAFT_PATHS.some(path => src === path || src.startsWith(path + sep)) });
-const i18n = readFileSync(join(STAGE, "i18n.js"), "utf8").replace("const I18N_ENABLED = true;", "const I18N_ENABLED = false;");
-if (i18n.split("const I18N_ENABLED = false;").length !== 2) { console.error("ERRO   i18n.js sem a linha \"const I18N_ENABLED = false;\": o deploy parou para não publicar a tradução."); process.exit(1); }
-writeFileSync(join(STAGE, "i18n.js"), i18n);
+// The language button is on: the published i18n.js has to say so
+if (!readFileSync(join(STAGE, "i18n.js"), "utf8").includes("const I18N_ENABLED = true;")) { console.error("ERRO   i18n.js sem a linha \"const I18N_ENABLED = true;\": o deploy parou com o botão de idioma desligado."); process.exit(1); }
 const appJs = readFileSync(join(STAGE, "app.js"), "utf8").replace("const DAMAGE_ENABLED = true;", "const DAMAGE_ENABLED = false;");
 if (appJs.split("const DAMAGE_ENABLED = false;").length !== 2) { console.error("ERRO   app.js sem a linha \"const DAMAGE_ENABLED = false;\": o deploy parou para não publicar a calculadora de dano."); process.exit(1); }
 // Of the game modes, Clash Reflection is not ready: the published app.js hides it and /one-time (MODES_DRAFT)

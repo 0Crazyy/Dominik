@@ -1,0 +1,86 @@
+# Watches the game for news once a day and opens an issue when something is new: an official post (Global or CN), a frame, weapon,
+# C.U.B. or memory the site does not have, or a skill text that changed in the game. Tools: tools/watch-news.mjs and tools/huaxu-diff.mjs.
+# It publishes nothing and changes no file of the site. The last run is kept in the Actions cache (the files tools/.*-seen.json).
+# Run it by hand: Actions tab > "Watch the game" > Run workflow.
+name: Watch the game
+
+on:
+  schedule:
+    - cron: "23 7 * * *" # every day, 07:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # The newest saved state wins. Without one (first run, or the cache expired after 7 days with no run), the tools only
+      # create the reference and no issue is opened, so a lost cache cannot flood the issues.
+      - id: state
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            tools/.news-seen.json
+            tools/.huaxu-seen.json
+          key: watch-state-${{ github.run_id }}
+          restore-keys: watch-state-
+
+      - name: Look for news
+        id: look
+        env:
+          CI: "true"
+        run: |
+          set +e
+          report=report.md
+          : > "$report"
+          for tool in "watch-news:node tools/watch-news.mjs --salvar" "huaxu-diff:node tools/huaxu-diff.mjs --textos --salvar"; do
+            name="${tool%%:*}"; cmd="${tool#*:}"
+            seeded=false
+            case "$name" in
+              watch-news) [ -f tools/.news-seen.json ] || seeded=true ;;
+              huaxu-diff) [ -f tools/.huaxu-seen.json ] || seeded=true ;;
+            esac
+            out=$($cmd 2>&1); code=$?
+            echo "::group::$name (exit $code)"; echo "$out"; echo "::endgroup::"
+            if [ "$seeded" = true ]; then echo "$name: no earlier state, reference created, nothing reported."; continue; fi
+            # exit 1 = something new; exit 2 = a source failed (the job fails, so the run shows up red)
+            if [ "$code" = 1 ]; then printf '### %s\n\n```\n%s\n```\n\n' "$name" "$out" >> "$report"; fi
+            if [ "$code" -gt 1 ]; then echo "failed=true" >> "$GITHUB_OUTPUT"; fi
+          done
+          [ -s "$report" ] && echo "news=true" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Open an issue
+        if: steps.look.outputs.news == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create watch --color 0e8a16 --description "Opened by the daily game watch" 2>/dev/null || true
+          gh issue create --label watch --title "Game watch: news of $(date -u +%F)" --body-file report.md
+
+      # Saved even when nothing was found: the next run compares with this one
+      - name: Save the state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            tools/.news-seen.json
+            tools/.huaxu-seen.json
+          key: watch-state-${{ github.run_id }}
+
+      - name: Fail when a source failed
+        if: steps.look.outputs.failed == 'true'
+        run: echo "A source did not answer (see the log above)." && exit 1

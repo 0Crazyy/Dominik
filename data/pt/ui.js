@@ -1,59 +1,44 @@
 /* Portuguese (pt-BR) text of the interface. The key is the English text exactly as it appears in the code (see i18n.js).
    Plural entries are [one, many], keyed by the English singular.
    Stays in English, as in the game: names of skills, effects, mechanics, characters, weapons, memories and C.U.B.s,
-   plus Signal Orb, Ultima Slash, Raydiance, Core Passive, Black Cards, tickets, passes and the like. When the wiki spells a term differently from the site, the wiki wins.
+   plus classes, energies, effects (Fire, Ignition...), Hypertuned, Signature, Dodge, Energy, Orb, Basic Attack, Core, DMG, Resistance, Weakness, Burn, Battle Power, Black Cards, tickets, passes and the like (the user asked for them in English on 2026-12-04; the old Portuguese terms are in drafts/traducao-pt/README.md). When the wiki spells a term differently from the site, the wiki wins.
    The site title in the browser tab stays the same in both languages. */
 Object.assign(I18N_PT, {
   /* menu and search */
   "Search...": "Buscar...",
   "Search the site": "Buscar no site",
-  "Menu": "Menu",
   "Home": "Início",
-  "Constructs": "Constructs",
   "Teams": "Times",
   "Assets": "Recursos",
   "Memories": "Memórias",
   "Weapons": "Armas",
   "Weapon Resonance": "Ressonância de Arma",
   "Planner": "Planejador",
-  "Meta Timeline": "Linha do Tempo do Meta",
-  "Team Builder": "Montador de Times",
+  "Meta Timeline": "Linha do Tempo",
+  "Team Builder": "Editor",
   "Updates": "Novidades",
   "Credits": "Créditos",
   "Contact": "Contato",
   "Keep menu open": "Manter menu aberto",
   "Language": "Idioma",
-  "Energy": "Energia",
   /* button names of the game (skill types, rotation steps); QTE stays as in the game */
-  "Signature": "Assinatura", "Dodge": "Esquiva",
-  "Red Orb": "Orbe Vermelho", "Yellow Orb": "Orbe Amarelo", "Blue Orb": "Orbe Azul", "1st Orb": "1º Orbe",
-  "Basic Attack": "Ataque Básico", "Core": "Núcleo", "Core Passive": "Núcleo Passivo",
+  "Signature": "Signature", "Dodge": "Dodge",
+  "Red Orb": "Red orb", "Yellow Orb": "Yellow orb", "Blue Orb": "Blue orb", "1st Orb": "1º Orb",
+  "Basic Attack": "Basic Attack", "Core": "Core", "Core Passive": "Core Passive",
   "Derivative Effect": "Efeito Derivado",
   "Special Derivative Effect": "Efeito Derivado Especial",
   /* energy and effect names: only where the site shows them as a label (addresses, icons and data keep the English name) */
-  "Physical": "Físico",
-  "Fire": "Fogo",
-  "Ice": "Gelo",
-  "Lightning": "Raio",
-  "Dark": "Trevas",
-  "Nihil": "Nihil",
-  "Ultima Slash": "Laceração",
-  "Ignition": "Ignição",
-  "Glaciation": "Glaciação",
-  "Plasma Beam": "Fotoplasma",
-  "Darkflow": "Umbra",
-  "Raydiance": "Radiância",
-  "Disruption": "Disrupção",
-  "Hypertuned": "Hipertunado",
   "Nothing here yet": "Nada aqui ainda",
   "No results.": "Nenhum resultado.",
   "Page not found.": "Página não encontrada.",
-  "Construct": "Construct",
+  "Page not found": "Página não encontrada",
+  "This address doesn't lead anywhere on Dominik.": "Este endereço não leva a lugar nenhum no Dominik.",
+  "Unreachable data": "Dados inalcançáveis",
+  "Back to the home page": "Voltar para a página inicial",
   "Memory": "Memória",
   "Weapon": "Arma",
   "{n}-star weapon": "Arma de {n} estrelas",
-  "Rank {n}": "Rank {n}",
-  "Energy teams": "Times de Energia",
+  "Energy teams": "Times de Energy",
   "Effect teams": "Times de Efeito",
   "Special Effect teams": "Times de Efeito Especial",
   "{tab} memories": "Memórias {tab}",
@@ -90,6 +75,12 @@ Object.assign(I18N_PT, {
   "{mode} reset": "Reset de {mode}",
   "{mode}: rewards per round": "{mode}: recompensas por rodada",
   "{name}: depends on your rank": "{name}: depende do seu rank",
+  "Round {n}": "Rodada {n}",
+  "Rounds since the mode's debut on the China server ({date}), every 14 days: the first round was round 1": "Rodadas desde a estreia do modo no servidor da China ({date}), a cada 14 dias: a primeira rodada foi a rodada 1",
+  "Day {n}": "Dia {n}",
+  "Week {n}": "Semana {n}",
+  "Days since the China launch (2019-12-05): the launch day was day 1": "Dias desde o lançamento na China (2019-12-05): o dia do lançamento foi o dia 1",
+  "Weeks since the China launch (2019-12-05): the launch week was week 1": "Semanas desde o lançamento na China (2019-12-05): a semana do lançamento foi a semana 1",
   "Less than 24h left to play {mode}": "Menos de 24h para jogar {mode}",
   "Under 24h left": "Menos de 24h",
   "Ticking it as done in the Planner hides this": "Marcar como feito no Planner esconde este aviso",
@@ -113,17 +104,6 @@ Object.assign(I18N_PT, {
   "Source: {label}": "Fonte: {label}",
   "Expand {name}": "Ampliar {name}",
   "Class": "Classe",
-  "Attacker": "Atacante",
-  "Tank": "Tanque",
-  "Support": "Suporte",
-  "Amplifier": "Amplificador",
-  "Breaker": "Rompedor",
-  "Overlinker": "Sobreligador",
-  "Annihilator": "Aniquilador",
-  "Observer": "Observador",
-  "Originator": "Originador",
-  "Vanguard": "Vanguarda",
-  "Vanguards": "Vanguardas",
   "Character card": "Card do personagem",
   "Close": "Fechar",
   "Previous character": "Personagem anterior",
@@ -161,7 +141,6 @@ Object.assign(I18N_PT, {
   /* assets pages */
   "Weapon rank": "Rank da arma",
   "Memory rank": "Rank da memória",
-  "Rank": "Rank",
   "All": "Todos",
   "Name": "Nome",
   "Release": "Lançamento",
@@ -175,8 +154,8 @@ Object.assign(I18N_PT, {
   "Search weapons": "Buscar armas",
   "Search C.U.B.s": "Buscar C.U.B.s",
   "Search weapon resonances": "Buscar ressonâncias de arma",
-  "C.U.B. Energy": "Energia do C.U.B.",
-  "Weapon Energy": "Energia da arma",
+  "C.U.B. Energy": "Energy do C.U.B.",
+  "Weapon Energy": "Energy da arma",
   "Memory type": "Tipo de memória",
   "Search constructs": "Buscar constructs",
   "Filters": "Filtros",
@@ -187,18 +166,16 @@ Object.assign(I18N_PT, {
   "Related Frames": "Outros frames",
   "Show constructs": "Mostrar constructs",
   "Hide constructs": "Esconder constructs",
-  "Classes": "Classes",
   "Mechanic": "Mecânica",
-  "DMG Mechanics": "Mecânica de Dano",
+  "DMG Mechanics": "Mecânica de DMG",
   "applies": "vale",
   "does not apply": "não vale",
-  "Resistance, DMG Boost, Weakness": "Resistência, Bônus de Dano, Fraqueza",
   "Each class sets a character's role in the team: what it does, the passive its Class Skill gives, and the constructs of that class.": "Cada classe define o papel do personagem no time: o que ela faz, a passiva da Class Skill e os constructs dessa classe.",
   "HP and CRIT are on slots 1, 2 and 3. ATK and DEF are on slots 4, 5 and 6.": "HP e CRIT ficam nos slots 1, 2 e 3. ATK e DEF ficam nos slots 4, 5 e 6.",
   "Art": "Arte",
   "{name} art": "Arte de {name}",
   "Harmonization": "Harmonização",
-  "Energy of the carrier": "Energia de quem o equipa",
+  "Energy of the carrier": "Energy de quem o equipa",
   "Rank {n} C.U.B.": "C.U.B. rank {n}",
   "No skill text yet.": "Ainda sem texto de skill.",
   "Could not load the skills. Reload the page to try again.": "Não foi possível carregar as skills. Recarregue a página para tentar de novo.",
@@ -222,15 +199,15 @@ Object.assign(I18N_PT, {
   "All Wishes Return to Void: DMG 3000% → 3400%.": "All Wishes Return to Void: dano de 3000% para 3400%.",
   "Arrival of Fate: DMG 3600% → 4000%.": "Arrival of Fate: dano de 3600% para 4000%.",
   "I Among All Things: the Arrival of Fate follow-ups deal 920% → 1020% each, up to 11040% → 12240% in total.": "I Among All Things: os Ataques Sequenciais do Arrival of Fate passaram de 920% para 1020% cada um, e de 11040% para 12240% no total.",
-  "Nihil's Blessing: DMG dealt reduction of Fading Wish 40% → 50%, and of Dimming Mercy 60% → 70%.": "Nihil's Blessing: a redução de dano causado do Fading Wish passou de 40% para 50%, e a do Dimming Mercy, de 60% para 70%.",
-  "Lv. 2: Base DMG of Butterfly Effect and Absolute Annihilation +115% → +150%.": "Lv. 2: o Dano Base do Butterfly Effect e do Absolute Annihilation passou de +115% para +150%.",
+  "Nihil's Blessing: DMG dealt reduction of Fading Wish 40% → 50%, and of Dimming Mercy 60% → 70%.": "Nihil's Blessing: a DMG reduction causado do Fading Wish passou de 40% para 50%, e a do Dimming Mercy, de 60% para 70%.",
+  "Lv. 2: Base DMG of Butterfly Effect and Absolute Annihilation +115% → +150%.": "Lv. 2: o Base DMG do Butterfly Effect e do Absolute Annihilation passou de +115% para +150%.",
   "Butterfly Effect: DMG 3920% → 4400%.": "Butterfly Effect: dano de 3920% para 4400%.",
   "Butterfly Effect: DMG passed from the projection to the original target 20% → 24%.": "Butterfly Effect: o dano passado da projeção para o alvo original passou de 20% para 24%.",
   "Absolute Annihilation: DMG 3720% → 4200%.": "Absolute Annihilation: dano de 3720% para 4200%.",
   "Absolute Annihilation: Execution DMG 360% → 680% every 0.5 seconds. Changed again in V3.0.": "Absolute Annihilation: o dano da Execution passou de 360% para 680% a cada 0,5 segundo. Mudou de novo na V3.0.",
   "Divine Execution: total DMG 5900% → 6200%.": "Divine Execution: dano total de 5900% para 6200%.",
   "Enlighten All Ages: DMG 5070% → 5330%.": "Enlighten All Ages: dano de 5070% para 5330%.",
-  "Unstable Beacon (new effect): while a projection extracted by Butterfly Effect exists, Base DMG Efficiency against the Equilibrium Field increases by another 30%.": "Unstable Beacon (efeito novo): enquanto existe uma projeção extraída pelo Butterfly Effect, a Eficiência de Dano Base contra o Equilibrium Field aumenta em mais 30%.",
+  "Unstable Beacon (new effect): while a projection extracted by Butterfly Effect exists, Base DMG Efficiency against the Equilibrium Field increases by another 30%.": "Unstable Beacon (efeito novo): enquanto existe uma projeção extraída pelo Butterfly Effect, a Eficiência de Base DMG contra o Equilibrium Field aumenta em mais 30%.",
   "All Wishes Return to Void: DMG 2600% → 3000%. Changed again in V3.0.": "All Wishes Return to Void: dano de 2600% para 3000%. Mudou de novo na V3.0.",
   "Arrival of Fate: DMG 3000% → 3600%. Changed again in V3.0.": "Arrival of Fate: dano de 3000% para 3600%. Mudou de novo na V3.0.",
   "Arrival of Fate (new effect): holding the Omen Orb plays the Glorious Arrival animation without triggering Time Lag Calculation.": "Arrival of Fate (efeito novo): segurar o Omen Orb mostra a animação Glorious Arrival sem ativar o Time Lag Calculation.",
@@ -238,9 +215,9 @@ Object.assign(I18N_PT, {
   "I Among All Things: the Arrival of Fate follow-ups deal 720% → 920% each. Changed again in V3.0.": "I Among All Things: os Ataques Sequenciais do Arrival of Fate passaram de 720% para 920% cada um. Mudou de novo na V3.0.",
   "I Among All Things (new text): the total DMG of the follow-ups, up to 1200% after Sealed Words and 11040% after Arrival of Fate (12240% since V3.0).": "I Among All Things (texto novo): o dano total dos Ataques Sequenciais, até 1200% depois do Sealed Words e 11040% depois do Arrival of Fate (12240% desde a V3.0).",
   "Lv. 2 (new effect): each of the first cast of Eternal Void and Enlighten All Ages in each entry resets the Matrix cooldown and immediately triggers it.": "Lv. 2 (efeito novo): cada primeiro uso do Eternal Void e do Enlighten All Ages em cada entrada reinicia a recarga do Matrix e o ativa na hora.",
-  "Lv. 1: the decrease of the Fading Wish and Dimming Mercy DMG reduction 20% → 10%.": "Lv. 1: a redução da Redução de Dano do Fading Wish e do Dimming Mercy passou de 20% para 10%.",
+  "Lv. 1: the decrease of the Fading Wish and Dimming Mercy DMG reduction 20% → 10%.": "Lv. 1: a redução da DMG Reduction do Fading Wish e do Dimming Mercy passou de 20% para 10%.",
   "Lv. 2: Execution DMG 720% → 880%.": "Lv. 2: o dano da Execution passou de 720% para 880%.",
-  "Lv. 2 (new effect): the extra Base DMG Efficiency against the Equilibrium Field while a Butterfly Effect projection exists 30% → 50%.": "Lv. 2 (efeito novo): a Eficiência de Dano Base extra contra o Equilibrium Field enquanto existe uma projeção do Butterfly Effect passou de 30% para 50%.",
+  "Lv. 2 (new effect): the extra Base DMG Efficiency against the Equilibrium Field while a Butterfly Effect projection exists 30% → 50%.": "Lv. 2 (efeito novo): a Eficiência de Base DMG extra contra o Equilibrium Field enquanto existe uma projeção do Butterfly Effect passou de 30% para 50%.",
   "Fixed a description error in the SSS3 Rank Passive.": "Corrigido um erro na descrição da Passiva do rank SSS3.",
   "Recommended build · SSS": "Build recomendada · SSS",
   "Weapon: Judgment of Atropos.\nMemories: 4× Chaos (卡俄斯) and 2× Kuriko (库莉珂, a 6-star set).\nC.U.B.: Tiamat.": "Arma: Judgment of Atropos.\nMemórias: 4× Chaos (卡俄斯) e 2× Kuriko (库莉珂, um conjunto de 6 estrelas).\nC.U.B.: Tiamat.",
@@ -248,12 +225,12 @@ Object.assign(I18N_PT, {
   "Weapon: Scarlet Star, the 5-star Chrono Spindle.\nMemories: 4× Chaos (卡俄斯) and 2× Kuriko (库莉珂).\nC.U.B.: Tiamat.": "Arma: Scarlet Star, a Chrono Spindle de 5 estrelas.\nMemórias: 4× Chaos (卡俄斯) e 2× Kuriko (库莉珂).\nC.U.B.: Tiamat.",
   "Tags: Pull, Damage. Recommended element: Nihil. Transformable.": "Tags: Pull, Dano. Elemento recomendado: Nihil. Transformável.",
   "Leap Skills shown at total level 18. Names and texts follow the community CN Beta Translation doc.": "Leap Skills mostradas no nível total 18. Os nomes e os textos seguem o documento da comunidade CN Beta Translation.",
-  "Level 18: Base DMG bonus of the next Silent Punishment after consuming Red Signal Orbs during Dimensional Collapse 40% → 50%.": "Nível 18: o bônus de Dano Base do próximo Silent Punishment depois de consumir Orbes Vermelhos de Sinal durante o Dimensional Collapse passou de 40% para 50%.",
-  "Level 9: the additional Nihil DMG attack triggered after consuming all Collapse Marks can now benefit from multiple DMG bonus effects (the same ones that apply to Dimensional Collapse).": "Nível 9: o ataque adicional de Dano de Nihil ativado depois de consumir todas as Collapse Marks agora pode se beneficiar de vários efeitos de bônus de dano (os mesmos que valem para o Dimensional Collapse).",
+  "Level 18: Base DMG bonus of the next Silent Punishment after consuming Red Signal Orbs during Dimensional Collapse 40% → 50%.": "Nível 18: o bônus de Base DMG do próximo Silent Punishment depois de consumir Red orbs de Sinal durante o Dimensional Collapse passou de 40% para 50%.",
+  "Level 9: the additional Nihil DMG attack triggered after consuming all Collapse Marks can now benefit from multiple DMG bonus effects (the same ones that apply to Dimensional Collapse).": "Nível 9: o ataque adicional de Nihil DMG ativado depois de consumir todas as Collapse Marks agora pode se beneficiar de vários efeitos de bônus de dano (os mesmos que valem para o Dimensional Collapse).",
   "Level 1: Time Lag Calculation triggers on a Dimensional Collapse that consumed 360 Collapse Points, once per entry (before: during the first two Dimensional Collapse casts of each entry that consumed 360 Collapse Points).": "Nível 1: o Time Lag Calculation é ativado num Dimensional Collapse que consumiu 360 Collapse Points, uma vez por entrada (antes: durante os dois primeiros usos do Dimensional Collapse de cada entrada que consumiram 360 Collapse Points).",
   "Level 18 (new effect): if both teammates have Nihil as their original element, DMG of all of Ishmael's skills increases by 50% (moved from Death of Dark Star).": "Nível 18 (efeito novo): se os dois colegas de time têm Nihil como elemento original, o dano de todas as skills da Ishmael aumenta em 50% (movido do Death of Dark Star).",
   "Galactic Blessing extending Hyperspace Realm by 3 seconds now needs both teammates to have Nihil as their original element.": "O Galactic Blessing, que estende o Hyperspace Realm em 3 segundos, agora exige que os dois colegas de time tenham Nihil como elemento original.",
-  "Level 18: Extra DMG of Prime Entity and Silent Punishment 50% → 35%.": "Nível 18: o Dano Extra do Prime Entity e do Silent Punishment passou de 50% para 35%.",
+  "Level 18: Extra DMG of Prime Entity and Silent Punishment 50% → 35%.": "Nível 18: o Extra DMG do Prime Entity e do Silent Punishment passou de 50% para 35%.",
   "Removed from Level 18: the 50% DMG bonus to all of Ishmael's skills, now in Voyage Across the Void.": "Removido do Nível 18: o bônus de 50% de dano para todas as skills da Ishmael, agora no Voyage Across the Void.",
   "Level 1: Time Lag Calculation triggers only during the first two Dimensional Collapse casts of each entry that consumed 360 Collapse Points (before: during every Dimensional Collapse). Changed again in V2.0.": "Nível 1: o Time Lag Calculation só é ativado durante os dois primeiros usos do Dimensional Collapse de cada entrada que consumiram 360 Collapse Points (antes: durante todo Dimensional Collapse). Mudou de novo na V2.0.",
   "Construct page": "Página do construct",
@@ -265,13 +242,10 @@ Object.assign(I18N_PT, {
   "Special": "Especiais",
   "Common": "Comuns",
   "Evolution": "Evolução",
-  "Leap": "Leap",
-  "Uniframe": "Uniframe",
   "Weapon type": "Tipo de arma",
   "Other {type} weapons": "Outras armas do tipo {type}",
-  "Signature Memory": "Memória de assinatura",
+  "Signature Memory": "Memória de signature",
   "Recommended Memory": "Memória recomendada",
-  "Skills": "Skills",
   "Skills in this tab": "Skills desta aba",
   "Basic Combo": "Combo básico",
 
@@ -288,7 +262,7 @@ Object.assign(I18N_PT, {
   "Creator of Huaxu, the foundation this site is built on. Game art and icons, skill text colors, Leap skills, weapon, memory and C.U.B. effects, and War Zone records. Huaxu also inspired some of the site's designs.":
     "Criador do Huaxu, a base sobre a qual este site foi construído. Artes e ícones do jogo, cores dos textos das skills, skills Leap, efeitos de armas, memórias e C.U.B.s, e o histórico do War Zone. O Huaxu também inspirou alguns designs do site.",
   "An extremely skilled graphic designer; this site wouldn't be possible without him. Co-designed the layout and look with me, remastered game icons in higher resolution (skills, classes, energies), co-made the Tickets Income spreadsheet behind the Planner, and helps with the site overall.":
-    "Designer gráfico extremamente habilidoso; este site não seria possível sem ele. Fez comigo o layout e o visual, remasterizou ícones do jogo em maior resolução (skills, classes, energias), fez comigo a planilha Tickets Income do Planner e ajuda com o site em geral.",
+    "Designer gráfico extremamente habilidoso; este site não seria possível sem ele. Fez comigo o layout e o visual, remasterizou ícones do jogo em maior resolução (skills, classes, energies), fez comigo a planilha Tickets Income do Planner e ajuda com o site em geral.",
   "Skill texts, weapon and memory stats, resonances, game mode rules and Leap dates.":
     "Textos das skills, stats de armas e memórias, ressonâncias, regras dos modos de jogo e datas das Leap.",
   "CN Beta translation doc, the source of every CN beta preview on the site.":
@@ -297,12 +271,13 @@ Object.assign(I18N_PT, {
   "AI coding assistant. It wrote code around the designs and organised existing data from the sources above, like skills, stats and the patch history. The layout, the look and the art direction were made by hand.":
     "Assistente de programação com IA. Escreveu código em torno dos designs e organizou dados já existentes das fontes acima, como skills, stats e o histórico de patches. O layout, o visual e a direção de arte foram feitos à mão.",
   "Visual Studio Code, the editor where the site is written.": "Visual Studio Code, o editor onde o site é escrito.",
-  "Hosts the site and runs the Team Builder's submissions and short links.": "Hospeda o site e cuida dos envios e dos links curtos do Montador de Times.",
+  "Hosts the site and runs the Team Builder's submissions and short links.": "Hospeda o site e cuida dos envios e dos links curtos do Editor.",
   "Runs the development tools: checks, image optimisation and data updates.": "Roda as ferramentas de desenvolvimento: verificações, otimização de imagens e atualização de dados.",
 
   /* updates */
   "Changes made to the site.": "Mudanças feitas no site.",
   "Could not load the updates. Reload the page to try again.": "Não foi possível carregar as novidades. Recarregue a página para tentar de novo.",
+  "In your timezone": "No seu fuso horário",
   "Loading...": "Carregando...",
   "Expand": "Expandir",
   "Collapse": "Recolher",
@@ -325,19 +300,19 @@ Object.assign(I18N_PT, {
   "Patch income": "Renda do patch",
   "Left": "Resta",
   "Income": "Renda",
-  "{left} of {total} days of dailies": "{left} de {total} dias de diárias",
-  "{left} of {total} {name} resets": "{left} de {total} resets de {name}",
-  "{left} of {total} limited events": "{left} de {total} eventos limitados",
+  "{left} of {total}": "{left} de {total}",
+  "days of dailies": "dias de diárias",
+  "{name} resets": "resets de {name}",
+  "limited events": "eventos limitados",
   "Includes the passes picked in this card": "Inclui os passes escolhidos neste card",
-  "Passes": "Passes",
   "Tactical Assessment level": "Nível do Tactical Assessment",
   "Where you are now": "Onde você está agora",
+  "Daily Log-in day": "Dia do Daily Log-in",
+  "Last day you claimed (1–28)": "Último dia resgatado (1–28)",
   "Where you expect to be when this patch starts": "Onde você espera estar quando este patch começar",
   "Spending": "Gastos",
   "Research type": "Tipo de pesquisa",
   "Insert the research type": "Insira o tipo de pesquisa",
-  "Weapon Target": "Weapon Target",
-  "CUB Target": "CUB Target",
   "Frame copies": "Cópias do frame",
   "Other BC spend": "Outros gastos de BC",
   "Skins, special banners...": "Skins, banners especiais...",
@@ -359,13 +334,9 @@ Object.assign(I18N_PT, {
   "Fate banners": "Banners Fate",
   "Researched": "Pesquisados",
   "Researched: {name}": "Pesquisados: {name}",
-  "Fate": "Fate",
   "Fate banner: 1.5% base and a pity drawn between 80 and 100 pulls": "Banner Fate: 1,5% de base e pity sorteado entre 80 e 100 tiros",
-  "Member Target": "Member Target",
-  "Fate: {name}": "Fate: {name}",
   "{n} each": "{n} cada",
   "1.5% base and a pity drawn between 80 and 100 pulls": "1,5% de base e pity sorteado entre 80 e 100 tiros",
-  "Target Uniframe": "Target Uniframe",
   "Counts each S frame as 100 pulls (floating pity), and Themed and Arrival Construct use the Fate odds": "Conta cada frame S como 100 tiros (pity flutuante), e Themed e Arrival Construct usam as taxas do Fate",
   "Themed and Arrival Construct: 1.5% base and a pity drawn between 80 and 100 pulls": "Themed e Arrival Construct: 1,5% de base e pity sorteado entre 80 e 100 tiros",
   "Fate pools have a 1.5% base rate (1.9% with the guarantee) and a guarantee drawn at random between 80 and 100 pulls, so each of those values is counted as equally likely. Pulls are kept apart for each banner, and the Fate version of a pool counts on its own.": "Os pools Fate têm 1,5% de taxa base (1,9% com a garantia) e uma garantia sorteada entre 80 e 100 tiros, então cada valor conta como igualmente provável. Os tiros ficam separados por banner, e a versão Fate de um pool conta à parte.",
@@ -402,17 +373,11 @@ Object.assign(I18N_PT, {
   "What you have right now": "O que você tem agora",
   "Calibration mode": "Modo calibração",
   "Warzone rank": "Rank no Warzone",
-  "{squad} · {n}": "{squad} · {n}",
-  "Elite": "Elite",
-  "Leader": "Leader",
-  "Hero": "Hero",
-  "Legend": "Legend",
   "Trade Vouchers a week for keeping your place in the squad (Defending), with its Mission Rewards": "Trade Vouchers por semana mantendo seu lugar no esquadrão (Defending), com as Mission Rewards dele",
   "Warzone pays Trade Vouchers by your squad and where you finish in it, every week. Pick your squad under the starting balance to count what it pays for keeping your place in it (Defending, from the game's Grade Reward screen, levels 80 to 120), plus the Trade Vouchers of the squad's Mission Rewards, which pay for reaching score goals in each run. Elite is the amount the spreadsheet counts.": "O Warzone paga Trade Vouchers toda semana conforme o seu esquadrão e a sua posição nele. Escolha o seu esquadrão abaixo do saldo inicial para contar o que ele paga quando você mantém o lugar (Defending, da tela Grade Reward do jogo, níveis 80 a 120), mais os Trade Vouchers das Mission Rewards do esquadrão, pagas por alcançar metas de pontuação em cada rodada. Elite é o valor que a planilha conta.",
   "Counts each weapon at double cost": "Conta cada arma pelo dobro do custo",
   "Buy missing Shards with Vouchers": "Comprar Shards que faltam com Vouchers",
   "120 Vouchers per 6★ Weapon Resonance Shard": "120 Vouchers por 6★ Weapon Resonance Shard",
-  "6★ Weapon Resonance Shards": "6★ Weapon Resonance Shards",
   "Clear all": "Limpar tudo",
   "Round: {from} – {to}": "Rodada: {from} – {to}",
   "resets at {hour}:00 UTC": "reinicia às {hour}:00 UTC",
@@ -429,7 +394,6 @@ Object.assign(I18N_PT, {
   "Scroll the patches back": "Rolar os patches para trás",
   "Each stop shows the BC left after that patch. Pick one to plan it.": "Cada parada mostra o BC restante após aquele patch. Escolha uma para planejá-la.",
   "Scroll the patches forward": "Rolar os patches para frente",
-  "Patches": "Patches",
   "Final balance": "Saldo final",
   "How it's calculated": "Como é calculado",
   "Worst-case costs": "Custos no pior caso",
@@ -441,7 +405,6 @@ Object.assign(I18N_PT, {
   "Daily passes": "Passes diários",
   "Monthly Pass A and C and the Weapon Resonance bundle pay part when bought and the rest once a day for 30 days. A second copy of the same pass adds 30 more days, not more per day. Days that don't fit move to the next patch. Serum and other rewards the calculator doesn't track are left out.":
     "Monthly Pass A e C e o pacote de Weapon Resonance pagam uma parte na compra e o resto uma vez por dia durante 30 dias. Uma segunda cópia do mesmo passe soma mais 30 dias, não mais por dia. Os dias que não cabem passam para o próximo patch. Serum e outras recompensas que a calculadora não acompanha ficam de fora.",
-  "Tactical Assessment": "Tactical Assessment",
   "Basic Intel is free and counts in every patch. Encrypted and Top-Secret Pass pay their rewards over levels 1 to {top}. Type the level you have reached in each patch's card: Basic Intel and a pass bought in that patch pay only the levels above it, so use 0 for a patch you start from scratch.":
     "O Basic Intel é grátis e conta em todo patch. Encrypted e Top-Secret Pass pagam as recompensas dos níveis 1 a {top}. Digite o nível que você alcançou no card de cada patch: o Basic Intel e um passe comprado naquele patch pagam só os níveis acima dele, então use 0 para um patch que você começa do zero.",
   "A daily pass bought before today pays only its days still to come, and they run before any copy planned now: set the day in its row in the first patch card. A round of Warzone, Phantom Pain Cage, Norman Revival Plan or Clash Reflection that already reset can still be played, so it counts as income left until you tick it as done. A Warzone round ticked as done still counts its rank reward, which arrives only when it closes on Sunday at 18:00 UTC; from then on the round leaves the income, done or not.":
@@ -459,7 +422,6 @@ Object.assign(I18N_PT, {
   "Limited and Weapon Tickets, which depend on each year's events": "Limited e Weapon Tickets, que dependem dos eventos de cada ano",
   "Over a full year, Black Cards stay within about ±3.5% (±3,200). Based on how far 8 real patches landed from the same period a year before.":
     "Em um ano inteiro, os Black Cards ficam em torno de ±3,5% (±3.200). Com base em quanto 8 patches reais ficaram longe do mesmo período do ano anterior.",
-  "Banner": "Banner",
   "Pulls": "Tiros",
   "Quick pulls": "Tiros rápidos",
   "To pity": "Até o pity",
@@ -513,9 +475,9 @@ Object.assign(I18N_PT, {
   "View page": "Ver página",
 
   /* meta timeline */
-  "S-rank Energy": "Energia rank S",
+  "S-rank Energy": "Energy rank S",
   "S-rank Effect": "Efeito rank S",
-  "A-rank Energy": "Energia rank A",
+  "A-rank Energy": "Energy rank A",
   "Released in {patch}": "Lançado em {patch}",
   "today": "hoje",
   "{n} days": "{n} dias",
@@ -528,8 +490,6 @@ Object.assign(I18N_PT, {
   "farmable from dorm commissions": "farmável nas comissões do dormitório",
   "Dorm Dispatch shop": "loja do Dorm Dispatch",
   "Dorm Dispatch and Voucher shops": "lojas do Dorm Dispatch e de Vouchers",
-  "Insatiable Research": "Insatiable Research",
-  "Service Shop": "Service Shop",
   "Service Shop and Journal of Promise": "Service Shop e Journal of Promise",
   "19 days between Lee: Entropy and Lucia: Crimson Abyss": "19 dias entre Lee: Entropy e Lucia: Crimson Abyss",
   "18 days between Lee: Entropy and Lucia: Crimson Abyss": "18 dias entre Lee: Entropy e Lucia: Crimson Abyss",
@@ -560,11 +520,10 @@ Object.assign(I18N_PT, {
   "What counts": "O que conta",
   "Reading the chart": "Como ler o gráfico",
   "Sources": "Fontes",
-  "By Energy": "Por energia",
+  "By Energy": "Por energy",
   "By effect": "Por efeito",
-  "Longest-lasting Energies, on average": "Energias que mais duram, em média",
+  "Longest-lasting Energies, on average": "Energies que mais duram, em média",
   "Longest-lasting Effects, on average": "Efeitos que mais duram, em média",
-  "Ranking": "Ranking",
   "Overdue": "Atrasado",
   "{n} days past": "{n} dias além",
   "No replacement expected for this filter": "Nenhuma substituição prevista para este filtro",
@@ -596,9 +555,9 @@ Object.assign(I18N_PT, {
   "None yet": "Nenhum ainda",
   "How replacement works": "Como funciona a substituição",
   "A character counts as replaced when a new {rank}-Rank frame with the same class and Energy comes out. Breakers are the next step of Tanks, Amplifiers and Overlinkers of Supports, and Originators of Annihilators, so they replace them too.":
-    "Um personagem conta como substituído quando sai um novo frame rank {rank} com a mesma classe e a mesma energia. Rompedores são o passo seguinte dos Tanques, Amplificadores e Sobreligadores dos Suportes, e Originadores dos Aniquiladores, então também os substituem.",
+    "Um personagem conta como substituído quando sai um novo frame rank {rank} com a mesma classe e a mesma energy. Breakers são o passo seguinte dos Tanks, Amplifiers e Overlinkers dos Supports, e Originators dos Annihilators, então também os substituem.",
   "A character counts as replaced when a new {rank}-Rank frame with the same class and Effect comes out. Breakers are the next step of Tanks, Amplifiers and Overlinkers of Supports, and Originators of Annihilators, so they replace them too.":
-    "Um personagem conta como substituído quando sai um novo frame rank {rank} com a mesma classe e o mesmo Efeito. Rompedores são o passo seguinte dos Tanques, Amplificadores e Sobreligadores dos Suportes, e Originadores dos Aniquiladores, então também os substituem.",
+    "Um personagem conta como substituído quando sai um novo frame rank {rank} com a mesma classe e o mesmo Efeito. Breakers são o passo seguinte dos Tanks, Amplifiers e Overlinkers dos Supports, e Originators dos Annihilators, então também os substituem.",
   "The numbers above leave out the {gap}. The watch is a guide, not a release date.": "Os números acima deixam de fora os {gap}. A previsão é um guia, não uma data de lançamento.",
   "The dates of A-Rank frames and collabs come from the Fandom wiki.": "As datas dos frames rank A e das collabs vêm da wiki do Fandom.",
   "Frames with no Effect are left out.": "Frames sem Efeito ficam de fora.",
@@ -619,19 +578,18 @@ Object.assign(I18N_PT, {
   "Count as replaced the frames the community stopped using, even with nothing newer of their kind": "Conta como substituídos os frames que a comunidade parou de usar, mesmo sem nenhum mais novo do mesmo tipo",
   "Practical meta also counts as replaced the frames the community stopped using.": "O meta prático também conta como substituídos os frames que a comunidade parou de usar.",
   "On Global, frames of a class that arrive on the same day count as one release, and the one released later in China replaces the other.": "No Global, frames de uma classe que chegam no mesmo dia contam como um só lançamento, e o lançado depois na China substitui o outro.",
-  "Practical meta ends the reign of Bianca: Stigmata, the Tanks Epitaph, Solacetune, Lucid Dreamer and Scire, and, with \"Vanguards\" on, Karenina: Ember when the frame that replaced them in teams came out. Other Breakers do not replace the Tanks before them, which teams kept using. It is a judgment of what teams use today, not a rule of the game.": "O meta prático encerra o reinado de Bianca: Stigmata, dos Tanques Epitaph, Solacetune, Lucid Dreamer e Scire e, com \"Vanguardas\" ligado, de Karenina: Ember quando saiu o frame que os substituiu nos times. Os outros Rompedores não substituem os Tanques anteriores, que os times continuaram usando. É um julgamento do que os times usam hoje, não uma regra do jogo.",
+  "Practical meta ends the reign of Bianca: Stigmata, the Tanks Epitaph, Solacetune, Lucid Dreamer and Scire, and, with \"Vanguards\" on, Karenina: Ember when the frame that replaced them in teams came out. Other Breakers do not replace the Tanks before them, which teams kept using. It is a judgment of what teams use today, not a rule of the game.": "O meta prático encerra o reinado de Bianca: Stigmata, dos Tanks Epitaph, Solacetune, Lucid Dreamer e Scire e, com \"Vanguards\" ligado, de Karenina: Ember quando saiu o frame que os substituiu nos times. Os outros Breakers não substituem os Tanks anteriores, que os times continuaram usando. É um julgamento do que os times usam hoje, não uma regra do jogo.",
   "Server": "Servidor",
   "Release dates on the Chinese server": "Datas de lançamento no servidor chinês",
   "Release dates on the Global server, with integration patches": "Datas de lançamento no servidor Global, com os patches de integração",
   "Uniframes count only when you turn on \"Vanguards\", and collabs only when you turn on \"Collabs\".":
-    "Uniframes só contam quando você liga \"Vanguardas\", e as collabs só quando você liga \"Collabs\".",
+    "Uniframes só contam quando você liga \"Vanguards\", e as collabs só quando você liga \"Collabs\".",
   "A Vanguard is replaced by the next Attacker or Vanguard of its Energy, and replaces no one.":
-    "Uma Vanguarda é substituída pelo próximo Atacante ou Vanguarda da mesma Energia, e não substitui ninguém.",
-  "Count Uniframes (Vanguard class) too": "Contar também os Uniframes (classe Vanguarda)",
+    "Um Vanguard é substituído pelo próximo Attacker ou Vanguard da mesma Energy, e não substitui ninguém.",
+  "Count Uniframes (Vanguard class) too": "Contar também os Uniframes (classe Vanguard)",
   "\"Free\" marks frames you can get without pulling.": "\"Grátis\" marca frames que dá para conseguir sem tiros.",
   "**Click a filter icon again** to clear it.": "**Clique de novo em um ícone de filtro** para limpá-lo.",
   "◆ marks the day a frame got its Leap. Leap dates come from the {roadmap} of the Gray Raven wiki, and the time until Leap counts from the frame's release on the server shown.": "◆ marca o dia em que um frame recebeu a Leap. As datas das Leaps vêm do {roadmap} da wiki Gray Raven, e o tempo até a Leap conta a partir do lançamento do frame no servidor escolhido.",
-  "roadmap": "roadmap",
   "Time until Leap": "Tempo até a Leap",
   "Average": "Média",
   "Between Leaps": "Entre Leaps",
@@ -649,7 +607,7 @@ Object.assign(I18N_PT, {
   "Shortest wait from release to Leap": "Menor espera do lançamento até a Leap",
   "Lasted": "Duração",
   "Shortest in place, not replaced yet": "Há menos tempo no lugar, ainda não substituídos",
-  "Shortest-lasting Energies, on average": "Energias que menos duram, em média",
+  "Shortest-lasting Energies, on average": "Energies que menos duram, em média",
   "Shortest-lasting Effects, on average": "Efeitos que menos duram, em média",
   "Until Leap": "Até a Leap",
   "After Leap": "Após a Leap",
@@ -663,7 +621,7 @@ Object.assign(I18N_PT, {
   "Chinese wiki": "wiki chinesa",
 
   /* team builder: loading, community */
-  "The Team Builder failed to load. Reload the page to try again.": "O Montador de Times não carregou. Recarregue a página para tentar de novo.",
+  "The Team Builder failed to load. Reload the page to try again.": "O Editor não carregou. Recarregue a página para tentar de novo.",
   "Untitled team": "Time sem nome",
 
   /* team builder */
@@ -693,7 +651,6 @@ Object.assign(I18N_PT, {
   "Team name": "Nome do time",
   "Subtitle": "Subtítulo",
   "Short line under the name (optional)": "Linha curta abaixo do nome (opcional)",
-  "Tags": "Tags",
   "Team rotation": "Rotação do time",
   "Team guide": "Guia do time",
   "How the team works, step by step. It shows below the cards on the team's page.": "Como o time funciona, passo a passo. Aparece abaixo dos cartões, na página do time.",
@@ -729,7 +686,7 @@ Object.assign(I18N_PT, {
   "Loads the YouTube player (youtube-nocookie.com)": "Carrega o player do YouTube (youtube-nocookie.com)",
   "Share and send": "Compartilhar e enviar",
   "Team page": "Página do time",
-  "Which Energy or Effect is your team for?": "Para qual energia ou Effect é o seu time?",
+  "Which Energy or Effect is your team for?": "Para qual energy ou Effect é o seu time?",
   "The team is published **on that page**. You can **change it later**.": "O time é publicado **nessa página**. Dá para **trocar depois**.",
   "Back to the team": "Voltar ao time",
   "Change": "Trocar",
@@ -737,7 +694,6 @@ Object.assign(I18N_PT, {
   "Start over": "Recomeçar",
   "Signature memory of {name}": "Memória signature de {name}",
   "Memory {n}": "Memória {n}",
-  "Slot {n}": "Slot {n}",
   "None": "Nenhum",
   "Random": "Aleatória",
   "Choose an icon": "Escolha um ícone",
@@ -757,14 +713,12 @@ Object.assign(I18N_PT, {
   "Bottom": "Inferior",
   "Apply to all 6": "Aplicar às 6",
   "Level +1": "Nível +1",
-  "+1": "+1",
   "Left as rolled, to save materials": "Deixada como saiu, para economizar materiais",
   "No resonance": "Sem ressonância",
   "Any of the 3 ATK Resonance": "Qualquer uma das 3 ressonâncias de ATK",
   "Memory resonances. Upper: {upper}. Bottom: {bottom}.": "Ressonâncias de memória. Superior: {upper}. Inferior: {bottom}.",
   "Edit the {slot} slot": "Editar o slot {slot}",
   "character": "personagem",
-  "rank": "rank",
   "weapon": "arma",
   "Weapon resonance {n}": "Ressonância de arma {n}",
   "C.U.B. skill {n}": "Skill de C.U.B. {n}",
@@ -791,7 +745,6 @@ Object.assign(I18N_PT, {
   "Move to {slot}": "Mover para {slot}",
   "Move to {slot}, with the equipment": "Mover para {slot}, com os equipamentos",
   "Attacks": "Ataques",
-  "Orbs": "Orbs",
   "Actions": "Ações",
   "Add {name}": "Adicionar {name}",
   "Steps": "Passos",
@@ -847,7 +800,7 @@ Object.assign(I18N_PT, {
   "This page was open for too long. Wait a few seconds and send again.": "Esta página ficou aberta por tempo demais. Espere alguns segundos e envie de novo.",
   "The team could not be sent. Check your connection and try again.": "Não foi possível enviar o time. Confira sua conexão e tente de novo.",
   "Sending...": "Enviando...",
-  "How to use the Team Builder": "Como usar o Montador de Times",
+  "How to use the Team Builder": "Como usar o Editor",
   "Click any **equipment slot** to search and choose from its icons. **Right-click** an equipped item to remove it.":
     "Clique em qualquer **slot de equipamento** para buscar e escolher entre os ícones. Clique com o **botão direito** em um item equipado para removê-lo.",
   "Click one **C.U.B. skill** and then another to swap their positions, or drag it onto the other. **Right-click** a C.U.B. skill, or press and hold it on a touch screen, to grey it out as not unlocked. Drag **Leader** and **Starter** to another card.":
@@ -957,7 +910,6 @@ Object.assign(I18N_PT, {
   "The site only reads your Discord id and name.": "O site só lê seu id e seu nome do Discord.",
   "How the site handles your data": "Como o site trata seus dados",
   "taken down by an admin": "tirado do ar por um admin",
-  "Admin": "Admin",
   "Member": "Membro",
   "Log out": "Sair",
   "Your teams": "Seus times",
@@ -999,7 +951,6 @@ Object.assign(I18N_PT, {
   "Ban the author": "Banir o autor",
   "banned": "banido",
   "owner": "dono",
-  "admin": "admin",
   "you": "você",
   "last login {date}": "último login {date}",
   "Ban this account? It is logged out everywhere and can't log in again until unbanned.": "Banir esta conta? Ela sai de todos os aparelhos e não consegue entrar de novo até ser desbanida.",
@@ -1031,7 +982,6 @@ Object.assign(I18N_PT, {
   "Unban": "Desbanir",
   "Ban": "Banir",
   "Make admin": "Tornar admin",
-  "2FA": "2FA",
   "Make this account an admin? Admins can ban accounts and take teams down. Type its name to confirm: {name}": "Tornar esta conta admin? Admins podem banir contas e tirar times do ar. Digite o nome dela para confirmar: {name}",
   "This account needs two-factor login on Discord, and must log in to the site again so it shows. Then try again.": "Esta conta precisa de verificação em duas etapas no Discord e deve entrar de novo no site para isso aparecer. Depois tente de novo.",
   "The name did not match, so nothing changed.": "O nome não conferiu, então nada mudou.",
@@ -1044,7 +994,6 @@ Object.assign(I18N_PT, {
   "All pages": "Todas as páginas",
   "Most reported": "Mais denunciados",
   "All accounts": "Todas as contas",
-  "Admins": "Admins",
   "With reports": "Com denúncias",
   "Last login": "Último login",
   "Most teams": "Mais times",
@@ -1076,7 +1025,6 @@ Object.assign(I18N_PT, {
   "Your account and what you publish: providing the service you asked for (LGPD art. 7, V; GDPR art. 6(1)(b)).": "Sua conta e o que você publica: prestar o serviço que você pediu (LGPD art. 7º, V; GDPR art. 6(1)(b)).",
   "Hashed addresses, bot checks and moderation records: the site's legitimate interest in keeping spam and abuse out (LGPD art. 7, IX; GDPR art. 6(1)(f)).": "Endereços em hash, checagem contra robôs e registros de moderação: o legítimo interesse do site em barrar spam e abuso (LGPD art. 7º, IX; GDPR art. 6(1)(f)).",
   "The site has no advertising and sells no data.": "O site não tem propaganda e não vende dados.",
-  "Cookies": "Cookies",
   "The site sets two cookies, both strictly necessary: one that keeps you logged in (for 30 days, or until you log out), and one that lasts 10 minutes during the Discord login to make sure the login came from you. Neither is used for tracking or advertising.": "O site usa dois cookies, ambos estritamente necessários: um que mantém você conectado (por 30 dias, ou até você sair) e outro que dura 10 minutos durante o login do Discord, para garantir que o login veio de você. Nenhum dos dois serve para rastreio ou propaganda.",
   "Strictly necessary cookies don't need consent under the LGPD or the EU ePrivacy rules, so the site shows no cookie banner. The site also keeps a few settings in your browser's own storage (like the open menu or the Team Builder draft); they never leave your device.": "Cookies estritamente necessários não precisam de consentimento pela LGPD nem pelas regras de ePrivacy da União Europeia, então o site não mostra aviso de cookies. O site também guarda algumas preferências no armazenamento do seu navegador (como o menu aberto ou o rascunho do Team Builder); elas nunca saem do seu aparelho.",
   "Who else handles the data": "Quem mais trata os dados",
@@ -1110,8 +1058,374 @@ Object.assign(I18N_PT, {
   "You are here": "Você está aqui",
   "This account has no teams on the site.": "Esta conta não tem times no site.",
   "Teams by {name}": "Times de {name}",
-  "Energy or Effect": "Energia ou Efeito",
+  "Energy or Effect": "Energy ou Efeito",
   "Automatic: most invested": "Automático: o com mais investimento",
-  "Auto": "Auto",
   "Unknown": "Desconhecido",
+  /* modes, one-time rewards, accounts, drafts, Team Effects (added 2026-12-04) */
+  "Checklist of rewards paid once":
+    "Checklist de recompensas pagas uma única vez",
+  "Game Modes":
+    "Modos",
+  "Community teams for every Energy, Derivative Effect and Special Derivative Effect.":
+    "Times da comunidade para cada Energy, Efeito Derivado e Efeito Derivado Especial.",
+  "{bc} BC (first copy free)":
+    "{bc} BC (primeira cópia grátis)",
+  "free with its frame":
+    "grátis com o frame",
+  "Constructs, memories, weapons, weapon resonances and C.U.B.s, with what each one does.":
+    "Constructs, memórias, armas, ressonâncias de arma e C.U.B.s, com o que cada um faz.",
+  "Patch History":
+    "Patches",
+  "Every patch of the Global and China servers in short: new characters, Leaps and the changes to game systems and modes.":
+    "Cada patch dos servidores Global e da China em resumo: novos personagens, Leaps e as mudanças nos sistemas e nos modos do jogo.",
+  "The full update notes of every patch of the Global and China servers.":
+    "As notas de atualização completas de cada patch dos servidores Global e da China.",
+  "{first} BC the first, {n} BC each after":
+    "{first} BC a primeira, {n} BC cada uma depois",
+  "from {patch}":
+    "a partir do {patch}",
+  "In the patch running now, \"Already bought on\" is the day the first copy was bought: it costs nothing here and only its days left count.":
+    "No patch em andamento, \"Already bought on\" é o dia em que a primeira cópia foi comprada: ela não custa nada aqui e só os dias que faltam contam.",
+  "{from} to {to} · next reset {date} (in {n})":
+    "{from} a {to} · próximo reset {date} (em {n})",
+  "One-Time Rewards":
+    "Recompensas únicas",
+  "Black Cards and tickets from the story and challenges, each paid only once, with a checklist of what you already claimed.":
+    "Black Cards e tickets da história e dos desafios, cada um pago uma única vez, com uma checklist do que você já resgatou.",
+  "Rules, effects and rewards of the modes that come back every week or two, and a checklist of the rewards you only get once.":
+    "Regras, efeitos e recompensas dos modos que voltam toda semana ou a cada duas semanas, e uma checklist das recompensas que você só ganha uma vez.",
+  "Rules, effects and rewards of the modes that come back every week or two.":
+    "Regras, efeitos e recompensas dos modos que voltam toda semana ou a cada duas semanas.",
+  "GRAY RAVENS wiki":
+    "wiki GRAY RAVENS",
+  "Source":
+    "Fonte",
+  "Sources, checked {date}:":
+    "Fontes, conferidas em {date}:",
+  "Game (Global): everything not listed below.":
+    "Jogo (Global): tudo o que não está listado abaixo.",
+  "Ultimate PPC spreadsheet":
+    "Planilha do PPC Ultimate",
+  "(patch {patch}): boss weaknesses, stats and points by second.":
+    "(patch {patch}): fraquezas, atributos e pontos por segundo dos chefes.",
+  "Waves, zones and Full-Realm Support":
+    "Ondas, zonas e Full-Realm Support",
+  "Weekly rewards":
+    "Recompensas semanais",
+  "Progress calculator":
+    "Calculadora de Progress",
+  "Achievements":
+    "Conquistas",
+  "Rules and rewards":
+    "Regras e recompensas",
+  "Entropic only":
+    "Só Entropic",
+  "first week {date}":
+    "primeira semana {date}",
+  "since {date}":
+    "desde {date}",
+  "Entropic Distortion, the third zone for the Hero and Legend grades, began in {patch} (first week {date}) and joins two areas each week. Huaxu's records start on {start}, when the five first areas were already in the game.":
+    "Entropic Distortion, a terceira zona dos graus Hero e Legend, começou no {patch} (primeira semana {date}) e junta duas áreas por semana. Os registros do Huaxu começam em {start}, quando as cinco primeiras áreas já estavam no jogo.",
+  "also called {name}":
+    "também chamado de {name}",
+  "Enemy waves":
+    "Ondas de inimigos",
+  "Each zone of the week has one of these, in any pairing: two zones can even share one.":
+    "Cada zona da semana tem uma destas, em qualquer combinação: duas zonas podem até compartilhar a mesma.",
+  "Zones":
+    "Zonas",
+  "Last checked {date} (patch {patch})":
+    "Última conferência em {date} (patch {patch})",
+  "PGR INFO spreadsheet":
+    "Planilha PGR INFO",
+  "No weakness":
+    "Sem weakness",
+  "~: an estimate from the share of the Hell HP the recent bosses keep; no source gives it yet.":
+    "~: uma estimativa a partir da fatia do HP do Hell que os chefes recentes mantêm; nenhuma fonte informa isso ainda.",
+  "**The boss and the affixes change every week.** These are the ones of the current week, which started on {date}.":
+    "**O chefe e os afixos mudam toda semana.** Estes são os da semana atual, que começou em {date}.",
+  "**The boss and the affixes change every week.** These are the ones of the week that started on {date}; the current week may have others.":
+    "**O chefe e os afixos mudam toda semana.** Estes são os da semana que começou em {date}; a semana atual pode ter outros.",
+  "This week":
+    "Esta semana",
+  "Ranked No.":
+    "Posição nº",
+  "Opens after {n} Progress in an Ultimate week. One boss, three stages: each stage has its own affix, which boosts one element or effect. Attempts are unlimited, and the week's Total Progress counts the two best stages. Modules make a stage harder for more Progress.":
+    "Abre depois de {n} de Progress em uma semana Ultimate. Um chefe, três estágios: cada estágio tem o próprio afixo, que reforça um elemento ou efeito. As tentativas são ilimitadas, e o Progress Total da semana conta os dois melhores estágios. Os Modules deixam um estágio mais difícil em troca de mais Progress.",
+  "Boss Overview":
+    "Visão geral dos chefes",
+  "Weekly ranking rewards":
+    "Recompensas do ranking semanal",
+  "Rewards by ranking bracket of the week's Total Progress, sent when the week resets.":
+    "Recompensas por faixa de ranking do Progress Total da semana, enviadas quando a semana reinicia.",
+  "Stats with three values are Knight · Chaos · Hell.":
+    "Atributos com três valores são Knight · Chaos · Hell.",
+  "Bosses taken out of the weekly rotation. They can be fought at any time in the Ultimate Zone, with no AP cost, so their achievements stay open.":
+    "Chefes retirados da rotação semanal. Eles podem ser enfrentados a qualquer momento na Ultimate Zone, sem custo de AP, então as conquistas deles continuam abertas.",
+  "The bosses that can come in Ultimate. Each week draws three of them at random, never the same boss twice.":
+    "Os chefes que podem aparecer no Ultimate. Cada semana sorteia três deles, nunca o mesmo chefe duas vezes.",
+  "Opens Intensive Battle":
+    "Abre o Intensive Battle",
+  "Ultimate pays these for the Progress of the whole week (the three bosses added up). In all: {scars} Phantom Pain Scars and {bc} Black Cards.":
+    "O Ultimate paga estes pelo Progress da semana inteira (os três chefes somados). No total: {scars} Phantom Pain Scars e {bc} Black Cards.",
+  "Challenge {n}":
+    "Desafio {n}",
+  "Each boss has the same five, paid once, for its best Progress in Ultimate (its three difficulties added up). One boss gives {cogs} Cogs and {scars} Phantom Pain Scars in all.":
+    "Cada chefe tem os mesmos cinco, pagos uma vez, pelo melhor Progress dele no Ultimate (as três dificuldades somadas). Um chefe dá {cogs} Cogs e {scars} Phantom Pain Scars no total.",
+  "each":
+    "cada",
+  "All {n}":
+    "Todos os {n}",
+  "The game shows these prices as discounts off {n}.":
+    "O jogo mostra esses preços como descontos sobre {n}.",
+  "Phantom Pain Scars buy Inver-Shards of Constructs you already own (not Uniframes) and Harmony Accelerators.":
+    "Phantom Pain Scars compram Inver-Shards de Constructs que você já tem (não de Uniframes) e Harmony Accelerators.",
+  "**Type a clear time** on one or more difficulties to see the boss's Progress.":
+    "**Digite um tempo de clear** em uma ou mais dificuldades para ver o Progress do chefe.",
+  "The table covers 0 to {n} seconds.":
+    "A tabela cobre de 0 a {n} segundos.",
+  "up to the {n} reward":
+    "até a recompensa de {n}",
+  "below the first reward ({n})":
+    "abaixo da primeira recompensa ({n})",
+  "Boss Progress: {n} of {max}":
+    "Progress do chefe: {n} de {max}",
+  "Three bosses like this: {week} for the week, {reward}.":
+    "Três chefes assim: {week} na semana, {reward}.",
+  "{n} short of Intensive Battle.":
+    "Faltam {n} para o Intensive Battle.",
+  "Intensive Battle opens.":
+    "O Intensive Battle abre.",
+  "removed":
+    "removida",
+  "Points for killing the boss at each second of an Ultimate fight, as the community spreadsheet works them out. Max score on {diff}: {max}.":
+    "Pontos por derrotar o chefe a cada segundo de uma luta no Ultimate, como a planilha da comunidade calcula. Pontuação máxima em {diff}: {max}.",
+  "This difficulty was removed in Stars Ensnared.":
+    "Esta dificuldade foi removida em Stars Ensnared.",
+  "Difficulty":
+    "Dificuldade",
+  "Kill at":
+    "Derrota em",
+  "Score":
+    "Pontos",
+  "Lost since 0s":
+    "Perdidos desde 0s",
+  "seconds":
+    "segundos",
+  "Type the second the boss fell on each difficulty you cleared. A boss's Progress adds up its three difficulties, and the week adds up its three bosses.":
+    "Digite o segundo em que o chefe caiu em cada dificuldade que você concluiu. O Progress de um chefe soma as três dificuldades dele, e a semana soma os três chefes.",
+  "Points by second":
+    "Pontos por segundo",
+  "Level 85 and above · {n} Mines":
+    "Nível 85 ou mais · {n} Mines",
+  "Below level 85 · {n} Mines":
+    "Abaixo do nível 85 · {n} Mines",
+  "A full cycle pays":
+    "Um ciclo completo paga",
+  "The rewards of Regular Battle come from the wiki.":
+    "As recompensas do Regular Battle vêm da wiki.",
+  "How a cycle goes":
+    "Como é um ciclo",
+  "**Build the teams.** A stage takes one to four of them, and each picks one of the six **Energy Fields** and one of its three Modules.":
+    "**Monte os times.** Um estágio leva de um a quatro deles, e cada um escolhe um dos seis **Energy Fields** e um dos três Modules dele.",
+  "**Clear the two Link Stages.** Each one puts its affix on itself and on the Deep Hive until it is cleared.":
+    "**Conclua os dois Link Stages.** Cada um aplica o afixo dele em si mesmo e no Deep Hive até ser concluído.",
+  "**Clear the Deep Hive** with as little Electricity as you can: the Challenge Missions pay only under their limit.":
+    "**Conclua o Deep Hive** com o mínimo de Electricity possível: as Challenge Missions só pagam abaixo do limite delas.",
+  "**Spend the Tantalum Ore** on C.U.B. parts in the **Ore Shop**.":
+    "**Gaste o Tantalum Ore** em peças de C.U.B. na **Ore Shop**.",
+  "Pioneer only":
+    "Só Pioneer",
+  "Also on the Deep Hive until this stage is cleared":
+    "Também no Deep Hive até este estágio ser concluído",
+  "**Affixes change every cycle.** These are the ones of the current cycle, which started on {date}.":
+    "**Os afixos mudam a cada ciclo.** Estes são os do ciclo atual, que começou em {date}.",
+  "**Affixes change every cycle.** These are the ones of the cycle that started on {date}; the current cycle may have others.":
+    "**Os afixos mudam a cada ciclo.** Estes são os do ciclo que começou em {date}; o ciclo atual pode ter outros.",
+  "Battery Limit {n}":
+    "Limite de Battery {n}",
+  "Recommended {n}":
+    "Recomendado {n}",
+  "Mean Battle Power of the members on the battlefield, with every team deployed full.":
+    "Battle Power médio dos membros no campo de batalha, com todos os times implantados completos.",
+  "Electricity and Challenge Missions":
+    "Electricity e Challenge Missions",
+  "Deep Hive with at most {n} Electricity":
+    "Deep Hive com no máximo {n} de Electricity",
+  "Clear the Deep Hive (Elimination)":
+    "Conclua o Deep Hive (Elimination)",
+  "Everything a Mine pays in {battle}: clearing the Deep Hive and every Challenge Mission.":
+    "Tudo o que uma Mine paga no {battle}: concluir o Deep Hive e todas as Challenge Missions.",
+  "Full cycle":
+    "Ciclo completo",
+  "Name unknown":
+    "Nome desconhecido",
+  "Every Site":
+    "Todos os Sites",
+  "Each team slot is a **Site** that gives **+30%** to one element. The elements without a Site in that cycle, and Nihil, get **+20%** in every slot. **The Sites change every cycle.**":
+    "Cada vaga do time é um **Site** que dá **+30%** a um elemento. Os elementos sem Site naquele ciclo, e o Nihil, ganham **+20%** em todas as vagas. **Os Sites mudam a cada ciclo.**",
+  "Each team picks one Field and one of its three Modules.":
+    "Cada time escolhe um Field e um dos três Modules dele.",
+  "Missing for the next":
+    "Falta para o próximo",
+  "Cycles":
+    "Ciclos",
+  "Days":
+    "Dias",
+  "{n} and after":
+    "{n} em diante",
+  "not known":
+    "desconhecido",
+  "The site's math: parts bought cheapest first, paid with the **{ore}** Tantalum Ore of each full {battle} cycle. A cycle comes every 14 days.":
+    "A conta do site: peças compradas da mais barata para a mais cara, pagas com o **{ore}** Tantalum Ore de cada ciclo completo de {battle}. Um ciclo vem a cada 14 dias.",
+  "From S to":
+    "De S para",
+  "Parts":
+    "Peças",
+  "NRP cycles":
+    "Ciclos do NRP",
+  "Shop › Daily › Ore Shop sells a Booster Structural Part of every C.U.B. for Tantalum Ore.":
+    "Shop › Daily › Ore Shop vende uma Booster Structural Part de cada C.U.B. por Tantalum Ore.",
+  "A-rank part":
+    "Peça rank A",
+  "Each, with no discount.":
+    "Cada uma, sem desconto.",
+  "S-rank part":
+    "Peça rank S",
+  "full price {n}":
+    "preço cheio {n}",
+  "Time to evolve one S-rank C.U.B.":
+    "Tempo para evoluir um C.U.B. rank S",
+  "The parts for SSS and SSS+ are not confirmed yet.":
+    "As peças para SSS e SSS+ ainda não foram confirmadas.",
+  "Calculator":
+    "Calculadora",
+  "Tantalum Ore you have":
+    "Tantalum Ore que você tem",
+  "C.U.B.s: how many your ore takes from S to that rank. The rest is what one more still needs, paid with full cycles of the Battle picked at the top.":
+    "C.U.B.s: quantos o seu Ore leva de S até aquele rank. O resto é o que mais um ainda precisa, pago com ciclos completos do Battle escolhido no topo.",
+  "On this page":
+    "Nesta página",
+  "Last checked {date} (patch {patch}) in game":
+    "Última conferência em {date} (patch {patch}) no jogo",
+  "the game's own data":
+    "os dados do próprio jogo",
+  "No Black Cards":
+    "Sem Black Cards",
+  "Black Cards and tickets that the story, the challenges and the starting missions pay only once. **Tick what you already claimed** to see what is left; the list stays in this browser.":
+    "Black Cards e tickets que a história, os desafios e as missões iniciais pagam uma única vez. **Marque o que você já resgatou** para ver o que falta; a lista fica neste navegador.",
+  "Still to claim":
+    "Ainda por resgatar",
+  "Beginner's Guide (GRAY RAVENS wiki)":
+    "Guia do Iniciante (wiki GRAY RAVENS)",
+  "Totals are added up by the site.":
+    "Os totais são somados pelo site.",
+  "This device and your account have different saved data for {what}. OK uses your account's copy; Cancel keeps this device's.":
+    "Este aparelho e a sua conta têm dados salvos diferentes para {what}. OK usa a cópia da sua conta; Cancelar mantém a deste aparelho.",
+  "Username":
+    "Nome de usuário",
+  "The name shown as the author of your teams and comments. You can change it once an hour.":
+    "O nome mostrado como autor dos seus times e comentários. Você pode trocá-lo uma vez por hora.",
+  "Save name":
+    "Salvar nome",
+  "You can change it again in {n} min.":
+    "Você poderá trocar de novo em {n} min.",
+  "Your drafts":
+    "Seus rascunhos",
+  "Teams saved from the Team Builder without publishing. Only you can see them, on any device.":
+    "Times salvos do Team Builder sem serem publicados. Só você os vê, em qualquer aparelho.",
+  "No drafts yet. Use Save draft in the {link}.":
+    "Nenhum rascunho ainda. Use Salvar rascunho no {link}.",
+  "Pick a name with 2 to 32 characters.":
+    "Escolha um nome de 2 a 32 caracteres.",
+  "The name cannot contain a link.":
+    "O nome não pode conter um link.",
+  "Another account already uses this name.":
+    "Outra conta já usa este nome.",
+  "The name could not be changed. Try again.":
+    "Não foi possível trocar o nome. Tente de novo.",
+  "Admin actions need two-factor login on your Discord account. Turn it on, then log out and back in here.":
+    "As ações de admin exigem login em duas etapas na sua conta do Discord. Ative-o, depois saia e entre de novo aqui.",
+  "Releases {date} in {patch}":
+    "Lança em {date} no {patch}",
+  "The Phantom Pain Cage shop gives 30 limited Inver-Shards, enough for SS.":
+    "A loja da Phantom Pain Cage dá 30 Inver-Shards limitados, o bastante para SS.",
+  "Click to go to the skill.":
+    "Clique para ir à skill.",
+  "{rank} Rank":
+    "Rank {rank}",
+  "Game mode":
+    "Modo de jogo",
+  "Log in with Discord to keep drafts in your account, on any device.":
+    "Entre com o Discord para guardar rascunhos na sua conta, em qualquer aparelho.",
+  "Loading drafts...":
+    "Carregando rascunhos...",
+  "No drafts yet. Use Save draft to keep a team without publishing it.":
+    "Nenhum rascunho ainda. Use Salvar rascunho para guardar um time sem publicá-lo.",
+  "Open":
+    "Abrir",
+  "Rename":
+    "Renomear",
+  "Open this draft? The team on screen is replaced, so save it first if you want to keep it.":
+    "Abrir este rascunho? O time na tela é substituído, então salve-o antes se quiser guardá-lo.",
+  "Draft name":
+    "Nome do rascunho",
+  "Delete this draft? This cannot be undone.":
+    "Excluir este rascunho? Isso não pode ser desfeito.",
+  "{name} {n}-piece":
+    "{name} {n} peças",
+  "{stat}, made all-elemental by the Annihilator":
+    "{stat}, tornado elemental total pelo Annihilator",
+  "does not add up with the same class":
+    "não acumula com a mesma classe",
+  "renewed over by the stronger one":
+    "renovado pelo mais forte",
+  "flat":
+    "fixo",
+  "Buffs from the classes, rank skills, Leader Skill, memories, weapons, resonances and C.U.B.s, and every reduction on the enemy, for the team's Energy or Effect. Passive buffs are summed; each Active one is shown on its own, since they rarely run at the same time. Reductions only renew: the strongest counts. Bonuses to a single skill are not counted. Hover or tap a value to see where it comes from.":
+    "Buffs das classes, skills de rank, Leader Skill, memórias, armas, ressonâncias e C.U.B.s, e toda redução no inimigo, para a Energy ou o Efeito do time. Os buffs passivos são somados; cada Active é mostrado à parte, já que raramente rodam ao mesmo tempo. As reduções só renovam: vale a mais forte. Bônus de uma única skill não são contados. Passe o mouse ou toque em um valor para ver de onde ele vem.",
+  "Whole team":
+    "Time inteiro",
+  "Enemy debuffs":
+    "Debuffs no inimigo",
+  "Per character":
+    "Por personagem",
+  "Remove the tag {tag}":
+    "Remover a tag {tag}",
+  "Add a tag":
+    "Adicionar uma tag",
+  "Type a tag, like Warzone or Budget":
+    "Digite uma tag, como Warzone ou Budget",
+  "{n} tags at most":
+    "No máximo {n} tags",
+  "new tag":
+    "nova tag",
+  "My drafts":
+    "Meus rascunhos",
+  "Save draft":
+    "Salvar rascunho",
+  "Keeps this team in your account, on any device, without publishing it. Only you can see it.":
+    "Guarda este time na sua conta, em qualquer aparelho, sem publicá-lo. Só você o vê.",
+  "Verification":
+    "Verificação",
+  "Confirm you are human to publish the team.":
+    "Confirme que você é humano para publicar o time.",
+  /* admin panel (admin-panel.js) */
+  "Admins": "Admins",
+  "admin": "admin",
+  "Delete archived reports": "Apagar denúncias arquivadas",
+  "Tags": "Tags",
+  "None.": "Nenhuma.",
+  "Delete all archived ({n})": "Apagar todas as arquivadas ({n})",
+  "Archived": "Arquivada",
+  "closed {date}": "encerrada em {date}",
+  "Delete this archived report for good?": "Apagar esta denúncia arquivada de vez?",
+  "Delete all {n} archived reports of this account for good?": "Apagar de vez as {n} denúncias arquivadas desta conta?",
+  "Only the owner can make someone an admin, or ban or demote an admin.": "Só o dono pode tornar alguém admin, ou banir ou rebaixar um admin.",
+  "On their teams": "Nos times da conta",
+  "Sent by them": "Enviadas pela conta",
+  "sent by {name}": "enviada por {name}",
+  "team by {name}": "time de {name}",
+  "{n} Anni.": "{n} Aniv.",
+  "Spring Festival": "Festival da Primavera",
 });

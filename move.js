@@ -9,7 +9,7 @@
 // (301) in Cloudflare and remove this file, its <script> in index.html and its entries in tools/deploy.mjs and eslint.config.mjs.
 (() => {
   const OLD = "dominiko.pages.dev", NEW = "https://dominiko.app", TAG = "#dominik-move=";
-  const KEYS = ["calculator", "one-time", "editor", "editor-draft", "editor-help", "menu-pinned", "seen", "splash-deck", "splash-deck-last",
+  const KEYS = ["calculator", "one-time", "editor", "editor-draft", "editor-help", "menu-pinned", "seen", "splash-deck", "splash-deck-last", "splash-recent", "splash-count",
     "site-notice", "cpk", "lang"].map(key => "dominik-" + key);
   if (location.hostname === OLD) {
     const saved = {};

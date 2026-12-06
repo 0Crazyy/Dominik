@@ -84,7 +84,7 @@ Me inspirei bastante no site Huaxu, do blacknovatech, e o nome segue uma ideia p
 
 ## Por que o Dominik existe
 As informações sobre Punishing: Gray Raven estão espalhadas por guias, vídeos e planilhas. O Dominik reúne as respostas mais comuns num só lugar:
-- Qual time devo usar para este tipo de energia ou efeito?
+- Qual time devo usar para este tipo de energy ou efeito?
 - Quais memórias, arma e ressonâncias cada personagem precisa?
 - Quantos Black Cards vou ter em um patch futuro, e vai dar para o próximo banner?
 - Quanto tempo os personagens costumam ficar no meta, e quem pode ser substituído em seguida?
@@ -95,7 +95,7 @@ As informações sobre Punishing: Gray Raven estão espalhadas por guias, vídeo
 A primeira versão, em janeiro de 2026, eram umas poucas páginas simples com uma composição de time. Arma e Harmony foram adicionadas em 10 de janeiro. Em 5 de novembro aquele site antigo foi substituído por este site de builds do Dominik em que você está, ainda em HTML, CSS e JavaScript puros, sem nada para instalar.
 
 ## Times e Constructs: builds, rotações e páginas de personagem
-- Os times são agrupados por tipo de energia, efeito e efeito especial, e cada time tem o próprio endereço para compartilhar.
+- Os times são agrupados por tipo de energy, efeito e efeito especial, e cada time tem o próprio endereço para compartilhar.
 - O card de cada personagem mostra memórias, weapon harmony e ressonâncias, com as notas da build divididas em tópicos.
 - **Exportar imagem** salva uma build como figura.
 - Os times ganharam rotações e dicas do capitão, e o capitão aparece como LEADER.
@@ -120,7 +120,7 @@ O Planejador começou como BC Calculator e foi renomeado em novembro.
 - Uma previsão de substituição compara cada frame atual com a média da classe dele. É um guia, não uma data de lançamento.
 - As datas seguem o servidor chinês, que recebe cada frame primeiro.
 
-## Montador de Times e times da comunidade
+## Editor e times da comunidade
 - Monte um time com os personagens, memórias e ressonâncias do site, e compartilhe como link ou imagem.
 - Você também pode enviar seu time para revisão. Os times aprovados aparecem no site ao lado das builds oficiais.
 - A caixa do time tem um seletor de página com ícones, chips de rotação e tags, e o compartilhamento mostra uma mensagem curta quando termina.
@@ -150,8 +150,8 @@ Esta página vai listar as mudanças feitas no site conforme acontecerem. Achou 
   "Hotfix": "Correção",
 
   /* team-pages-and-modes */
-  "Team pages, author pages, Warzone, the Classes page and a better Team Builder": "Páginas de time e de autor, Warzone, Classes e um Montador de Times melhor",
-  "Every community team gets its own page and every author a profile, the Warzone guide and the Classes page are out, the Team Builder gets guides, tags and a focus character, and construct pages link straight to their Teams.": "Cada time da comunidade ganha sua página e cada autor um perfil, saem o guia do Warzone e a página Classes, o Montador de Times ganha guias, tags e personagem foco, e as páginas de construct levam direto aos Times.",
+  "Team pages, author pages, Warzone, the Classes page and a better Team Builder": "Páginas de time e de autor, Warzone, Classes e um Editor melhor",
+  "Every community team gets its own page and every author a profile, the Warzone guide and the Classes page are out, the Team Builder gets guides, tags and a focus character, and construct pages link straight to their Teams.": "Cada time da comunidade ganha sua página e cada autor um perfil, saem o guia do Warzone e a página Classes, o Editor ganha guias, tags e personagem foco, e as páginas de construct levam direto aos Times.",
   [`## Team pages and author pages
 - Every community team has its **own address**, like \`/energy/fire/12/team-name\`, and its link preview on Discord or WhatsApp shows the team's name and its main character.
 - Old build links still open, and lead to their page.
@@ -208,10 +208,10 @@ Esta página vai listar as mudanças feitas no site conforme acontecerem. Achou 
 - Links antigos de builds ainda abrem e levam à página delas.
 - Cada autor tem uma **página de perfil** com todos os times e curtidas.
 - **Times** e **Recursos** têm páginas de índice próprias.
-- As listas de times podem ser ordenadas e filtradas por data de publicação e por Energia.
-- O botão de curtir fica ao lado do título do time, e as páginas de time, de lista e de recursos mostram onde você está (Times › Energia › Fogo › ...).
+- As listas de times podem ser ordenadas e filtradas por data de publicação e por Energy.
+- O botão de curtir fica ao lado do título do time, e as páginas de time, de lista e de recursos mostram onde você está (Times › Energy › Fire › ...).
 
-## Montador de Times
+## Editor
 - Escolha o **personagem que representa o time**, ou deixe em Automático e o site escolhe o de maior investimento.
 - Escreva um **guia do time** em Markdown: títulos, listas, citações, vídeos do YouTube e imagens (Imgur ou outros links diretos de imagem).
 - Adicione até 5 **tags**. Ao digitar, aparecem as tags que outros times já usam.
@@ -222,16 +222,16 @@ Esta página vai listar as mudanças feitas no site conforme acontecerem. Achou 
 - O menu de **Memory Resonances** mostra os seis espaços junto com as opções, com ícones maiores. "Aplicar aos 6" virou uma chave de verdade, e as linhas se chamam Slot 1 a Slot 6.
 
 ## Modos de jogo: Warzone
-- Nova seção **Modos**, começando pelo **Warzone**: as regras, cada zona com sua Energia e os suportes que ajudam ali, com filtro por Energia.
+- Nova seção **Modos**, começando pelo **Warzone**: as regras, cada zona com sua Energy e os suportes que ajudam ali, com filtro por Energy.
 - Os horários de reset aparecem no seu fuso. O horário UTC fica na dica.
 
-## Classes, Energia e Efeito
+## Classes, Energy e Efeito
 - Nova página **Classes**: o que cada classe faz, com as palavras do jogo, o frame cuja Class Skill mostra a mecânica e todos os frames da classe.
-- Embaixo do título de cada página de Times: o texto do jogo para aquela Energia ou Efeito e quais valores mudam o dano.
-- O site agora diz **Energia** onde dizia Elemento, como o jogo: páginas de construct, filtros, tabela de C.U.B.s, Linha do Tempo do Meta e Montador de Times.
+- Embaixo do título de cada página de Times: o texto do jogo para aquela Energy ou Efeito e quais valores mudam o dano.
+- O site agora diz **Energy** onde dizia Elemento, como o jogo: páginas de construct, filtros, tabela de C.U.B.s, Linha do Tempo do Meta e Editor.
 
 ## Páginas de construct
-- Os cards de **Energia** e **Efeito** abrem as páginas de Times. As caixas "Times" separadas saíram.
+- Os cards de **Energy** e **Efeito** abrem as páginas de Times. As caixas "Times" separadas saíram.
 - Todos os personagens ficam no fim da página, um retrato cada, com o atual marcado.
 - Frames Phylotree mostram o emblema Phylotree no fundo, como a tela de personagem do jogo.
 - No celular, tocar num retrato ou num ícone que só tem nome abre a página na hora, sem o popup com o botão "Ver página".
@@ -307,7 +307,7 @@ Esta página vai listar as mudanças feitas no site conforme acontecerem. Achou 
 - **Chaos** (Nihil Originator) tem uma página com as skills do servidor de teste CN. Um aviso na página diz que tudo ainda pode mudar, e os nomes das skills são uma tradução não oficial, com os nomes em chinês ao lado.
 - A arma **Judgement of Atropos**, a memória **Chaos** e o C.U.B. **Tiamat** têm páginas próprias, com o mesmo aviso.
 - A build recomendada vista no servidor de teste aparece embaixo das skills.
-- Os atributos no nível máximo da arma e da memória ainda não foram mostrados, então usam os valores de sempre dos itens de assinatura mais novos. Um atributo ainda desconhecido aparece como "?".
+- Os atributos no nível máximo da arma e da memória ainda não foram mostrados, então usam os valores de sempre dos itens de signature mais novos. Um atributo ainda desconhecido aparece como "?".
 - O Chaos está na Linha do Tempo do Meta, com arte própria e um novo ícone da classe **Originator**.
 
 ## Beta CN: Leap Skills de Ishmael: Parhelion
@@ -339,11 +339,11 @@ Esta página vai listar as mudanças feitas no site conforme acontecerem. Achou 
 - A lista de classes tem uma aba **Próximo frame**, que estima o próximo frame de cada classe pelo tempo médio entre os lançamentos dela.
 - Uma substituição já anunciada mostra a data real, marcada como confirmada, em vez de uma estimativa.
 - No rank S, uma classe tomada pelo passo seguinte da sua linha (como Tanks por Breakers) fica acinzentada e no fim da lista, e a classe que tomou o lugar conta as médias da linha anterior.
-- Energias ou Efeitos sem ninguém substituído ainda aparecem no fim do ranking.
+- Energies ou Efeitos sem ninguém substituído ainda aparecem no fim do ranking.
 
 ## Outras correções
 - Linha do Tempo do Meta: um frame cuja substituição só foi anunciada ainda conta como no lugar, e frames ainda não lançados ficam fora do ranking.
-- As páginas de construct mostram primeiro a arma de assinatura 6 estrelas, quando o frame tem uma.
+- As páginas de construct mostram primeiro a arma de signature 6 estrelas, quando o frame tem uma.
 - O combo básico de Lucia: Crimson Weave usa o ícone certo de Blade Aura (o cartão de dica do Global mostra o errado).
 - Uma barra de aviso diz que o site ainda está em construção, e dá para fechá-la.
 - O alfinete do menu virou uma chave, e a esteira da home não mostra mais uma linha clara na borda dos blocos.
@@ -407,7 +407,7 @@ Esta página vai listar as mudanças feitas no site conforme acontecerem. Achou 
 - Uma página de **Privacidade** explica o que é guardado e por quê (LGPD e GDPR).
 
 ## Times: publicar, curtir e denunciar
-- Os times do Montador de Times agora são publicados direto no site por contas logadas. Não há mais fila de revisão: o nome do autor aparece no time, e há limites por conta e por IP contra spam.
+- Os times do Editor agora são publicados direto no site por contas logadas. Não há mais fila de revisão: o nome do autor aparece no time, e há limites por conta e por IP contra spam.
 - Os times do site são os times da comunidade. As builds oficiais antigas saíram, e os endereços antigos levam à página correspondente.
 - Dá para **curtir** times e **denunciar** um que esteja errado ou seja abusivo.
 - Os autores podem apagar o próprio time quando quiserem.
@@ -434,7 +434,7 @@ Esta página vai listar as mudanças feitas no site conforme acontecerem. Achou 
 - As tabelas têm caixa de busca, e a busca agora também procura nos textos de efeito.
 - Os filtros de Constructs ficam atrás de um botão, e os controles de Recursos ficaram mais compactos no celular.
 - As linhas de build mostram os colegas de time, as páginas de time mostram os personagens, e as páginas de construct têm um atalho para as builds.
-- A ajuda do Montador de Times pode ser recolhida, e a lista de builds tem largura máxima em telas grandes.
+- A ajuda do Editor pode ser recolhida, e a lista de builds tem largura máxima em telas grandes.
 - Novo ícone de Efeitos Especiais, e o título do site agora é "Builds & Plans".
 
 ## Planejador: exportação melhor e passes mais precisos

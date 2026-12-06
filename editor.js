@@ -758,7 +758,7 @@ function teamBuffs(team) {
     if (FX_NOT_DAMAGE.has(stat)) return;
     const key = `${stat}|${b.flat ? 1 : 0}`, kind = item.kind;
     // An Active buff has its sentence in the tip: what sets it off and how long it lasts (Da Vinci's +20% lasts 2s)
-    if (kind === "active" && b.text) line += ` (${b.text})`;
+    if (kind === "active" && b.text) line += ` (${t(b.text)})`;
     const row = part.get(key) || part.set(key, { stat, flat: !!b.flat, stacks: { passive: new Map(), active: new Map() }, draft: false }).get(key);
     const stacks = row.stacks[kind], had = stacks.get(item.stack);
     if (had) line += ` (${t("does not add up with the same class")})`;
@@ -773,7 +773,7 @@ function teamBuffs(team) {
      source that needs a state says so (Breaker's −30% during Hypermatrix Deduction). cuts: stat → { stat, flat, draft, stacks: Map(stack → { base: [value, line], adds: [[value, line]] }) } */
   const cuts = new Map();
   const reduce = (stat, b, item, value, line) => {
-    if (!b.adds && b.text) line += ` (${b.text})`;
+    if (!b.adds && b.text) line += ` (${t(b.text)})`;
     const cut = cuts.get(stat) || cuts.set(stat, { stat, flat: !!b.flat, draft: false, stacks: new Map() }).get(stat);
     const stack = cut.stacks.get(item.stack) || cut.stacks.set(item.stack, { base: null, adds: [] }).get(item.stack);
     if (b.adds) stack.adds.push([value, line]);
@@ -813,6 +813,9 @@ function teamBuffs(team) {
   return { whole, enemy, chars };
 }
 const fxValue = (n, flat) => `${n < 0 ? "−" : "+"}${Math.round(Math.abs(n) * 100) / 100}${flat ? "" : "%"}`;
+// Whether "Per character" is open: kept here because the box is drawn again whenever the team changes
+let edFxPeopleOpen = false;
+addEventListener("toggle", e => { if (e.target.matches?.(".fx-people")) edFxPeopleOpen = e.target.open; }, true);
 function teamEffectsHtml(team) {
   const { whole, enemy, chars } = teamBuffs(team);
   if (!whole.size && !enemy.size && !chars.some(part => part.size)) return "";
@@ -828,13 +831,12 @@ function teamEffectsHtml(team) {
       <p class="fx-char-name">${pic(ch.portrait)}<b>${esc(ch.name)}</b></p>${list(chars[slot])}</div>`).join("");
   const legend = FX_KINDS.map(([kind, label, hint]) => `<span class="fx-v fx-${kind}"${tipAttr(t(label), t(hint))}>${t(label)}</span>`).join("");
   return `<section class="team-fx" aria-labelledby="teamFxTitle" style="--c1:${c1};--c2:${c2};--cp:${cp}">
-    <div class="team-fx-head"><h2 id="teamFxTitle">${t("Team Effects")}</h2><p class="fx-legend">${legend}</p></div>
-    <p class="team-fx-sub">${t("Buffs from the classes, rank skills, Leader Skill, memories, weapons, resonances and C.U.B.s, and every reduction on the enemy, for the team's Energy or Effect. Passive buffs are summed; each Active one is shown on its own, since they rarely run at the same time. Reductions only renew: the strongest counts. Bonuses to a single skill are not counted. Hover or tap a value to see where it comes from.")}</p>
+    <div class="team-fx-head"><h2 id="teamFxTitle"${tipAttr(t("Team Effects"), t("Buffs from the classes, rank skills, Leader Skill, memories, weapons, resonances and C.U.B.s, and every reduction on the enemy, for the team's Energy or Effect. Passive buffs are summed; each Active one is shown on its own, since they rarely run at the same time. Reductions only renew: the strongest counts. Bonuses to a single skill are not counted. Hover or tap a value to see where it comes from."))} tabindex="0">${t("Team Effects")}</h2><p class="fx-legend">${legend}</p></div>
     <div class="fx-parts">
       <div class="fx-part fx-whole"><h3>${t("Whole team")}</h3>${list(whole)}</div>
       <div class="fx-part fx-enemy"><h3>${t("Enemy debuffs")}</h3>${list(enemy)}</div>
-      <div class="fx-part fx-people"><h3>${t("Per character")}</h3><div class="fx-char-grid">${people}</div></div>
-    </div></section>`;
+    </div>
+    <details class="fx-people"${edFxPeopleOpen ? " open" : ""}><summary>${t("Per character")}</summary><div class="fx-char-grid">${people}</div></details></section>`;
 }
 
 /* form pieces, used by the Team box and by the panel a card opens */
@@ -981,8 +983,7 @@ function edMdEditor({ tools, notes, textarea }) {
 }
 function edGuideBody(team) {
   return `<section class="ed-guide" aria-labelledby="edGuideTitle">
-    <div class="ed-guide-head"><h2 id="edGuideTitle" class="ed-guide-title">${t("Team guide")}</h2>
-      <p>${t("How the team works, step by step. It shows below the cards on the team's page.")}</p></div>
+    <div class="ed-guide-head"><p>${t("How the team works, step by step. It shows below the cards on the team's page.")}</p></div>
     ${edMdEditor({ tools: ED_GUIDE_TOOLS, textarea: `<textarea name="desc" class="md-text" maxlength="${ED_LIMITS.desc}" aria-labelledby="edGuideTitle"
         placeholder="${t("How the team plays, where it shines, and what to swap in")}">${esc(team.desc)}</textarea>` })}
     <p class="ed-hint">${t("Optional. ## for a heading, **bold**, *italic*, - for a list. Links are not allowed; add images and videos with their buttons.")}</p>
@@ -1061,8 +1062,6 @@ function edTeamBody(team) {
       <ul id="edTagList" class="ed-tag-list" role="listbox" aria-label="${t("Tags")}" hidden></ul></div></div>
     <input type="hidden" name="page" value="${esc(team.page)}">
     <section id="edRoles" class="ed-team-roles" aria-label="${t("Battle positions")}">${edRolesBody(team)}</section>
-    <div class="ed-team-block ed-team-rotation"><h2 class="ed-team-heading">${t("Team rotation")}</h2>
-      <input type="hidden" name="order" value="${esc(team.order)}"><div id="edOrder">${edOrderBody(team)}</div></div>
   </div>`;
 }
 // The Team Builder opens on step 1, the choice of the team's element or Effect page, until the draft has one.
@@ -1109,6 +1108,7 @@ function edHead(team) {
     <div id="edCaptcha" class="ed-captcha" role="dialog" aria-label="${t("Verification")}"><p>${t("Confirm you are human to publish the team.")}</p></div>
     <div id="edDrafts" class="ed-help-box ed-drafts"${edDraftsOpen ? "" : " hidden"}>${edDraftsOpen ? edDraftsBody() : ""}</div>
     <div id="edHelp" class="ed-help-box"${help ? "" : " hidden"}>
+      <button type="button" class="ed-help-close" data-ed-help aria-label="${t("Close")}"${tipAttr(t("Close"), "")}>${edRotIco("x")}</button>
       <ol class="ed-help">${ED_HELP.map(line => `<li>${strong(esc(t(line)))}</li>`).join("")}</ol></div>`;
 }
 // Reads the form back into a team. Fields the page doesn't show right now keep what the team had
@@ -1545,7 +1545,7 @@ function edMoveCard(from, to) {
   edRender(to);
   $("#edRoles").innerHTML = edRolesBody(edDraft);
   $("#edOrder").innerHTML = edOrderBody(edDraft);
-  $("#edDetail").innerHTML = edDetailBody();
+  edDetailRedraw();
   edStatus(`${ED_SLOTS[from]} and ${ED_SLOTS[to]} swapped, with their equipment.`);
 }
 function edPaint() {
@@ -1587,6 +1587,8 @@ function edRotParse(text) {
   }
   return turns;
 }
+// Attacks, Orbs, Actions: the group a step belongs to ("free" for a step written by hand)
+const edStepCat = name => (ED_ROT_GROUPS.find(([, names]) => names.includes(name))?.[0] || "free").toLowerCase();
 // A step written the standard way, or null for a free step
 function edStepParse(text) {
   for (const move of ROTATION_MOVES) {
@@ -1607,45 +1609,94 @@ function edRotPalette(i) {
   return ED_ROT_GROUPS.map(([label, names]) => `<div class="ed-rot-group"><small>${t(label)}</small><div>${names.map(name => {
     const move = ROTATION_MOVES.find(m => m.name === name);
     return `<button type="button" class="ed-rot-move" data-rot-act="add" data-rot-i="${i}" data-rot-move="${esc(name)}" aria-label="${esc(t("Add {name}", { name: t(name) }))}">
-      ${edRotIcon(ch, move.word) || `<span class="ed-rot-glyph" aria-hidden="true">+</span>`}<span>${esc(t(name))}</span></button>`;
+      ${edRotIcon(ch, move.word) || `<span class="ed-rot-glyph" aria-hidden="true">${edRotIco("plus")}</span>`}<span>${esc(t(name))}</span></button>`;
   }).join("")}</div></div>`).join("");
 }
+// The small icons of the rotation buttons: strokes on a 16 grid with square ends, so they sit centred and look alike (text arrows fall back to emoji fonts)
+const ED_ROT_ICONS = { up: "M8 13V3M3 8l5-5 5 5", down: "M8 3v10M3 8l5 5 5-5", x: "M3.5 3.5l9 9M12.5 3.5l-9 9", minus: "M3 8h10", plus: "M3 8h10M8 3v10" };
+const edRotIco = name => `<svg class="ed-rot-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="${ED_ROT_ICONS[name]}"/></svg>`;
+// Lines a written step needs before the browser measures it (browsers without field-sizing); about `per` characters fit in one line
+const edRotRows = (text, per) => Math.min(6, Math.max(1, Math.ceil(text.length / per)));
 // The turns and steps, redrawn on every change; the palette and the text box around it stay where they are
 function edRotTurnsBody(i) {
   const c = edDraft.cards[i], ch = edChar(c.char), turns = edRotParse(c.rotation);
   const active = Math.min(edRotActive[i] ?? turns.length - 1, turns.length - 1);
   const btn = (act, ti, s, label, inner, extra = "") => `<button type="button" class="ed-rot-btn" data-rot-act="${act}" data-rot-i="${i}" data-rot-t="${ti}" data-rot-s="${s}" aria-label="${label}"${extra}>${inner}</button>`;
   const body = turns.map((turn, ti) => `<section class="ed-rot-turn${ti === active ? " on" : ""}">
-    <div class="ed-rot-turn-head">${turn.name === null ? `<span>${t("Steps")}</span>` : `<input class="ed-rot-name" data-rot-name data-rot-i="${i}" data-rot-t="${ti}" value="${esc(turn.name)}" maxlength="60" aria-label="${t("Turn name")}" autocomplete="off">`}
+    <div class="ed-rot-turn-head">${turn.name === null ? `<span>${t("Steps")}</span>` : `<textarea class="ed-rot-name" rows="${edRotRows(turn.name, 26)}" data-rot-name data-rot-i="${i}" data-rot-t="${ti}" maxlength="60" aria-label="${t("Turn name")}" autocomplete="off">${esc(turn.name)}</textarea>`}
       ${btn("pick", ti, 0, t("Add the next steps to this turn"), t(ti === active ? "Adding here" : "Add here"), ` aria-pressed="${ti === active}"`)}
-      ${btn("copy", ti, 0, t("Duplicate this turn"), t("Duplicate"))}${btn("drop", ti, 0, t("Remove this turn"), "✕")}</div>
+      ${btn("copy", ti, 0, t("Duplicate this turn"), t("Duplicate"))}${btn("drop", ti, 0, t("Remove this turn"), edRotIco("x"))}</div>
     <ol>${turn.steps.map((text, s) => {
       const step = edStepParse(text), last = turn.steps.length - 1;
-      return `<li class="ed-rot-step"><b>${s + 1}</b>${edRotIcon(ch, text)}
-        ${step ? `<span class="ed-rot-text">${esc(tRot(text))}</span>` : `<input class="ed-rot-text" data-rot-text data-rot-i="${i}" data-rot-t="${ti}" data-rot-s="${s}" value="${esc(text)}" maxlength="120" aria-label="${t("Step {n}", { n: s + 1 })}" autocomplete="off">`}
+      return `<li class="ed-rot-step" data-cat="${edStepCat(step?.move.name)}"><b>${s + 1}</b>${edRotIcon(ch, text) || `<span class="ed-rot-pad" aria-hidden="true"></span>`}
+        ${step ? `<span class="ed-rot-text">${esc(tRot(text))}</span>` : `<textarea class="ed-rot-text" rows="${edRotRows(text, 34)}" data-rot-text data-rot-i="${i}" data-rot-t="${ti}" data-rot-s="${s}" maxlength="200" aria-label="${t("Step {n}", { n: s + 1 })}" autocomplete="off">${esc(text)}</textarea>`}
         <span class="ed-rot-tools">
         ${step?.move.press || step?.move.hold ? btn("hold", ti, s, t(step.hold ? "Hold: on" : "Hold: off"), t("Hold"), ` aria-pressed="${step.hold}"`) : ""}
-        ${step ? btn("less", ti, s, t("Fewer times"), "−", step.count > 1 ? "" : " disabled") + btn("more", ti, s, t("More times"), "+") : ""}
-        ${btn("up", ti, s, t("Move up"), "↑", s ? "" : " disabled")}${btn("down", ti, s, t("Move down"), "↓", s < last ? "" : " disabled")}${btn("del", ti, s, t("Remove step"), "✕")}</span></li>`;
+        ${step ? btn("less", ti, s, t("Fewer times"), edRotIco("minus"), step.count > 1 ? "" : " disabled") + btn("more", ti, s, t("More times"), edRotIco("plus")) : ""}
+        ${btn("up", ti, s, t("Move up"), edRotIco("up"), s ? "" : " disabled")}${btn("down", ti, s, t("Move down"), edRotIco("down"), s < last ? "" : " disabled")}${btn("del", ti, s, t("Remove step"), edRotIco("x"))}</span></li>`;
     }).join("")}</ol></section>`).join("");
-  const steps = turns.flatMap(turn => turn.steps).length;
-  const preview = ch && steps ? `<div class="rotation ed-rot-preview"><h3>${t("On the card")}</h3>${rotationBox({ name: ch.name, rotation: { order: edDraft.order, turns: edTurns(c.rotation), source: null } })}</div>` : "";
   return `${body || `<p class="ed-hint">${strong(t("**Tap a move** above to start the rotation."))}</p>`}
     <div class="ed-rot-actions"><button type="button" class="tool" data-rot-act="turn" data-rot-i="${i}">+ ${t("Turn")}</button>
-      ${turns.length ? `<button type="button" class="tool ed-rot-clear" data-rot-act="clear" data-rot-i="${i}">${t("Clear rotation")}</button>` : ""}</div>${preview}`;
+      ${turns.length ? `<button type="button" class="tool ed-rot-clear" data-rot-act="clear" data-rot-i="${i}">${t("Clear rotation")}</button>` : ""}
+      <span class="ed-rot-count${c.rotation.length > ED_LIMITS.rotation * 0.9 ? " warn" : ""}" title="${esc(t("A rotation can have up to {n} characters.", { n: ED_LIMITS.rotation }))}">${c.rotation.length} / ${ED_LIMITS.rotation}</span></div>`;
 }
+// How the rotation reads on the card, kept apart from the steps so it can sit beside them
+function edRotPreviewBody(i) {
+  const c = edDraft.cards[i], ch = edChar(c.char);
+  if (!ch || !edRotParse(c.rotation).some(turn => turn.steps.length)) return "";
+  return `<div class="rotation ed-rot-preview"><h3>${t("On the card")}</h3>${rotationBox({ name: ch.name, rotation: { order: edDraft.order, turns: edTurns(c.rotation), source: null } })}</div>`;
+}
+const edRotDraw = i => {
+  const turns = $(`#edRotTurns${i}`), preview = $(`#edRotPreview${i}`);
+  if (turns) turns.innerHTML = edRotTurnsBody(i);
+  if (preview) preview.innerHTML = edRotPreviewBody(i);
+};
 function edRotBody(i) {
   const c = edDraft.cards[i];
-  return `<div class="ed-rot" data-ed-rot="${i}">
+  // The moves and the free step sit in one column (ed-rot-side) and the turns in the next; on a wide screen the text box is open in a third
+  return `<div class="ed-rot" data-ed-rot="${i}"><div class="ed-rot-side">
     <div class="ed-rot-palette" role="group" aria-label="${t("Add a move")}">${edRotPalette(i)}</div>
-    <div class="ed-rot-free"><input data-rot-free="${i}" maxlength="120" placeholder="${t("Other step…")}" aria-label="${t("Other step")}" autocomplete="off">
+    <div class="ed-rot-free"><input data-rot-free="${i}" maxlength="200" placeholder="${t("Other step…")}" aria-label="${t("Other step")}" autocomplete="off">
       <button type="button" class="tool" data-rot-act="free" data-rot-i="${i}">${t("Add")}</button></div>
-    <div id="edRotTurns${i}" class="ed-rot-turns">${edRotTurnsBody(i)}</div>
-    <div id="edRotLive${i}" class="ed-rot-live" role="status" aria-live="polite"></div>
-    <details class="ed-rot-text-edit"><summary>${t("Edit as text")}</summary>
-      ${edField(t("One step per line, # starts a turn"), `<textarea name="c${i}.rotation" rows="10" maxlength="${ED_LIMITS.rotation}" placeholder="${esc(ED_ROTATION_HINT)}">${esc(c.rotation)}</textarea>`)}</details></div>`;
+</div>
+    <div class="ed-rot-main"><div id="edRotTurns${i}" class="ed-rot-turns">${edRotTurnsBody(i)}</div>
+    <div id="edRotLive${i}" class="ed-rot-live" role="status" aria-live="polite"></div></div>
+    <div class="ed-rot-aside"><div id="edRotPreview${i}">${edRotPreviewBody(i)}</div>
+    <details class="ed-rot-text-edit"${matchMedia("(min-width:1000px)").matches ? " open" : ""}><summary>${t("Edit as text")}</summary>
+      ${edField(t("One step per line, # starts a turn"), `<textarea name="c${i}.rotation" rows="10" maxlength="${ED_LIMITS.rotation}" placeholder="${esc(ED_ROTATION_HINT)}">${esc(c.rotation)}</textarea>`)}</details>
+  </div></div>`;
 }
-/* Each position keeps its Notes and Rotation below the team cards, in two tabs so the page stays short. Both stay in the form */
+/* Each position keeps its Notes and Rotation below the team cards, in two tabs so the page stays short. Both stay in the form.
+   Desktop and tablet open one position at a time across the whole width, chosen with the buttons above; phones keep a panel per card in the slide belt */
+let edDetailCard = 3; // 0-2: a position; 3: the team tab (swap order and guide)
+const ED_DETAIL_KEY = "dominik-ed-detail";
+let edDetailMode = (() => { try { return localStorage.getItem(ED_DETAIL_KEY) === "all" ? "all" : "one"; } catch { return "one"; } })();
+// The layout switch, and the buttons under each card that choose which position's panel is open
+const edDetailModeBtn = () => `<button type="button" class="ed-detail-mode" data-ed-detail-mode>${t(edDetailMode === "all" ? "One at a time" : "Side by side")}</button>`;
+const edBoxTabs = () => [3, 0, 1, 2].map(i => {
+  const ch = i < 3 ? edChar(edDraft.cards[i].char) : null;
+  return `<button type="button" class="ed-box-tab${i < 3 ? ` ed-${ED_BARS[i]}` : ""}${i === edDetailCard ? " on" : ""}" data-ed-detail-pick="${i}" aria-pressed="${i === edDetailCard}">${i === 3 ? t("Team") : esc(ch ? edShortName(edDraft.cards[i]) : ED_SLOTS[i])}</button>`;
+}).join("");
+const edPick = n => {
+  edDetailCard = n;
+  document.querySelectorAll("#edDetail, .ed-box").forEach(x => { x.dataset.pick = n; });
+  edDetailMark();
+};
+const edDetailMark = () => document.querySelectorAll("[data-ed-detail-pick]").forEach(x => {
+  const on = Number(x.dataset.edDetailPick) === edDetailCard;
+  x.classList.toggle("on", on);
+  x.setAttribute("aria-pressed", on);
+});
+// The panels, drawn again when a character changes or two positions swap
+const edDetailRedraw = () => {
+  const detail = $("#edDetail");
+  if (detail) { detail.innerHTML = edDetailBody(); detail.dataset.pick = edDetailCard; detail.dataset.mode = edDetailMode; }
+  const tabs = $("#edBoxTabs");
+  if (tabs) tabs.innerHTML = edBoxTabs();
+  const mode = $("[data-ed-detail-mode]");
+  if (mode) mode.outerHTML = edDetailModeBtn();
+  edDetailMark();
+};
 function edDetailBody() {
   return edDraft.cards.map((c, i) => {
     const ch = edChar(c.char), tab = (key, label) => `<button type="button" class="${edTab[i] === key ? "on" : ""}" data-ed-tab="${key}" data-ed-tab-i="${i}" aria-pressed="${edTab[i] === key}">${t(label)}</button>`;
@@ -1764,7 +1815,7 @@ function edApply(kind, name, i, slot, rank = "", side = "") {
     if ($("#edRoles")) $("#edRoles").innerHTML = edRolesBody(edDraft);
     if ($("#edOrder")) $("#edOrder").innerHTML = edOrderBody(edDraft);
   }
-  if (kind === "char") $("#edDetail").innerHTML = edDetailBody();
+  if (kind === "char") edDetailRedraw();
 }
 /* publishing a team: /api/submit. Only logged in accounts can publish */
 const ED_ERRORS = {
@@ -1908,7 +1959,7 @@ addEventListener("click", e => {
   if (!button || !box) return;
   const open = box.hidden;
   box.hidden = !open;
-  button.setAttribute("aria-expanded", String(open));
+  document.querySelectorAll(".ed-link[data-ed-help]").forEach(b => b.setAttribute("aria-expanded", String(open)));
   try { localStorage.setItem(ED_HELP_KEY, open ? "open" : "closed"); } catch { /* storage blocked: it opens closed next time */ }
 });
 
@@ -1922,17 +1973,23 @@ function teamBuilder() {
   const head = `<h1>${t("Team Builder")}</h1>`;
   if (edChoosing || !edDraft.page) return `${head}${edChooseBody(edDraft)}<div id="edStatus" class="ed-status" role="status" aria-live="polite"></div>`;
   return `${edHead(edDraft)}
-    <form id="edForm" class="ed" autocomplete="off">
+    <form id="edForm" class="ed" data-detail="${edDetailMode}" autocomplete="off">
       <fieldset id="edTeam" class="ed-team">${edTeamBody(edDraft)}</fieldset>
       <div id="edStatus" class="ed-status" role="status" aria-live="polite"></div>
       <div class="ed-studio">
         <div class="ed-work">
+          <div id="edEffects">${teamEffectsHtml(edDraft)}</div>
           <div id="edStage">${edStageBody()}</div>
-          <div id="edDetail">${edDetailBody()}</div>
+          <section class="ed-box" aria-labelledby="edGuideTitle" data-pick="${edDetailCard}">
+            <div class="ed-box-head"><h2 id="edGuideTitle" class="ed-team-heading">${t("Team guide")}</h2>${edDetailModeBtn()}</div>
+            <div id="edBoxTabs" class="ed-box-tabs">${edBoxTabs()}</div>
+            <div class="ed-box-team"><h3 class="ed-team-heading">${t("Team rotation")}</h3>
+              <input type="hidden" name="order" value="${esc(edDraft.order)}"><div id="edOrder">${edOrderBody(edDraft)}</div>
+              ${edGuideBody(edDraft)}</div>
+            <div id="edDetail" data-pick="${edDetailCard}" data-mode="${edDetailMode}">${edDetailBody()}</div>
+          </section>
         </div>
       </div>
-      <div id="edEffects">${teamEffectsHtml(edDraft)}</div>
-      ${edGuideBody(edDraft)}
     </form>`;
 }
 
@@ -1955,7 +2012,7 @@ addEventListener("input", e => {
   edStatus("");
   edRefresh(el.tagName === "SELECT" || el.type === "radio");
   const rot = el.name.match(/^c(\d)\.rotation$/);
-  if (rot) $(`#edRotTurns${rot[1]}`).innerHTML = edRotTurnsBody(Number(rot[1]));
+  if (rot) edRotDraw(Number(rot[1]));
 });
 addEventListener("submit", e => { if (e.target.id === "edForm") e.preventDefault(); });
 /* Dragging with a mouse: a C.U.B. skill onto another skill of its card, Leader or Starter onto another card, and a portrait onto
@@ -2357,6 +2414,19 @@ addEventListener("click", e => {
   $("#edOrder").innerHTML = edOrderBody(edDraft);
 });
 
+// The layout switch and the buttons under each card: show that position's panel
+addEventListener("click", e => {
+  if (e.target.closest?.("[data-ed-detail-mode]") && $("#edDetail")) {
+    edDetailMode = edDetailMode === "all" ? "one" : "all";
+    try { localStorage.setItem(ED_DETAIL_KEY, edDetailMode); } catch { /* storage blocked: the choice lasts until the page closes */ }
+    $("#edForm").dataset.detail = edDetailMode;
+    edDetailRedraw();
+    return;
+  }
+  const b = e.target.closest?.("[data-ed-detail-pick]");
+  if (!b || !$("#edDetail")) return;
+  edPick(Number(b.dataset.edDetailPick));
+});
 /* Rotation builder controls: the Notes/Rotation tabs, the move buttons, and the buttons of each turn and step */
 addEventListener("click", e => {
   if (!$("#edForm") || !e.target.closest) return;
@@ -2374,7 +2444,7 @@ addEventListener("click", e => {
   const i = Number(b.dataset.rotI), ti = Number(b.dataset.rotT), s = Number(b.dataset.rotS), act = b.dataset.rotAct;
   const at = `[data-rot-act="${act}"][data-rot-t="${ti}"][data-rot-s="${s}"]`;
   const edit = (change, say, focus) => edRotEdit(i, turns => change(turns, turns[ti]?.steps), say, focus);
-  const redraw = () => { $(`#edRotTurns${i}`).innerHTML = edRotTurnsBody(i); };
+  const redraw = () => edRotDraw(i);
   if (act === "add") return edRotAdd(i, edStepText({ move: ROTATION_MOVES.find(m => m.name === b.dataset.rotMove), hold: false, count: 1 }));
   if (act === "free") {
     const input = $(`[data-rot-free="${i}"]`), text = input.value.replace(/\s+/g, " ").trim();
@@ -2429,6 +2499,8 @@ addEventListener("change", e => {
   });
 });
 addEventListener("keydown", e => {
+  // A turn name or a written step is one line: Enter applies it, as leaving the box does
+  if (e.key === "Enter" && e.target.matches?.("[data-rot-name], [data-rot-text]")) { e.preventDefault(); e.target.blur(); return; }
   const input = e.target.matches?.("[data-rot-free]") ? e.target : null;
   if (input && e.key === "Enter") {
     e.preventDefault();

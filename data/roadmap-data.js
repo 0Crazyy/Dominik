@@ -150,6 +150,26 @@ const HISTORY_GLOBAL = [
   { date: "2026-11-05", name: "A Comet's Afterglow", notes: ["A new download format: a full resource download."] }
 ];
 
+// Special patches, tagged on both Patch History tabs, by "cn-" or "gl-" plus the patch date.
+// Anniversary and Half Anniversary: the ones docs/patch-notes-cn.md and docs/patch-notes-global.md mark (CN: Dec 5 launch; Global: Jul 16 launch);
+// Spring Festival (Chinese New Year): the patch running on the lunar new year's day (2020-01-25, 2021-02-12, 2022-02-01, 2023-01-22, 2024-02-10, 2025-01-29, 2026-02-17).
+const HISTORY_EVENTS = {
+  "cn-2019-12-24": "cny", "cn-2020-11-26": "1", "cn-2021-01-07": "cny", "cn-2021-11-11": "2",
+  "cn-2022-01-27": "cny", "cn-2022-07-08": "2.5", "cn-2022-11-17": "3", "cn-2022-12-29": "cny",
+  "cn-2023-07-20": "3.5", "cn-2023-11-09": "4", "cn-2024-02-01": "cny", "cn-2024-07-11": "4.5",
+  "cn-2024-11-07": "5", "cn-2025-01-23": "cny", "cn-2025-07-03": "5.5", "cn-2025-11-13": "6",
+  "gl-2022-01-26": "cny", "gl-2022-07-05": "1", "gl-2023-01-19": "cny", "gl-2023-07-13": "2",
+  "gl-2024-01-18": "cny", "gl-2024-07-15": "3", "gl-2025-01-10": "cny", "gl-2025-08-06": "4",
+  "gl-2025-11-13": "6", "gl-2026-02-03": "cny", "gl-2026-06-02": "6.5", "gl-2026-11-05": "7"
+};
+// "cny": Spring Festival; a number: that anniversary ("7th Anni."), with a decimal for a half one ("6.5 Anni.")
+const historyEvent = (p, global) => {
+  const tag = HISTORY_EVENTS[`${global ? "gl" : "cn"}-${p.date}`];
+  if (!tag) return "";
+  const n = Number(tag), ord = n % 1 ? tag : LANG === "pt" ? `${tag}º` : `${tag}${n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"}`;
+  return `<span class="hist-tag hist-event${tag === "cny" ? "" : " hist-anni"}">${tag === "cny" ? t("Spring Festival") : t("{n} Anni.", { n: ord })}</span>`;
+};
+
 /* ---------- page ---------- */
 let roadmapServer = "global";
 // New frames and Leaps of a patch, from TIMELINE: by China date on the CN tab, by Global date on the Global tab
@@ -158,6 +178,11 @@ function roadmapFrames(date, global) {
   const leaps = TIMELINE.filter(c => (global ? c.leapGl : c.leap) === date);
   return { frames, leaps };
 }
+// The number shown next to a patch in the Patch History: its own, or the first and last of the China versions an integrated Global patch bundles
+const historyVersion = p => {
+  const list = (p.versions || [p.name]).map(n => PATCH_VERSIONS[n]).filter(Boolean);
+  return list.length > 1 ? `${list[0]}–${list[list.length - 1]}` : list[0] || "";
+};
 function roadmapEntry(p, global) {
   const { frames, leaps } = roadmapFrames(p.date, global);
   const free = name => TL_FREE[name] ? `<em class="tl-free">${t("Free")}</em>` : "";
@@ -168,9 +193,9 @@ function roadmapEntry(p, global) {
     ...p.notes
   ];
   return `<article class="hist-patch" id="${esc(`${global ? "gl" : "cn"}-${p.date}`)}">
-    <div class="hist-head"><time datetime="${esc(p.date)}">${updateDate(p.date)}</time><h2>${esc(p.name)}</h2>${p.versions ? `<span class="hist-tag">${t("Integrated")}</span>` : ""}</div>
+    <div class="hist-head"><time datetime="${esc(p.date)}">${updateDate(p.date)}</time><h2>${esc(p.name)}</h2>${historyVersion(p) ? `<span class="hist-ver" title="${t("Game version")}">${historyVersion(p)}</span>` : ""}${p.versions ? `<span class="hist-tag">${t("Integrated")}</span>` : ""}${historyEvent(p, global)}</div>
     ${frames.length ? `<div class="hist-frames">${frames.map(card).join("")}</div>` : ""}
-    ${notes.length ? `<ul class="hist-notes">${notes.map(n => `<li>${mdInline(n)}</li>`).join("")}</ul>` : ""}
+    ${notes.length ? `<ul class="hist-notes">${notes.map(n => `<li>${mdInline(t(n))}</li>`).join("")}</ul>` : ""}
   </article>`;
 }
 function roadmapBody() {

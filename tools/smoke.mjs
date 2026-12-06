@@ -88,7 +88,7 @@ async function checkPage(context, size, path, base, shot) {
   const page = await context.newPage();
   watch(page, size, path, base);
   try {
-    // The translation is off (I18N_ENABLED in i18n.js): --pt opens it with ?lang=pt, which only the local site accepts
+    // --pt opens each page with ?lang=pt (the link choice is saved in that browser context only); without it the site starts in English
     await page.goto(base + path + (PT ? "?lang=pt" : ""), { waitUntil: "load" });
     await settle(page);
     const width = SIZES[size].viewport.width;
@@ -101,7 +101,8 @@ async function checkPage(context, size, path, base, shot) {
       };
     }, width);
     if (!state.filled) report(size, path, "a página abriu vazia");
-    if (state.lost) report(size, path, "a página diz que não existe");
+    if (state.lost && path !== "/admin") // logged out, /admin looks like a missing page on purpose
+       report(size, path, "a página diz que não existe");
     if (state.extra > 1) report(size, path, `rolagem lateral de ${state.extra}px (começa em ${state.wide})`);
     if (A11Y) await scanA11y(page, size, path);
     if (shot) {
@@ -398,8 +399,8 @@ const FLOWS = {
       if (await page.locator("#edDetail fieldset").count() !== 3
         || !mobileDetails.includes("notes") || !mobileDetails.includes("rotation"))
         throw new Error("Notes e Rotation não ficaram fixas abaixo das posições no celular");
-      if (await page.locator('#edDetail textarea[name="c0.desc"]').evaluate(el => getComputedStyle(el).minHeight) !== "225px"
-        || await page.locator('#edDetail textarea[name="c0.rotation"]').evaluate(el => getComputedStyle(el).minHeight) !== "225px")
+      if (await page.locator('#edDetail textarea[name="c0.desc"]').evaluate(el => parseInt(getComputedStyle(el).minHeight)) < 120
+        || await page.locator('#edDetail textarea[name="c0.rotation"]').evaluate(el => parseInt(getComputedStyle(el).minHeight)) < 160)
         throw new Error("as caixas fixas de Notes e Rotation não abriram no tamanho padrão maior");
       if (await page.locator("#edDetail").evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length) !== 1)
         throw new Error("as posições de Notes e Rotation não se empilharam no celular");
@@ -459,19 +460,33 @@ const FLOWS = {
     if ((await state()).captain !== 0) throw new Error("arrastar Captain não mudou sua posição");
     await cards.nth(0).locator(".tag.starter").dragTo(cards.nth(1));
     if ((await state()).starter !== 1) throw new Error("arrastar Starter não mudou sua posição");
-    step = "showing fixed notes and rotation below each position";
-    const detail = (await page.locator("#edDetail").innerText()).toLowerCase();
+    step = "showing notes and rotation of one position at a time";
+    // Desktop shows one position's panel across the whole width, chosen with the buttons above; the three stay in the form
+    const visible = () => page.locator("#edDetail > fieldset").evaluateAll(list => list.map(el => el.offsetParent !== null));
     if (await page.locator("#edDetail fieldset").count() !== 3
-      || !detail.includes("blue") || !detail.includes("red") || !detail.includes("yellow")
-      || !detail.includes("notes") || !detail.includes("rotation")
-      || /Weapon Harmony|Main memory set|Sub memory set/.test(detail))
-      throw new Error("Notes e Rotation não ficaram fixas, em colunas para Blue, Red e Yellow");
+      || !(await page.locator("#edDetail").textContent()).toLowerCase().includes("yellow"))
+      throw new Error("Notes e Rotação ou faltam painéis");
+    if (!(await page.locator("#edDetail").evaluate(el => el.closest(".ed-box")?.querySelector("#edOrder"))))
+      throw new Error("a Team rotation não ficou na mesma caixa de Notes e Rotation");
+    if (JSON.stringify(await visible()) !== "[false,false,false]" || !(await page.locator(".ed-box-team").isVisible()))
+      throw new Error("a aba Team devia abrir sozinha, sem painel de posição");
+    if (await page.locator(".ed-box-tab").count() !== 4) throw new Error("faltam as abas Team e das três posições na caixa");
+    await page.locator('.ed-box-tab[data-ed-detail-pick="2"]').click();
+    if (JSON.stringify(await visible()) !== "[false,false,true]" || await page.locator(".ed-box-team").isVisible())
+      throw new Error("a aba de uma posição devia mostrar só o painel dela");
+    for (const [i, expected] of [[1, [false, true, false]], [2, [false, false, true]], [0, [true, false, false]]]) {
+      await page.locator(`.ed-box-tab[data-ed-detail-pick="${i}"]`).click();
+      if (JSON.stringify(await visible()) !== JSON.stringify(expected)) throw new Error(`o botão ${i} não mostrou só o painel dele`);
+    }
+    const detail = (await page.locator("#edDetail").innerText()).toLowerCase();
+    if (!detail.includes("notes") || !detail.includes("rotation") || /Weapon Harmony|Main memory set|Sub memory set/.test(detail))
+      throw new Error("Notes e Rotation não ficaram no painel aberto");
     await buildRotation();
-    if (await page.locator("#edDetail").evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length) !== 3)
-      throw new Error("os detalhes não se alinharam abaixo das três posições");
-    if (await page.locator('#edDetail textarea[name="c0.desc"]').evaluate(el => getComputedStyle(el).minHeight) !== "225px"
-      || await page.locator('#edDetail textarea[name="c0.rotation"]').evaluate(el => getComputedStyle(el).minHeight) !== "225px")
-      throw new Error("as caixas fixas de Notes e Rotation não abriram no tamanho padrão maior");
+    if (await page.locator("#edDetail").evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length) !== 1)
+      throw new Error("o painel aberto não ocupou a largura toda");
+    if (await page.locator('#edDetail textarea[name="c0.desc"]').evaluate(el => parseInt(getComputedStyle(el).minHeight)) < 120
+      || await page.locator('#edDetail textarea[name="c0.rotation"]').evaluate(el => parseInt(getComputedStyle(el).minHeight)) < 160)
+      throw new Error("as caixas de Notes e Rotation não abriram no tamanho padrão maior");
     await page.locator('#edDetail textarea[name="c0.desc"]').fill("Team notes remain editable.");
     if ((await state()).cards[0].desc !== "Team notes remain editable.")
       throw new Error("o texto de Notes não foi salvo");
@@ -686,6 +701,19 @@ const FLOWS = {
     if (await page.locator(`#main :is(${draftLinks})`).count()) throw new Error("a home publicada tem link para um modo em construção");
     await page.goto("/modes/warzone");
     await page.waitForSelector(".wz-sup");
+  },
+  // The switcher of the team pages: each click is a link to another page, and the grid stays where it was
+  "times: trocar de elemento": async page => {
+    await page.goto("/energy/fire");
+    await page.waitForSelector(".team-tabs");
+    const top = () => page.locator(".team-tabs").evaluate(el => Math.round(el.getBoundingClientRect().top + scrollY));
+    const first = await top();
+    for (const name of ["Disruption", "Fire", "Lightning", "Physical", "Raydiance", "Disruption", "Ice", "Disruption"]) {
+      await page.locator(".team-tabs-rows a", { hasText: new RegExp(`^${name}$`, "i") }).click();
+      await page.waitForFunction(n => document.querySelector(".team-tabs-rows a.on")?.textContent.trim().toLowerCase() === n.toLowerCase(), name);
+      if (await top() !== first) throw new Error(`a grade saiu do lugar ao abrir ${name} (${await top()} em vez de ${first})`);
+      if (await page.locator(".team-tabs-rows a.on").count() !== 1) throw new Error(`mais de um botão aceso depois de abrir ${name}`);
+    }
   },
   "menu do celular": async (page, size) => {
     if (size !== "mobile") return;

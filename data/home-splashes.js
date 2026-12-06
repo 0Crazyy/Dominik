@@ -187,5 +187,21 @@ const HOME_SPLASHES = [
   "Losing your memories and forgetting what you loved and cherished must be an indescribable feeling. That young man from Alkdilek went through that once, just like you.",
   "Luna has changed. She was once a naive kid who thought everything around her was a gray zone, and now she is within the gray zone she once hated, and doesn't even realize it.",
   "She gave up her good life to prove wrong someone who said \"Your art is inaccurate\", becoming a soldier to learn what real war is, only to die because of it. Arrogance always has a price.",
-  "\"Good morning, have you eaten?\" Surprised? I've seen Pulao greet foreigners this way, and my favorite part was the other side's reaction."
+  "\"Good morning, have you eaten?\" Surprised? I've seen Pulao greet foreigners this way, and my favorite part was the other side's reaction.",
+  "Manners makyth man.",
+  "Coatings... give you no tactical advantage whatsoever.",
+  "That was some fancy scoring. Pretty good.",
+  "I won't scatter your sorrow to the heartless sea. I will always be with you. Plant your roots in me. You're all diamonds.",
+  "The world calls for wetwork, and we answered. No greater good. No just cause.",
+  "We have no nation, no philosophy, no ideology... We are soldiers without borders, our purpose defined by the era we live in.",
+  "Something created to maintain world balance, independent of the struggles for supremacy and the cycles of revenge between countries.",
+  "Such a lust for revenge! WHO?",
+  "Sans Lingua Franca. The world will be torn asunder and then, it shall be free.",
+  "The chain of retaliation is what will truly bind this world together as one.",
+  "I'm afraid it's been {years} years since PGR released in CN.",
+  "Age hasn't slowed you down one bit.",
+  "In our struggle to survive the present, we push the future farther away.",
+  "Someday the world will no longer need us. No need for the gun, or the hand to pull the trigger. I have to drive out this demon inside me and build a better future. That's what we will leave as our legacy.",
+  "Humankind is the only virus cursed to live with the horrifying knowledge of its host's fragile mortality.",
+  "Punishing sent us to a hell but we are going even deeper. Take back everything that we have lost."
 ];

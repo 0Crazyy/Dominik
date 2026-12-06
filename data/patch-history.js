@@ -5,24 +5,88 @@ const PATCH_NOTES = {};
 let patchServer = "global", patchLang = "en";
 const patchLoads = {};
 
+// The notes write every moment as "2026-11-05 05:00 UTC". The text stays as the game wrote it, and a line under it gives the same
+// moments in the reader's own time zone. Only the Global notes have this form (the China notice uses UTC+8)
+const PATCH_MOMENT = /(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d) UTC(?![+-]\d)/g;
+const PATCH_CLOCK = { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" };
+function patchLocal(html) {
+  const moments = [...html.matchAll(PATCH_MOMENT)].map(([all, y, mo, d, h, mi]) => ({ all, at: new Date(Date.UTC(y, mo - 1, d, h, mi)) })).filter(m => !isNaN(m.at));
+  return !moments.length ? html : `${html}<br><span class="ph-utc">${t("In your timezone")}: ${moments.map(m => `<time datetime="${m.at.toISOString()}" title="${m.all}">${m.at.toLocaleString(loc("en-US"), PATCH_CLOCK)}</time>`).join(" – ")}</span>`;
+}
+// Marks Discord left in the text: "<t:2026-02-03 05:00 UTC:d>" (a timestamp whose time the export had already written out) and
+// a closing "***" glued to the next list item, "* " bullets, "*600" written for "x600" (it broke the bold around it), and the
+// attributes of a Discord emoji image that the export left as text
+const patchTidy = text => text.replace(/<t:([^<>]*?):[a-zA-Z]>/g, "$1").replace(/\*\*\*(?=- )/g, "**\n").replace(/^\* /gm, "- ")
+  .replace(/^\**==\s*(.+?)\s*==\**$/gm, "### $1")
+  .replace(/ \*(?=\d)/g, " x")
+  .replace(/(^>)?\s*loading="lazy"(?:\s*>?\s*(?:class|alt|title)="[^"]*")*\s*>?\s*src="[^"]*">/gm, "");
+// Constructs, weapons, memories, C.U.B.s and weapon resonances that have a page on the site: a name in the notes (usually inside
+// brackets, "[Vulpecula]") becomes a link to it. The first list that has a name keeps it. Coatings and the like have no page
+let patchNameLinks = null;
+function patchNames() {
+  if (patchNameLinks) return patchNameLinks;
+  const map = new Map(), plain = new Set(), add = (name, href, anywhere) => {
+    if (!name || name.length < 4 || map.has(esc(name))) return;
+    map.set(esc(name), href);
+    if (anywhere || /[ :]/.test(name)) plain.add(esc(name));
+  };
+  constructRoster().forEach(c => add(c.name, characterHref(c.name), true));
+  WEAPONS.forEach(w => add(w[1], weaponHref(w[1])));
+  Object.values(MEMORY_TABS).flat().forEach(m => add(m[0], memoryHref(m[0]), true));
+  cubList().forEach(c => add(c.name, cubHref(c.name)));
+  Object.keys(RESONANCE_EFFECTS).forEach(name => add(name, resonanceHref(name)));
+  const list = keys => keys.sort((x, y) => y.length - x.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  // A weapon or C.U.B. of one plain word ("Darkness", "Noise") is a link only inside brackets, as the notes write the items. Constructs
+  // and memories, and every longer name, also anywhere in the text
+  const keys = [...map.keys()];
+  return patchNameLinks = { map, find: new RegExp(`(?<=\\[)(?:${list(keys)})(?=\\])|(?<!\\w)(?:${list(keys.filter(k => plain.has(k)))})(?!\\w)`, "g") };
+}
+// Only the text between tags, and never inside a link that is already there (the notes link some names to the wiki: those that
+// the site has go to the site instead)
+function patchLinkNames(html) {
+  const { map, find } = patchNames();
+  return html.split(/(<a\b[^>]*>[\s\S]*?<\/a>|<[^>]+>)/).map((part, i) => {
+    if (i % 2) {
+      const wiki = part.match(/^<a\b[^>]*href="https:\/\/grayravens\.com[^"]*"[^>]*>([\s\S]*?)<\/a>$/);
+      const own = wiki && map.get(wiki[1]);
+      return own ? `<a class="ph-link" href="${own}">${wiki[1]}</a>` : part;
+    }
+    return part.replace(find, name => `<a class="ph-link" href="${map.get(name)}">${name}</a>`);
+  }).join("");
+}
+const patchInline = s => patchLocal(patchLinkNames(mdInline(s)));
+const patchTitle = s => s.replace(/^#{1,4} +/, "");
+
+// A quote can hold a list ("> - item"): its lines go in a list, the rest stay lines
+function patchQuote(lines) {
+  let html = "", items = [];
+  const close = () => { if (items.length) html += `<ul>${items.map(i => `<li>${patchInline(i)}</li>`).join("")}</ul>`; items = []; };
+  for (const line of lines) {
+    const item = line.match(/^- (.*)$/);
+    if (item) items.push(item[1]);
+    else { close(); html += `<span class="ph-line">${patchInline(line)}</span>`; }
+  }
+  close();
+  return html;
+}
 // The small Markdown of the notes: "# " to "#### " titles, "-# " small print, "- " lists, "> " quotes; a blank line ends a paragraph, and the
 // other line breaks stay, as in Discord
 function patchBlocks(src) {
   let html = "", para = [], list = [], quote = [];
   const flush = () => {
-    if (para.length) html += `<p>${para.map(mdInline).join("<br>")}</p>`;
-    if (list.length) html += `<ul>${list.map(item => `<li>${mdInline(item)}</li>`).join("")}</ul>`;
-    if (quote.length) html += `<blockquote>${quote.map(mdInline).join("<br>")}</blockquote>`;
+    if (para.length) html += `<p${/^\W*(Duration|Maintenance Time)\b/i.test(para[0]) ? ' class="ph-when"' : ""}>${para.map(patchInline).join("<br>")}</p>`;
+    if (list.length) html += `<ul>${list.map(item => `<li>${patchInline(item)}</li>`).join("")}</ul>`;
+    if (quote.length) html += `<blockquote>${patchQuote(quote)}</blockquote>`;
     para = []; list = []; quote = [];
   };
-  for (const raw of src.split("\n")) {
+  for (const raw of patchTidy(src).split("\n")) {
     let line = raw.trim();
     // A "**" left without its pair in the original text would bold the rest of the line: it goes
     if ((line.match(/\*\*/g) || []).length % 2) line = line.replace(/\*\*(?!.*\*\*)/, "");
     const title = line.match(/^#{1,4} (.*)$/), small = line.match(/^-# (.*)$/), item = line.match(/^- (.*)$/), quoted = line.match(/^> ?(.*)$/);
     if (!line) flush();
-    else if (title) { flush(); html += `<h4>${mdInline(title[1])}</h4>`; }
-    else if (small) { flush(); html += `<p class="ph-small">${mdInline(small[1])}</p>`; }
+    else if (title) { flush(); html += `<h4>${patchInline(title[1])}</h4>`; }
+    else if (small) { flush(); html += `<p class="ph-small">${patchInline(small[1])}</p>`; }
     else if (item) { if (para.length || quote.length) flush(); list.push(item[1]); }
     else if (quoted) { if (para.length || list.length) flush(); quote.push(quoted[1]); }
     else { if (list.length || quote.length) flush(); para.push(line); }
@@ -30,11 +94,27 @@ function patchBlocks(src) {
   flush();
   return html;
 }
-const patchEmbed = block => `<div class="ph-embed">
-  ${block.title ? `<h3>${mdInline(block.title)}</h3>` : ""}
-  ${block.text ? `<div class="ph-text">${patchBlocks(block.text)}</div>` : ""}
-  ${block.fields.length ? `<div class="ph-fields">${block.fields.map(([name, value]) => `<div class="ph-field"><h4>${mdInline(name.replace(/^#{1,4} /, ""))}</h4>${patchBlocks(value)}</div>`).join("")}</div>` : ""}
-</div>`;
+// Discord capped an embed, so a section came in several: one with no title, or with a "#### " one, goes on the section before it
+const patchFields = fields => `<div class="ph-fields">${fields.map(([name, value]) => `<div class="ph-field"><h4>${patchInline(patchTitle(name))}</h4>${patchBlocks(value)}</div>`).join("")}</div>`;
+function patchEmbeds(blocks) {
+  const groups = [];
+  for (const block of blocks) {
+    const sub = block.title.startsWith("#");
+    if (!groups.length || (block.title && !sub)) groups.push({ title: block.title, parts: [] });
+    const parts = groups[groups.length - 1].parts;
+    if (sub) parts.push({ html: `<h4 class="ph-sub">${patchInline(patchTitle(block.title))}</h4>` });
+    if (block.text) parts.push({ html: `<div class="ph-text">${patchBlocks(block.text)}</div>` });
+    if (block.fields.length) {
+      const last = parts[parts.length - 1];
+      if (last?.fields) last.fields.push(...block.fields);
+      else parts.push({ fields: [...block.fields] });
+    }
+  }
+  return groups.map(g => `<div class="ph-embed">
+  ${g.title ? `<h3>${patchInline(patchTitle(g.title))}</h3>` : ""}
+  ${g.parts.map(x => x.fields ? patchFields(x.fields) : x.html).join("")}
+</div>`).join("");
+}
 
 // Which note a patch shows in the current language: on the CN tab, English is the Global note of the same version
 function patchSource(id) {
@@ -62,7 +142,7 @@ function patchNotesHtml(id) {
     return `<p class="ph-none">${t(patchLoads[source] === "failed" ? "Could not load this page. Reload the page to try again." : "Loading...")}</p>`;
   }
   const notice = patchNotice(id, source);
-  return `${patchBanner(id, name)}${notice ? `<p class="ph-notice">${esc(notice)}</p>` : ""}<div class="ph-embeds"${source.startsWith("cn-") ? ' lang="zh-CN"' : ""}>${PATCH_NOTES[source].map(patchEmbed).join("")}</div>`;
+  return `${patchBanner(id, name)}${notice ? `<p class="ph-notice">${esc(notice)}</p>` : ""}<div class="ph-embeds"${source.startsWith("cn-") ? ' lang="zh-CN"' : ""}>${patchEmbeds(PATCH_NOTES[source])}</div>`;
 }
 // Redraws the open patches once their file arrives (or the language changes)
 function patchRefresh() {
@@ -74,7 +154,7 @@ function patchEntry(p, global) {
   const has = global ? PATCH_NOTES_INDEX[id] : PATCH_NOTES_INDEX[id] || PATCH_NOTES_ENGLISH[id];
   const open = location.hash.slice(1) === id;
   return `<details class="ph-patch${has ? "" : " ph-empty"}" id="${esc(id)}"${open ? " open" : ""}>
-    <summary>${PATCH_BANNERS[id] ? `<span class="ph-thumb">${pic(PATCH_BANNERS[id])}</span>` : ""}<time datetime="${esc(p.date)}">${updateDate(p.date)}</time><h2>${esc(p.name)}</h2>${p.versions ? `<span class="hist-tag">${t("Integrated")}</span>` : ""}${has ? "" : `<span class="ph-missing">${t("Summary only")}</span>`}</summary>
+    <summary>${PATCH_BANNERS[id] ? `<span class="ph-thumb">${pic(PATCH_BANNERS[id])}</span>` : ""}<time datetime="${esc(p.date)}">${updateDate(p.date)}</time><h2>${esc(p.name)}</h2>${historyVersion(p) ? `<span class="hist-ver" title="${t("Game version")}">${historyVersion(p)}</span>` : ""}${p.versions ? `<span class="hist-tag">${t("Integrated")}</span>` : ""}${historyEvent(p, global)}${has ? "" : `<span class="ph-missing">${t("Summary only")}</span>`}</summary>
     <div class="ph-body">${open ? patchNotesHtml(id) : ""}</div>
   </details>`;
 }

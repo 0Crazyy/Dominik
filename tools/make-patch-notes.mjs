@@ -51,7 +51,7 @@ function utc(text) {
 function md(html) {
   return decode(html
     .replace(/<span class="?chatlog__markdown-timestamp"? title="([^"]*)"[^>]*>[\s\S]*?<\/span>/g, (_, title) => utc(title))
-    .replace(/<img[^>]*class=chatlog__emoji[^>]*>/g, "")
+    .replace(/<img[^>]*class="?chatlog__emoji[^>]*>/g, "")
     .replace(/<div class="?chatlog__markdown-quote-border"?><\/div>/g, "")
     .replace(/<div class="?chatlog__markdown-quote-content"?>([\s\S]*?)<\/div>/g, (_, inner) => `\n${inner.split(/<br\s*\/?>|\n/).map(line => `> ${line}`).join("\n")}\n`)
     .replace(/<br\s*\/?>/g, "\n")

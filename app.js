@@ -268,7 +268,7 @@ const numbered = (src, i, href = "", off = false) => `<div class="cell${off ? " 
 const n = (k, f) => Array.from({ length: k }, (_, i) => f(i));
 
 /* ---------- sidebar ---------- */
-const menu = $("#teamsMenu"), btn = $("#teamsBtn"), assetsMenu = $("#assetsMenu"), assetsBtn = $("#assetsBtn"), modesMenu = $("#modesMenu"), modesBtn = $("#modesBtn");
+const assetsMenu = $("#assetsMenu"), assetsBtn = $("#assetsBtn"), modesMenu = $("#modesMenu"), modesBtn = $("#modesBtn");
 // Effect icons have transparent padding (Energy Type icons fill their file): enlarge and center each art to match
 const ICON_FIT = {
   "Ignition": "scale(1.26) translate(-1.4%,1.8%)",
@@ -278,11 +278,6 @@ const ICON_FIT = {
   "Darkflow": "scale(1.19) translate(3%,2.5%)"
 };
 const menuIcon = (dir, e) => pic(`assets/${dir}/${e}.png`, `alt=""${ICON_FIT[e] ? ` style="transform:${ICON_FIT[e]}"` : ""}`);
-const group = (label, key, arr, iconDir) =>
-  `<button class="sub" data-grp="${key}" aria-expanded="false">${key === "special" ? `<svg class="ico" aria-hidden="true"><use href="#i-special"/></svg>` : `<svg class="ico ico-art ico-${key}" aria-hidden="true"><rect width="100%" height="100%"/></svg>`}${label} <i>▾</i></button>` +
-  `<div class="subList" data-list="${key}" hidden>${arr.map(e => `<a href="/${key}/${slug(e)}">${menuIcon(iconDir, e)}${t(e)}</a>`).join("") || `<p class="subEmpty">${t("Nothing here yet")}</p>`}</div>`;
-menu.innerHTML = group(t(TEAM_LISTS.energy.label), "energy", ENERGY, "energy-type") + group(t(TEAM_LISTS.effect.label), "effect", EFFECT, "effects") +
-  group(t(TEAM_LISTS.special.label), "special", SPECIAL_EFFECT, "effects");
 // A list of the side menu glides open and shut at one pace, so the group closing and the one opening balance out. Only clicks animate: a page opening its own group doesn't
 const MENU_SLIDE = { duration: 280, easing: "cubic-bezier(.4,0,.2,1)" };
 function slideMenu(el, open, animate) {
@@ -308,21 +303,15 @@ function slideMenu(el, open, animate) {
   };
 }
 // One group open at a time on each level: open together, the groups outgrow the screen
-function toggle(open, b = btn, m = menu, animate = true) {
+function toggle(open, b, m, animate = true) {
   b.setAttribute("aria-expanded", open);
   slideMenu(m, open, animate);
   if (!open) return;
-  for (const [otherBtn, otherMenu] of [[btn, menu], [assetsBtn, assetsMenu], [modesBtn, modesMenu]]) {
+  for (const [otherBtn, otherMenu] of [[assetsBtn, assetsMenu], [modesBtn, modesMenu]]) {
     if (otherBtn === b) continue;
     otherBtn.setAttribute("aria-expanded", false);
     slideMenu(otherMenu, false, animate);
   }
-}
-function openGroup(key, open, animate = true) {
-  const b = $(`[data-grp="${key}"]`);
-  b.setAttribute("aria-expanded", open);
-  slideMenu($(`[data-list="${key}"]`), open, animate);
-  if (open) Object.keys(TEAM_LISTS).filter(k => k !== key).forEach(k => openGroup(k, false, animate));
 }
 // Phones: the side panel is a top bar and its menu opens with the ☰ button
 const menuBtn = $("#menuBtn");
@@ -336,7 +325,6 @@ $("#sideNav").addEventListener("click", e => {
   // Enter on a result leaves the focus in the box, which would hold the menu open over the new page
   if (e.target.closest("a.sr")) searchBox.blur();
 });
-btn.onclick = () => toggle(btn.getAttribute("aria-expanded") !== "true");
 assetsBtn.onclick = () => toggle(assetsBtn.getAttribute("aria-expanded") !== "true", assetsBtn, assetsMenu);
 modesBtn.onclick = () => toggle(modesBtn.getAttribute("aria-expanded") !== "true", modesBtn, modesMenu);
 // Desktop: the side menu is a rail of icons that opens over the page while in use, so the page never moves.
@@ -348,8 +336,8 @@ function showGroups() {
   const kind = location.pathname.split("/")[1];
   toggle(kind === "assets", assetsBtn, assetsMenu, false);
   toggle(kind === "modes" || kind === "one-time", modesBtn, modesMenu, false);
-  toggle(!!TEAM_LISTS[kind] || kind === "teams", btn, menu, false);
-  Object.keys(TEAM_LISTS).forEach(k => openGroup(k, k === kind, false));
+  // The team pages have no list in the menu: the Teams entry stays lit for all of them
+  $('#side .nav-head[href="/teams"]').classList.toggle("on", !!TEAM_LISTS[kind] || kind === "teams");
 }
 let sideTimer, changingPage = false, pointer = null;
 addEventListener("pointermove", e => { pointer = e; }, { passive: true });
@@ -394,10 +382,6 @@ railScreen.addEventListener("change", () => side.classList.remove("wide"));
 try {
   if (localStorage.getItem(PIN_KEY)) { side.classList.add("pinned"); pinBtn.setAttribute("aria-pressed", true); }
 } catch { /* no saved choice: the rail stays */ }
-menu.onclick = e => {
-  const b = e.target.closest(".sub");
-  if (b) openGroup(b.dataset.grp, b.getAttribute("aria-expanded") !== "true");
-};
 
 /* ---------- cards ---------- */
 function weaponArt(c) {
@@ -863,34 +847,54 @@ function markSeen(key) {
   try { localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...seenList(), key])])); }
   catch { /* storage blocked: the tag only goes until the page reloads */ }
 }
-// Phrases come from a shuffled deck, so none repeats until all have been shown.
-// The remaining deck is kept in localStorage, so it also holds across visits
+// Phrases come from a shuffled deck, so none repeats until all have been shown. The remaining deck and the last phrases
+// shown are kept in localStorage, so they also hold across visits (and in memory when storage is blocked).
+// After a reshuffle, the recent phrases go to the bottom of the deck, so none comes back soon; phrases added to the
+// list since the deck was made are slipped in at random places, so they show up soon
+const SPLASH_RECENT = 12;
+let splashMemory = { deck: [], recent: [], count: 0 }, splashNow = "", splashKeep = false;
 function nextSplash() {
-  const KEY = "dominik-splash-deck";
-  let deck = [];
-  try { deck = JSON.parse(localStorage.getItem(KEY)) || []; } catch { /* storage unavailable */ }
-  deck = deck.filter(phrase => HOME_SPLASHES.includes(phrase));
-  if (!deck.length) {
-    deck = HOME_SPLASHES.slice();
-    for (let i = deck.length - 1; i > 0; i--) {
+  const KEY = "dominik-splash-deck", RECENT = "dominik-splash-recent", COUNT = "dominik-splash-count";
+  const load = (key, fallback) => {
+    try { const v = JSON.parse(localStorage.getItem(key)); if (Array.isArray(v)) return v; } catch { /* storage unavailable */ }
+    return fallback;
+  };
+  const shuffle = list => {
+    for (let i = list.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [deck[i], deck[j]] = [deck[j], deck[i]];
+      [list[i], list[j]] = [list[j], list[i]];
     }
-    // Avoid showing the same phrase twice in a row across a reshuffle
-    let prev = null;
-    try { prev = localStorage.getItem(KEY + "-last"); } catch { /* storage unavailable */ }
-    if (deck.length > 1 && deck[deck.length - 1] === prev) deck.unshift(deck.pop());
+    return list;
+  };
+  const valid = list => [...new Set(list)].filter(phrase => HOME_SPLASHES.includes(phrase));
+  let deck = valid(load(KEY, splashMemory.deck));
+  const recent = valid(load(RECENT, splashMemory.recent));
+  // How many phrases the list had when the deck was made: new ones are added at the end of the list
+  let count = splashMemory.count;
+  try { const stored = localStorage.getItem(COUNT); if (stored !== null) count = Number(stored) || 0; } catch { /* storage unavailable */ }
+  if (!deck.length) {
+    // The deck is popped from the end: the recent phrases (the newest last in `recent`) are placed at the start, so they are drawn last
+    const keep = Math.min(SPLASH_RECENT, Math.floor(HOME_SPLASHES.length / 3));
+    const held = recent.slice(-keep);
+    deck = [...held.slice().reverse(), ...shuffle(HOME_SPLASHES.filter(phrase => !held.includes(phrase)))];
+  } else {
+    for (const phrase of shuffle(HOME_SPLASHES.slice(count).filter(p => !deck.includes(p) && !recent.includes(p)))) deck.splice(Math.floor(Math.random() * (deck.length + 1)), 0, phrase);
   }
   const phrase = deck.pop();
+  recent.push(phrase);
+  splashMemory = { deck, recent: recent.slice(-SPLASH_RECENT), count: HOME_SPLASHES.length };
   try {
-    localStorage.setItem(KEY, JSON.stringify(deck));
-    localStorage.setItem(KEY + "-last", phrase);
+    localStorage.setItem(KEY, JSON.stringify(splashMemory.deck));
+    localStorage.setItem(RECENT, JSON.stringify(splashMemory.recent));
+    localStorage.setItem(COUNT, String(splashMemory.count));
   } catch { /* storage unavailable */ }
   return phrase;
 }
+// Years since the Chinese launch (2019-12-05), for the "{years}" in a phrase
+const cnYears = () => { const now = new Date(); return now.getUTCFullYear() - 2019 - (now.getUTCMonth() + 1 < 12 || (now.getUTCMonth() + 1 === 12 && now.getUTCDate() < 5) ? 1 : 0); };
 function splashMarkup(phrase) {
   let splashChar = 0;
-  phrase = t(phrase);
+  phrase = t(phrase).replace("{years}", cnYears());
   const typed = text => Array.from(text, char => `<span style="animation-delay:${splashChar++ * 30}ms">${esc(char)}</span>`).join("");
   return phrase.split(/(\*\*.+?\*\*)/g).map(part => {
     const bold = part.startsWith("**") && part.endsWith("**");
@@ -916,10 +920,31 @@ function homeGrid() {
   const columns = ENERGY.map(e => tile(e, "energy", "energy-type") + tile(ENERGY_EFFECT[e], "effect", "effects", TILE_COLOR[e]) + tile(ENERGY_SPECIAL[e], "special", "effects", TILE_COLOR[e])).join("");
   return `<div class="home-grid">${labels}${columns}</div>`;
 }
-// /teams: the same grid as the home, every Energy and Effect page with its count of teams
-const teamsPage = () => `<h1>${t("Teams")}</h1><p class="sub">${t("Community teams for every Energy, Derivative Effect and Special Derivative Effect.")}</p>${homeGrid()}`;
+// The switcher at the top of every team page, laid out like the home: Energy in one row, each Effect under its Energy, the
+// Special Effects under those. Links, not filters: each Energy and Effect is a page of its own (/energy/fire); `active` is
+// the page on screen, "" for /teams
+function teamTabs(active = "") {
+  const tab = (path, color) => !path ? `<span class="ltab-gap"></span>` : `<a href="/${path}" style="--c:${color}"${path === active ? ` class="on" aria-current="page"` : ""}><span class="chip-icon">${pageIcon(path)}</span><span class="ltab-name">${t(pageName(path))}</span></a>`;
+  const cells = ENERGY.map(e => [TILE_COLOR[e], `energy/${slug(e)}`, ENERGY_EFFECT[e] && `effect/${slug(ENERGY_EFFECT[e])}`, ENERGY_SPECIAL[e] && `special/${slug(ENERGY_SPECIAL[e])}`]);
+  // Each row starts with its name and the icon the side menu used to show for it
+  const label = (kind, icon) => `<span class="tt-label">${icon}${t(TEAM_LISTS[kind].label)}</span>`;
+  const art = kind => kind === "special" ? `<svg class="ico" aria-hidden="true"><use href="#i-special"/></svg>` : `<svg class="ico ico-art ico-${kind}" aria-hidden="true"><rect width="100%" height="100%"/></svg>`;
+  const rows = [["energy", 1], ["effect", 2], ["special", 3]].map(([kind, r]) => label(kind, art(kind)) + cells.map(c => tab(c[r], c[0])).join("")).join("");
+  return `<div class="team-tabs" role="navigation" aria-label="${t("Energy or Effect")}"><a class="ltab-all${active ? "" : " on"}" href="/teams"${active ? "" : ` aria-current="page"`}>${t("All")}</a><div class="team-tabs-rows">${rows}</div></div>`;
+}
+// /teams: every team of the site in one list, under the same switcher as each Energy and Effect page. Read from the
+// community teams, so it waits for them to load (communityReady)
+function teamsPage() {
+  const head = `${crumbs([[t("Teams")]], " one-row")}<h1>${t("Teams")}</h1>${typeInfo("", "")}`;
+  const builds = Object.keys(PAGES).flatMap(path => pageBuilds(path)).sort((a, b) => b.teamId - a.teamId);
+  if (builds.length) return `${head}<div class="teams-all">${teamTabs()}${buildList("", builds, true)}</div>`;
+  return `${head}<div class="teams-all">${teamTabs()}</div>${communityReady ? emptyTeams() : `<p class="empty">${t("Loading...")}</p>`}`;
+}
+// The whole box opens the Team Builder
+const emptyTeams = () => `<a class="empty empty-link" href="/editor">${t("No teams yet. Make your own in the {link} and publish it.", { link: `<u>${t("Team Builder")}</u>` })}</a>`;
 function home() {
-  const splash = nextSplash();
+  // A redraw of the page on screen keeps its phrase; only a new visit to the home draws the next one
+  const splash = splashKeep && splashNow ? splashNow : (splashNow = nextSplash());
   return `<section class="hero">
       <div class="hero-tx">
         <button class="hero-mark" type="button" aria-label="${t("Show another phrase")}" data-splash="${esc(splash)}"><img src="assets-web/logo.webp" alt=""></button>
@@ -976,11 +1001,25 @@ const buildTags = (comp, group, key, extra = []) => `${key ? `<i class="new">${t
 const focusCard = b => b.cards.find(c => c.name === b.focus) || b.cards.find(c => /\bcaptain\b/.test(c.role)) || b.cards[0];
 // The name of the page at a path ("energy/fire" gives "Fire")
 const pageName = path => { const [kind, key] = path.split("/"); return TEAM_LISTS[kind]?.items.find(e => slug(e) === key) || ""; };
-// The official number of each patch, the same on both servers since they synced (2025-11-13). Source: the China
-// client's version history (m.3839.com/gamehistorylog/98964.htm) and TapTap's version list ("4.9 流光抛诸寰宇"),
-// matched by date. A patch without a number here shows its name alone
-const PATCH_VERSIONS = { "Withering Crown": "4.2", "A Better Tomorrow": "4.3", "The Dying Sun": "4.4", "Homecoming Voyage": "4.5",
-  "Of Solitude And Stillness": "4.6", "Steering By Light": "4.7", "Anchored in Faith": "4.8", "A Comet's Afterglow": "4.9" };
+// The official number of each patch, the same on both servers since they synced (2025-11-13), and the number of the China
+// client before that (Global patches carry the China name and number). Source: the China client's version history
+// (m.3839.com/gamehistorylog/98964.htm), matched by the date of each notice. A patch without a number here shows its name alone
+const PATCH_VERSIONS = {
+  "Frozen Darkness": "1.8", "Fallen Star": "1.9", "Eternal Engine": "1.10", "Nona Ouroboros": "1.11", "Kowloong Metropolis": "1.12",
+  "Grand Blue": "1.13", "Firn Night": "1.14", "Lost Chapter": "1.15", "Fake Ascension": "1.16", "Untold Naraka": "1.17",
+  "Echo Aria": "1.18", "Imprisoned Sight": "1.19", "Inscription of Labyrinth": "1.20", "The Last Spark": "1.21",
+  "Evernight Beat": "1.22", "The Surviving Lucem": "1.23", "Recitativo di Fantasia": "1.24", "Reveries With A Whale": "1.25",
+  "Her Last Bow": "1.26", "The Ark Beyond": "1.27", "A New Divide": "1.28", "Cinder Burns": "1.29", "Across the Ruined Sea": "1.30",
+  "Left Unsaid": "1.31", "Spiral of Chronos": "1.32", "Renaissance du Fantastique": "2.0", "Wintry Shackles": "2.1",
+  "The Floating Reverie": "2.2", "Chaos Unsnarled": "2.3", "Sands of Wrath": "2.4", "Everglowing Justice": "2.5",
+  "Cradle Parade": "2.6", "Blazing Simulacrum": "2.7", "Aeon Reforged": "2.8", "Polaris Bond": "2.9", "Source Beacon": "2.10",
+  "Stars Ensnared": "2.11", "When Day Breaks": "2.12", "Soaring Beyond": "2.13", "The Long Goodbye": "2.14",
+  "Shaper's Ripples": "2.15", "Crescent Sun": "2.16", "To The Galaxies": "2.17", "Wither to Shine": "3.0",
+  "Deceivers' Rapture": "3.1", "Dream Till the Timeless End": "3.2", "Begin Anew": "3.3", "Spark To Wildfire": "3.4",
+  "Lamento di Phantasma": "3.5", "Through the Tide Home": "3.6", "Woven Prologue": "3.7", "Ideal Cage": "3.8",
+  "Where Nightmares Dwell": "4.0", "Sightline Breach": "4.1", "Withering Crown": "4.2", "A Better Tomorrow": "4.3",
+  "The Dying Sun": "4.4", "Homecoming Voyage": "4.5", "Of Solitude And Stillness": "4.6", "Steering By Light": "4.7",
+  "Anchored in Faith": "4.8", "A Comet's Afterglow": "4.9" };
 // The patch that was live on a day ("2026-11-15")
 const patchOn = day => day && CALC_PATCHES.find(p => p.patch && p.start <= day && (!p.end || day <= p.end));
 // "4.9 A Comet's Afterglow", or the name alone
@@ -1127,7 +1166,8 @@ function applyListFilters(picker, rows) {
   }[listFilter.sort];
   const list = $(".blist", picker), sorted = by ? [...rows].sort(by) : rows;
   if (sorted.some((row, i) => list.children[i] !== row)) list.append(...sorted);
-  $(".empty", picker).hidden = rows.some(row => !row.hidden);
+  const none = $(".empty", picker);
+  if (none) none.hidden = rows.some(row => !row.hidden);
 }
 let shownTeam = null; // the build on screen, for the export button
 const pickedVariant = sel => COMPS[sel].variants?.find(x => x.id === chosen);
@@ -1145,7 +1185,7 @@ function compBody(sel) {
 }
 // A path of pages, like a breadcrumb: [label, href] pairs, the label alone where there is no page to open
 // A div, not a nav: the side menu's "nav a" style would apply to its links
-const crumbs = items => `<div class="crumbs" role="navigation" aria-label="${t("You are here")}">${items.map(([label, href]) =>
+const crumbs = (items, extra = "") => `<div class="crumbs${extra}" role="navigation" aria-label="${t("You are here")}">${items.map(([label, href]) =>
   href ? `<a href="${esc(href)}">${esc(label)}</a>` : `<span>${esc(label)}</span>`).join("")}</div>`;
 // /user/<Discord id>/<name>: every team one account has on the site, newest first. Read from the community teams,
 // so it waits for them to load (communityReady); server/user-page.js serves the address
@@ -1163,14 +1203,14 @@ function userPage(id) {
   const stat = (label, value, icon = "") => `<span class="brow-votes user-stat"><small>${label}</small><b>${icon}${value}</b></span>`;
   return `${crumbs([...trail, [name]])}<div class="build-head user-head"><div class="build-head-tx"><h1>${t("Teams by {name}", { name: esc(name) })}</h1></div>
     <div class="build-head-acts user-stats">${stat(t("Teams"), builds.length)}${stat(t("Likes"), likes, gameIcon("like"))}</div></div>
-    ${buildList("", builds, true, tabs)}`;
+    ${buildList("", builds, true, [], tabs)}`;
 }
 // The icon of a team page: energy types and effects keep theirs in different folders
 const pageIcon = path => menuIcon(path.startsWith("energy/") ? "energy-type" : "effects", pageName(path));
 function team(path, pick) {
   const [kind, key] = path.split("/");
   const list = TEAM_LISTS[kind]?.items.find(e => slug(e) === key);
-  if (!list) return `<p class="empty">${t("Page not found.")}</p>`;
+  if (!list) return `${lostPage()}`;
   const ids = PAGES[path] || [];
   // Where the page sits: Teams › Energy › Fire, and on a build the character it is shown by
   const trail = [[t("Teams"), "/teams"], [t(TEAM_LISTS[kind].label)], [t(list), `/${path}`]];
@@ -1183,28 +1223,31 @@ function team(path, pick) {
     const like = likeButton(v) + dislikeButton(v);
     return `${crumbs(main ? [...trail, [main.name, characterHref(main.name)]] : trail)}<div class="build-head"><div class="build-head-tx"><h1>${esc(name)}</h1>
       ${by ? `<p class="brow-by">${by}</p>` : ""}${v?.updated && v.updated !== v.date ? `<p class="brow-by">${t("Last updated {date}", { date: `<time datetime="${esc(v.updated)}">${postedOn(v.updated)}</time>` })}${patchOn(v.updated) ? ` (${esc(PATCH_VERSIONS[patchOn(v.updated).patch] || patchOn(v.updated).patch)})` : ""}</p>` : ""}${buildCost(v)}${tags ? `<p class="brow-tags build-tags">${tags}</p>` : ""}</div>${like ? `<div class="build-head-acts">${like}</div>` : ""}</div>
-      <div id="compBox">${compBody(shown)}</div>${v?.team ? teamEffectsHtml(v.team) : ""}${teamGuide(v, name)}`;
+      ${v?.team ? teamEffectsHtml(v.team) : ""}<div id="compBox">${compBody(shown)}</div>${teamGuide(v, name)}`;
   }
-  const head = `${crumbs(trail)}<h1>${t(list)}</h1>${typeInfo(kind, list)}`;
-  // The whole box opens the Team Builder
-  if (!ids.length) return head + `<a class="empty empty-link" href="/editor">${t("No teams yet. Make your own in the {link} and publish it.", { link: `<u>${t("Team Builder")}</u>` })}</a>`;
-  return head + buildList(path) + pageCharacters(path);
+  const head = `${crumbs(trail, " one-row")}<h1>${t(list)}</h1>${typeInfo(kind, list)}`;
+  if (!ids.length) return head + `<div class="teams-all">${teamTabs(path)}</div>` + emptyTeams();
+  return head + `<div class="teams-all">${teamTabs(path)}${buildList(path)}</div>` + pageCharacters(path);
 }
 // Under the title of a Teams page: the game's text for the Energy or Effect (ENERGY_INFO), the Energy and Effects it pairs
 // with, and which values change its damage (DMG_RULES, from the game's "DMG Boost Description")
+// With no name (/teams, no Energy or Effect picked) it explains the page and the rules box in general, in the same places
+const TEAMS_INTRO = "Community teams for every Energy, Derivative Effect and Special Derivative Effect. Pick one below to see its teams and which values change its damage. Until then, every team of the site is listed.";
 function typeInfo(kind, name) {
-  const link = (dir, other) => `<a class="ti-link" href="/${dir}/${slug(other)}"><span class="chip-icon">${menuIcon(dir === "energy" ? "energy-type" : "effects", other)}</span>${esc(t(other))}</a>`;
-  const effectDir = e => SPECIAL_EFFECT.includes(e) ? "special" : "effect";
-  // An energy lists its effects, each under the name of its kind (Derivative, Special Derivative); an effect lists its energy
-  const rows = kind === "energy"
-    ? [[TEAM_LISTS.effect.label, ENERGY_EFFECT[name]], [TEAM_LISTS.special.label, ENERGY_SPECIAL[name]]].filter(([, e]) => e).map(([label, e]) => [label, [link(effectDir(e), e)]])
-    : [["Energy", ENERGY.filter(e => ENERGY_EFFECT[e] === name || ENERGY_SPECIAL[e] === name).map(e => link("energy", e))]];
-  const rule = DMG_RULES[name === "Raydiance" ? "raydiance" : kind === "energy" ? "energy" : "effect"];
-  const factor = ([label, on]) => `<li class="${on ? "on" : "off"}"><b aria-hidden="true">${on ? "✓" : "✕"}</b>${esc(t(label))}<span class="vh">${t(on ? "applies" : "does not apply")}</span></li>`;
-  return `<div class="type-info">${ENERGY_INFO[name] ? `<p class="ti-text">${esc(t(ENERGY_INFO[name]))}</p>` : ""}
-    ${rows.filter(([, links]) => links.length).map(([label, links]) => `<p class="ti-pairs"><small>${t(label)}</small>${links.join("")}</p>`).join("")}
-    <div class="ti-rule"><h2>${t("DMG Mechanics")}</h2>${rule.rules.map(r => `<p>${esc(t(r))}</p>`).join("")}
-      ${name === "Raydiance" ? `<small>${t("Resistance, DMG Boost, Weakness")}</small>` : ""}<ul class="ti-factors">${rule.factors.map(factor).join("")}</ul></div></div>`;
+  const general = !name;
+  const rule = general ? { rules: DMG_RULES.effect.rules, factors: DMG_RULES.energy.factors.map(([label]) => [label, null]) }
+    : DMG_RULES[name === "Raydiance" ? "raydiance" : kind === "energy" ? "energy" : "effect"];
+  const info = general ? TEAMS_INTRO : ENERGY_INFO[name];
+  const factor = ([label, on]) => on === null ? `<li class="any"><b aria-hidden="true">•</b>${esc(t(label))}</li>`
+    : `<li class="${on ? "on" : "off"}"><b aria-hidden="true">${on ? "✓" : "✕"}</b>${esc(t(label))}<span class="vh">${t(on ? "applies" : "does not apply")}</span></li>`;
+  // Every page has the same boxes in the same places: the text, the rules and the six factors each sit in a cell as big as the
+  // biggest one any page puts there. The biggest is drawn too, invisible (.ti-ghost), under the real one in the same grid cell
+  const longest = [...Object.values(ENERGY_INFO), TEAMS_INTRO].filter(Boolean).reduce((a, b) => b.length > a.length ? b : a, "");
+  const ghostRules = `<div class="ti-ghost" aria-hidden="true">${DMG_RULES.effect.rules.map(r => `<p>${esc(t(r))}</p>`).join("")}<small>${esc(t("Pick an Energy or Effect to see which of these apply to it."))}</small></div>`;
+  const slots = [...rule.factors.map(factor), ...Array(Math.max(0, 6 - rule.factors.length)).fill(`<li class="ghost" aria-hidden="true">&nbsp;</li>`)];
+  return `<div class="type-info"><div class="ti-stack">${info ? `<p class="ti-text">${esc(t(info))}</p>` : ""}<p class="ti-text ti-ghost" aria-hidden="true">${esc(t(longest))}</p></div>
+    <div class="ti-rule"><h2>${t("DMG Mechanics")}</h2><div class="ti-stack"><div>${rule.rules.map(r => `<p>${esc(t(r))}</p>`).join("")}${name === "Raydiance" ? `<small>${t("Resistance, DMG Boost, Weakness")}</small>` : general ? `<small>${t("Pick an Energy or Effect to see which of these apply to it.")}</small>` : ""}</div>${ghostRules}</div>
+      <ul class="ti-factors">${slots.join("")}</ul></div></div>`;
 }
 /* A community team's guide: the text written under "Team guide" in the Team Builder, at the bottom of the team's page,
    in a box with two tabs, Guide and Comments. The text is escaped first, so it can never add HTML, and it has no links.
@@ -1726,7 +1769,9 @@ function loadSkills() {
   skillsState = "loading";
   const script = document.createElement("script");
   script.src = "data/skills-data.js";
-  script.onload = () => { skillsState = "ready"; route(); toClass(); };
+  // The Portuguese texts are one more script, only for a Portuguese visit; if it fails the skills stay in English
+  const pt = LANG === "pt" ? loadScript("data/pt/skills.js").catch(() => {}) : null;
+  script.onload = () => Promise.resolve(pt).then(() => { skillsState = "ready"; route(); toClass(); });
   script.onerror = () => { skillsState = "failed"; route(); };
   document.head.append(script);
 }
@@ -1748,7 +1793,7 @@ function skillList(ch) {
 }
 const skillPage = ch => `${pageTrail([[t("Constructs"), "/constructs"], [ch.name, characterHref(ch.name)], [t("Skills")]])}<h1>${esc(ch.name)}</h1><p class="sub"><a href="${characterHref(ch.name)}">${t("Construct page")}</a></p>${skillList(ch)}`;
 function assetsPage(key, pick = "all") {
-  const notFound = `<p class="empty">${t("Page not found.")}</p>`;
+  const notFound = `${lostPage()}`;
   // /assets: every list of game data, the same links as on the home
   if (!key) return `<h1>${t("Assets")}</h1><p class="sub">${t("Constructs, memories, weapons, weapon resonances and C.U.B.s, with what each one does.")}</p>
     <div class="home-links data">${dataLinks().map(homeLink).join("")}</div>`;
@@ -1931,7 +1976,8 @@ function updatesPage() {
 let roadmapState = "", patchHistoryState = "";
 // One load of roadmap-data.js, shared by both tabs (a second run of the file would redeclare its constants)
 let roadmapScript = null;
-const loadRoadmapScript = () => roadmapScript ||= loadScript("data/roadmap-data.js");
+// In Portuguese the translated notes come along; if they fail, the notes still show in English
+const loadRoadmapScript = () => roadmapScript ||= Promise.all([loadScript("data/roadmap-data.js"), LANG === "pt" ? loadScript("data/pt/roadmap.js").catch(() => {}) : null]);
 function loadRoadmap() {
   if (roadmapState) return;
   roadmapState = "loading";
@@ -1960,13 +2006,13 @@ function patchHistoryPage(view) {
     : t("The full update notes of every patch of the Global and China servers.")}</p>${patchViews(summary ? "summary" : "")}`;
   if (summary) loadRoadmap(); else loadPatchHistory();
   const state = summary ? roadmapState : patchHistoryState;
-  if (state !== "ready") return `${head}<p class="empty">${t(state === "failed" ? "Could not load this page. Reload the page to try again." : "Loading...")}</p>`;
+  if (state !== "ready") return `${summary ? head : `<div class="ph-page">${head}`}<p class="empty">${t(state === "failed" ? "Could not load this page. Reload the page to try again." : "Loading...")}</p>${summary ? "" : "</div>"}`;
   if (summary) {
     roadmapServer = patchCnHash() ? "cn" : "global";
     return head + roadmapView();
   }
   patchServer = patchCnHash() ? "cn" : "global";
-  return head + patchView();
+  return `<div class="ph-page">${head}${patchView()}</div>`;
 }
 
 /* ---------- BC calculator: the BC Planner tab of the spreadsheet, with patch income from calculator-data.js ---------- */
@@ -1981,6 +2027,7 @@ const CURRENCIES = [
   { key: "weapon", name: "Weapon Tickets", art: `${CALC_ART}/weapon-ticket.png`, color: "#ea4335" },
   { key: "cub", name: "C.U.B. Tickets", art: `${CALC_ART}/cub-ticket.png`, color: "#00deca" },
   { key: "construct", name: "Construct Tickets", art: `${CALC_ART}/construct-ticket.png`, color: "#4285f4" },
+  { key: "basicWeapon", name: "Basic Weapon Tickets", tip: "Basic Weapon R&D Tickets", art: `${CALC_ART}/basic-weapon-ticket.png`, color: "#4285f4" },
   { key: "voucher", name: "Vouchers", art: `${CALC_ART}/voucher.png`, color: "#fcf7cc" },
   { key: "shard", name: "Shards", tip: "6★ Weapon Resonance Shards", art: `${CALC_ART}/shard.png`, color: "#eb5b07" }
 ];
@@ -2031,6 +2078,7 @@ const CALC_SPENDING = [
   { key: "cubs", name: "CUB Target", note: () => eachCost(COST.cub, "cub") },
   { key: "member", name: "Member Target", note: () => eachCost(COST.S, "construct") },
   { key: "uniframes", name: "Target Uniframe", note: () => eachCost(2500, "limited") },
+  { key: "basicWeapons", name: "Weapon Research", note: () => eachCost(COST.weapon, "basicWeapon") },
   { key: "custom", name: "Other BC spend", note: "Skins, special banners...", step: 1000 },
   { key: "resonance", name: "6★ Resonance", note: "150 Shards each" },
   { key: "shards", name: "Frame shards", note: "804 Vouchers each" }
@@ -2057,6 +2105,7 @@ const PULL_ODDS = {
   "Target Weapon Research": { rate: 0.04, pity: 30, cost: COST.weapon }, "CUB Target": { rate: 0.0582, pity: 20, cost: COST.cub },
   // Omniframe pools, from their in-game Drop Details: 250 BC a pull
   "Member Target": { rate: 0.005, pity: 60, cost: COST.S },
+  "Weapon Research": { rate: 0.05, pity: 30, cost: COST.weapon },
   "Target Uniframe": { rate: 0.05, pity: 10, cost: 2500 }
 };
 // Banner names the planner saved before they matched the game
@@ -2072,8 +2121,9 @@ const pullsDone = () => calc.pullsBy[pullKey(calc.pullKind)] || 0;
 const BANNER_SPENDING = [
   { key: "themed", banner: "Themed Construct" }, { key: "arrival", banner: "Arrival Construct" },
   { key: "weapons", banner: "Target Weapon Research" }, { key: "cubs", banner: "CUB Target" },
-  // Member Target spends Construct Tickets first, and Target Uniframe Limited Tickets, before BC
-  { key: "member", banner: "Member Target", omni: "construct" }, { key: "uniframes", banner: "Target Uniframe", omni: "limited" }
+  // Member Target spends Construct Tickets first, Target Uniframe Limited Tickets and Weapon Research Basic Weapon Tickets, before BC
+  { key: "member", banner: "Member Target", omni: "construct" }, { key: "uniframes", banner: "Target Uniframe", omni: "limited" },
+  { key: "basicWeapons", banner: "Weapon Research", omni: "basicWeapon" }
 ];
 const bannerOf = key => BANNER_SPENDING.find(s => s.key === key)?.banner;
 // What's left after one patch. "start" is the balance going in, "plan" what was typed in that patch's card.
@@ -2101,7 +2151,7 @@ function patchResult(patch, start, plan, { calibration, useVouchers }, passDays 
     if (count("weapons")) bcSpent += COLLAB_COST.firstWeapon + (count("weapons") - 1) * weaponCost;
     bcSpent += count("cubs") * COST.cub;
   } else {
-    for (const { key } of CURRENCIES) left[key] += patch.gains[key] + (extra[key] || 0);
+    for (const { key } of CURRENCIES) left[key] += (patch.gains[key] || 0) + (extra[key] || 0);
     for (const { key, upfront, daily = {} } of CALC_PASSES) {
       for (const c in upfront) left[c] += count(key) * upfront[c];
       for (const c in daily) left[c] += (passDays[key] || 0) * daily[c];
@@ -2208,6 +2258,13 @@ function patchTime(patch, today) {
   return { day: now - start + 1, days: end - start + 1, daysLeft: end - now + 1, weeks: mondays(start, end), weeksLeft: mondays(now, end),
     cycles: FORTNIGHTLY.map(mode => ({ ...mode, total: fortnights(start, end, mode.reset), left: fortnights(now, end, mode.reset) })) };
 }
+// A patch that hasn't started: the same counts as patchTime, with all of it still ahead
+function patchAhead(patch) {
+  if (!patch.patch || patch.collab) return null;
+  const start = dayNumber(patch.start), end = dayNumber(patch.end), days = end - start + 1, weeks = mondays(start, end);
+  return { days, daysLeft: days, weeks, weeksLeft: weeks,
+    cycles: FORTNIGHTLY.map(mode => { const total = fortnights(start, end, mode.reset); return { ...mode, total, left: total }; }) };
+}
 // Weeklies of the sheet that are kept apart, so one can be marked as done. The rest of the weekly income stays together
 const WEEKLY_MODES = [{ key: "warzone", name: "Warzone", art: `assets/icons/warzone.png` }, { key: "ppc", name: "Phantom Pain Cage", art: `${CALC_ART}/mode-ppc.png` }];
 const ROUND_MODES = [...WEEKLY_MODES.map(mode => ({ ...mode, weekly: true })), ...FORTNIGHTLY];
@@ -2283,7 +2340,7 @@ function incomeLeft(patch, today) {
   const missed = (part = {}, key, left, total) => total ? Math.round((part[key] || 0) * (1 - left / total)) : 0;
   // An event that ended and was also ticked leaves once
   const ended = patchEvents(patch).filter(event => event.end < today || calc.doneEvents[event.id]), shift = roundShift(patch, today);
-  return Object.fromEntries(CURRENCIES.map(({ key }) => [key, Math.max(0, patch.gains[key]
+  return Object.fromEntries(CURRENCIES.map(({ key }) => [key, Math.max(0, (patch.gains[key] || 0)
     - missed(patch.daily, key, time.daysLeft, time.days) - missed(patch.weekly, key, time.weeksLeft, time.weeks)
     - time.cycles.reduce((total, cycle) => total + missed(patch.fortnightly?.[cycle.key], key, cycle.left, cycle.total), 0)
     - paid(ended, key) + (shift[key] || 0))]));
@@ -2312,13 +2369,43 @@ function basicIntel(gains, level) {
   const all = intelGains("basic"), left = intelGains("basic", level);
   return { ...gains, ...Object.fromEntries(Object.keys(all).map(c => [c, Math.max(0, gains[c] - all[c]) + (left[c] || 0)])) };
 }
+// The Daily Log-in calendar, from the game's Daily Log-in screen: 28 days that start over, with Construct and Basic Weapon Tickets on
+// days 7, 14, 21 and 28 (the other days pay items the calculator doesn't track). It counts the days you logged in, not the game's
+// calendar, so the day you are on is typed in the card of the patch running now (calc.owned.login: the last day claimed, and when).
+// "login" in each patch is what the spreadsheet counts for it: the page swaps that for the calendar.
+// The spreadsheet treats the calendar as the same for everyone: a reward every 7 days from 2021-07-23, which it counts as day 7
+const LOGIN_DAYS = 28;
+const LOGIN_PAY = { 7: { construct: 100 }, 14: { basicWeapon: 100 }, 21: { construct: 150 }, 28: { basicWeapon: 150 } };
+const LOGIN_SHEET = "2021-07-23";
+// Where the calendar stands: "day" was the last one claimed on day number "date", and what comes after "from" is still to be claimed.
+// Typed in, it is that day, from tomorrow on. Not typed in, it is the spreadsheet's calendar, and today is still to be claimed
+const loginTyped = () => { const own = calc.owned.login; return own?.day >= 1 && own.day <= LOGIN_DAYS && /^\d{4}-\d{2}-\d{2}$/.test(own.on || "") ? own : null; };
+function loginAnchor(today) {
+  const own = loginTyped(), now = dayNumber(today);
+  return own ? { day: own.day, date: dayNumber(own.on), from: Math.max(dayNumber(own.on) + 1, now) } : { day: 7, date: dayNumber(LOGIN_SHEET), from: now };
+}
+const loginDay = (anchor, date) => ((anchor.day - 1 + date - anchor.date) % LOGIN_DAYS + LOGIN_DAYS) % LOGIN_DAYS + 1;
+// What the calendar pays in a patch, from the day the patch starts or the first one still to be claimed
+function loginPay(patch, anchor) {
+  const total = {};
+  for (let date = Math.max(dayNumber(patch.start), anchor.from); date <= dayNumber(patch.end); date++) {
+    for (const [c, n] of Object.entries(LOGIN_PAY[loginDay(anchor, date)] || {})) total[c] = (total[c] || 0) + n;
+  }
+  return total;
+}
+// The patch's income with the sheet's guess for the calendar replaced by the calendar
+function withLogin(gains, patch, anchor) {
+  const pay = loginPay(patch, anchor);
+  return Object.fromEntries(Object.entries(gains).map(([c, n]) => [c, Math.max(0, n - (patch.login?.[c] || 0)) + (pay[c] || 0)]));
+}
 // The patch running today and the ones after it. Patches that already ended don't matter for a plan
 function calcPlan() {
   const today = calcToday();
   const current = CALC_PATCHES.findIndex(p => p.patch && today <= p.end);
   const first = current >= 0 ? current : CALC_PATCHES.findLastIndex(p => p.patch);
+  const anchor = loginAnchor(today);
   return CALC_PATCHES.slice(first).map(withWarzone).map(p => p.collab ? p
-    : { ...p, gains: basicIntel(incomeLeft(p, today), levelOf(p)) });
+    : { ...p, gains: withLogin(basicIntel(incomeLeft(p, today), levelOf(p)), p, anchor) });
 }
 // The first patch of the plan, when it is the one running today
 const runningPatch = (patches, today) => patches[0] && patchTime(patches[0], today) ? patches[0] : null;
@@ -2414,6 +2501,11 @@ const passCount = plan => {
   const n = CALC_PASSES.filter(({ key }) => plan[key]).length;
   return n ? ` · ${t("{n} planned", { n })}` : "";
 };
+// The Daily Log-in day, typed in the card of the patch running now. It shows the day you reach today if you keep logging in
+function loginBox(today) {
+  const day = loginTyped() ? loginDay(loginAnchor(today), dayNumber(today)) : "";
+  return `<label class="calc-own level calc-level"><span>${t("Daily Log-in day")}<small>${t("Last day you claimed (1–28)")}</small></span><input type="number" inputmode="numeric" min="1" max="${LOGIN_DAYS}" placeholder="–" data-login value="${day}" aria-label="${esc(t("Daily Log-in day"))}"></label>`;
+}
 function patchCard(patch, today, picked) {
   const plan = calc.plans[calcId(patch)] || {}, time = patchTime(patch, today);
   const field = ({ key, name, note, step = 1 }) => {
@@ -2446,9 +2538,10 @@ function patchCard(patch, today, picked) {
     ? `<h3>${frameLink(patch.frame)}</h3><p>${t("Collab banner · no income of its own, and tickets don't apply")}</p>`
     : `<h3>${esc(patch.patch)}${time ? `<span class="calc-tag">${t("Day {day} of {days}", time)}</span>` : ""}${patch.predicted ? `<span class="calc-tag guess">${t("Predicted")}</span>` : ""}</h3>
       <p class="calc-meta"><span>${t("{from} to {to}", { from: shortDate(patch.start), to: shortDate(patch.end) })}</span><span>${tn(time?.days ?? planDays(patch, today), "{n} day")}</span><span>${patch.patch === patch.frame ? "" : frameLink(patch.frame)}</span></p>`;
-  const income = time && patch.daily
-    ? `<div class="calc-incleft"><p class="calc-label has-icon">${calcIcon(`${CALC_ART}/income-left.png`)}${t("Income left")}</p><ul class="calc-hint calc-left"><li>${calcIcon(`${CALC_ART}/mode-daily.png`)}${t("{left} of {total} days of dailies", { left: time.daysLeft, total: time.days })}</li>${WEEKLY_MODES.map(({ name, art }) => `<li>${calcIcon(art)}${t("{left} of {total} {name} resets", { left: time.weeksLeft, total: time.weeks, name })}</li>`).join("")}${time.cycles.map(cycle => `<li>${calcIcon(cycle.art)}${t("{left} of {total} {name} resets", cycle)}</li>`).join("")}<li>${calcIcon("assets/icons/events.png")}${t("{left} of {total} limited events", { left: patch.events.filter(event => event.end >= today).length, total: patch.events.length })}</li></ul><button class="tool calc-events-open" type="button" data-events-open="${esc(calcId(patch))}">${t("Events List")}<span data-events-count></span></button></div>`
-    : "";
+  // Tactical Assessment level and Daily Log-in day: in the left column of every patch card, under the Events List button when it has one
+  const levels = patch.collab ? "" : `<div class="calc-levels"><label class="calc-own level calc-level"><span>${t("Tactical Assessment level")}<small>${t(time ? "Where you are now" : "Where you expect to be when this patch starts")}</small></span>${numberBox(`data-plan="level" max="${INTEL_TOP}"`, plan.level, t("Tactical Assessment level"))}</label>${time ? loginBox(today) : ""}</div>`;
+  const span = time || patchAhead(patch), events = patch.events || [];
+  const income = patch.collab ? "" : `<div class="calc-incleft">${span ? `<p class="calc-label has-icon">${calcIcon(`${CALC_ART}/income-left.png`)}${t("Income left")}</p><ul class="calc-hint calc-left"><li>${calcIcon(`${CALC_ART}/mode-daily.png`)}<span class="calc-n">${t("{left} of {total}", { left: span.daysLeft, total: span.days })}</span><span>${t("days of dailies")}</span></li>${WEEKLY_MODES.map(({ name, art }) => `<li>${calcIcon(art)}<span class="calc-n">${t("{left} of {total}", { left: span.weeksLeft, total: span.weeks })}</span><span>${t("{name} resets", { name })}</span></li>`).join("")}${span.cycles.map(cycle => `<li>${calcIcon(cycle.art)}<span class="calc-n">${t("{left} of {total}", { left: cycle.left, total: cycle.total })}</span><span>${t("{name} resets", { name: cycle.name })}</span></li>`).join("")}<li>${calcIcon("assets/icons/events.png")}<span class="calc-n">${t("{left} of {total}", { left: events.filter(event => event.end >= today).length, total: events.length })}</span><span>${t("limited events")}</span></li></ul>${events.length && !patch.forecast ? `<button class="tool calc-events-open" type="button" data-events-open="${esc(calcId(patch))}">${t("Events List")}<span data-events-count></span></button>` : ""}` : ""}${levels}</div>`;
   return `<section class="calc-patch${patch.collab ? " collab" : ""}" role="tabpanel" data-id="${esc(calcId(patch))}"${picked ? "" : " hidden"}>
     ${patch.collab ? "" : `<div class="calc-income" role="group" aria-label="${t(time ? "Income left" : "Patch income")}" title="${t("Includes the passes picked in this card")}"><small>${t(time ? "Left" : "Income")}</small>${CURRENCIES.map(c => `<div class="calc-gain" title="${esc(coinTip(c))}">${calcIcon(c.art)}<output data-gain="${c.key}" aria-label="${esc(coinTip(c))}"></output></div>`).join("")}</div>`}
     <div class="calc-head"><div>${head}</div></div>
@@ -2459,7 +2552,7 @@ function patchCard(patch, today, picked) {
         <div class="calc-patch-actions">${patch.collab ? "" : `<button class="tool calc-copy" type="button" data-calc-copy>${gameIcon("refresh")}${t("Repeat this plan in later patches")}</button>`}<button class="tool calc-clear-patch" type="button" data-calc-clear-patch>${t("Clear this patch")}</button></div>
       </div>
     </div>
-        ${patch.collab ? "" : `<button class="calc-label calc-fold" type="button" data-calc-passes aria-expanded="${!calc.hidePasses}" title="${t(calc.hidePasses ? "Show passes" : "Hide passes")}">${calcIcon(`${CALC_ART}/passes.png`)}${t("Passes")}<small data-pass-count>${passCount(plan)}</small><span aria-hidden="true">▾</span></button><div class="calc-passes"${calc.hidePasses ? " hidden" : ""}>${passes}</div><div class="calc-lvl-row"><label class="calc-own level calc-level"><span>${t("Tactical Assessment level")}<small>${t(time ? "Where you are now" : "Where you expect to be when this patch starts")}</small></span>${numberBox(`data-plan="level" max="${INTEL_TOP}"`, plan.level, t("Tactical Assessment level"))}</label>
+        ${patch.collab ? "" : `<button class="calc-label calc-fold" type="button" data-calc-passes aria-expanded="${!calc.hidePasses}" title="${t(calc.hidePasses ? "Show passes" : "Hide passes")}">${calcIcon(`${CALC_ART}/passes.png`)}${t("Passes")}<small data-pass-count>${passCount(plan)}</small><span aria-hidden="true">▾</span></button><div class="calc-passes"${calc.hidePasses ? " hidden" : ""}>${passes}</div><div class="calc-lvl-row">
         <div class="calc-rc-row"><span class="calc-rc">${calcIcon(RC_ART)}<output data-rc></output></span><b class="calc-rc-price">${gameIcon("cart")}<span data-rc-price></span></b><small data-monthly></small></div></div>`}
   </section>`;
 }
@@ -2736,6 +2829,13 @@ $("#main").addEventListener("input", e => {
     calc.owned[own] = el.value && el.value <= calcToday() ? el.value : "";
     document.querySelectorAll(`#calc input[type=date][data-own="${own}"]`).forEach(box => { if (box !== el) box.value = calc.owned[own]; });
   }
+  else if ("login" in el.dataset) {
+    // The last day claimed in the Daily Log-in calendar, as of today. Empty forgets it, and the plan assumes the spreadsheet calendar
+    const day = Math.min(whole(el.value), LOGIN_DAYS);
+    if (day) calc.owned.login = { day, on: calcToday() };
+    else delete calc.owned.login;
+    if (whole(el.value) > LOGIN_DAYS) el.value = LOGIN_DAYS;
+  }
   else if (round) {
     // Ticked for this round only: the day its reset fell on is what is kept, so the next round starts unticked
     (calc.owned.done ||= {})[round] = el.checked ? roundDay(round, dayNumber(calcToday())) : 0;
@@ -2973,13 +3073,17 @@ function patchTimers(current, now = Date.now()) {
   const fortnightly = FORTNIGHTLY.map(mode => {
     const resetDay = modeRound(mode.key).end + 1, iso = new Date(resetDay * DAY).toISOString().slice(0, 10);
     return { name: t("{mode} reset", { mode: mode.name }), at: at(resetDay, resetHour(mode.key, iso)), art: mode.art,
-      href: modeLive(mode.key) && modeHref(mode.key), mode: mode.key, deadline: true };
+      href: modeLive(mode.key) && modeHref(mode.key), mode: mode.key, deadline: true,
+      count: [t("Round {n}", { n: amount((resetDay - 14 - dayNumber(ROUND_DEBUT[mode.key])) / 14 + 1) }),
+        t("Rounds since the mode's debut on the China server ({date}), every 14 days: the first round was round 1", { date: ROUND_DEBUT[mode.key] })] };
   });
   const time = current && patchTime(current, calcToday());
   return [
     current && { name: t("Patch ends"), at: patchEndsAt(current), main: true },
-    { name: t("Daily reset"), at: at(today + 1, 5), seconds: true, art: `${CALC_ART}/mode-daily.png` },
-    { name: t("Weekly reset"), at: at(monday + 7, 5), art: `${CALC_ART}/mode-weekly.png`, cls: "pc-weekly" },
+    { name: t("Daily reset"), at: at(today + 1, 5), seconds: true, art: `${CALC_ART}/mode-daily.png`,
+      count: [t("Day {n}", { n: amount(today - CN_LAUNCH + 1) }), t("Days since the China launch (2019-12-05): the launch day was day 1")] },
+    { name: t("Weekly reset"), at: at(monday + 7, 5), art: `${CALC_ART}/mode-weekly.png`, cls: "pc-weekly",
+      count: [t("Week {n}", { n: amount((monday - CN_LAUNCH_MONDAY) / 7 + 1) }), t("Weeks since the China launch (2019-12-05): the launch week was week 1")] },
     { name: t(warzoneOpen ? "Warzone closes" : "Warzone opens"), at: warzoneOpen ? at(monday + 6, WARZONE_HOURS.close) : at(now < at(monday, WARZONE_HOURS.open) ? monday : monday + 7, WARZONE_HOURS.open),
       art: `assets/icons/warzone.png`, href: modeLive("warzone") && modeHref("warzone"), mode: "warzone", deadline: warzoneOpen },
     { name: t("{mode} reset", { mode: "Phantom Pain Cage" }), at: at(monday + 7, 5), art: `${CALC_ART}/mode-ppc.png`, href: modeLive("ppc") && modeHref("ppc"), mode: "ppc", deadline: true },
@@ -2997,10 +3101,16 @@ function roundCoins(pay, modeName) {
   return coins.length ? `<span class="pc-pay" title="${esc(t("{mode}: rewards per round", { mode: modeName }))}">${coins.map(([c, n]) =>
     `<span title="${esc(n.length > 1 ? t("{name}: depends on your rank", { name: coinTip(c) }) : coinTip(c))}">${pic(c.art, `alt="${esc(coinTip(c))}"`)}${n.map(amount).join("–")}</span>`).join("")}</span>` : "";
 }
-const timerChip = ({ name, at, seconds, art, href, main, cls, modeName, pay, alertAt }) => {
+// Days and weeks of the game since the China launch (2019-12-05, a Thursday): the day counts from 1 on the launch day, and the week from 1 in
+// the Monday week the launch fell in, each turning over at the 05:00 UTC reset
+const CN_LAUNCH = dayNumber("2019-12-05"), CN_LAUNCH_MONDAY = CN_LAUNCH - 3;
+// The fortnightly modes count their rounds from the debut of the mode on the CN server (CN history in roadmap-data.js: Norman Revival Plan
+// permanent on 2021-02-25, Clash Reflection on 2023-06-08); each reset of ours falls a whole number of fortnights after that day
+const ROUND_DEBUT = { nrp: "2021-02-25", clash: "2023-06-08" };
+const timerChip = ({ name, at, seconds, art, href, main, cls, modeName, pay, alertAt, count }) => {
   const tag = href ? "a" : "div", alert = alertAt > 0 && Date.now() >= alertAt;
   return `<${tag} class="pc-time${main ? " main" : ""}${cls ? ` ${cls}` : ""}${alert ? " pc-due" : ""}" title="${esc(exactText(at))}"${href ? ` href="${esc(href)}"` : ""}${alertAt > Date.now() ? ` data-alert="${alertAt}"` : ""}>${art ? `<span class="pc-time-art">${pic(art)}</span>` : ""}
-    <span class="pc-time-tx"><small title="${esc(name)}">${esc(name)}</small><span class="pc-time-row"><b data-until="${at}"${seconds ? " data-sec" : ""}>${countdown(at - Date.now(), seconds)}</b>${alert ? `<em class="pc-alert" title="${esc(`${t("Less than 24h left to play {mode}", { mode: modeName })}. ${t("Ticking it as done in the Planner hides this")}`)}">${esc(t("Under 24h left"))}</em>` : ""}</span>${modeName ? roundCoins(pay, modeName) : ""}</span></${tag}>`;
+    <span class="pc-time-tx"><small title="${esc(name)}">${esc(name)}</small><span class="pc-time-row"><b data-until="${at}"${seconds ? " data-sec" : ""}>${countdown(at - Date.now(), seconds)}</b>${alert ? `<em class="pc-alert" title="${esc(`${t("Less than 24h left to play {mode}", { mode: modeName })}. ${t("Ticking it as done in the Planner hides this")}`)}">${esc(t("Under 24h left"))}</em>` : ""}</span>${modeName ? roundCoins(pay, modeName) : ""}</span>${count ? `<span class="pc-count" title="${esc(count[1])}">${esc(count[0])}</span>` : ""}</${tag}>`;
 };
 // "11/05/2026 – 12/16/2026"
 const patchSpan = p => `${numDate(p.start)} – ${numDate(p.end)}`;
@@ -3034,6 +3144,15 @@ function patchLive(next) {
   if (now >= start) return `<p class="pc-live on"><span hidden data-until="${end}"></span><span class="pc-live-dot">${t("LIVE NOW")}</span>${esc(t("Preview livestream"))} ${link(t("Watch live"))}</p>`;
   return `<p class="pc-live">${esc(t("Preview livestream"))} ${exactTime(start)} · ${t("in")} <b data-until="${start}">${countdown(start - now)}</b> ${link(t("Watch on YouTube"))}</p>`;
 }
+// The gift codes of the preview livestream (codes in calculator-data.js), redeemed in the game profile: shown until they expire.
+// Each code copies on click (data-copy, handled with the other copy buttons)
+function patchCodes(next) {
+  const c = next.codes;
+  if (!c || Date.now() > Date.parse(c.until)) return "";
+  return `<div class="pc-codes"><p class="pc-sub">${t("Livestream gift codes")} <small>${t("Redeem in the game profile")} · ${t("until {date}", { date: numDate(c.until.slice(0, 10)) })} 23:59 UTC</small></p>
+    <div class="pc-code-list">${c.list.map(([code]) => `<span class="pc-code"><b>${esc(code)}</b><button type="button" data-copy="${esc(code)}">${t("Copy")}</button></span>`).join("")}</div>
+    <p class="pc-reward">${esc(c.reward)}</p></div>`;
+}
 function homePatch() {
   const pair = patchPair(), current = pair.current && withWarzone(pair.current), { next } = pair;
   if (!current && !next) return "";
@@ -3060,7 +3179,7 @@ function homePatch() {
         <h2 class="pc-name">${esc(next.patch)}${next.version ? ` <span class="pc-ver">v${esc(next.version)}</span>` : ""}</h2>
         <p class="pc-span">${t("Starts {date}", { date: numDate(next.start) })}${next.predicted ? ` · ${t("expected")}` : ""}${current ? ` · ${t("in")} <b class="pc-in" data-until="${patchEndsAt(current)}">${countdown(patchEndsAt(current) - Date.now())}</b>` : ""}</p>
         ${nextConstruct(next.frame)}
-        ${patchLive(next)}</div>
+        ${patchLive(next)}${patchCodes(next)}</div>
     </article>` : "";
   const frames = current ? patchFrame(current.frame, t("Patch construct")) : "";
   return `<section class="pcards" id="patchCard" aria-label="${t("Current patch")}">${now}<div class="pc-side">${frames}${nextCard}</div></section>`;
@@ -3095,7 +3214,9 @@ let modesState = "";
 function loadModes() {
   if (modesState) return;
   modesState = "loading";
-  loadScript("data/modes-data.js").then(() => { modesState = "ready"; }, () => { modesState = "failed"; }).then(() => route());
+  // In Portuguese the translated texts of these pages come along; if they fail, the pages still show in English
+  const pt = LANG === "pt" ? loadScript("data/pt/modes.js").catch(() => {}) : null;
+  Promise.all([loadScript("data/modes-data.js"), pt]).then(() => { modesState = "ready"; }, () => { modesState = "failed"; }).then(() => route());
 }
 // Filters and fields of these pages live here, so they outlive the redraws of route()
 let wzElement = "", ppcDiff = "Hell", ppcCodex = "pool";
@@ -3129,7 +3250,7 @@ function modesWait(title) {
 }
 function modesPage(slugPart, part) {
   const key = slugPart && MODE_PAGES.find(([, s]) => s === slugPart)?.[0];
-  if ((slugPart && !key) || part || (key && !modeLive(key))) return `<p class="empty">${t("Page not found.")}</p>`;
+  if ((slugPart && !key) || part || (key && !modeLive(key))) return `${lostPage()}`;
   const waiting = modesWait(key ? ROUND_MODES.find(m => m.key === key).name : "Game Modes");
   if (waiting) return waiting;
   return key ? modePage(key) : modesIndex();
@@ -3207,7 +3328,7 @@ function wzSupports() {
   const week = day => new Date(`${day}T00:00:00Z`).toLocaleDateString(loc("en-US"), { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
   const zone = z => `<article class="wz-zone" style="--c:${TILE_COLOR[z.element]}">
       <div class="wz-zone-top">${menuIcon("energy-type", z.element)}<b>${esc(z.area)}</b>${z.entropicOnly ? `<small>${t("Entropic only")}</small>` : ""}</div>
-      <p>${esc(z.effect)}</p>
+      <p>${esc(t(z.effect))}</p>
       ${z.patch ? `<span class="wz-since">${z.note ? link(`https://pgr.kurogame.net/news/${z.note}`, esc(z.patch)) : esc(z.patch)} · ${rotation(z.rotation, t("first week {date}", { date: week(z.week) }))}</span>` : ""}</article>`;
   const support = s => {
     const art = s.frame ? constructRoster().find(c => c.name === s.frame)?.portrait || constructPortrait(s.frame) : `assets/modes/warzone/support/${s.art}.webp`;
@@ -3218,7 +3339,7 @@ function wzSupports() {
       ${s.frame ? `<a class="wz-face" href="${characterHref(s.frame)}" title="${esc(s.frame)}">${face}</a>` : `<span class="wz-face">${face}</span>`}
       <div class="wz-tx"><div class="wz-sup-top"><b>${esc(s.name)}</b>${wzTotal(s)}</div>
       <span class="wz-meta">${s.frame ? `<a href="${characterHref(s.frame)}">${esc(s.frame)}</a> · ` : ""}${where}${first ? ` · ${first}` : ""}</span>
-      <p>${esc(s.effect)}</p></div></article>`;
+      <p>${esc(t(s.effect))}</p></div></article>`;
   };
   // By element, in the order of the filter, newest first
   const shownSups = list.filter(s => !wzElement || s.element === wzElement)
@@ -3228,7 +3349,7 @@ function wzSupports() {
   const recent = shownSups.filter(s => s.last >= yearAgo), old = shownSups.filter(s => s.last < yearAgo);
   const note = t("Entropic Distortion, the third zone for the Hero and Legend grades, began in {patch} (first week {date}) and joins two areas each week. Huaxu's records start on {start}, when the five first areas were already in the game.", {
     patch: link(`https://pgr.kurogame.net/news/${ent.note}`, esc(ent.patch)), date: rotation(ent.rotation, week(ent.week)), start: week(WARZONE_ZONES.records) });
-  const waves = WARZONE_WAVES.map(w => `<div class="wz-wave"><b>${esc(w.name)}</b>${w.also ? ` <small>${t("also called {name}", { name: esc(w.also) })}</small>` : ""}<p>${esc(w.effect)}</p></div>`).join("");
+  const waves = WARZONE_WAVES.map(w => `<div class="wz-wave"><b>${esc(w.name)}</b>${w.also ? ` <small>${t("also called {name}", { name: esc(w.also) })}</small>` : ""}<p>${esc(t(w.effect))}</p></div>`).join("");
   return `<h3 class="wz-h">${t("Enemy waves")}</h3><p class="mode-note">${t("Each zone of the week has one of these, in any pairing: two zones can even share one.")}</p><div class="wz-waves">${waves}</div>
     <h3 class="wz-h">${t("Zones")}</h3><div class="wz-zones">${zones.map(zone).join("")}</div><p class="mode-note">${note}</p>
     <h3 class="wz-h" id="wzSupportsHead">${t("Full-Realm Support")}</h3>${filters}<div class="wz-list">${recent.map(support).join("")}</div>
@@ -3262,8 +3383,8 @@ function ppcCard(b) {
   return `<article class="ppc-card">
     <div class="ppc-card-side"><span class="ppc-card-art">${pic(`${PPC_ART}/bosses/${b.art}.png`, `alt="${esc(b.name)}"`)}</span>${ppcWeakness(b.weakness)}</div>
     <div class="ppc-card-tx"><b class="ppc-card-name" title="${esc(b.name)}">${esc(b.name)}</b>
-    <p class="ppc-trait">${b.affix ? `<span class="ppc-affix">${esc(b.affix)}</span> ${esc(b.trait || "")}` : ""}</p>
-    <p class="ppc-effect">${b.effect ? esc(b.effect) : ""}</p>${ppcStats(b.stats)}${b.note ? `<p class="ppc-note">${esc(t(b.note))}</p>` : ""}</div></article>`;
+    <p class="ppc-trait">${b.affix ? `<span class="ppc-affix">${esc(b.affix)}</span> ${esc(t(b.trait || ""))}` : ""}</p>
+    <p class="ppc-effect">${b.effect ? esc(t(b.effect)) : ""}</p>${ppcStats(b.stats)}${b.note ? `<p class="ppc-note">${esc(t(b.note))}</p>` : ""}</div></article>`;
 }
 // Intensive Battle: the week's boss and its three affixes (each one a stage, with its optional modules), the boss pool and
 // the ranking rewards. Boss and affixes change every week, so the note says which week they are from
@@ -3277,12 +3398,12 @@ function ppcIntensive() {
   const weekNote = weekStart === I.week
     ? t("**The boss and the affixes change every week.** These are the ones of the current week, which started on {date}.", { date: weekDate })
     : t("**The boss and the affixes change every week.** These are the ones of the week that started on {date}; the current week may have others.", { date: weekDate });
-  const module = ([ico, text, bonus]) => `<li>${icon(ico)}<span>${esc(text)}</span><b>+${ppcNum(bonus)}%</b></li>`;
+  const module = ([ico, text, bonus]) => `<li>${icon(ico)}<span>${esc(t(text))}</span><b>+${ppcNum(bonus)}%</b></li>`;
   // Each card spans one subgrid row per part (name, text, "Modules", then one per module), so the parts line up across cards
   const rows = 3 + Math.max(...I.affixes.map(a => a.modules.length));
   const affix = a => `<article class="ppc-ix-affix" style="--rows:${rows}">
     <div class="ppc-ix-head">${icon(a.icon)}<b>${esc(a.name)}</b>${ppcWeakness(a.weakness)}</div>
-    <p>${esc(a.text)}</p>
+    <p>${esc(t(a.text))}</p>
     <h4>${t("Modules")} <small>+${ppcNum(a.modules.reduce((n, m) => n + m[2], 0))}% ${t("Progress")}</small></h4><ul>${a.modules.map(module).join("")}</ul></article>`;
   const poolBoss = name => `<figure class="ppc-ix-boss${name === I.boss ? " on" : ""}"><span class="ppc-card-art">${portrait(name)}</span><figcaption>${esc(name)}${name === I.boss ? `<small>${t("This week")}</small>` : ""}</figcaption></figure>`;
   const rank = ([bracket, items]) => `<div class="ppc-ms"><b>${esc(bracket)}<small>${t("Ranked No.")}</small></b>${modeItems(items)}</div>`;
@@ -3438,7 +3559,7 @@ function nrpMines() {
 function nrpMine(mine, battle) {
   const pioneer = battle === "pioneer", [recommended, limit] = mine.battery;
   // Icon: assets/modes/norman-revival-plan/affixes/<name in lower case, words joined by "-", α as "alpha">.png
-  const affix = ([name, text]) => `<div class="nrp-affix">${pic(`${NRP_ART}/affixes/${nrpSlug(name)}.png`, 'alt=""')}<p><b>${esc(name)}</b>${esc(text)}</p></div>`;
+  const affix = ([name, text]) => `<div class="nrp-affix">${pic(`${NRP_ART}/affixes/${nrpSlug(name)}.png`, 'alt=""')}<p><b>${esc(name)}</b>${esc(t(text))}</p></div>`;
   const node = (s, deep) => `<div class="nrp-node${deep ? " deep" : ""}">
     <div class="nrp-node-top"><span class="nrp-kind">${t(deep ? "Deep Hive" : "Link Stage")}</span>${nrpTeams(s.teams)}</div>
     <h4>${esc(s.name)}</h4>${s.affixes.map(affix).join("")}
@@ -3463,7 +3584,7 @@ function nrpMine(mine, battle) {
         <p class="nrp-fine">${strong(affixNote)}</p>
         <div class="nrp-card nrp-pt"><div><h3 class="nrp-h">${t("Perfect Tactics")}</h3><b class="nrp-bp">${nrpNum(mine.bp)} <small>BP</small></b></div>
           <p class="nrp-fine">${t("Mean Battle Power of the members on the battlefield, with every team deployed full.")}</p>
-          <p class="nrp-pt-tx">${esc(pt).replace(/\n/g, "<br>")}</p></div>
+          <p class="nrp-pt-tx">${esc(t(pt)).replace(/\n/g, "<br>")}</p></div>
 </div>
       <div class="nrp-side">
         <div class="nrp-card"><h3 class="nrp-h nrp-h-ico">${elec}${t("Electricity and Challenge Missions")}</h3>${gauge}
@@ -3495,8 +3616,8 @@ function nrpSites() {
 function nrpFields() {
   const { fields, modules } = NRP_DATA;
   const btn = (x, i) => `<button class="nrp-fbtn${i === nrpFieldAt ? " on" : ""}" type="button" data-nrp-field="${i}" aria-pressed="${i === nrpFieldAt}">${pic(`${NRP_ART}/fields/${x.name}.png`, 'alt=""')}<span>${esc(x.name)}</span></button>`;
-  const mod = (text, i) => `<div class="nrp-mod"><div class="nrp-mod-top">${pic(`${NRP_ART}/fields/${modules[i]}.png`, 'alt=""')}<b>${esc(modules[i])}</b></div><p>${esc(text)}</p></div>`;
-  const detail = f => `<div class="nrp-fhead">${pic(`${NRP_ART}/fields/${f.name}.png`, 'alt=""')}<div><h3>${esc(f.name)}</h3><p>${esc(f.effect)}</p></div></div>
+  const mod = (text, i) => `<div class="nrp-mod"><div class="nrp-mod-top">${pic(`${NRP_ART}/fields/${modules[i]}.png`, 'alt=""')}<b>${esc(modules[i])}</b></div><p>${esc(t(text))}</p></div>`;
+  const detail = f => `<div class="nrp-fhead">${pic(`${NRP_ART}/fields/${f.name}.png`, 'alt=""')}<div><h3>${esc(f.name)}</h3><p>${esc(t(f.effect))}</p></div></div>
       <h4 class="nrp-h">${t("Energy Modules")}</h4><div class="nrp-mods">${f.modules.map(mod).join("")}</div>`;
   return `<p class="mode-note">${t("Each team picks one Field and one of its three Modules.")}</p>
     <div class="nrp-fields"><div class="nrp-flist" role="group" aria-label="${t("Energy Fields")}">${fields.map(btn).join("")}</div>
@@ -3675,13 +3796,13 @@ const otProgress = set => {
 };
 const otMarkLabel = set => t(set.items.every(item => oneTimeDone.has(item.id)) ? "Unmark all" : "Mark all");
 function oneTimePage(part) {
-  if (part || !MODES_DRAFT) return `<p class="empty">${t("Page not found.")}</p>`;
+  if (part || !MODES_DRAFT) return `${lostPage()}`;
   const waiting = modesWait("One-Time Rewards");
   if (waiting) return waiting;
   oneTimeDone ||= readOneTime();
   const all = ONE_TIME.flatMap(set => set.items);
   const item = it => `<li><label class="ot-item"><input type="checkbox" data-ot-item="${esc(it.id)}"${oneTimeDone.has(it.id) ? " checked" : ""}>
-    <span class="ot-name">${esc(it.name)}${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span><span class="ot-gain">${otGain(it)}</span></label></li>`;
+    <span class="ot-name">${esc(t(it.name))}${it.sub ? `<small>${esc(t(it.sub))}</small>` : ""}</span><span class="ot-gain">${otGain(it)}</span></label></li>`;
   const set = s => `<details class="ot-set" data-ot-set="${esc(s.id)}"${oneTimeOpen.has(s.id) ? " open" : ""}>
     <summary><span class="ot-title">${esc(t(s.title))}</span><span class="ot-prog" data-ot-prog="${esc(s.id)}">${otProgress(s)}</span></summary>
     <div class="ot-body">${s.note ? `<p class="mode-note">${esc(t(s.note))}</p>` : ""}
@@ -3834,7 +3955,7 @@ const loadScript = src => new Promise((done, fail) => {
 function loadEditor() {
   if (editorLoad) return editorLoad;
   editorState = "loading";
-  return editorLoad = loadScript("data/catalog-data.js").then(() => loadScript("data/team-effects-data.js")).then(() => loadScript("editor.js"))
+  return editorLoad = loadScript("data/catalog-data.js").then(() => Promise.all([loadScript("data/team-effects-data.js"), LANG === "pt" ? loadScript("data/pt/effects.js").catch(() => {}) : null])).then(() => loadScript("editor.js"))
     .then(() => { editorState = "ready"; }, () => { editorState = "failed"; throw new Error("editor.js failed to load"); });
 }
 function editorPage() {
@@ -3903,6 +4024,7 @@ const pageSignatures = () => Object.fromEntries(Object.entries(PAGES).map(([path
 // looks like a second load: images reappear, and the home page restarts its animation with a new phrase
 function redrawCommunity(before) {
   const [kind, key, part] = location.pathname.split("/").filter(Boolean);
+  if (kind === "teams" && !key) return route(true);
   if (!kind) {
     const grid = $(".home-grid"), next = document.createElement("template");
     next.innerHTML = homeGrid();
@@ -4331,12 +4453,16 @@ $("#main").addEventListener("click", e => {
 
 // /admin: the panel itself (admin-panel.js) loads only for admins, on this page. It reuses the Team Builder's code to draw teams
 let adminState = "";
+// The error page for any address that leads nowhere, and for /admin to everyone who is not an admin (the page looks like any missing one)
+function lostPage() {
+  return `<div class="lost-view"><p class="lost-tag">${t("Unreachable data")}</p><h1>${t("Page not found")}</h1>`
+    + `<p class="sub">${t("This address doesn't lead anywhere on Dominik.")}</p><a class="tool" href="/">${t("Back to the home page")}</a></div>`;
+}
 function adminPage() {
   const head = `<h1>${t("Admin panel")}</h1>`;
   if (!account.ready) return `${head}<p class="empty">${t("Loading...")}</p>`;
-  if (!account.user) return `${head}<p class="empty">${t("Log in with an admin account to open this page.")} <a href="${esc(signInHref("/admin"))}">${t("Sign in")}</a></p>`;
+  if (!account.user || (!account.user.admin && !account.user.no2fa)) return lostPage();
   if (account.user.no2fa) return `${head}<p class="empty">${t("Admin actions need two-factor login on your Discord account. Turn it on, then log out and back in here.")}</p>`;
-  if (!account.user.admin) return `${head}<p class="empty">${t("Admins only.")}</p>`;
   if (adminState === "ready") return adminPanel();
   if (adminState === "failed") return `${head}<p class="empty">${t("The admin panel failed to load. Reload the page to try again.")}</p>`;
   if (!adminState) {
@@ -5124,7 +5250,7 @@ function skillsPanel(ch) {
   const groups = skillGroups(ch);
   if (!groups.length) return `<p class="empty">${t("No skill text for this character yet.")}</p>`;
   const calc = dmgHasKit(ch.name);
-  if (!groups.some(([name]) => name === skillTab) && !(skillTab === DMG_TAB && calc)) skillTab = groups[0][0];
+  if (!groups.some(([name]) => name === skillTab) && !(skillTab === DMG_TAB && calc) ) skillTab = groups[0][0];
   return `<div class="cx-tabs">${groups.map(([name]) => `<button class="tool${name === skillTab ? " on" : ""}" type="button" data-sk-tab="${name}">${t(name)}</button>`).join("")}${calc ? dmgTabButton() : ""}</div>
     <div class="cx-skills" id="cxSkillBody"${skillTab === DMG_TAB ? " hidden" : ""}>${skillTab === DMG_TAB ? "" : skillCards(ch)}</div>`;
 }
@@ -5230,10 +5356,10 @@ function comboItem(ch, item) {
 function comboSection(ch) {
   const rows = COMBOS[ch.name];
   if (!rows) return "";
-  return `<h2 class="grp">${t("Basic Combo")}</h2><div class="cx-combo">${rows.map(row => {
+  return `<details class="cx-combo-fold"><summary>${t("Basic Combo")}</summary><div class="cx-combo">${rows.map(row => {
     const note = row.find(item => item.startsWith("::"));
     return `<div class="cb-row">${row.filter(item => !item.startsWith("::")).map(item => comboItem(ch, item)).join("")}</div>${note ? `<p class="cb-note">${esc(comboT(note.slice(2)))}</p>` : ""}`;
-  }).join("")}</div>`;
+  }).join("")}</div></details>`;
 }
 // The other frames of the same character ("Lucia: Lotus" and "Lucia: Dawn"), oldest first, as portrait links
 function relatedFrames(ch) {
@@ -5281,9 +5407,116 @@ function characterPage(ch) {
       <aside class="cx-side"><div class="slot">${pic(ch.portrait, `alt="${esc(ch.name)}"`)}</div>
         <div class="cx-attrs">${attr("Rank", rank)}${attr("Class", type)}${attr("Element", element)}${attr("Effect", effect)}</div>
         <div class="cx-gear">${gear}</div>${relatedFrames(ch)}</aside>
-      <div class="cx-main">${BETA_PREVIEW[ch.name]?.groups === "all" ? betaNote(ch) : ""}${comboSection(ch)}<h2 class="grp">${t("Skills")}</h2>${skillsPanel(ch)}${damageSection(ch)}${betaGear(ch)}</div>
+      <div class="cx-main">${BETA_PREVIEW[ch.name]?.groups === "all" ? betaNote(ch) : ""}${buildsSection(ch)}<h2 class="grp">${t("Skills")}</h2>${comboSection(ch)}${skillsPanel(ch)}${damageSection(ch)}${betaGear(ch)}</div>
     </div>${charPicker(ch)}`;
 }
+
+/* ---------- builds: the recommended builds of a construct ---------- */
+// data/builds-data.js loads on the first construct page, like the damage calculator. The "Builds" tab beside the skill tabs only
+// shows for frames with an entry in BUILDS. A failed load just leaves the tab out
+let buildsState = "";
+function loadBuilds() {
+  if (buildsState && buildsState !== "failed") return;
+  buildsState = "loading";
+  const script = document.createElement("script");
+  script.src = "data/builds-data.js";
+  script.onload = () => { buildsState = "ready"; buildsFill(); };
+  script.onerror = () => { script.remove(); buildsState = "failed"; };
+  document.head.append(script);
+}
+const buildsHas = name => buildsState === "ready" && Boolean(BUILDS[name]);
+// The build each frame shows, kept while browsing
+const buildsPick = new Map();
+// Resonance of the top slot of a memory, with the icon the game gives it; the bottom slot raises the level of a skill
+const BUILD_TOP = { ATK: ["ATK +15", "Ressonancia - ALL ATK.png"], "Yellow Orb": ["Yellow Orb Level +1", "Ressonancia - Yellow Orb.png"],
+  "Red Orb": ["Red Orb Level +1", "Ressonancia - Red Orb.png"], "Blue Orb": ["Blue Orb Level +1", "Ressonancia - Blue Orb.png"] };
+// A skill level shows the icon of the frame's own skill. Either slot takes either kind: the top slot may raise Basic Attack, the bottom
+// slot may be a plain ATK +15
+const BUILD_BOTTOM = { "Class Skill": "Class", "Signature Move": "Signature", "Core Passive": "Core", "QTE Skill": "QTE", "Basic Attack": "Basic Attack" };
+const buildChip = (frame, key) => BUILD_TOP[key]
+  ? `<span class="bd-chip"><span class="bd-ico">${pic(`${RES}/${BUILD_TOP[key][1]}`)}</span>${esc(t(BUILD_TOP[key][0]))}</span>`
+  : `<span class="bd-chip"><span class="bd-ico">${pic(skillIcon(frame, BUILD_BOTTOM[key]))}</span>${esc(t(key))} ${t("Level +1")}</span>`;
+// The six memory slots of a build, as in the game (01-03 above 04-06). The biggest set goes first, in slots 01, 02, 03 and 05, the next
+// in 04 and 06; what does not fit in six slots comes from Weapon Harmony. Slots 1 and 4 share an art, as 2 and 5, 3 and 6
+const BUILD_SLOT_ORDER = [1, 2, 3, 5, 4, 6], BUILD_ART = ["1-4", "2-5", "3-6"];
+function buildPlacement(sets) {
+  const slots = Array(7).fill(null), legend = [];
+  let free = 0;
+  [...sets].sort((a, b) => b[1] - a[1]).forEach(([names, pieces]) => {
+    const here = Math.min(pieces, 6 - free);
+    for (let i = 0; i < here; i++) slots[BUILD_SLOT_ORDER[free++]] = [].concat(names);
+    legend.push({ names: [].concat(names), pieces, harmony: pieces - here });
+  });
+  return { slots: slots.slice(1), legend };
+}
+function buildGrid(sets) {
+  const { slots, legend } = buildPlacement(sets);
+  const tile = (names, i) => {
+    const name = names?.[0], art = name && MEM_INDEX.get(name)?.ext && memFile(name, BUILD_ART[i % 3]);
+    return `<${name ? `a href="${memoryHref(name)}"` : "div"} class="bd-tile"${name ? tipAttr(names.join(" / ")) : ""}><i>${i + 1}</i>${art ? pic(art) : ""}</${name ? "a" : "div"}>`;
+  };
+  // One chip per set, like the game's Set Skill tags ("Cottie | 4"); a set that Weapon Harmony helps to fill is red. Only the first of
+  // a set's alternatives is named: the others go in buildAlternatives
+  const chip = ({ names, pieces, harmony }) => `<span class="bd-pill${harmony ? " hm" : ""}"${harmony ? tipAttr(t("Weapon Harmony"), t("{n} pieces come from Weapon Harmony", { n: harmony })) : ""}><a href="${memoryHref(names[0])}">${esc(names[0])}</a><b>${pieces}</b></span>`;
+  return `<div class="bd-place"><div class="bd-grid">${slots.map(tile).join("")}</div><p class="bd-legend">${[...legend.filter(l => !l.harmony), ...legend.filter(l => l.harmony)].map(chip).join("")}</p></div>`;
+}
+// "Guinevere ×2 can also be Einsteina": the other memories a set may use
+const buildAlternatives = sets => sets.filter(([names]) => Array.isArray(names)).map(([names, pieces]) =>
+  t("{name} ×{n} can also be {list}", { name: names[0], n: pieces, list: names.slice(1).join(` ${t("or")} `) })).join(" ");
+function buildCard(frame, b, weapon, on, team = []) {
+  const alts = buildAlternatives(b.sets);
+  const notes = [...team.map(n => t(n)), ...(weapon?.notes || []).map(n => t(n)), ...(b.note ? [t(b.note)] : []), ...(alts ? [alts] : [])];
+  const top = b.top.map(key => buildChip(frame, key)).join("<i>/</i>");
+  const bottom = b.bottom.map(key => buildChip(frame, key)).join("<i>/</i>");
+  return `<article class="bd-build${on ? "" : " bd-off"}"${on ? "" : " aria-hidden=\"true\""}>${buildGrid(b.sets)}<div class="bd-info">
+    <dl class="bd-res"><div><dt>${t("Top resonance")}</dt><dd>${top}</dd></div><div><dt>${t("Bottom resonance")}</dt><dd>${bottom}</dd></div></dl>
+    ${weapon ? buildWeapon(weapon) : ""}</div>${notes.length ? `<aside class="bd-notebox"><h3 class="bd-h">${t("Details")}</h3><ul class="bd-notes">${notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></aside>` : "<div></div>"}</article>`;
+}
+function buildWeapon({ min, list }) {
+  const row = ([name, , role]) => `<li><a class="slot" href="${resonanceHref(name)}">${pic(WEAPON_RES(name))}</a>
+    <div><h4>${esc(name)}${role ? `<span class="bd-tag bd-role">${esc(t(role))}</span>` : ""}</h4></div></li>`;
+  return `<div class="bd-wcol"><h3 class="bd-h">${t("Weapon Resonance")}</h3><p class="bd-intro">${t("In order of priority. Minimum recommended amount: {n}", { n: min })}</p>
+    <ol class="bd-wr">${list.map(row).join("")}</ol></div>`;
+}
+// Every build is drawn in the same place and only the open one shows, so the box keeps the height of the tallest and nothing below moves
+// Builds with no Energy or Effect come first, as "General"; one button per group, then one per build of the open group
+function buildsPanel(name) {
+  const { builds, weapon, notes = [], team = [], updated } = BUILDS[name];
+  const open = Math.min(buildsPick.get(name) ?? 0, builds.length - 1);
+  const groups = [];
+  builds.forEach((b, i) => {
+    const key = b.fx || "General";
+    (groups.find(g => g[0] === key) || (groups.push([key, []]), groups[groups.length - 1]))[1].push(i);
+  });
+  groups.sort((a, b) => (a[0] === "General" ? -1 : 0) - (b[0] === "General" ? -1 : 0));
+  const group = groups.find(g => g[1].includes(open));
+  // Energy and Effect buttons carry the icon the Teams filters use
+  const ICON_GROUP = ["Fire", "Ice", "Lightning", "Dark", "Physical", "Nihil"];
+  const button = (label, index, on, icon) => `<button class="bd-opt${on ? " on" : ""}" type="button" data-bd-pick="${index}">${icon ? `<span class="chip-icon">${filterIcon(ICON_GROUP.includes(label) ? "Element" : "Effect", label)}</span>` : ""}<span>${esc(t(label))}</span></button>`;
+  return `<h2 class="grp">${t("Recommended Builds")}</h2>${notes.length ? `<ul class="bd-notes">${notes.map(n => `<li>${esc(t(n))}</li>`).join("")}</ul>` : ""}
+    ${groups.length > 1 ? `<div class="bd-tabs bd-groups">${groups.map(([label, list]) => button(label, list[0], list === group[1], label !== "General")).join("")}</div>` : ""}
+    ${group[1].length > 1 ? `<div class="bd-tabs">${group[1].map(i => {
+      // Two builds of one group can share a name ("Support"): the later ones are numbered
+      const same = group[1].filter(j => builds[j].n === builds[i].n), nth = same.indexOf(i) + 1;
+      return button(nth > 1 ? `${t(builds[i].n)} ${nth}` : builds[i].n, i, i === open);
+    }).join("")}</div>` : ""}
+    <div class="bd-stack">${builds.map((b, i) => buildCard(name, b, weapon, i === open, team)).join("")}</div>
+    ${updated ? `<p class="bd-updated">${t("Last updated in {patch}", { patch: esc(updated) })}</p>` : ""}`;
+}
+function buildsSection(ch) {
+  if (buildsState !== "ready") loadBuilds();
+  return `<div id="cxBuilds" class="cx-builds" data-bd-char="${esc(ch.name)}">${buildsHas(ch.name) ? buildsPanel(ch.name) : ""}</div>`;
+}
+function buildsFill() {
+  const box = $("#cxBuilds");
+  if (box) box.innerHTML = buildsHas(box.dataset.bdChar) ? buildsPanel(box.dataset.bdChar) : "";
+}
+$("#main").addEventListener("click", e => {
+  const button = e.target.closest("[data-bd-pick]"), box = button?.closest("#cxBuilds");
+  if (!box) return;
+  buildsPick.set(box.dataset.bdChar, +button.dataset.bdPick);
+  buildsFill();
+});
 
 /* ---------- damage: the calculator on a construct page ---------- */
 // The engine (damage-formulas.js) and its data (damage-data.js) load on the first construct page. Only the frames in
@@ -5986,6 +6219,7 @@ function patchUsed({ patch, plan }, now, today) {
   if (count("arrival")) items.push(`×${count("arrival")} ${t("Arrival Construct")}`);
   if (count("member")) items.push(`×${count("member")} Member Target`);
   if (count("uniframes")) items.push(`×${count("uniframes")} Target Uniframe`);
+  if (count("basicWeapons")) items.push(`×${count("basicWeapons")} Weapon Research`);
   if (count("weapons")) items.push(`×${count("weapons")} ${t("Weapon Target")}${calc.calibration ? t(" (calibration)") : ""}`);
   if (count("cubs")) items.push(`×${count("cubs")} ${t("CUB Target")}`);
   if (count("resonance")) items.push(`×${count("resonance")} ${t("6★ Resonance")}`);
@@ -6237,8 +6471,9 @@ function route(patch = false) {
     history.replaceState(null, "", `${characterHref(character.name)}${location.search}`);
     pageUrl = location.href;
   }
-  const html = kind === "assets" ? assetsPage(key, pick) : kind === "constructs" ? (key || part ? (character ? characterPage(character) : `<p class="empty">${t("Page not found.")}</p>`) : charactersPage()) : kind === "credits" ? creditsPage() : kind === "account" ? accountPage() : kind === "admin" ? adminPage() : kind === "privacy" ? privacyPage() : kind === "updates" ? updatesPage() : kind === "patch-history" ? patchHistoryPage(key) : kind === "calculator" ? calculatorPage() : kind === "timeline" ? timelinePage() : kind === "editor" ? editorPage()
-    : kind === "teams" ? (key ? `<p class="empty">${t("Page not found.")}</p>` : teamsPage()) : kind === "modes" ? modesPage(key, part) : kind === "one-time" ? oneTimePage(key) : kind === "user" ? userPage(key || "") : path ? team(path, pick) : home();
+  splashKeep = patch;
+  const html = kind === "assets" ? assetsPage(key, pick) : kind === "constructs" ? (key || part ? (character ? characterPage(character) : `${lostPage()}`) : charactersPage()) : kind === "credits" ? creditsPage() : kind === "account" ? accountPage() : kind === "admin" ? adminPage() : kind === "privacy" ? privacyPage() : kind === "updates" ? updatesPage() : kind === "patch-history" ? patchHistoryPage(key) : kind === "calculator" ? calculatorPage() : kind === "timeline" ? timelinePage() : kind === "editor" ? editorPage()
+    : kind === "teams" ? (key ? `${lostPage()}` : teamsPage()) : kind === "modes" ? modesPage(key, part) : kind === "one-time" ? oneTimePage(key) : kind === "user" ? userPage(key || "") : path ? team(path, pick) : home();
   // One box around the page, centered on wide screens; each kind of page sets its width in style.css (.page[data-page])
   const page = `${siteNotice()}<div class="page" data-page="${esc(TEAM_LISTS[kind] && key ? "team" : kind || "home")}">${html}</div>${siteFooter()}`;
   if (patch) {
@@ -6384,8 +6619,11 @@ function pageChanged() {
   // since the view transition holds the screen until the whole page is ready, and the browser counts that wait against the click (INP)
   markNav();
   const ticket = ++pageTicket, url = pageUrl;
+  const teamList = href => /^\/(teams|(energy|effect|special)\/[^/]+)\/?$/.test(new URL(href).pathname), switching = teamList(oldUrl) && teamList(url);
   requestAnimationFrame(() => setTimeout(() => {
     if (ticket !== pageTicket) return;
+    // Switching between the team lists (the switcher at the top of each) is instant and stays where it is: no fade, no jump to the top
+    if (switching) { route(); return; }
     swap(() => { route(); scrollTo(0, fromDetail || fromBuild ? scrollSaved.get(url) || 0 : 0); toClass(); });
   }));
 }
@@ -6399,7 +6637,7 @@ function toClass() {
 addEventListener("click", e => {
   const mark = e.target.closest?.(".hero-mark[data-splash]");
   if (mark) {
-    const phrase = nextSplash();
+    const phrase = splashNow = nextSplash();
     mark.dataset.splash = phrase;
     mark.classList.remove("pop");
     void mark.offsetWidth; // restart the animation on rapid clicks

@@ -2,12 +2,10 @@
    The English text is the key: t("Search...") returns it as is, and in Portuguese looks it up in I18N_PT (data/pt/*.js).
    A text with no entry stays in English, so the translation can grow a piece at a time.
    Game names (skills, effects, characters, weapons) are never keys: they are not passed through t(). */
-// Off until the translation is finished: the site is English only and the EN | PT button is locked.
-// tools/deploy.mjs refuses to publish it on, and leaves data/pt/ out. To check the Portuguese meanwhile, open the local
-// site (localhost or 127.0.0.1, as npm run smoke -- --pt does) with ?lang=pt: that only works on this computer
-const I18N_ENABLED = false;
+// On: the EN | PT button of the side menu switches the language. Nothing picks Portuguese by itself
+const I18N_ENABLED = true;
 const LANGS = ["en", "pt"], LANG_KEY = "dominik-lang";
-// The choice, from the strongest source: ?lang= in the link, the button of the side menu, then the browser language
+// The choice, from the strongest source: ?lang= in the link, then the button of the side menu. First visit: English
 const LANG = (() => {
   if (!I18N_ENABLED) return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get("lang") === "pt" ? "pt" : "en";
   const fromUrl = new URLSearchParams(location.search).get("lang");
@@ -20,7 +18,7 @@ const LANG = (() => {
     const saved = localStorage.getItem(LANG_KEY);
     if (LANGS.includes(saved)) return saved;
   } catch { /* no saved choice */ }
-  return (navigator.languages?.length ? navigator.languages : [navigator.language]).some(l => /^pt\b/i.test(l || "")) ? "pt" : "en";
+  return "en";
 })();
 document.documentElement.lang = LANG === "pt" ? "pt-BR" : "en";
 // The dictionary is one small script that only a Portuguese visit downloads. It must be there before app.js runs
