@@ -15,6 +15,21 @@ https://:version.dominiko.pages.dev/*
 /data/*
   Cache-Control: no-cache, no-store, must-revalidate
 
+# Scripts and the stylesheet keep the default 4 hours otherwise, which let a phone pair an old app.js with new data after a deploy. no-cache = ask first (a 304 costs a few bytes).
+# The pages also get ?v=<hash> on them (make-embeds), so this covers what app.js loads later (editor.js, admin-panel.js)
+/app.js
+  Cache-Control: no-cache
+/editor.js
+  Cache-Control: no-cache
+/admin-panel.js
+  Cache-Control: no-cache
+/i18n.js
+  Cache-Control: no-cache
+/move.js
+  Cache-Control: no-cache
+/style.css
+  Cache-Control: no-cache
+
 # Browsers keep images for 7 days, so art replaced under the same name stays old for them. Not /assets/*: that also matches pages like /assets/memories
 /assets-web/*
   Cache-Control: public, max-age=604800

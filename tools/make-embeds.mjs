@@ -275,7 +275,11 @@ function clip(text) {
   return out;
 }
 // Menu links of pages still being built (data-draft) stay out of the published pages
-const template = read("index.html").replace(/^.*\sdata-draft[\s>].*\r?\n/gm, "");
+// Scripts and the stylesheet get ?v=<hash of the published file>: each deploy gives them new addresses, so a browser can never pair an old app.js
+// (kept by its cache) with new data or a new page. The hash comes from .deploy when the deploy already copied the file there (app.js is edited on the way)
+const stamp = file => createHash("sha1").update(readFileSync(existsSync(join(STAGE, file)) ? join(STAGE, file) : join(ROOT, file))).digest("hex").slice(0, 8);
+const versioned = page => page.replace(/(<script src="|<link rel="stylesheet" href=")([^"?:]+\.(?:js|css))"/g, (_, start, file) => `${start}${file}?v=${stamp(file)}"`);
+const template = versioned(read("index.html").replace(/^.*\sdata-draft[\s>].*\r?\n/gm, ""));
 function swap(html, pattern, value) {
   if (!pattern.test(html)) throw new Error(`tag não encontrada no index.html: ${pattern}`);
   return html.replace(pattern, () => value);
