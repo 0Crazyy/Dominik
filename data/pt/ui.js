@@ -191,7 +191,6 @@ Object.assign(I18N_PT, {
   "Names and skill values (Lv.18) follow the community CN Beta Translation doc.": "Os nomes e os valores das skills (Lv.18) seguem o documento da comunidade CN Beta Translation.",
   "Leap Skills shown at total level 18; values as in the screenshots.": "Leap Skills mostradas no nível total 18; valores como nas capturas.",
   "Source:": "Fonte:",
-  "Recommended build (beta)": "Build recomendada (beta)",
   "Unofficial ad-hoc translation from the Chinese (CN) test-server text. Names are NOT official.": "Tradução não oficial, feita às pressas a partir do texto em chinês (CN) do servidor de teste. Os nomes NÃO são oficiais.",
   /* beta notes (BETA_PREVIEW) */
   "Names and skill values (Lv.18) follow the community CN Beta Translation doc. The changes of each beta version are listed under the skills they touch.": "Os nomes e os valores das skills (Lv.18) seguem o documento da comunidade CN Beta Translation. As mudanças de cada versão da beta estão listadas embaixo das skills que elas afetam.",
@@ -472,6 +471,10 @@ Object.assign(I18N_PT, {
   "Previous art": "Arte anterior",
   "Next art": "Próxima arte",
   "Details": "Detalhes",
+  "Slots arranged to save upgrade resources.": "Posições feitas para economizar aprimoramento.",
+  "Beta build from the CN test server (unofficial translation). It may change after release.": "Build da beta do servidor de testes do CN (tradução não oficial). Pode mudar após o lançamento.",
+  "Weapon: Judgment of Atropos. C.U.B.: Tiamat.": "Arma: Judgment of Atropos. C.U.B.: Tiamat.",
+  "Weapon: Scarlet Star. C.U.B.: Tiamat.": "Arma: Scarlet Star. C.U.B.: Tiamat.",
   "View page": "Ver página",
 
   /* meta timeline */

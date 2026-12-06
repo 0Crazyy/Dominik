@@ -5244,13 +5244,6 @@ function markSkillRail() {
   document.querySelectorAll(".cx-sk-rail [data-jump]").forEach(b => b.classList.toggle("on", b.dataset.jump === on));
 }
 addEventListener("scroll", () => { if (!railFrame) railFrame = requestAnimationFrame(markSkillRail); }, { passive: true });
-// The weapon, memories and C.U.B. seen on the test server, as text: they have no art on the site yet
-function betaGear(ch) {
-  const gear = BETA_PREVIEW[ch.name]?.gear;
-  if (!gear) return "";
-  return `<h2 class="grp">${t("Recommended build (beta)")}</h2><div class="beta-gear">${gear.map(([kind, name, cn, text]) =>
-    `<section class="acard beta-item"><p class="kind">${esc(t(kind))}</p><h3>${esc(t(name))}${cn ? ` <small class="cn" lang="zh">${esc(cn)}</small>` : ""}</h3>${describe(t(text), "plain")}</section>`).join("")}</div>`;
-}
 function skillsPanel(ch) {
   if (skillsState !== "ready") return skillList(ch);
   const groups = skillGroups(ch);
@@ -5413,7 +5406,7 @@ function characterPage(ch) {
       <aside class="cx-side"><div class="slot">${pic(ch.portrait, `alt="${esc(ch.name)}"`)}</div>
         <div class="cx-attrs">${attr("Rank", rank)}${attr("Class", type)}${attr("Element", element)}${attr("Effect", effect)}</div>
         <div class="cx-gear">${gear}</div>${relatedFrames(ch)}</aside>
-      <div class="cx-main">${BETA_PREVIEW[ch.name]?.groups === "all" ? betaNote(ch) : ""}${buildsSection(ch)}<h2 class="grp">${t("Skills")}</h2>${comboSection(ch)}${skillsPanel(ch)}${damageSection(ch)}${betaGear(ch)}</div>
+      <div class="cx-main">${BETA_PREVIEW[ch.name]?.groups === "all" ? betaNote(ch) : ""}${buildsSection(ch)}<h2 class="grp">${t("Skills")}</h2>${comboSection(ch)}${skillsPanel(ch)}${damageSection(ch)}</div>
     </div>${charPicker(ch)}`;
 }
 
@@ -5433,6 +5426,8 @@ function loadBuilds() {
 const buildsHas = name => buildsState === "ready" && Boolean(BUILDS[name]);
 // The build each frame shows, kept while browsing
 const buildsPick = new Map();
+// "ATK order only": memories placed by the ATK rule alone, not kept in the slots of the frame's main build. Saved in the browser
+let buildsAtk = localStorage.getItem("dominik-build-atk") === "1";
 // Resonance of the top slot of a memory, with the icon the game gives it; the bottom slot raises the level of a skill
 const BUILD_TOP = { ATK: ["ATK +15", "Ressonancia - ALL ATK.png"], "Yellow Orb": ["Yellow Orb Level +1", "Ressonancia - Yellow Orb.png"],
   "Red Orb": ["Red Orb Level +1", "Ressonancia - Red Orb.png"], "Blue Orb": ["Blue Orb Level +1", "Ressonancia - Blue Orb.png"] };
@@ -5442,21 +5437,85 @@ const BUILD_BOTTOM = { "Class Skill": "Class", "Signature Move": "Signature", "C
 const buildChip = (frame, key) => BUILD_TOP[key]
   ? `<span class="bd-chip"><span class="bd-ico">${pic(`${RES}/${BUILD_TOP[key][1]}`)}</span>${esc(t(BUILD_TOP[key][0]))}</span>`
   : `<span class="bd-chip"><span class="bd-ico">${pic(skillIcon(frame, BUILD_BOTTOM[key]))}</span>${esc(t(key))} ${t("Level +1")}</span>`;
-// The six memory slots of a build, as in the game (01-03 above 04-06). The biggest set goes first, in slots 01, 02, 03 and 05, the next
-// in 04 and 06; what does not fit in six slots comes from Weapon Harmony. Slots 1 and 4 share an art, as 2 and 5, 3 and 6
+// The six memory slots of a build, as in the game (01-03 above 04-06). What does not fit in six slots comes from Weapon Harmony. Slots 1 and 4
+// share an art, as 2 and 5, 3 and 6. BUILD_SLOT_ORDER is the order for any other mix of sets:
+// the biggest set in slots 01, 02, 03 and 05, the next in 04 and 06
 const BUILD_SLOT_ORDER = [1, 2, 3, 5, 4, 6], BUILD_ART = ["1-4", "2-5", "3-6"];
-function buildPlacement(sets) {
+// A set with a 6-piece effect (Da Vinci) never takes the six slots of an Omniframe: Weapon Harmony gives its last two pieces.
+// The set that completes the 4-piece one (2 pieces) always goes in slots 2 and 5, the middle column; the 4 pieces in 1, 3, 4 and 6.
+// Three sets of 2 take one column each (1 and 4, 2 and 5, 3 and 6)
+function buildPlacement(sets, ref = null) {
   const slots = Array(7).fill(null), legend = [];
+  const ordered = [...sets].sort((a, b) => b[1] - a[1]);
+  // Three sets of 2: the column of slots 1 and 4 goes to the memory with the most ATK, the one that counts on the lower row. Where a build lists a
+  // set for Weapon Harmony (4 + 2 + 2), the order of the build stays
+  const atkOf = ([names]) => MEMORY_STATS[[].concat(names)[0]]?.[0] || 0;
+  if (ordered.every(set => set[1] === 2)) ordered.sort((a, b) => atkOf(b) - atkOf(a));
+  const extra = Math.max(0, ordered.reduce((n, [, pieces]) => n + pieces, 0) - 6);
+  const sixSet = extra && ordered[0][1] > 4 && MEMORY_EFFECTS[[].concat(ordered[0][0])[0]]?.length > 2 ? ordered[0] : null;
   let free = 0;
-  [...sets].sort((a, b) => b[1] - a[1]).forEach(([names, pieces]) => {
-    const here = Math.min(pieces, 6 - free);
-    for (let i = 0; i < here; i++) slots[BUILD_SLOT_ORDER[free++]] = [].concat(names);
+  const placed = ordered.map(set => {
+    const [names, pieces] = set, here = Math.min(set === sixSet ? pieces - extra : pieces, 6 - free);
+    free += here;
     legend.push({ names: [].concat(names), pieces, harmony: pieces - here });
+    return { names: [].concat(names), here };
   });
-  return { slots: slots.slice(1), legend };
+  const sizes = placed.map(p => p.here).filter(Boolean).join();
+  let spots = sizes === "2,2,2" ? [[1, 4], [2, 5], [3, 6]] : null, shared = false;
+  // Slots kept from the reference build: a memory that stays in the same slot in every build is not upgraded again. A layout that keeps
+  // more of them wins; on a tie the ATK rule decides. With no reference (or "ATK order only" on) the ATK rule decides alone
+  const kept = layout => ref ? placed.reduce((n, p, k) => n + (layout[k] || []).filter(slot => (ref.get(p.names[0]) || []).includes(slot)).length, 0) : 0;
+
+  if (sizes === "4,2") {
+    // The 4-piece set puts three memories in one row and the fourth in the middle of the other (slot 2 or 5); the set of 2 takes the two slots
+    // left in that other row. The memory with the most ATK goes to the lower row, where ATK counts: its set is the one with three
+    // there (slots 4, 5, 6 and 2) or, if the set of 2 has more ATK, the set of 2 takes the lower row (4 and 6) and the 4-piece set has 1, 2, 3 and 5.
+    // Equal ATK: the build that is not the main one follows the main build where it can, else the 4-piece set goes below
+    const [a, b] = placed, atkA = atkOf([a.names]), atkB = atkOf([b.names]), below = [[4, 5, 6, 2], [1, 3]], above = [[1, 2, 3, 5], [4, 6]];
+    const byAtk = atkA > atkB ? below : atkA < atkB ? above : kept(above) > kept(below) ? above : below;
+    spots = kept(above) > kept(below) ? above : kept(below) > kept(above) ? below : byAtk;
+  }
+  let fill = 0;
+  if (!spots) { spots = placed.map(p => Array.from({ length: p.here }, () => BUILD_SLOT_ORDER[fill++])); }
+  // Any slots at all may be chosen if that keeps more memories where the reference has them; the layouts above only break ties
+  if (ref && placed.some(p => ref.has(p.names[0]))) {
+    const base = spots, score = layout => 100 * kept(layout) + layout.reduce((n, l, k) => n + l.filter(slot => (base[k] || []).includes(slot)).length, 0);
+    let best = base, top = score(base);
+    const walk = (k, free, layout) => {
+      if (k === placed.length) { const v = score(layout); if (v > top) { top = v; best = layout; } return; }
+      const choose = (from, need, picked) => {
+        if (!need) return walk(k + 1, free.filter(x => !picked.includes(x)), [...layout, picked]);
+        for (let i = from; i <= free.length - need; i++) choose(i + 1, need - 1, [...picked, free[i]]);
+      };
+      choose(0, placed[k].here, []);
+    };
+    walk(0, [1, 2, 3, 4, 5, 6], []);
+    spots = best;
+  }
+  placed.forEach((p, i) => (spots[i] || []).forEach(slot => { slots[slot] = p.names; }));
+  // The note about sharing shows (and the line stays reserved, hidden, in the other builds so the memories never move) when a memory of this build sits where the main build has it
+  if (ref) shared = placed.some(p => p.here && (ref.get(p.names[0]) || []).join() === slots.map((s, k) => s === p.names ? k : 0).filter(Boolean).join());
+  return { slots: slots.slice(1), legend, shared };
 }
-function buildGrid(sets) {
-  const { slots, legend } = buildPlacement(sets);
+// Where each memory sits is decided once for the whole frame, build by build in the order the page shows them (the Energy builds first):
+// the first build follows the ATK rule, each next one keeps every memory it shares with the builds before in the slots they gave it,
+// so a memory is not upgraded again for each build. With "ATK order only" every build follows the ATK rule alone
+const buildPlans = new Map();
+function buildPlan(frame, build) {
+  const key = frame + (buildsAtk ? "|atk" : "");
+  if (!buildPlans.has(key)) {
+    const plan = new Map(), seen = new Map(), { builds } = BUILDS[frame];
+    for (const sc of buildScopes(frame).scopes) for (const { i } of sc.list) {
+      const placement = buildPlacement(builds[i].sets, buildsAtk || !seen.size ? null : seen);
+      plan.set(builds[i], placement);
+      const known = new Set(seen.keys());
+      placement.slots.forEach((names, k) => { if (names && !known.has(names[0])) seen.set(names[0], [...(seen.get(names[0]) || []), k + 1]); });
+    }
+    buildPlans.set(key, plan);
+  }
+  return buildPlans.get(key).get(build);
+}
+function buildGrid({ slots, legend, shared }) {
   const tile = (names, i) => {
     const name = names?.[0], art = name && MEM_INDEX.get(name)?.ext && memFile(name, BUILD_ART[i % 3]);
     return `<${name ? `a href="${memoryHref(name)}"` : "div"} class="bd-tile"${name ? tipAttr(names.join(" / ")) : ""}><i>${i + 1}</i>${art ? pic(art) : ""}</${name ? "a" : "div"}>`;
@@ -5464,48 +5523,86 @@ function buildGrid(sets) {
   // One chip per set, like the game's Set Skill tags ("Cottie | 4"); a set that Weapon Harmony helps to fill is red. Only the first of
   // a set's alternatives is named: the others go in buildAlternatives
   const chip = ({ names, pieces, harmony }) => `<span class="bd-pill${harmony ? " hm" : ""}"${harmony ? tipAttr(t("Weapon Harmony"), t("{n} pieces come from Weapon Harmony", { n: harmony })) : ""}><a href="${memoryHref(names[0])}">${esc(names[0])}</a><b>${pieces}</b></span>`;
-  return `<div class="bd-place"><div class="bd-grid">${slots.map(tile).join("")}</div><p class="bd-legend">${[...legend.filter(l => !l.harmony), ...legend.filter(l => l.harmony)].map(chip).join("")}</p></div>`;
+  return `<div class="bd-place"><div class="bd-grid">${slots.map(tile).join("")}</div><p class="bd-legend">${[...legend.filter(l => !l.harmony), ...legend.filter(l => l.harmony)].map(chip).join("")}</p><p class="bd-place-note${shared ? "" : " off"}"${shared ? "" : " aria-hidden=\"true\""}>${t("Slots arranged to save upgrade resources.")}</p></div>`;
 }
 // "Guinevere ×2 can also be Einsteina": the other memories a set may use
 const buildAlternatives = sets => sets.filter(([names]) => Array.isArray(names)).map(([names, pieces]) =>
   t("{name} ×{n} can also be {list}", { name: names[0], n: pieces, list: names.slice(1).join(` ${t("or")} `) })).join(" ");
+// A team line starts with the Energy or Effect it is about ("Plasma Beam team: ..."). An Effect line belongs to the builds of that Effect, an Energy line
+// to the builds with no Effect and to those of its Effects; a line with no such start belongs to every build
+const BUILD_FX_ENERGY = { Ignition: "Fire", Glaciation: "Ice", "Plasma Beam": "Lightning", Darkflow: "Dark", "Ultima Slash": "Physical" };
+function buildTeamNotes(b, team) {
+  return team.filter(line => {
+    const about = (line.match(/^(.{1,30}?) teams?:/) || [])[1];
+    if (!about) return true;
+    if (about === b.fx) return true;
+    return Object.values(BUILD_FX_ENERGY).includes(about) && (b.fx ? BUILD_FX_ENERGY[b.fx] === about : true);
+  });
+}
 function buildCard(frame, b, weapon, on, team = []) {
   const alts = buildAlternatives(b.sets);
-  const notes = [...team.map(n => t(n)), ...(weapon?.notes || []).map(n => t(n)), ...(b.note ? [t(b.note)] : []), ...(alts ? [alts] : [])];
+  // Details: only what belongs to this build. The team lines of the frame show on the builds they are about (buildTeamNotes); what is said of
+  // the weapon resonances sits under their list, the same in every build
+  const notes = [...buildTeamNotes(b, team).map(n => t(n)), ...(b.note ? [t(b.note)] : []), ...(alts ? [alts] : [])];
   const top = b.top.map(key => buildChip(frame, key)).join("<i>/</i>");
   const bottom = b.bottom.map(key => buildChip(frame, key)).join("<i>/</i>");
-  return `<article class="bd-build${on ? "" : " bd-off"}"${on ? "" : " aria-hidden=\"true\""}>${buildGrid(b.sets)}<div class="bd-info">
-    <dl class="bd-res"><div><dt>${t("Top resonance")}</dt><dd>${top}</dd></div><div><dt>${t("Bottom resonance")}</dt><dd>${bottom}</dd></div></dl>
+  return `<article class="bd-build${on ? "" : " bd-off"}"${on ? "" : " aria-hidden=\"true\""}>${buildGrid(buildPlan(frame, b))}<div class="bd-info">
+    ${top || bottom ? `<dl class="bd-res"><div><dt>${t("Top resonance")}</dt><dd>${top}</dd></div><div><dt>${t("Bottom resonance")}</dt><dd>${bottom}</dd></div></dl>` : ""}
     ${weapon ? buildWeapon(weapon) : ""}</div>${notes.length ? `<aside class="bd-notebox"><h3 class="bd-h">${t("Details")}</h3><ul class="bd-notes">${notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></aside>` : "<div></div>"}</article>`;
 }
-function buildWeapon({ min, list }) {
+function buildWeapon({ min, list, notes = [] }) {
   const row = ([name, , role]) => `<li><a class="slot" href="${resonanceHref(name)}">${pic(WEAPON_RES(name))}</a>
     <div><h4>${esc(name)}${role ? `<span class="bd-tag bd-role">${esc(t(role))}</span>` : ""}</h4></div></li>`;
   return `<div class="bd-wcol"><h3 class="bd-h">${t("Weapon Resonance")}</h3><p class="bd-intro">${t("In order of priority. Minimum recommended amount: {n}", { n: min })}</p>
-    <ol class="bd-wr">${list.map(row).join("")}</ol></div>`;
+    <ol class="bd-wr">${list.map(row).join("")}</ol>${notes.length ? `<ul class="bd-notes bd-wnotes">${notes.map(n => `<li>${esc(t(n))}</li>`).join("")}</ul>` : ""}</div>`;
 }
-// Every build is drawn in the same place and only the open one shows, so the box keeps the height of the tallest and nothing below moves
-// Builds with no Energy or Effect come first, as "General"; one button per group, then one per build of the open group
+// Every build is drawn in the same place and only the open one shows, so the box keeps the height of the tallest and nothing below moves.
+// The two button rows have a fixed height and never wrap (the second scrolls sideways), so switching Energy, Effect or build moves nothing.
+// Row 1 is the scope: Energy (builds with no Effect), then one button per Effect or Special Effect the frame has builds for.
+// Row 2 is the builds of that scope in one order for every frame: the ranks of the frame (SS, SS3, SSS, SSS+), then Main, then
+// alternates, then support and the rest
+const BUILD_RANKS = ["SS", "SS3", "SSS", "SSS+"];
+function buildTitle(n) {
+  const m = n.match(/(SSS+|SSS|SS)(d)?/);
+  if (!m) return { label: n, rank: -1 };
+  const rank = m[1] === "SS" && m[2] === "3" ? "SS3" : m[1];
+  const rest = n.split(" · ").filter(p => !p.includes(m[0]) && !/investment$/i.test(p));
+  return { label: [rank, ...rest].join(" · "), rank: BUILD_RANKS.indexOf(rank) };
+}
+const buildGroup = n => /^(main|general|dps|principal)/i.test(n) ? 1 : /altern|niche|secondary|specialized|harmony|experimental|uniframe/i.test(n) ? 2 : /support|sub-dps|tank|utility/i.test(n) ? 3 : 4;
+function buildScopes(name) {
+  const { builds } = BUILDS[name];
+  const info = builds.map((b, i) => ({ i, ...buildTitle(b.n), order: 0 }));
+  info.forEach(x => { x.order = x.rank >= 0 ? x.rank : 10 * buildGroup(builds[x.i].n); });
+  // One scope per Energy or Effect; the builds of a scope in display order (stable: the data's order breaks ties)
+  const scopes = [];
+  builds.forEach((b, i) => {
+    const fx = b.fx && !ENERGY.includes(b.fx) ? b.fx : "";
+    if (!scopes.some(sc => sc.fx === fx)) scopes.push({ fx, list: [] });
+    scopes.find(sc => sc.fx === fx).list.push(info[i]);
+  });
+  scopes.sort((x, y) => !y.fx - !x.fx);
+  scopes.forEach(sc => sc.list.sort((x, y) => x.order - y.order || x.i - y.i));
+  return { scopes };
+}
 function buildsPanel(name) {
   const { builds, weapon, notes = [], team = [], updated } = BUILDS[name];
-  const open = Math.min(buildsPick.get(name) ?? 0, builds.length - 1);
-  const groups = [];
-  builds.forEach((b, i) => {
-    const key = b.fx || "General";
-    (groups.find(g => g[0] === key) || (groups.push([key, []]), groups[groups.length - 1]))[1].push(i);
-  });
-  groups.sort((a, b) => (a[0] === "General" ? -1 : 0) - (b[0] === "General" ? -1 : 0));
-  const group = groups.find(g => g[1].includes(open));
-  // Energy and Effect buttons carry the icon the Teams filters use
-  const ICON_GROUP = ["Fire", "Ice", "Lightning", "Dark", "Physical", "Nihil"];
-  const button = (label, index, on, icon) => `<button class="bd-opt${on ? " on" : ""}" type="button" data-bd-pick="${index}">${icon ? `<span class="chip-icon">${filterIcon(ICON_GROUP.includes(label) ? "Element" : "Effect", label)}</span>` : ""}<span>${esc(t(label))}</span></button>`;
+  const element = CONSTRUCTS[name]?.[1], { scopes } = buildScopes(name);
+  const open = buildsPick.has(name) ? Math.min(buildsPick.get(name), builds.length - 1) : scopes[0].list[0].i;
+  const scope = scopes.find(sc => sc.list.some(x => x.i === open));
+  const scopeButton = sc => {
+    const kind = !sc.fx ? "Energy" : SPECIAL_EFFECT.includes(sc.fx) ? "Special Effect" : "Effect", value = sc.fx || element;
+    const icon = value && `<span class="chip-icon">${filterIcon(!sc.fx ? "Element" : "Effect", value)}</span>`;
+    return `<button class="bd-opt bd-scope${sc === scope ? " on" : ""}" type="button" data-bd-pick="${sc.list[0].i}">${icon || ""}<span class="bd-sc"><small>${esc(t(kind))}</small><b>${esc(t(value || "General"))}</b></span></button>`;
+  };
+  const tabs = scope.list.map(x => {
+    // Two builds of one scope can share a title ("Support"): the later ones are numbered
+    const same = scope.list.filter(y => y.label === x.label), nth = same.indexOf(x) + 1;
+    return `<button class="bd-opt${x.i === open ? " on" : ""}" type="button" data-bd-pick="${x.i}"><span>${esc(/^SS/.test(x.label) ? x.label : t(x.label))}${nth > 1 ? " " + nth : ""}</span></button>`;
+  }).join("");
+  const showScopes = scopes.length > 1, showTabs = scopes.some(sc => sc.list.length > 1);
   return `<h2 class="grp">${t("Recommended Builds")}</h2>${notes.length ? `<ul class="bd-notes">${notes.map(n => `<li>${esc(t(n))}</li>`).join("")}</ul>` : ""}
-    ${groups.length > 1 ? `<div class="bd-tabs bd-groups">${groups.map(([label, list]) => button(label, list[0], list === group[1], label !== "General")).join("")}</div>` : ""}
-    ${group[1].length > 1 ? `<div class="bd-tabs">${group[1].map(i => {
-      // Two builds of one group can share a name ("Support"): the later ones are numbered
-      const same = group[1].filter(j => builds[j].n === builds[i].n), nth = same.indexOf(i) + 1;
-      return button(nth > 1 ? `${t(builds[i].n)} ${nth}` : builds[i].n, i, i === open);
-    }).join("")}</div>` : ""}
+    ${`<div class="bd-bar">${showScopes ? `<div class="bd-scopes">${scopes.map(scopeButton).join("")}</div>` : ""}${showTabs ? `<div class="bd-tabs">${tabs}</div>` : ""}<button class="bd-opt bd-atk${buildsAtk ? " on" : ""}" type="button" data-bd-atk aria-pressed="${buildsAtk}"${tipAttr(t("ATK order only"), t("Place the memories by the ATK rule alone. Off: they keep the slots of the main build, so a memory is not upgraded again for each build"))}><span>${t("ATK order only")}</span></button></div>`}
     <div class="bd-stack">${builds.map((b, i) => buildCard(name, b, weapon, i === open, team)).join("")}</div>
     ${updated ? `<p class="bd-updated">${t("Last updated in {patch}", { patch: esc(updated) })}</p>` : ""}`;
 }
@@ -5518,6 +5615,13 @@ function buildsFill() {
   if (box) box.innerHTML = buildsHas(box.dataset.bdChar) ? buildsPanel(box.dataset.bdChar) : "";
 }
 $("#main").addEventListener("click", e => {
+  const atk = e.target.closest("[data-bd-atk]");
+  if (atk?.closest("#cxBuilds")) {
+    buildsAtk = !buildsAtk;
+    try { localStorage.setItem("dominik-build-atk", buildsAtk ? "1" : "0"); } catch { /* storage blocked: the choice lasts until the page closes */ }
+    buildsFill();
+    return;
+  }
   const button = e.target.closest("[data-bd-pick]"), box = button?.closest("#cxBuilds");
   if (!box) return;
   buildsPick.set(box.dataset.bdChar, +button.dataset.bdPick);

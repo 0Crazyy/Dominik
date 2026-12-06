@@ -2560,5 +2560,19 @@ const BUILDS = {
         ]
       ]
     }
+  },
+  // The CN beta doc calls the second memory Kuriko (库莉珂): it is the CN version of Cottie, same effects (the CN name in English is Adolf).
+  // The site uses Cottie.
+  // CN beta (test server): memories from the recommended build screen in the CN beta doc (see the note above). The doc gives no resonances, so
+  // these follow the general pattern of the Attacker frames (ATK on top, Signature Move at the bottom, the usual weapon resonance priority).
+  // When the Global release brings the official build, replace this entry.
+  "Chaos": {
+    updated: "CN beta",
+    notes: ["Beta build from the CN test server (unofficial translation). It may change after release."],
+    builds: [
+      { n: "SSS", sets: [["Chaos",4], ["Cottie",2]], top: ["ATK"], bottom: ["Signature Move"], note: "Weapon: Judgment of Atropos. C.U.B.: Tiamat." },
+      { n: "SS3", sets: [["Chaos",4], ["Cottie",2]], top: ["ATK"], bottom: ["Signature Move"], note: "Weapon: Scarlet Star. C.U.B.: Tiamat." }
+    ],
+    weapon: { min: 1, list: [["Dead Line Timing", "high"], ["Glorious Afterglow", "high"], ["Matrix Lightning", "medium"], ["Incandescence", "medium"]] }
   }
 };

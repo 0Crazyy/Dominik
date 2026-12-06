@@ -1356,7 +1356,7 @@ const CONSTRUCTS = {
 const PHYLOTREE = ["Liv: Limpidity", "Lucia: Inverse Crown", "Chaos"];
 
 // Skills from a CN test server, before Global has them. The construct page shows a warning above them: on every tab ("all")
-// or only on the listed skill tabs. cn: the Chinese name beside each unofficial English name. gear: [kind, name, Chinese name, text]
+// or only on the listed skill tabs. cn: the Chinese name beside each unofficial English name.
 // version: the beta version the texts follow. changes: what that version changed, by skill name, shown under the skill
 const BETA_PREVIEW = {
   "Chaos": {
@@ -1448,12 +1448,7 @@ const BETA_PREVIEW = {
       weapon: [["Judgment of Atropos", "阿特洛波斯之裁"], ["Scarlet Star", "绯迹星梭"], ["Celestial Ivory", ""]],
       memory: ["Chaos", "卡俄斯"],
       cub: ["Tiamat", "提安马特", "Tags: Pull, Damage. Recommended element: Nihil. Transformable."]
-    },
-    // The recommended build screen of the test server
-    gear: [
-      ["Recommended build · SSS", "Judgment of Atropos", "阿特洛波斯之裁", "Weapon: Judgment of Atropos.\nMemories: 4× Chaos (卡俄斯) and 2× Kuriko (库莉珂, a 6-star set).\nC.U.B.: Tiamat."],
-      ["Recommended build · SS3", "Scarlet Star", "绯迹星梭", "Weapon: Scarlet Star, the 5-star Chrono Spindle.\nMemories: 4× Chaos (卡俄斯) and 2× Kuriko (库莉珂).\nC.U.B.: Tiamat."]
-    ]
+    }
   },
   "Ishmael: Parhelion": {
     groups: ["Leap"],
