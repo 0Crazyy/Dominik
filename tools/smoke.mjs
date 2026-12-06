@@ -165,7 +165,7 @@ const FLOWS = {
     await page.click('#main a.empty-link[href="/editor"]');
     await page.waitForURL(/\/editor$/);
   },
-  // Logged out (no API here), the side menu offers "Sign in", which opens /account as the Sign in page; /admin says what it needs
+  // Logged out (no API here), the side menu offers "Sign in", which opens /account as the Sign in page; /admin looks like a page that does not exist
   "conta deslogada": async page => {
     await page.goto("/energy/ice");
     await page.waitForSelector('#accountBox a[data-signin][href="/account?back=%2Fenergy%2Fice"]', { state: "attached" });
@@ -180,8 +180,10 @@ const FLOWS = {
     // Another site in back= is ignored: the login comes back to /account
     await page.goto("/account?back=//example.com");
     await page.waitForSelector('#main .signin-option[href="/api/auth/login?back=%2Faccount"]');
+    // Not an admin (here, nobody is logged in): /admin looks like any address that leads nowhere, so the panel's existence is not given away
     await page.goto("/admin");
-    await page.waitForSelector('#main a[href="/account?back=%2Fadmin"]');
+    await page.waitForSelector("#main .lost-view");
+    if (!/Page not found/.test(await page.locator("#main").innerText())) throw new Error("/admin deslogado deveria parecer uma página inexistente");
     await page.goto("/privacy");
     if ((await page.locator("#main .privacy-page section").count()) < 8) throw new Error("a página de privacidade não mostrou as seções");
   },
@@ -693,7 +695,7 @@ const FLOWS = {
     if (await page.locator(draftLinks).count()) throw new Error("o menu publicado ainda tem links de modos em construção");
     for (const path of ["/modes/clash-reflection", "/one-time"]) {
       await page.goto(path);
-      await page.waitForSelector("#main .empty");
+      await page.waitForSelector("#main .lost-view");
       if (!/Page not found/.test(await page.locator("#main").innerText())) throw new Error(`${path} abre no site publicado`);
     }
     await page.goto("/");
@@ -753,6 +755,8 @@ const chosen = process.argv.slice(2).filter(arg => arg !== "--a11y" && arg !== "
   return arg === "home" ? "/" : `/${arg.replace(/^\/+/, "")}`;
 });
 const paths = chosen.length ? chosen : [...readFileSync(join(ROOT, "sitemap.xml"), "utf8").matchAll(/<loc>https?:\/\/[^/]+(\/[^<]*)<\/loc>/g)].map(m => m[1]);
+// SMOKE_FLOW=<part of a click test name> runs only the click tests that match (no pages), to debug one
+const ONLY_FLOW = process.env.SMOKE_FLOW || "";
 const started = Date.now();
 
 rmSync(SHOTS, { recursive: true, force: true });
@@ -765,8 +769,8 @@ const browser = await chromium.launch({ channel: process.env.SMOKE_BROWSER || "m
 try {
   const contexts = Object.fromEntries(await Promise.all(Object.keys(SIZES).map(async size => [size, await browser.newContext({ ...SIZES[size], ...LOCALE })])));
   const jobs = Object.keys(SIZES).flatMap(size => [
-    ...paths.map(path => () => checkPage(contexts[size], size, path, base, chosen.length > 0 || SHOT_PAGES.includes(path))),
-    ...(chosen.length || A11Y || PT ? [] : Object.keys(FLOWS).map(name => () => checkFlow(browser, size, name, base)))
+    ...(ONLY_FLOW ? [] : paths).map(path => () => checkPage(contexts[size], size, path, base, chosen.length > 0 || SHOT_PAGES.includes(path))),
+    ...(chosen.length || A11Y || PT ? [] : Object.keys(FLOWS).filter(name => !ONLY_FLOW || name.includes(ONLY_FLOW)).map(name => () => checkFlow(browser, size, name, base)))
   ]);
   const total = jobs.length;
   await pool(jobs);

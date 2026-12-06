@@ -711,6 +711,15 @@ function showSlide() {
   document.querySelectorAll("[data-slide]").forEach((b, i) => b.setAttribute("aria-current", i === active));
   // The page ends with the card on screen, not with the tallest of the three. 30 is the padding of .comp
   box.style.height = on ? `${cards[active].offsetHeight + 30}px` : "";
+  // Sliding: the notes and rotation of the card on screen go below the cards (the ones inside the cards are hidden by the stylesheet).
+  // Redrawn only when the card changes, so the Notes/Rotation tab someone picked stays
+  const panel = $("#slideNotes");
+  if (panel && panel.dataset.card !== String(active)) {
+    panel.dataset.card = String(active);
+    const source = on ? cards[active].querySelector(".notes, .desc") : null;
+    for (const name of ["--c1", "--c2", "--cp"]) panel.style.setProperty(name, box.style.getPropertyValue(name));
+    panel.innerHTML = source ? source.outerHTML : "";
+  }
 }
 const slideSizes = new ResizeObserver(showSlide);
 new MutationObserver(() => {
@@ -1181,7 +1190,8 @@ function compBody(sel) {
   const shownCards = pickedCards(sel);
   if (!shownCards) return "";
   shownTeam = { id: sel, title: [COMPS[sel].name, pickedVariant(sel)?.name].filter(Boolean).join(" · "), cards: shownCards };
-  return `<div class="comp-tools"><button class="tool" data-export>${t("Export image")}</button>${teamActions(pickedVariant(sel))}</div>` + pager(shownCards) + comp(sel, shownCards);
+  // The slider shows the notes and rotation of the card on screen in #slideNotes, below the cards (filled by showSlide)
+  return `<div class="comp-tools"><button class="tool" data-export>${t("Export image")}</button>${teamActions(pickedVariant(sel))}</div>` + pager(shownCards) + comp(sel, shownCards) + `<div class="slide-notes" id="slideNotes"></div>`;
 }
 // A path of pages, like a breadcrumb: [label, href] pairs, the label alone where there is no page to open
 // A div, not a nav: the side menu's "nav a" style would apply to its links
@@ -2430,12 +2440,12 @@ function calcRun() {
   const queued = Object.fromEntries(DAILY_PASSES.map(({ key }) => [key, 0]));
   return patches.map(patch => {
     const plan = { ...calc.plans[calcId(patch)] }, passDays = {}, passLeft = {}, extra = {}, level = levelOf(patch);
-    // In the patch running now, the first copy of a daily pass is the one bought on the day typed in: it was paid before today,
-    // so it costs nothing here and only its remaining days count. The other copies run after it
+    // In the patch running now, a daily pass bought on the day typed in was paid before today: it costs nothing here and only its remaining days
+    // count, even with no copy picked. When a copy is picked, the first one is that bought pass, and the other copies run after it
     if (patchTime(patch, today)) for (const { key, days } of DAILY_PASSES) {
-      if (!plan[key] || !/^\d{4}-\d{2}-\d{2}$/.test(calc.owned[key] || "")) continue;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(calc.owned[key] || "")) continue;
       queued[key] = boughtDaysLeft(calc.owned[key], days, today);
-      plan[key]--;
+      if (plan[key]) plan[key]--;
     }
     // A paid tier bought in a patch only pays the levels above the one reached by then
     if (level && !patch.collab) for (const { key, intel } of INTEL_PASSES) {
@@ -2671,7 +2681,8 @@ function carriedEvents(patch, patches) {
     .filter(event => event.end > p.end && event.end >= patch.start && !own.has(event.name.trim().toLowerCase()))
     .map(event => ({ ...event, carried: calcId(p) })));
 }
-// The menu behind the "Events List" button: the timed events of each patch, to tick the ones already done
+// The menu behind the "Events List" button: the timed events of each patch, to tick the ones already done. An event with no reward left in the count
+// (the sheet pays it all as permanent content) has nothing to take out, so it is not listed
 function eventsMenu(patches) {
   const gainChips = gains => CURRENCIES.filter(c => gains[c.key]).map(c => `<span class="calc-ev-gain" title="${esc(coinTip(c))}">${calcIcon(c.art)}${amount(gains[c.key])}</span>`).join("");
   // An event that already ended is out of the count by itself, so Done and Skip are locked on it
@@ -2681,7 +2692,7 @@ function eventsMenu(patches) {
     : `<button type="button" data-event="${esc(event.id)}" data-ev-set="${set}" title="${tip}" aria-pressed="${calc.doneEvents[event.id] === (set === "skip" ? "skip" : true)}">${label}</button>`;
   const row = event => `<div class="calc-ev${ended(event) ? " ended" : ""}${event.carried ? " carried" : ""}"><span>${esc(event.name)}<small>${t(ended(event) ? "Ended {date}" : "Ends {date}", { date: esc(event.end) })}${event.carried ? ` · ${t("from {patch}", { patch: esc(event.carried) })}` : ""}</small></span><span class="calc-ev-gains">${gainChips(event.gains)}</span><span class="calc-ev-state" role="group" aria-label="${esc(event.name)}">${toggle(event, "done", t("Done"), t("Already did it"))}${toggle(event, "skip", t("Skip"), t("Won't do it"))}</span></div>`;
   const group = (title, events) => events.length ? `<p class="calc-ev-group">${title}</p>${events.map(row).join("")}` : "";
-  const sections = patches.filter(p => !p.collab && !p.forecast).map(p => ({ patch: p, events: [...patchEvents(p), ...carriedEvents(p, patches)] })).filter(s => s.events.length);
+  const sections = patches.filter(p => !p.collab && !p.forecast).map(p => ({ patch: p, events: [...patchEvents(p), ...carriedEvents(p, patches)].filter(event => CURRENCIES.some(c => event.gains[c.key])) })).filter(s => s.events.length);
   return `<dialog class="calc-events" id="calcEvents" aria-label="${t("Events List")}">
     <div class="calc-ev-head"><h2>${t("Events List")}</h2><button class="tool" type="button" data-events-close aria-label="${t("Close")}">✕</button></div>
     <p class="calc-hint">${strong(t("Mark each timed event as **Done** or **Skip** (you won't do it). Either way its rewards are taken out of that patch, so they aren't counted twice. The list follows the spreadsheet, so new, changed and removed events show up after each update."))}</p>
