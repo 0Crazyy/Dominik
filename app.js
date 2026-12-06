@@ -3944,9 +3944,11 @@ $("#main").addEventListener("click", e => {
 $("#main").addEventListener("dragstart", e => { if (e.target.closest?.(".hero-art")) e.preventDefault(); });
 /* ---------- Team Builder: its code (editor.js) and catalog load only when the page opens ---------- */
 let editorState = "", editorLoad = null;
+// editor.js and admin-panel.js sit in the browser cache for hours (the zone sets a browser TTL): they borrow the ?v= of this file's own address, which changes every deploy
+const APP_VERSION = new URL(document.currentScript?.src || location.href).search;
 const loadScript = src => new Promise((done, fail) => {
   const script = document.createElement("script");
-  script.src = src;
+  script.src = src + APP_VERSION;
   script.onload = done;
   script.onerror = fail;
   document.head.append(script);
