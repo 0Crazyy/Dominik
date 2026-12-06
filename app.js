@@ -711,15 +711,6 @@ function showSlide() {
   document.querySelectorAll("[data-slide]").forEach((b, i) => b.setAttribute("aria-current", i === active));
   // The page ends with the card on screen, not with the tallest of the three. 30 is the padding of .comp
   box.style.height = on ? `${cards[active].offsetHeight + 30}px` : "";
-  // Sliding: the notes and rotation of the card on screen go below the cards (the ones inside the cards are hidden by the stylesheet).
-  // Redrawn only when the card changes, so the Notes/Rotation tab someone picked stays
-  const panel = $("#slideNotes");
-  if (panel && panel.dataset.card !== String(active)) {
-    panel.dataset.card = String(active);
-    const source = on ? cards[active].querySelector(".notes, .desc") : null;
-    for (const name of ["--c1", "--c2", "--cp"]) panel.style.setProperty(name, box.style.getPropertyValue(name));
-    panel.innerHTML = source ? source.outerHTML : "";
-  }
 }
 const slideSizes = new ResizeObserver(showSlide);
 new MutationObserver(() => {
@@ -1190,8 +1181,7 @@ function compBody(sel) {
   const shownCards = pickedCards(sel);
   if (!shownCards) return "";
   shownTeam = { id: sel, title: [COMPS[sel].name, pickedVariant(sel)?.name].filter(Boolean).join(" · "), cards: shownCards };
-  // The slider shows the notes and rotation of the card on screen in #slideNotes, below the cards (filled by showSlide)
-  return `<div class="comp-tools"><button class="tool" data-export>${t("Export image")}</button>${teamActions(pickedVariant(sel))}</div>` + pager(shownCards) + comp(sel, shownCards) + `<div class="slide-notes" id="slideNotes"></div>`;
+  return `<div class="comp-tools"><button class="tool" data-export>${t("Export image")}</button>${teamActions(pickedVariant(sel))}</div>` + pager(shownCards) + comp(sel, shownCards);
 }
 // A path of pages, like a breadcrumb: [label, href] pairs, the label alone where there is no page to open
 // A div, not a nav: the side menu's "nav a" style would apply to its links
@@ -2440,12 +2430,12 @@ function calcRun() {
   const queued = Object.fromEntries(DAILY_PASSES.map(({ key }) => [key, 0]));
   return patches.map(patch => {
     const plan = { ...calc.plans[calcId(patch)] }, passDays = {}, passLeft = {}, extra = {}, level = levelOf(patch);
-    // In the patch running now, a daily pass bought on the day typed in was paid before today: it costs nothing here and only its remaining days
-    // count, even with no copy picked. When a copy is picked, the first one is that bought pass, and the other copies run after it
+    // In the patch running now, the first copy of a daily pass is the one bought on the day typed in: it was paid before today,
+    // so it costs nothing here and only its remaining days count. The other copies run after it. With no copy picked (0), the date is ignored
     if (patchTime(patch, today)) for (const { key, days } of DAILY_PASSES) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(calc.owned[key] || "")) continue;
+      if (!plan[key] || !/^\d{4}-\d{2}-\d{2}$/.test(calc.owned[key] || "")) continue;
       queued[key] = boughtDaysLeft(calc.owned[key], days, today);
-      if (plan[key]) plan[key]--;
+      plan[key]--;
     }
     // A paid tier bought in a patch only pays the levels above the one reached by then
     if (level && !patch.collab) for (const { key, intel } of INTEL_PASSES) {
@@ -2541,7 +2531,7 @@ function patchCard(patch, today, picked) {
         : `<input type="checkbox" data-plan="${key}"${plan[key] ? " checked" : ""} aria-label="${esc(name)}">`;
     // A daily pass: the day the first copy was bought, asked only in the patch running now (it is the first copy of that card)
     const bought = time && DAILY_PASSES.some(p => p.key === key)
-      ? `<span class="calc-pass-own">${t("Already bought on")}<input type="date" data-own="${key}" max="${today}" value="${esc(calc.owned[key] || "")}" aria-label="${esc(t("{name}: day it was bought", { name }))}"></span>` : "";
+      ? `<span class="calc-pass-own">${t("Already bought on")}<input type="date" data-own="${key}" max="${today}" value="${esc(calc.owned[key] || "")}"${plan[key] ? "" : " disabled"} aria-label="${esc(t("{name}: day it was bought", { name }))}"></span>` : "";
     return `<label class="calc-pass${intel ? " intel" : ""}">${calcIcon(art)}<span class="calc-pass-tx"><b title="${esc(name)}">${esc(pass.short || name)} <small>${rc} RC${max > 1 ? t(" each") : ""}</small></b>${passLegend(pass)}</span>${control}${bought}</label>`;
   }).join("");
   const head = patch.collab
@@ -2835,6 +2825,9 @@ $("#main").addEventListener("input", e => {
   else if (plan) {
     const id = el.closest(".calc-patch").dataset.id;
     (calc.plans[id] ||= {})[plan] = el.type === "checkbox" ? Number(el.checked) : plan === "level" ? Math.min(whole(el.value), INTEL_TOP) : whole(el.value);
+    // A daily pass picked 0 times has no bought copy: its date box is locked until a copy is picked
+    const dateBox = el.closest(".calc-pass")?.querySelector("input[data-own]");
+    if (dateBox) dateBox.disabled = !calc.plans[id][plan];
   }
   else if (own && el.type === "date") {
     calc.owned[own] = el.value && el.value <= calcToday() ? el.value : "";
