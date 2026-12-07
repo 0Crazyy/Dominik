@@ -26,8 +26,8 @@ const { charId, coatingKey } = new Function(`${line("const slug = ")}\n${line("c
 // picture, in percent of it. A new picture needs its line (the run warns); without one it is only cut to fit.
 //   sprite: [middle of the torso from the left, height of the eyes, height of the waist]
 //   render: [middle of the torso from the left, top of the head, soles of the feet]
-// A render with no line is taken as a Huaxu capture (tools/capture-huaxu.mjs), which comes in already centred and trimmed:
-// [50, 0, 100]. Official art needs its line
+// Renders are Huaxu captures (tools/capture-huaxu.mjs), which come in centred and trimmed: [50, 0, 100], no line needed.
+// Only the ones where the character is off the middle of the picture have one (OFF_CENTRE in tools/import-art.py)
 const POINTS = {
   sprite: {
     "2b": [55, 22, 69], "9s": [50, 21, 69], "a2": [44, 21, 75], "adelyde-anabasis": [59, 21, 72],
@@ -54,11 +54,7 @@ const POINTS = {
     "watanabe-nightblade": [41, 23, 75], "yata-fulgor": [58, 24, 75]
   },
   render: {
-    "bianca-crepuscule": [70, 9, 100], "dante": [52, 5, 99], "discord-secator": [69, 6, 98], "hanying-solacetune": [45, 7, 99],
-    "jetavie-daybreak": [48, 9, 99], "liv-limpidity": [22, 9, 99], "lucia-pyroath": [61, 7, 99], "luna-oblivion": [46, 20, 98],
-    "nanami-startrail": [60, 5, 99], "qu-shukra": [75, 2, 99], "selena-pianissimo": [38, 2, 99], "teddy-decryptor": [67, 3, 99],
-    "vera-geiravor": [46, 6, 99], "vergil": [30, 10, 99], "wanshi-lucid-dreamer": [52, 1, 99], "watanabe-epitaph": [62, 1, 99],
-    "yata-fulgor": [50, 1, 99]
+    "lucia-pyroath": [57, 0, 100], "luna-oblivion": [41, 3, 100], "nanami-starfarer": [47, 0, 100]
   }
 };
 // The part of the picture each frame shows, in its pixels: { width, height, left, top }
@@ -67,7 +63,10 @@ const FRAMES = {
   // moves up (same zoom), so no cut edge floats in the box
   sprite: ([x, eyes, waist], w, h) => {
     const side = (waist - eyes) / 100 * h / .5;
-    return { width: side, height: side, left: x / 100 * w - side / 2, top: Math.min(eyes / 100 * h - .24 * side, h - side) };
+    // Sideways: a picture wider than the square covers it from side to side, even if the torso leaves the middle; a
+    // narrower one goes in the middle, so no side is left emptier than the other
+    const left = w >= side ? Math.max(0, Math.min(x / 100 * w - side / 2, w - side)) : (w - side) / 2;
+    return { width: side, height: side, left, top: Math.min(eyes / 100 * h - .24 * side, h - side) };
   },
   // Upright (3:4), head to feet over 90% of the height; weapons and effects past the sides are cut
   render: ([x, head, feet], w, h) => {

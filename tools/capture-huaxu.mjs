@@ -2,6 +2,10 @@
 // Captura os renders dos constructs no visualizador 3D do Huaxu (huaxu.app/eu/wiki/constructs/<nome>/model): a versão
 // final padrão, modo Menu, animação StandAct parada no tempo 0, com fundo transparente, pelo botão Screenshot do próprio site.
 //
+// Exceções em PARTS: peças do modelo desligadas no painel de peças (a Nanami: Starfarer sai sem o mecha). E em SERIES: o
+// corpo dela segue um relógio próprio, que o controle de tempo não para, então saem várias capturas com a animação tocando
+// (<frame>--s01.png em diante) e a quieta é escolhida olhando: de frente, braços para baixo, renomeada para <frame>.png.
+//
 // SÓ COM A VPN LIGADA: é a única exceção à regra de não acessar sites de fora pelo IP do usuário, combinada para esta
 // captura. O script confere a rota do Windows antes de cada modelo e para sem VPN. Ele não disfarça que é automação,
 // usa uma janela visível do Edge, vai um modelo por vez com pausas e para se o site recusar.
@@ -9,11 +13,14 @@
 // Uso:  node tools/capture-huaxu.mjs [quantos]        os próximos que faltam, dos mais novos para os mais antigos (padrão 5)
 //       node tools/capture-huaxu.mjs lotus dawn        só esses (o nome no endereço do Huaxu)
 //       node tools/capture-huaxu.mjs --faltam          só lista o que falta
-// Saída em drafts/huaxu-renders/<pasta do frame>.png (fora do git). Pula o que já está lá e os frames com arte oficial
-// (RENDERS no import-art.py). Depois: python tools/import-art.py huaxu drafts/huaxu-renders,
+//       node tools/capture-huaxu.mjs starfarer --animacoes        só lista as animações do modo Menu
+//       node tools/capture-huaxu.mjs starfarer --animacao=Nome    captura nessa animação (grava <frame>--Nome.png, para comparar)
+//       node tools/capture-huaxu.mjs starfarer --tempo=18.5       para a animação nesse segundo (grava <frame>--18.5.png)
+// Saída em drafts/huaxu-renders/<pasta do frame>.png (fora do git). Pula o que já está lá.
+// Depois: python tools/import-art.py huaxu drafts/huaxu-renders,
 // node tools/make-art.mjs e node tools/optimize-images.mjs.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
@@ -47,9 +54,17 @@ const SLUGS = {
   "liv-eclipse": "eclipse", "lucia-lotus": "lotus"
 };
 
-const official = new Set([...readFileSync(join(ROOT, "tools/import-art.py"), "utf8").matchAll(/"[^"]+\.png": "([^"]+)"/g)].map(m => m[1]));
-const file = frame => join(OUT, `${frame}.png`);
-const missing = Object.keys(SLUGS).filter(frame => !official.has(frame) && !existsSync(file(frame)));
+// Peças a desligar por frame (as outras ficam como o visualizador abre)
+const PARTS = { "nanami-starfarer": ["body", "hand", "leg"] };
+// Quanto descer a imagem (arrastando a câmera com o botão direito) quando a câmera inicial corta o personagem
+const PAN = { "nanami-starfarer": 400 };
+// Quantas capturas seguidas, com a animação tocando, uma a cada 2 s (o ciclo dela dura uns 26 s)
+const SERIES = { "nanami-starfarer": 14 };
+const at = process.argv.find(a => a.startsWith("--tempo="))?.slice(8);
+const wanted = process.argv.find(a => a.startsWith("--animacao="))?.slice(11);
+const LIST = process.argv.includes("--animacoes");
+const file = frame => join(OUT, `${frame}${wanted ? `--${wanted}` : ""}${at ? `--${at}` : ""}.png`);
+const missing = Object.keys(SLUGS).filter(frame => !existsSync(file(frame)));
 
 const args = process.argv.slice(2);
 if (args.includes("--faltam")) {
@@ -57,7 +72,7 @@ if (args.includes("--faltam")) {
   console.log(`${missing.length} frames sem captura.`);
   process.exit(0);
 }
-const named = args.filter(a => !/^\d+$/.test(a));
+const named = args.filter(a => !/^\d+$/.test(a) && !a.startsWith("--"));
 const unknown = named.filter(slug => !Object.values(SLUGS).includes(slug));
 if (unknown.length) {
   console.error(`ERRO  não conheço: ${unknown.join(", ")}`);
@@ -138,13 +153,36 @@ async function capture(page, frame) {
       }
     }
     await panel("Graphics");
+    if (PARTS[frame]) {
+      const opener = page.getByRole("button", { name: /^(model )?parts$|meshes/i }).first();
+      if (!await opener.count()) {
+        const names = await page.getByRole("button").evaluateAll(list => list.map(b => b.getAttribute("aria-label") || b.title || b.textContent.trim()));
+        throw new Error(`não achei o painel de peças; botões: ${names.join(" | ")}`);
+      }
+      await opener.click();
+      await pause(800);
+      for (const part of PARTS[frame]) {
+        const box = page.locator("label", { hasText: new RegExp(`^\\s*${part}\\s*$`) }).locator("input[type=checkbox]");
+        if (await box.isChecked()) await page.getByText(part, { exact: true }).click();
+        await pause(500);
+        if (await box.isChecked()) throw new Error(`não consegui desligar a peça ${part}`);
+      }
+      await opener.click();
+      await pause(500);
+    }
     await page.getByRole("button", { name: "Expand" }).click();
     await pause(1500);
     await settled();
 
     // A pose: a primeira animação StandAct do Menu. Sem ela, fica a que o visualizador abriu, e o aviso diz qual
     const animations = page.getByRole("combobox", { name: "Animation" });
-    const act = await animations.evaluate(s => [...s.options].find(o => /^StandAct/i.test(o.text.trim()))?.value);
+    const names = await animations.evaluate(s => [...s.options].map(o => o.text.trim()));
+    if (LIST) {
+      console.log(`${frame}: ${names.join(", ")}`);
+      return;
+    }
+    if (wanted && !names.includes(wanted)) throw new Error(`não tem a animação ${wanted}`);
+    const act = await animations.evaluate((s, name) => [...s.options].find(o => name ? o.text.trim() === name : /^StandAct/i.test(o.text.trim()))?.value, wanted);
     if (act !== undefined) {
       await animations.selectOption(act);
       await pause(1500);
@@ -159,22 +197,43 @@ async function capture(page, frame) {
       return a !== await time();
     };
     const freeze = async () => {
+      if (SERIES[frame]) return;
       if (await moving()) await page.getByRole("button", { name: "Pause", exact: true }).click();
-      await slider.fill("0");
+      await slider.fill(at || "0");
       await pause(2500);
-      if (await moving() || await time() !== 0) throw new Error("a animação não ficou parada no início");
+      if (await moving() || Math.abs(await time() - Number(at || 0)) > .05) throw new Error("a animação não ficou parada no tempo certo");
     };
     await freeze();
     await page.getByRole("button", { name: "Reset view" }).click();
     await pause(2500);
     await freeze();
+    if (PAN[frame]) {
+      await page.mouse.move(1050, 1100);
+      await page.mouse.down({ button: "right" });
+      await page.mouse.move(1050, 1100 + PAN[frame], { steps: 20 });
+      await page.mouse.up({ button: "right" });
+      await pause(1500);
+      await freeze();
+    }
     const animation = await animations.evaluate(s => s.options[s.selectedIndex].text.trim());
+    if (SERIES[frame]) {
+      const play = page.getByRole("button", { name: "Play", exact: true });
+      if (await play.count()) await play.click();
+      for (let i = 1; i <= SERIES[frame]; i++) {
+        const next = page.waitForEvent("download", { timeout: 60000 });
+        await page.getByRole("button", { name: "Screenshot" }).click();
+        await (await next).saveAs(join(OUT, `${frame}--s${String(i).padStart(2, "0")}.png`));
+        await pause(2000);
+      }
+      console.log(`AVISO  ${frame}: ${SERIES[frame]} capturas em série; escolha a quieta e renomeie para ${frame}.png`);
+      return;
+    }
     const download = page.waitForEvent("download", { timeout: 60000 });
     await page.getByRole("button", { name: "Screenshot" }).click();
     const part = `${file(frame)}.part`;
     await (await download).saveAs(part);
-    if (await time() !== 0) throw new Error("a animação andou durante a captura");
-    if (statSync(part).size < 100000) throw new Error("a imagem saiu quase vazia");
+    if (Math.abs(await time() - Number(at || 0)) > .05) throw new Error("a animação andou durante a captura");
+    if (statSync(part).size < (PARTS[frame] ? 40000 : 100000)) throw new Error("a imagem saiu quase vazia");
     renameSync(part, file(frame));
     console.log(`${act === undefined ? "AVISO " : "ok    "} ${frame}: "${model}", ${hasMenu ? "Menu" : "sem modo Menu, ficou o Fight"}, ${animation}${act === undefined ? " (não tem StandAct)" : ""}`);
   } finally {

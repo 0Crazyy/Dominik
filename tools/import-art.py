@@ -1,12 +1,12 @@
 """Importa artes de personagens para assets/characters/<frame>/art/, em webp e sem a margem vazia.
 
 Uso:
-  python tools/import-art.py renders "<pasta Full Render Promo>"
   python tools/import-art.py sprites "<pasta rolestory do Huaxu, baixada à mão>"
-  python tools/import-art.py huaxu drafts/huaxu-renders     (capturas do tools/capture-huaxu.mjs, nos frames sem arte oficial)
+  python tools/import-art.py huaxu drafts/huaxu-renders     (capturas do tools/capture-huaxu.mjs: os renders)
   python tools/import-art.py um <arquivo> <pasta do frame> <nome>
 
-Renders ficam cortados rente ao personagem; sprites inteiros (o enquadramento é do site).
+Renders ficam cortados rente ao personagem; sprites inteiros (o enquadramento é do site). Arquivos de comparação
+(<frame>--<animação>.png) são ignorados.
 
 O nome é "sprite", "render", "render-2" etc., ou "coating-<chave>" (a chave que o tools/make-art.mjs --chaves lista).
 Depois, rode: node tools/make-art.mjs  e  node tools/optimize-images.mjs
@@ -21,25 +21,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAX_SIDE = 1400
 # As capturas do Huaxu guardam mais detalhe, que aparece ao clicar na imagem
 MAX_CAPTURE = 2400
-# Os renders são cortados rente ao personagem: a sombra do chão é translúcida e não conta (pode sair cortada)
-SHADOW = 200
-# Parte da altura, de cima para baixo, em que não há sombra
-UPPER = 0.72
-
-# Arquivo da pasta Full Render Promo -> pasta do frame (cada arte foi conferida olhando a imagem). As splash arts da
-# pasta (personagem sobre um cenário) ficam de fora: não são renders
-RENDERS = {
-    "Bianca Crepuscule.png": "bianca-crepuscule", "Dante.png": "dante", "Discord Secator.png": "discord-secator",
-    "Hanying Solacetune.png": "hanying-solacetune",
-    "Jetavia.png": "jetavie-daybreak", "Liv Limpidity.png": "liv-limpidity",
-    "Luna Oblivion.png": "luna-oblivion", "Nanami Startrail.png": "nanami-startrail",
-    "Pyroath.png": "lucia-pyroath", "Qu Shukra.png": "qu-shukra",
-    "Teddy.png": "teddy-decryptor", "Vera  Geiravor.png": "vera-geiravor",
-    "Wanshi Lucid Dreamer.png": "wanshi-lucid-dreamer", "Watanabe.png": "watanabe-epitaph", "Yata.png": "yata-fulgor",
-    "character (1).png": "selena-pianissimo", "character.png": "vergil",
-}
-
-
+# Capturas em que o personagem não está no meio da tela: cortadas rente, e o enquadramento vem de POINTS no make-art
+OFF_CENTRE = {"lucia-pyroath", "luna-oblivion", "nanami-starfarer"}
+# Capturas com uma peça solta do modelo longe, abaixo dos pés: sai tudo o que vem depois do primeiro vão vazio
+LOOSE_BELOW = {"lucia-pyroath"}
 # Sprite de história: pasta do frame -> arquivo da pasta rolestory (sem o prefixo imgi_N_). Um só por frame, no estado
 # normal (sem outras expressões, poses ou roupas), de preferência sem o personagem cortado nas laterais. Os códigos
 # saem do arquivo de sprites do Huaxu (huaxu.app/na/wiki/cast/static) e do campo "image" de
@@ -136,14 +121,14 @@ SPRITES = {
 }
 
 
-def render_box(alpha):
-    """Rente ao personagem: o sólido inteiro, mais o que é translúcido (halos, cabelo, efeitos) na parte de cima.
-    Embaixo, onde fica a sombra do chão, só o sólido conta"""
-    mask = lambda level: alpha.point(lambda a: 255 if a > level else 0)
-    solid = mask(SHADOW).getbbox()
-    top = mask(8).getbbox()[1]
-    upper = mask(8).crop((0, 0, alpha.width, top + int((solid[3] - top) * UPPER))).getbbox()
-    return (min(solid[0], upper[0]), top, max(solid[2], upper[2]), solid[3])
+def tight_box(alpha, frame):
+    """Rente ao que se vê. Em LOOSE_BELOW, para na primeira linha vazia: o que está abaixo dela é a peça solta"""
+    solid = alpha.point(lambda a: 255 if a > 8 else 0)
+    box = solid.getbbox()
+    if frame in LOOSE_BELOW:
+        end = next((y for y in range(box[1], box[3]) if not solid.crop((0, y, solid.width, y + 1)).getbbox()), box[3])
+        box = solid.crop((0, 0, solid.width, end)).getbbox()
+    return box
 
 
 def centred_box(alpha):
@@ -154,16 +139,16 @@ def centred_box(alpha):
     return (middle - half, box[1], middle + half, box[3])
 
 
-def save(source, frame, name, render=False):
+def save(source, frame, name, capture=False):
     folder = os.path.join(ROOT, "assets", "characters", frame)
     if not os.path.isdir(folder):
         sys.exit(f"ERRO  não existe a pasta do frame: {folder}")
     image = Image.open(source).convert("RGBA")
     # Quase invisível conta como vazio: algumas artes têm um véu de alfa 1 ou 2 em volta
     alpha = image.getchannel("A")
-    box = centred_box(alpha) if render == "huaxu" else render_box(alpha) if render else alpha.point(lambda a: 255 if a > 8 else 0).getbbox()
+    box = centred_box(alpha) if capture and frame not in OFF_CENTRE else tight_box(alpha, frame)
     image = image.crop(box)
-    limit = MAX_CAPTURE if render == "huaxu" else MAX_SIDE
+    limit = MAX_CAPTURE if capture else MAX_SIDE
     image.thumbnail((limit, limit), Image.LANCZOS)
     os.makedirs(os.path.join(folder, "art"), exist_ok=True)
     out = os.path.join(folder, "art", name + ".webp")
@@ -172,14 +157,7 @@ def save(source, frame, name, render=False):
 
 
 def main(args):
-    if len(args) == 2 and args[0] == "renders":
-        missing = [f for f in RENDERS if not os.path.isfile(os.path.join(args[1], f))]
-        for file, frame in RENDERS.items():
-            if file not in missing:
-                save(os.path.join(args[1], file), frame, "render", True)
-        for file in missing:
-            print("AVISO  não achei", file)
-    elif len(args) == 2 and args[0] == "sprites":
+    if len(args) == 2 and args[0] == "sprites":
         files = {re.sub(r"^imgi_\d+_", "", f).rsplit(".", 1)[0].lower(): os.path.join(args[1], f) for f in os.listdir(args[1])}
         for frame, code in SPRITES.items():
             if code in files:
@@ -189,8 +167,8 @@ def main(args):
     elif len(args) == 2 and args[0] == "huaxu":
         for file in sorted(os.listdir(args[1])):
             frame, kind = os.path.splitext(file)
-            if kind.lower() == ".png" and frame not in RENDERS.values():
-                save(os.path.join(args[1], file), frame, "render", "huaxu")
+            if kind.lower() == ".png" and "--" not in frame:
+                save(os.path.join(args[1], file), frame, "render", True)
     elif len(args) == 4 and args[0] == "um":
         save(*args[1:])
     else:

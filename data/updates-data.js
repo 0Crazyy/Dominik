@@ -5,6 +5,61 @@
 // so make each title say what changed.
 const UPDATES = [
   {
+    id: "builds-art-profiles",
+    date: "2026-12-07",
+    type: "Update",
+    title: "Builds and art on construct pages, profiles, Update Notes, new mode guides and Portuguese",
+    summary: "Construct pages get recommended builds and an art box with full body renders, accounts get profiles and notifications, Phantom Pain Cage and Norman Revival Plan have their own guides, patch notes have their own page, and the site now speaks Portuguese. It also moved to dominiko.app.",
+    body: `## Construct pages: art
+- The portrait became an **art box** with tabs: **Sprite** (story art), **Portrait** (profile icons) and **Render** (full body).
+- Every frame but Chaos has a sprite and a render, framed the same way. Click a picture to see it up close.
+- The renders are screenshots of the 3D viewer on [Huaxu](https://huaxu.app), so most of them show no weapon.
+
+## Construct pages: recommended builds
+- A new **Builds** tab beside the skills: memory sets, Weapon Harmony, memory resonances and the weapon resonances in order of priority, with their minimum amounts.
+- Each build is named by its goal, its rank or both, and the signature build opens first.
+- **ATK priority** reorders the memories to show their ATK order.
+
+## Profiles and notifications
+- Every account has a **public profile**: an icon from the game, a short description and your constructs with their ranks. You can hide the constructs.
+- A **notification** tells you when someone comments on one of your teams.
+- The bottom of the side menu was reorganized around your account.
+
+## Game modes
+- New guides for **Phantom Pain Cage** (bosses, score and rewards) and **Norman Revival Plan**.
+
+## Update Notes
+- A new **Update Notes** page, for Global and CN: **Full notes** has the complete notes of the patches, and **Summary** sums up each patch with its new frames, Leaps and coatings, and a timeline of milestones.
+- The old Updates page is now called **News**.
+
+## Teams
+- **Team Effects**: the Team Builder and team pages add up the buffs of the whole team under the cards.
+- Team lists show the patch of each team, the Black Cards it takes in the worst case and its weapon resonances. Frames sold for Trade Vouchers get a note with their voucher cost.
+- Team tags: up to **3**, from 2 to 12 characters. Older teams keep theirs until the next edit. The authors' tags are listed in alphabetical order.
+- You can now **dislike** a team. The number of dislikes is not shown on the site.
+- **Disruption** moved to Special Effects. Old links still work.
+- On phones, the Team Builder shows each card's notes and rotation right below the cards.
+
+## Planner and home
+- The home page has a **patch card**: the current and next patch, the resets, what they pay and the new frames.
+- Pick your **Warzone rank** to count its Trade Vouchers.
+- **Daily Log-in** follows the game's 28-day calendar: type the last day you claimed.
+- **Basic Weapon R&D Tickets** are counted.
+- One-time permanent content (such as Story) no longer inflates the income of a patch.
+- Collab banners follow their own rules, and the Final balance is easier to read.
+
+## Portuguese
+- The **EN | PT** button in the menu switches the site to Portuguese (Brazil). Game terms such as classes, Energy and Orbs stay in English.
+
+## CN Beta
+- Chaos and Ishmael: Parhelion's Leap Skills follow beta **V3.0**, with what changed marked in the text and noted under each skill.
+
+## Also
+- The site moved to **[dominiko.app](https://dominiko.app)**. The old address sends you there with the data saved in your browser.
+- Spelling fixes in several skill texts.
+- On touch screens, buttons act on the first tap.`
+  },
+  {
     id: "team-pages-and-modes",
     date: "2026-11-30",
     type: "Update",

@@ -1,6 +1,103 @@
 /* Portuguese (pt-BR) of the News posts (data/updates-data.js), keyed by the English text of each field: type, title, summary and body.
    Loads with the News page, after data/updates-data.js (see loadUpdates in app.js). A post with no entry shows in English. */
 Object.assign(I18N_PT, {
+  "Builds and art on construct pages, profiles, Update Notes, new mode guides and Portuguese": "Builds e artes nas páginas dos constructs, perfis, Update Notes, novos guias de modos e português",
+  "Construct pages get recommended builds and an art box with full body renders, accounts get profiles and notifications, Phantom Pain Cage and Norman Revival Plan have their own guides, patch notes have their own page, and the site now speaks Portuguese. It also moved to dominiko.app.": "As páginas dos constructs ganham builds recomendadas e uma caixa de artes com renders de corpo inteiro, as contas ganham perfis e notificações, Phantom Pain Cage e Norman Revival Plan têm guias próprios, as notas dos patches têm uma página só delas, e o site agora fala português. Ele também mudou para dominiko.app.",
+  [`## Construct pages: art
+- The portrait became an **art box** with tabs: **Sprite** (story art), **Portrait** (profile icons) and **Render** (full body).
+- Every frame but Chaos has a sprite and a render, framed the same way. Click a picture to see it up close.
+- The renders are screenshots of the 3D viewer on [Huaxu](https://huaxu.app), so most of them show no weapon.
+
+## Construct pages: recommended builds
+- A new **Builds** tab beside the skills: memory sets, Weapon Harmony, memory resonances and the weapon resonances in order of priority, with their minimum amounts.
+- Each build is named by its goal, its rank or both, and the signature build opens first.
+- **ATK priority** reorders the memories to show their ATK order.
+
+## Profiles and notifications
+- Every account has a **public profile**: an icon from the game, a short description and your constructs with their ranks. You can hide the constructs.
+- A **notification** tells you when someone comments on one of your teams.
+- The bottom of the side menu was reorganized around your account.
+
+## Game modes
+- New guides for **Phantom Pain Cage** (bosses, score and rewards) and **Norman Revival Plan**.
+
+## Update Notes
+- A new **Update Notes** page, for Global and CN: **Full notes** has the complete notes of the patches, and **Summary** sums up each patch with its new frames, Leaps and coatings, and a timeline of milestones.
+- The old Updates page is now called **News**.
+
+## Teams
+- **Team Effects**: the Team Builder and team pages add up the buffs of the whole team under the cards.
+- Team lists show the patch of each team, the Black Cards it takes in the worst case and its weapon resonances. Frames sold for Trade Vouchers get a note with their voucher cost.
+- Team tags: up to **3**, from 2 to 12 characters. Older teams keep theirs until the next edit. The authors' tags are listed in alphabetical order.
+- You can now **dislike** a team. The number of dislikes is not shown on the site.
+- **Disruption** moved to Special Effects. Old links still work.
+- On phones, the Team Builder shows each card's notes and rotation right below the cards.
+
+## Planner and home
+- The home page has a **patch card**: the current and next patch, the resets, what they pay and the new frames.
+- Pick your **Warzone rank** to count its Trade Vouchers.
+- **Daily Log-in** follows the game's 28-day calendar: type the last day you claimed.
+- **Basic Weapon R&D Tickets** are counted.
+- One-time permanent content (such as Story) no longer inflates the income of a patch.
+- Collab banners follow their own rules, and the Final balance is easier to read.
+
+## Portuguese
+- The **EN | PT** button in the menu switches the site to Portuguese (Brazil). Game terms such as classes, Energy and Orbs stay in English.
+
+## CN Beta
+- Chaos and Ishmael: Parhelion's Leap Skills follow beta **V3.0**, with what changed marked in the text and noted under each skill.
+
+## Also
+- The site moved to **[dominiko.app](https://dominiko.app)**. The old address sends you there with the data saved in your browser.
+- Spelling fixes in several skill texts.
+- On touch screens, buttons act on the first tap.`]: `## Páginas dos constructs: artes
+- O retrato virou uma **caixa de artes** com abas: **Sprite** (arte da história), **Portrait** (ícones de perfil) e **Render** (corpo inteiro).
+- Todos os frames, menos o Chaos, têm sprite e render, com o mesmo enquadramento. Clique em uma imagem para ver de perto.
+- Os renders são capturas do visualizador 3D do [Huaxu](https://huaxu.app), por isso a maioria aparece sem arma.
+
+## Páginas dos constructs: builds recomendadas
+- Nova aba **Builds** ao lado das habilidades: conjuntos de memória, Weapon Harmony, ressonâncias de memória e as ressonâncias de arma por ordem de prioridade, com as quantidades mínimas.
+- Cada build leva o nome do objetivo, do rank ou dos dois, e a build de assinatura abre primeiro.
+- **ATK priority** reordena as memórias para mostrar a ordem de ATK.
+
+## Perfis e notificações
+- Toda conta tem um **perfil público**: um ícone do jogo, uma descrição curta e seus constructs com os ranks. Você pode esconder os constructs.
+- Uma **notificação** avisa quando alguém comenta em um dos seus times.
+- A parte de baixo do menu lateral foi reorganizada em torno da sua conta.
+
+## Modos de jogo
+- Novos guias de **Phantom Pain Cage** (chefes, pontuação e recompensas) e **Norman Revival Plan**.
+
+## Update Notes
+- Nova página **Update Notes**, para Global e CN: **Full notes** traz as notas completas dos patches, e **Summary** resume cada patch, com frames novos, Leaps e coatings, e uma linha do tempo dos marcos.
+- A antiga página Updates agora se chama **News**.
+
+## Times
+- **Team Effects**: o Team Builder e as páginas dos times somam os buffs do time inteiro embaixo das cartas.
+- As listas mostram o patch de cada time, as Black Cards que ele pede no pior caso e as ressonâncias de arma. Frames vendidos por Trade Vouchers ganham uma nota com o custo em vouchers.
+- Tags de time: até **3**, de 2 a 12 caracteres. Times antigos mantêm as suas até a próxima edição. As tags dos autores aparecem em ordem alfabética.
+- Agora dá para dar **dislike** em um time. A quantidade de dislikes não aparece no site.
+- **Disruption** passou para Special Effects. Links antigos continuam funcionando.
+- No celular, o Team Builder mostra as notas e a rotação de cada carta logo abaixo das cartas.
+
+## Planner e página inicial
+- A página inicial tem um **card do patch**: o patch atual e o próximo, os resets, o que eles pagam e os frames novos.
+- Escolha seu **rank de Warzone** para contar os Trade Vouchers dele.
+- O **Daily Log-in** segue o calendário de 28 dias do jogo: digite o último dia que você resgatou.
+- **Basic Weapon R&D Tickets** entram na conta.
+- Conteúdo permanente de uma vez só (como a Story) não infla mais a renda de um patch.
+- Banners de collab seguem as regras próprias, e o saldo final ficou mais fácil de ler.
+
+## Português
+- O botão **EN | PT** do menu troca o site para português (Brasil). Termos do jogo como classes, Energy e Orbs continuam em inglês.
+
+## Beta do CN
+- Chaos e as Leap Skills da Ishmael: Parhelion seguem a beta **V3.0**, com o que mudou marcado no texto e anotado embaixo de cada habilidade.
+
+## E mais
+- O site mudou para **[dominiko.app](https://dominiko.app)**. O endereço antigo leva você para lá com os dados salvos no navegador.
+- Correções de grafia em vários textos de habilidades.
+- Em telas de toque, os botões agem no primeiro toque.`,
   "Welcome": "Boas-vindas",
   "Welcome to Dominik: what the site is and everything that is already here": "Boas-vindas ao Dominik: o que é o site e tudo o que já tem aqui",
   "The idea behind the site, who made it and how, how it started, and a look at everything added since.": "A ideia por trás do site, quem fez e como, como começou, e um panorama de tudo o que foi adicionado desde então.",
