@@ -35,5 +35,6 @@ export async function teamPage({ request, params, env, next }) {
   // Without it the card keeps the picture of the team's page
   const pictures = await env.ASSETS.fetch(new URL("/embed/characters.json", url)).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   const image = pictures[teamFocus(team)];
-  return pageWithMeta({ file }, { path, title: team.name?.trim() || "Untitled team", summary, image, back: ["All teams on this page", base] });
+  const search = `Punishing: Gray Raven team by ${row.author || "a Dominik user"}${members ? `: ${members}` : ""}.`;
+  return pageWithMeta({ file }, { path, title: team.name?.trim() || "Untitled team", summary, search, image, back: ["All teams on this page", base] });
 }

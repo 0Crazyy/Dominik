@@ -250,8 +250,8 @@ Object.assign(I18N_PT, {
   /* credits */
   "Support on Ko-fi": "Apoie no Ko-fi",
   "YouTube channel": "Canal no YouTube",
-  "Found a wrong build, or have a question or suggestion? Send me a message. The people behind the data and art are credited below.":
-    "Achou uma build errada, ou tem uma dúvida ou sugestão? Me mande uma mensagem. As pessoas por trás dos dados e da arte estão creditadas abaixo.",
+  "Questions, suggestions and corrections are welcome. Data and art sources are credited below.":
+    "Dúvidas, sugestões e correções são bem-vindas. As fontes dos dados e da arte estão creditadas abaixo.",
   "Support me on Ko-fi": "Me apoie no Ko-fi",
   "Dominik is an independent, unofficial project and is not affiliated with Kuro Games. Punishing: Gray Raven and its characters and art belong to their respective owners.":
     "Dominik é um projeto de fã não oficial e não tem ligação com a Kuro Games. Punishing: Gray Raven, seus personagens e sua arte pertencem aos respectivos donos.",
@@ -473,6 +473,7 @@ Object.assign(I18N_PT, {
   "Recommended Builds": "Builds recomendadas",
   "New characters": "Personagens novos",
   "Portrait": "Retrato",
+  "Mostly used at SSS-Rank or higher, but it works at every rank too. It deals a little less damage, a difference you will hardly notice if you don't focus on the meta. This is Limpidity's signature build, for those who like to use her signature memories.": "Mais usada no SSS ou acima, mas funciona em todos os ranks também. Causa um pouco menos de dano, uma diferença quase imperceptível para quem não foca tanto no meta. É a build de assinatura da Limpidity, para quem gosta de usar as memórias de assinatura dela.",
   "Enlarge image": "Ampliar imagem",
   "Art, close up": "Arte de perto",
   "ATK priority": "Prioridade de ATK",

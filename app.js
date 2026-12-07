@@ -1912,7 +1912,7 @@ const MADE_WITH = [
   { name: "Cloudflare", info: "Hosts the site and runs the Team Builder's submissions and short links.", art: "assets/credits/made-with/cloudflare.png" },
   { name: "Node.js", info: "Runs the development tools: checks, image optimisation and data updates.", art: "assets/credits/made-with/nodejs.png" }
 ];
-const creditsPage = () => `<div class="credits-page"><h1>${t("Credits")}</h1><p class="sub">${t("Found a wrong build, or have a question or suggestion? Send me a message. The people behind the data and art are credited below.")}</p>
+const creditsPage = () => `<div class="credits-page"><h1>${t("Credits")}</h1><p class="sub">${t("Questions, suggestions and corrections are welcome. Data and art sources are credited below.")}</p>
   <div class="contact">
     <section class="contact-card">
       <p class="contact-label">Discord</p>
@@ -5945,8 +5945,9 @@ function buildWeapon({ min, list }) {
 // Every build is drawn in the same place and only the open one shows, so the box keeps the height of the tallest and nothing below moves.
 // The build buttons of every scope share one place the same way, and wrap into more lines: nothing scrolls sideways.
 // Row 1 is the scope: Energy (builds with no Effect), then one button per Effect or Special Effect the frame has builds for.
-// Row 2 is the builds of that scope: the signature build (main: true) first, then the ranks of the frame (SS, SS3, SSS, SSS+),
-// then the rest in the order of the data
+// Row 2 is the builds of that scope, by the rank they ask for: the signature build (main: true) first, then the ones for any
+// rank, then from the lowest rank up (SS and "or lower", SS3, SSS, SSS+), and last the ones for one use only (PPC, Uniframe).
+// Ties keep the order of the data
 const BUILD_RANKS = ["SS", "SS3", "SSS", "SSS+"];
 // What a build button says: the rank the name asks for ("SS3", "SSS0 or higher"), in the color of its icon, and the goal of the build
 function buildTitle(n) {
@@ -5958,7 +5959,8 @@ function buildTitle(n) {
 function buildScopes(name) {
   const { builds } = BUILDS[name];
   const info = builds.map((b, i) => ({ i, ...buildTitle(b.n), order: 0 }));
-  info.forEach(x => { x.order = builds[x.i].main ? -1 : x.rank >= 0 ? x.rank : BUILD_RANKS.length; });
+  // "SS3 or lower" is good from SS on
+  info.forEach(x => { x.order = builds[x.i].main ? -2 : x.rank >= 0 ? (x.mark === "≤" ? 0 : x.rank) : /^(PPC|Uniframe)/.test(x.goal) ? BUILD_RANKS.length : -1; });
   // One scope per Energy or Effect; the builds of a scope in display order (stable: the data's order breaks ties)
   const scopes = [];
   builds.forEach((b, i) => {
@@ -6987,7 +6989,7 @@ function route(patch = false) {
   if (kind === "editor" && editorState === "ready") edPaint();
   if (kind === "calculator") { showCalc(); centerStop(false); syncRail(); }
   const heading = kind && $("h1", main)?.textContent;
-  document.title = heading ? `${heading} - Dominik` : SITE_TITLE;
+  document.title = heading ? `${heading} | Dominik PGR` : SITE_TITLE;
   markNav();
   if (syncWaiting.has(kind) && SYNC[kind]) {
     syncWaiting.delete(kind);

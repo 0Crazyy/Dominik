@@ -9,17 +9,19 @@ export const SITE = "https://dominiko.app";
 const html = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const clip = (s, max) => s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;
 export const moved = (url, path) => Response.redirect(new URL(path, url).href, 301);
-// file: the response of the page to copy. summary: lines of text. back: [text, path] of a link under them
+// file: the response of the page to copy. summary: lines of text. card: a shorter text for the link preview (summary when none).
+// search: the sentence of search results (summary when none)
+// back: [text, path] of a link under them
 // image: the full address of the card's picture, or none to keep the one of the copied page
-export function pageWithMeta({ file }, { path, title, summary, image, back }) {
-  const card = clip(summary, 300);
+export function pageWithMeta({ file }, { path, title, summary, card = summary, search = summary, image, back }) {
+  const description = clip(search, 300);
   const set = value => ({ element: el => el.setAttribute("content", value) });
   const response = new HTMLRewriter()
-    .on("title", { element: el => el.setInnerContent(`${title} - Dominik`) })
+    .on("title", { element: el => el.setInnerContent(`${title} | Dominik PGR`) })
     .on('link[rel="canonical"]', { element: el => el.setAttribute("href", `${SITE}${path}`) })
-    .on('meta[name="description"]', set(card.replace(/\n/g, " / ")))
+    .on('meta[name="description"]', set(description.replace(/\n/g, " / ")))
     .on('meta[property="og:title"]', set(title))
-    .on('meta[property="og:description"]', set(card))
+    .on('meta[property="og:description"]', set(clip(card, 300)))
     .on('meta[property="og:url"]', set(`${SITE}${path}`))
     .on('meta[property="og:image"]', image ? set(image) : {})
     .on('meta[property="og:image:alt"]', set(title))

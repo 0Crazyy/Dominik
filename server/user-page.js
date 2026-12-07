@@ -20,7 +20,9 @@ export async function userPage({ request, params, env }) {
   // A name changed since the link was made: on to the address of today
   if (url.pathname !== path) return moved(url, path);
   const count = `${user.teams} team${user.teams === 1 ? "" : "s"}`;
+  const likes = user.likes && `${user.likes} like${user.likes === 1 ? "" : "s"}`;
   const summary = [user.teams ? `${count} by ${user.name} on Dominik, Punishing: Gray Raven builds` : `${user.name} on Dominik, Punishing: Gray Raven builds`,
-    user.likes && `${user.likes} like${user.likes === 1 ? "" : "s"}`].filter(Boolean).join("\n");
-  return pageWithMeta({ file: await file() }, { path, title: `${user.name}'s profile`, summary });
+    likes].filter(Boolean).join("\n");
+  const card = [user.teams && count, likes].filter(Boolean).join(" · ") || "Dominik profile";
+  return pageWithMeta({ file: await file() }, { path, title: `${user.name}'s profile`, summary, card });
 }

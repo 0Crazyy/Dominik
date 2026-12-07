@@ -5,8 +5,8 @@
 // have was added, and a note that was new was added to the build it belongs to. On 2026-12-06 the character pages of the Bilibili wiki
 // were also crossed for text-visible Memory Builds and Memory Resonance alternatives. The central "意识组合推荐" page is a query form,
 // so it was not used as a source. Nothing here is the site's own opinion: when the sources change, update the entry.
-// Two signature builds (main: true) have no such source: Kamui: Aeternion's is the setup of the owner's own account, and
-// Helentine: Lacrimosa's is a deduction, said so in its note.
+// Three signature builds (main: true) have no such source: Kamui: Aeternion's is the setup of the owner's own account,
+// Liv: Limpidity's Natasha + Cottie one was written by the owner, and Helentine: Lacrimosa's is a deduction, said so in its note.
 //
 // BUILDS[frame] = {
 //   updated: patch of the source's last update,
@@ -343,7 +343,7 @@ const BUILDS = {
       { n: "SS0", fx: "Raydiance", sets: [["Jeanne",4], ["Cottie",2], ["Darwin",2]], top: ["ATK"], bottom: ["Signature Move"] },
       { n: "SS3 or higher", fx: "Raydiance", sets: [["Jeanne",4], ["Darwin",2], ["Wilde",2]], top: ["ATK"], bottom: ["Signature Move"], note: "Used in Raydiance Warzone and Phantom Pain Cage." },
       { n: "DPS · SSS0 or higher", sets: [["Jeanne",4], ["Cottie",4]], top: ["ATK"], bottom: ["Signature Move"], note: "A 4 to 5 Ult rotation. For Crepuscule at SSS0 or higher, or Arete at SS3 or lower with an SS3 Crepuscule. 5 Ults need Dead Line Timing; with Anabasis and Arete you only use 4. Recommended for high ranks only." },
-      { n: "DPS · SS3 or lower", sets: [["Jeanne",4], ["Bathlon",4]], top: ["ATK"], bottom: ["Signature Move"], note: "Without Weapon Harmony keep 2-set Bathlon. Hypertune set. Crepuscule deals far less damage with her Signature Move when below SSS-Rank, so Cottie is unnecessary since there is not a need to cast it as quickly as possible. 4-set Bathlon provides greater sustained damage than 2-set Cottie and 2-set Darwin. Used in: Main Dark DPS build, Usable at SS3-Rank and below." },
+      { n: "DPS · SS3 or lower", main: true, sets: [["Jeanne",4], ["Bathlon",4]], top: ["ATK"], bottom: ["Signature Move"], note: "Without Weapon Harmony keep 2-set Bathlon. Hypertune set. Crepuscule deals far less damage with her Signature Move when below SSS-Rank, so Cottie is unnecessary since there is not a need to cast it as quickly as possible. 4-set Bathlon provides greater sustained damage than 2-set Cottie and 2-set Darwin. Used in: Main Dark DPS build, Usable at SS3-Rank and below." },
       { n: "PPC", sets: [["Bathlon",4], ["Cottie",2], ["Darwin",2]], top: ["ATK"], bottom: ["Signature Move"], note: "Recommended for Pain Cage usage only. Used in: Pain Cage." },
       { n: "DPS", sets: [["Bathlon",4], ["Cottie",4]], top: ["ATK"], bottom: ["Signature Move"] },
       { n: "Support · SS3 or lower", sets: [["Da Vinci",4], ["Cottie",2], ["Einsteina",2]], top: ["ATK"], bottom: ["QTE Skill", "Signature Move"], note: "For Crepuscule at SS0, or Arete at SSS0 or higher with Crepuscule at SS3 or lower. QTE Skill from SS3, Signature Move at SS0." }
@@ -515,10 +515,11 @@ const BUILDS = {
   "Liv: Limpidity": {
     updated: "Steering By Light",
     builds: [
+      { n: "SSS0 or higher", main: true, sets: [["Natasha",4], ["Cottie",4]], top: ["ATK"], bottom: ["Signature Move"], note: "Mostly used at SSS-Rank or higher, but it works at every rank too. It deals a little less damage, a difference you will hardly notice if you don't focus on the meta. This is Limpidity's signature build, for those who like to use her signature memories." },
       { n: "SS3 or lower", sets: [["Heisen",4], ["Cottie",4]], top: ["ATK"], bottom: ["Core Passive"], note: "Used in Lightning Warzone. For Liv when she is not SSS or SSS+. Used in Light PPC." },
       { n: "SS3 or lower", fx: "Darkflow", sets: [["Poincare",4], ["Cottie",4]], top: ["ATK"], bottom: ["Core Passive"], note: "Used in Darkflow Warzone." },
       { n: "SSS0 or higher", sets: [["Heisen",4], ["Cottie",4]], top: ["ATK"], bottom: ["Signature Move"] },
-      { n: "SSS0 or higher", main: true, fx: "Darkflow", sets: [["Natasha",4], ["Cottie",2], ["Poincare",2]], top: ["ATK"], bottom: ["Signature Move"] },
+      { n: "SSS0 or higher", fx: "Darkflow", sets: [["Natasha",4], ["Cottie",2], ["Poincare",2]], top: ["ATK"], bottom: ["Signature Move"] },
       { n: "SSS0 or higher", fx: "Darkflow", sets: [["Poincare",4], ["Cottie",4]], top: ["ATK"], bottom: ["Signature Move"], note: "An alternative to the Natasha build." },
       { n: "PPC", sets: [["Heisen",4], ["Frederick",4]], top: ["ATK"], bottom: ["Core Passive", "Signature Move"], note: "Switch Core Passive Resonance to Signature Move if Limpidity is SSS-Rank or higher. Without Weapon Harmony use 2-set Cottie. Hypertune set. 4-set Frederick enables large single cycle burst damage which synergizes with Limpidity's moveset as she both triggers Matrix and gains enough Signature Energy for her Signature Move by holding Dodge. If a single Signature Move cycle does not do enough damage, use 4-set Cottie instead of Frederick, assuming you have the Signal Orbs. Bottom resonance: Light of Awakening / Cosmic Rebirth: Core Passive +1 / Signature Move Level +1. Used in: Quick Phantom Pain Cage clears, Usable at all Ranks." },
       { n: "DPS", fx: "Darkflow", sets: [["Bathlon",4], ["Cottie",2], ["Poincare",2]],top: ["ATK"], bottom: ["Core Passive", "Signature Move"], note: "Switch Core Passive Resonance to Signature Move if Limpidity is SSS-Rank or higher. Without Weapon Harmony keep 2-set Cottie. Hypertune set. 2-set Cottie enables multiple Signature Move cycles each rotation. 4-set Poincare provides greater single cycle damage output, making it useful for Phantom Pain Cage. Bottom resonance: Light of Awakening / Cosmic Rebirth: Core Passive +1 / Signature Move Level +1. Used in: Main Darkflow DPS build, Usable at all Ranks with Geiravor as Support and Epitaph as Tank." }
@@ -2285,7 +2286,7 @@ const BUILDS = {
   "Lamia: Lost Lullaby": {
     builds: [
       { n: "DPS", sets: [["Cottie",4], ["Klenova",4]], top: ["ATK"], bottom: ["Signature Move"] },
-      { n: "DPS", sets: [["Derketo",4], ["Cottie",4]], top: ["ATK"], bottom: ["Signature Move"], note: "Without Weapon Harmony keep 2-set Cottie. Hypertune Set. Cottie allows for smoother cycles, reducing the total number of 3-pings required per use of her Signature Move. Top resonance: ATK: ATK +15 x6. Bottom resonance: Elegy of Atlantis: Signature Move Level +1 x6. Used in: General-purpose DPS build." },
+      { n: "DPS", main: true, sets: [["Derketo",4], ["Cottie",4]], top: ["ATK"], bottom: ["Signature Move"], note: "Without Weapon Harmony keep 2-set Cottie. Hypertune Set. Cottie allows for smoother cycles, reducing the total number of 3-pings required per use of her Signature Move. Top resonance: ATK: ATK +15 x6. Bottom resonance: Elegy of Atlantis: Signature Move Level +1 x6. Used in: General-purpose DPS build." },
       { n: "PPC · SS3 or higher", sets: [["Derketo",4], ["Bathlon",4]], top: ["ATK"], bottom: ["Signature Move"], note: "This build will only see use starting from Polaris Bond. Not recommended without Weapon Harmony. This build sacrifices the ability to quickly complete multiple Signature Moves in favor of higher single-cycle DPS output. Top resonance: ATK: ATK +15 x6. Bottom resonance: Elegy of Atlantis: Signature Move Level +1 x6. Used in: Speed clear Phantom Pain Cage build, Usable at SS3-Rank or higher." }
     ],
     weapon: {

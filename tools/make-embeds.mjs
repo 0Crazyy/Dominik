@@ -63,10 +63,18 @@ const pages = new Map();
 // The color marks of tools/fetch-colors.mjs ([r]...[/r], [b]...[/b]) never reach a link preview
 // canonical: the address search engines should list when two addresses show the same page. links: [text, path] pairs written
 // under the description, so crawlers that don't run app.js still reach the pages it links to
-const add = (path, title, description, picture = DEFAULT_IMAGE, { canonical = path, links = [] } = {}) =>
-  pages.set(path, { title, description: description.replace(/\[\/?[rb]\]/g, ""), picture, canonical, links });
+// description: the text of the page. card: the link preview, only what matters at a glance (the whole description when
+// none is given). search: the one sentence of search results, which names the game (the description when none is given)
+const unmark = text => text.replace(/\[\/?[rb]\]/g, "");
+const add = (path, title, description, picture = DEFAULT_IMAGE, { canonical = path, links = [], card = description, search = "" } = {}) =>
+  pages.set(path, { title, description: unmark(description), card: unmark(card), search: unmark(search), picture, canonical, links });
+// After the title of every page but the home, in search results and the browser tab (app.js and server/page-meta.js write the same)
+const SUFFIX = " | Dominik PGR";
 const GAME = "Punishing: Gray Raven";
 const releaseOf = name => CONSTRUCTS[name]?.[0] ?? 0;
+// The frames with a Builds tab, which their search sentence mentions
+const { BUILDS } = vm.runInNewContext(`${read("data/builds-data.js")}\n;({ BUILDS })`);
+const article = word => /^[AEFHILMNORSX](-|$)|^[AEIOU]/.test(word) ? "an" : "a";
 const constructLinks = names => names.map(name => [name, `constructs/${constructId(name)}`]);
 const teamListOf = effect => Object.keys(TEAM_LISTS).find(kind => kind !== "energy" && TEAM_LISTS[kind].items.includes(effect));
 // "Signature - Lotus Flurry" is listed under Signature already
@@ -88,7 +96,8 @@ for (const [kind, { items, label }] of Object.entries(TEAM_LISTS)) for (const it
     add(path, `${item} Teams`, [`${GAME} teams for ${what}, made by players`,
       "Lineups with memories, weapons, resonances and C.U.B.s",
       sRank.length && `S-Rank: ${some(sRank, 8)}`].filter(Boolean).join("\n"),
-      image(`assets/${kind === "energy" ? "energy-type" : "effects"}/${item}.png`), { links: constructLinks(frames) });
+      image(`assets/${kind === "energy" ? "energy-type" : "effects"}/${item}.png`), { links: constructLinks(frames), card: "Teams made by players",
+      search: `${GAME} ${item} teams made by players, with memories, weapons, resonances and C.U.B.s.` });
     continue;
   }
   // The page lists every build; the newest composition comes first
@@ -107,7 +116,8 @@ for (const [kind, { items, label }] of Object.entries(TEAM_LISTS)) for (const it
 const builtByName = new Map(characters.map(ch => [ch.name, ch]));
 const constructRoster = Object.keys(CONSTRUCTS).map(name => builtByName.get(name) || ({ name, portrait: constructPortrait(name), builds: [] }));
 const newestConstructs = [...constructRoster].sort((a, b) => releaseOf(b.name) - releaseOf(a.name));
-add("constructs", "Constructs", `${plural(constructRoster.length, "construct")} of ${GAME}, filtered by Energy, class, rank and Effect\nNewest: ${newestConstructs.slice(0, 3).map(c => c.name).join(" · ")}`, portrait(newestConstructs[0]), { links: constructLinks(newestConstructs.map(c => c.name)) });
+add("constructs", "Constructs", `${plural(constructRoster.length, "construct")} of ${GAME}, filtered by Energy, class, rank and Effect\nNewest: ${newestConstructs.slice(0, 3).map(c => c.name).join(" · ")}`, portrait(newestConstructs[0]), { links: constructLinks(newestConstructs.map(c => c.name)), card: `${plural(constructRoster.length, "construct")}\nNewest: ${newestConstructs[0].name}`,
+  search: `All ${constructRoster.length} constructs of ${GAME}, by Energy, class, rank and Effect.` });
 for (const ch of constructRoster) {
   const [, element, type, rank, effect] = CONSTRUCTS[ch.name];
   // As frameWeapon in app.js: its own row, or one listed for it in FIVE_STAR_WEAPON_OWNERS, the 6-star one first
@@ -125,27 +135,33 @@ for (const ch of constructRoster) {
   const links = [[`${ch.name} skills`, `assets/skill/${charId(ch.name)}`], weapon && [weapon[1], `assets/weapon/${linkId(weapon[1])}`],
     cub && [`${cub.name} C.U.B.`, `assets/cub/${linkId(cub.name)}`], [`${element} teams`, `energy/${slug(element)}`],
     effect && teamListOf(effect) && [`${effect} teams`, `${teamListOf(effect)}/${slug(effect)}`]].filter(Boolean);
-  add(home, ch.name, description, portrait(ch), { links });
+  const has = ["Skills", weapon && "weapon", BUILDS[ch.name] && "builds"].filter(Boolean);
+  const search = `${has.length > 1 ? `${has.slice(0, -1).join(", ")} and ${has.at(-1)}` : has[0]} for ${ch.name}, ${article(rank)} ${rank}-Rank ${[element, type].filter(Boolean).join(" ")} in ${GAME}.`;
+  add(home, ch.name, description, portrait(ch), { links, search });
   // Older addresses of the same page
-  add(`character/${charId(ch.name)}`, ch.name, description, portrait(ch), { canonical: home, links });
-  add(`character/${constructId(ch.name)}`, ch.name, description, portrait(ch), { canonical: home, links });
+  add(`character/${charId(ch.name)}`, ch.name, description, portrait(ch), { canonical: home, links, search });
+  add(`character/${constructId(ch.name)}`, ch.name, description, portrait(ch), { canonical: home, links, search });
   // The active skills and the core passive, one per line ("Red Orb: Thundering Rush"); passives by rank and Leap skills only as a count
   const main = skills.filter(([kind]) => !/Rank|Leap|Leader|Class|Awakening/.test(kind)).map(([kind, name]) => `▸ ${kind}: ${skillName(name)}`);
   const extra = skills.length - main.length;
-  add(`assets/skill/${charId(ch.name)}`, `${ch.name} Skills`, skills.length ? [`${element} · ${GAME}`, ...main, extra && `+ ${plural(extra, "more passive")}`].filter(Boolean).join("\n") : `Skills of ${ch.name} in ${GAME}.`, portrait(ch), { links: [[ch.name, home]] });
+  add(`assets/skill/${charId(ch.name)}`, `${ch.name} Skills`, skills.length ? [`${element} · ${GAME}`, ...main, extra && `+ ${plural(extra, "more passive")}`].filter(Boolean).join("\n") : `Skills of ${ch.name} in ${GAME}.`, portrait(ch), { links: [[ch.name, home]], card: [`${rank}-Rank`, type, element, effect].filter(Boolean).join(" · "),
+    search: `Every skill of ${ch.name} in ${GAME}, with its full description.` });
 }
 
 /* ---------- assets ---------- */
 // The list pages of Assets and their tabs. The newest items are the ones with the highest release number
-function listPages(base, title, tabs, summary, release, nameOf, artOf) {
+function listPages(base, single, title, tabs, count, summary, release, nameOf, artOf) {
   for (const [tab, items] of tabs) {
     const sorted = [...items].sort((a, b) => release(b) - release(a));
     const newest = sorted.slice(0, 3).map(nameOf).join(" · ");
+    const card = [count(items.length), sorted.length && `Newest: ${nameOf(sorted[0])}`].filter(Boolean).join("\n");
     const art = sorted.map(artOf).find(Boolean);
-    const page = [tab === "All" ? title : `${tab} ${title}`, `${summary(items.length)}${newest ? `\nNewest: ${newest}` : ""}`, art ? image(art) : DEFAULT_IMAGE];
-    if (tab === "All") add(`assets/${base}`, ...page);
+    const page = [tab === "All" ? title : `${tab} ${title}`, `${count(items.length)}, ${summary}${newest ? `\nNewest: ${newest}` : ""}`, art ? image(art) : DEFAULT_IMAGE];
+    const links = sorted.map(item => [nameOf(item), `assets/${single}/${linkId(nameOf(item))}`]);
+    const search = `${GAME} ${tab === "All" ? "" : `${tab} `}${title}: ${count(items.length)}, ${summary}.`;
+    if (tab === "All") add(`assets/${base}`, ...page, { card, links, search });
     // The All tab shows the same list as the page without a tab
-    add(`assets/${base}/${slug(tab)}`, ...page, { canonical: tab === "All" ? `assets/${base}` : `assets/${base}/${slug(tab)}` });
+    add(`assets/${base}/${slug(tab)}`, ...page, { card, links, search, canonical: tab === "All" ? `assets/${base}` : `assets/${base}/${slug(tab)}` });
   }
 }
 
@@ -161,11 +177,12 @@ for (const frame of Object.keys(CONSTRUCTS)) {
 const signatureOwner = Object.fromEntries(Object.entries(SIGNATURE_MEMORY).map(([frame, memory]) => [memory, frame]));
 const memoryPatch = name => MEMORY_PATCH[name] || framePatch(signatureOwner[name]);
 const memoryRelease = ([name]) => (patchRelease[memoryPatch(name)] ?? -1) * 1e5 + (MEMORY_RELEASE[name] ?? 0);
-listPages("memories", "Memories", [["All", memories], ...Object.entries(MEMORY_TABS)], count => `${plural(count, "memory set")}, sortable by ATK, DEF, CRIT and HP, each with its set bonuses`, memoryRelease, ([name]) => name, memoryArt);
+listPages("memories", "memory", "Memories", [["All", memories], ...Object.entries(MEMORY_TABS)], count => plural(count, "memory set"), "sortable by ATK, DEF, CRIT and HP, each with its set bonuses", memoryRelease, ([name]) => name, memoryArt);
 for (const set of memories) {
   const [name, boost] = set, [ATK, DEF, CRIT, HP] = MEMORY_STATS[name];
   const bonuses = MEMORY_EFFECTS[name].map((text, i) => `▸ ${(i + 1) * 2}-piece: ${text}`).join("\n");
-  add(`assets/memory/${linkId(name)}`, `${name} Memory`, `${boost}\nATK ${ATK ?? "?"} · DEF ${DEF ?? "?"} · CRIT ${CRIT ?? "?"} · HP ${HP ?? "?"}\n${bonuses}`, memoryArt(set) ? image(memoryArt(set)) : DEFAULT_IMAGE);
+  add(`assets/memory/${linkId(name)}`, `${name} Memory`, `${boost}\nATK ${ATK ?? "?"} · DEF ${DEF ?? "?"} · CRIT ${CRIT ?? "?"} · HP ${HP ?? "?"}\n${bonuses}`, memoryArt(set) ? image(memoryArt(set)) : DEFAULT_IMAGE, { card: `${boost}\n${bonuses}`,
+    search: `Set bonuses and stats of the ${name} memory in ${GAME}.` });
 }
 
 // As weaponRows in app.js: a weapon goes in its frame's element tab (its row's owner, or the one FIVE_STAR_WEAPON_OWNERS lists);
@@ -177,53 +194,60 @@ const weaponTabs = [["All", WEAPONS], ...ENERGY.map(e => {
   return [e, WEAPONS.filter(w => weaponOwnerOf(w) ? CONSTRUCTS[weaponOwnerOf(w)]?.[1] === e : types.has(w[2]))];
 })];
 // In one release the rarer weapon comes first, as on the page
-listPages("weapons", "Weapons", weaponTabs, count => `${plural(count, "weapon")}, sortable by ATK and CRIT, each with its effect`,
+listPages("weapons", "weapon", "Weapons", weaponTabs, count => plural(count, "weapon"), "sortable by ATK and CRIT, each with its effect",
   w => releaseOf(weaponOwnerOf(w) || WEAPON_RELEASE_FRAME[w[1]]) + (w[5] || Number(w[3].match(/\/(\d)stars\//)?.[1]) || 6) / 10, ([, name]) => name, weaponArt);
 for (const weapon of WEAPONS) {
   const [owner, name, type, file = "", effect, rank] = weapon, [ATK, CRIT] = WEAPON_STATS[name];
   // Signature weapons are 6 stars unless their art sits in another stars folder
   const stars = rank || Number(file.match(/\/(\d)stars\//)?.[1]) || 6, user = owner || FIVE_STAR_WEAPON_OWNERS[name];
-  add(`assets/weapon/${linkId(name)}`, name, [`${[`${stars}★ ${type || "Weapon"}`, user && `Signature weapon of ${user}`].filter(Boolean).join(" · ")}`,
-    `ATK ${ATK ?? "?"} · CRIT ${CRIT ?? "?"}`, effect && `▸ ${effect}`].filter(Boolean).join("\n"), weaponArt(weapon) ? image(weaponArt(weapon)) : DEFAULT_IMAGE);
+  const head = [`${stars}★ ${type || "Weapon"}`, user && `Signature weapon of ${user}`].filter(Boolean).join(" · ");
+  const bonus = effect && `▸ ${effect}`;
+  add(`assets/weapon/${linkId(name)}`, name, [head, `ATK ${ATK ?? "?"} · CRIT ${CRIT ?? "?"}`, bonus].filter(Boolean).join("\n"),
+    weaponArt(weapon) ? image(weaponArt(weapon)) : DEFAULT_IMAGE, { card: [head, bonus].filter(Boolean).join("\n"),
+    search: `Stats and effect of ${name}, a ${stars}★ ${type || "weapon"} in ${GAME}.` });
 }
 
 const resonances = Object.entries(RESONANCE_EFFECTS);
-add("assets/resonances", "Weapon Resonance", `${plural(resonances.length, "weapon resonance")} and what each one does\n▸ ${resonances.map(([name]) => name).join(" · ")}`, image(WEAPON_RES(resonances[0][0])));
+add("assets/resonances", "Weapon Resonance", `${plural(resonances.length, "weapon resonance")} and what each one does\n▸ ${resonances.map(([name]) => name).join(" · ")}`, image(WEAPON_RES(resonances[0][0])), { card: plural(resonances.length, "weapon resonance"),
+  links: resonances.map(([name]) => [name, `assets/resonance/${linkId(name)}`]), search: `Every weapon resonance of ${GAME} and what each one does.` });
 for (const [name, effect] of resonances) {
-  add(`assets/resonance/${linkId(name)}`, name, `Weapon Resonance · ${GAME}\n▸ ${effect}`, image(WEAPON_RES(name)));
+  add(`assets/resonance/${linkId(name)}`, name, `Weapon Resonance · ${GAME}\n▸ ${effect}`, image(WEAPON_RES(name)), { card: effect, search: `What the ${name} weapon resonance does in ${GAME}.` });
 }
 
 // The Classes page: what each class does, from CLASS_INFO
 const classes = Object.entries(CLASS_INFO);
 add("assets/classes", "Classes", `${classes.length} classes of ${GAME} and what each one does
 ${classes.filter(([, { text }]) => text).map(([name, { text }]) => `${name}: ${text}`).join("\n")}`,
-  image("assets/classes/Attacker.png"));
+  image("assets/classes/Attacker.png"), { card: classes.map(([name]) => name).join(" · "), search: `The ${classes.length} classes of ${GAME} and what each one does.` });
 
-listPages("cubs", "C.U.B.s", [["All", cubs], ...ENERGY.map(e => [e, cubs.filter(cub => cub.element === e)])], count => `${count} C.U.B.${count === 1 ? "" : "s"}, each with its skills and the builds that use it`, cub => releaseOf(cub.owner), cub => cub.name, cub => cub.art);
+listPages("cubs", "cub", "C.U.B.s", [["All", cubs], ...ENERGY.map(e => [e, cubs.filter(cub => cub.element === e)])], count => `${count} C.U.B.${count === 1 ? "" : "s"}`, "each with its skills", cub => releaseOf(cub.owner), cub => cub.name, cub => cub.art);
 for (const cub of cubs) {
   const skills = CUB_SKILLS[cub.art.split("/").at(-2)] || [];
   // The first entry holds both active skills, as "Thunder Surge: Lightning / Wheel Drift: Lightning"
   const [actives, ...passives] = skills.map(([name]) => name);
+  const head = `${cub.element} · ${cub.owner ? `C.U.B. of ${cub.owner}` : `Rank ${cub.rank} C.U.B.`}`;
   add(`assets/cub/${linkId(cub.name)}`, `${cub.name} C.U.B.`, [
-    `${cub.element} · ${cub.owner ? `C.U.B. of ${cub.owner}` : `Rank ${cub.rank} C.U.B.`}`,
+    head,
     actives && `▸ Active: ${actives.split(" / ").map(name => name.replace(/: \w+$/, "")).join(" · ")}`,
     passives.length && `▸ Passives: ${passives.join(" · ")}`
-  ].filter(Boolean).join("\n"), image(cub.art));
+  ].filter(Boolean).join("\n"), image(cub.art), { card: head, search: `Skills of the ${cub.name} C.U.B. in ${GAME}.` });
 }
 
 /* ---------- tools ---------- */
 // The Teams page (/teams): every Energy and Effect page, as the grid of the home
 add("teams", "Teams", `${GAME} teams made by players for every Energy, Derivative Effect and Special Derivative Effect
 ${Object.values(TEAM_LISTS).map(({ items }) => items.join(" · ")).join("\n")}`,
-  DEFAULT_IMAGE, { links: Object.entries(TEAM_LISTS).flatMap(([kind, { items }]) => items.map(item => [`${item} Teams`, `${kind}/${slug(item)}`])) });
+  DEFAULT_IMAGE, { links: Object.entries(TEAM_LISTS).flatMap(([kind, { items }]) => items.map(item => [`${item} Teams`, `${kind}/${slug(item)}`])), card: "Teams made by players, by Energy and Effect",
+    search: `${GAME} teams made by players for every Energy and Effect.` });
 // The Assets page (/assets): links to every list above
 add("assets", "Assets", `Constructs, memories, weapons, weapon resonances and C.U.B.s of ${GAME}
 ${[`${plural(Object.keys(CONSTRUCTS).length, "construct")}`, `${plural(memories.length, "memory set")}`, `${plural(WEAPONS.length, "weapon")}`, `${plural(resonances.length, "weapon resonance")}`, `${cubs.length} C.U.B.s`].join(" · ")}`,
-  DEFAULT_IMAGE, { links: [["Constructs", "constructs"], ["Memories", "assets/memories"], ["Weapons", "assets/weapons"], ["Weapon Resonance", "assets/resonances"], ["C.U.B.s", "assets/cubs"], ["Classes", "assets/classes"]] });
-add("calculator", "Planner", "Plan your Black Cards across upcoming patches\nAdd up the cost of the passes you pick\nCheck your pull odds on any banner, including how often pity triggers", image("assets/calculator/black-card.png"));
+  DEFAULT_IMAGE, { links: [["Constructs", "constructs"], ["Memories", "assets/memories"], ["Weapons", "assets/weapons"], ["Weapon Resonance", "assets/resonances"], ["C.U.B.s", "assets/cubs"], ["Classes", "assets/classes"]], card: "Constructs, memories, weapons, resonances and C.U.B.s",
+    search: `Constructs, memories, weapons, weapon resonances and C.U.B.s of ${GAME}.` });
+add("calculator", "Planner", "Plan your Black Cards across upcoming patches\nAdd up the cost of the passes you pick\nCheck your pull odds on any banner, including how often pity triggers", image("assets/calculator/black-card.png"), { card: "Black Card budget and pull odds", search: `Plan your Black Cards and check pull odds for ${GAME}.` });
 const sFrames = TIMELINE.filter(c => c.rank === "S" && !c.collab), newestFrame = sFrames.at(-1);
-add("timeline", "Meta Timeline", `How long each of ${sFrames.length} S-Rank frames held its place in the meta before a newer one replaced it\nRankings, class averages and a replacement watch\nNewest: ${newestFrame.name}`, image(newestFrame.head));
-add("editor", "Team Builder", "Put a full team together from the site's characters, memories and resonances\nSee its cards as the site shows them\nShare it as a link or an image, or publish it on the site", DEFAULT_IMAGE);
+add("timeline", "Meta Timeline", `How long each of ${sFrames.length} S-Rank frames held its place in the meta before a newer one replaced it\nRankings, class averages and a replacement watch\nNewest: ${newestFrame.name}`, image(newestFrame.head), { card: "How long each S-Rank frame stayed in the meta", search: `How long each S-Rank frame of ${GAME} stayed in the meta.` });
+add("editor", "Team Builder", "Put a full team together from the site's characters, memories and resonances\nSee its cards as the site shows them\nShare it as a link or an image, or publish it on the site", DEFAULT_IMAGE, { card: "Build, share and publish teams", search: `${GAME} team builder: put a team together, share it or publish it.` });
 /* ---------- game modes ---------- */
 // Names and art as ROUND_MODES in app.js; the texts come from data/modes-data.js.
 // Only Warzone, Phantom Pain Cage and Norman Revival Plan are published for now (MODES_DRAFT in app.js, switched off by tools/deploy.mjs): the other modes and /one-time
@@ -236,26 +260,33 @@ const modeLinks = MODE_LIST.filter(([key]) => MODES_LIVE.includes(key)).map(([, 
 // The /modes index is the page of the Game Modes group of the side menu, so it is always published, with the modes already live
 const allModes = MODES_LIVE.length === MODE_LIST.length;
 add("modes", "Game Modes", `Rules, effects and rewards of the ${GAME} modes that come back every week or two${allModes ? ", and a checklist of the rewards you only get once" : ""}\n▸ ${modeLinks.map(([name]) => name).join(" · ")}`,
-  image("assets/icons/warzone.png"), { links: [...modeLinks, ...allModes ? [["One-Time Rewards", "one-time"]] : []] });
+  image("assets/icons/warzone.png"), { links: [...modeLinks, ...allModes ? [["One-Time Rewards", "one-time"]] : []], card: modeLinks.map(([name]) => name).join(" · "),
+    search: `Rules, effects and rewards of the ${GAME} game modes.` });
 const modeExtra = {
   warzone: `Zones: ${some(WARZONE_ZONES.list.map(z => z.area), 6)}\nFull-Realm Support: ${some(WARZONE_SUPPORTS.list.map(s => s.name), 6)}`,
   ppc: `Ultimate bosses: ${some(PPC_BOSSES.list.map(b => b.name.replace(/"/g, "")), 6)}`
 };
+// The card of each mode, from its summary in data/modes-data.js
+const modeCard = {
+  warzone: "Endless waves against the clock, two zones a week",
+  ppc: "Boss fights scored on time and HP, three bosses a week",
+  nrp: "Mines for Tantalum Ore, which buys C.U.B. parts"
+};
 for (const [key, path, name] of MODE_LIST.filter(([key]) => MODES_LIVE.includes(key))) {
   const info = MODES_INFO[key];
   add(`modes/${path}`, name, [`${info.summary}`, `Unlock: ${info.unlock}`, modeExtra[key]].filter(Boolean).join("\n"), image(`assets/calculator/mode-${key}.png`),
-    { links: [...pages.has("modes") ? [["Game Modes", "modes"]] : [], ...modeLinks.filter(([, link]) => link !== `modes/${path}`), ["Planner", "calculator"]] });
+    { links: [...pages.has("modes") ? [["Game Modes", "modes"]] : [], ...modeLinks.filter(([, link]) => link !== `modes/${path}`), ["Planner", "calculator"]], card: modeCard[key], search: `${name} in ${GAME}: rules, effects and rewards.` });
 }
 const oneTimeBc = ONE_TIME.flatMap(set => set.items).reduce((sum, item) => sum + (item.bc || 0), 0);
 if (MODES_LIVE.length === MODE_LIST.length) add("one-time", "One-Time Rewards", `Checklist of the ${GAME} rewards paid only once: ${oneTimeBc.toLocaleString("en-US")} Black Cards and more from the story, challenges and starting missions\n▸ ${ONE_TIME.map(set => set.title).join(" · ")}`,
-  image("assets/calculator/black-card.png"), { links: [["Game Modes", "modes"]] });
-add("news", "News", "Changes made to Dominik, post by post: new pages, tools, builds and fixes", DEFAULT_IMAGE);
-add("update-notes/summary", "Update Notes · Summary", `Every patch of the ${GAME} Global and China servers in short: new characters, Leaps and the changes to game systems and modes`, DEFAULT_IMAGE);
-add("update-notes", "Update Notes", `The full update notes of every ${GAME} patch, Global and China`, DEFAULT_IMAGE);
-add("privacy", "Privacy", "How Dominik handles your data: what logging in with Discord shares, the cookies, how long things are kept, and your rights under the LGPD and the GDPR", DEFAULT_IMAGE);
-add("account", "Account", "Your Dominik account: your teams, and your data to download or erase", DEFAULT_IMAGE);
+  image("assets/calculator/black-card.png"), { links: [["Game Modes", "modes"]], card: "Checklist of one-time rewards" });
+add("news", "News", "Changes made to Dominik, post by post: new pages, tools, builds and fixes", DEFAULT_IMAGE, { card: "What's new on Dominik", search: "What's new on Dominik, a Punishing: Gray Raven fan site." });
+add("update-notes/summary", "Update Notes · Summary", `Every patch of the ${GAME} Global and China servers in short: new characters, Leaps and the changes to game systems and modes`, DEFAULT_IMAGE, { card: "Every patch in short, Global and China" });
+add("update-notes", "Update Notes", `The full update notes of every ${GAME} patch, Global and China`, DEFAULT_IMAGE, { card: "Full patch notes, Global and China" });
+add("privacy", "Privacy", "How Dominik handles your data: what logging in with Discord shares, the cookies, how long things are kept, and your rights under the LGPD and the GDPR", DEFAULT_IMAGE, { card: "How Dominik handles your data" });
+add("account", "Account", "Your Dominik account: your teams, and your data to download or erase", DEFAULT_IMAGE, { card: "Your teams and your data" });
 add("admin", "Admin panel", "Moderation of the teams published on Dominik.", DEFAULT_IMAGE);
-add("credits", "Credits", "Found a wrong build, or have a question or suggestion? Message me on Discord (crazy117)\nAlso the credits of the people behind the site's data and art", image("assets/credits/crazy117.png"));
+add("credits", "Credits", "Questions, suggestions and corrections are welcome on Discord (crazy117)\nData and art sources are credited on this page", image("assets/credits/crazy117.png"), { card: "Contact: crazy117 on Discord", search: `Contact and credits of Dominik, a ${GAME} fan site.` });
 
 /* ---------- writing ---------- */
 const attr = s => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/\n/g, "&#10;");
@@ -287,7 +318,9 @@ function swap(html, pattern, value) {
 const meta = (key, name, value) => [new RegExp(`<meta ${key}="${name}" content="[^"]*">`), `<meta ${key}="${name}" content="${attr(value)}">`];
 const html = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 // What the page says before app.js runs, for search engines and AI crawlers that read only the HTML. app.js replaces it with the page
-function body(title, description, links) {
+function body(title, description, links, search = "") {
+  // A page whose text never names the game starts with its search sentence
+  if (search && !description.includes(GAME)) description = `${search}\n${description}`;
   const lines = description.split("\n").map(line => `<p>${html(line)}</p>`).join("");
   const list = links.length ? `<ul>${links.map(([text, path]) => `<li><a href="/${encodeURI(path)}">${html(text)}</a></li>`).join("")}</ul>` : "";
   return [/<main id="main"><\/main>/, `<main id="main"><div class="page prerender"><h1>${html(title)}</h1>${lines}${list}</div></main>`];
@@ -305,16 +338,15 @@ function pictureUrl(picture) {
   if (rel !== picture && existsSync(join(ROOT, black))) return `${SITE}/embed/${encodeURI(rel)}?v=${fingerprint(picture).slice(0, 4)}${fingerprint(black).slice(0, 4)}`;
   return `${SITE}/${encodeURI(picture)}?v=${fingerprint(picture)}`;
 }
-function pageHtml(path, { title, description, picture, canonical, links }) {
-  const text = clip(description);
+function pageHtml(path, { title, description, card, search, picture, canonical, links }) {
   const tags = [
-    [/<title>[^<]*<\/title>/, `<title>${attr(title)} - Dominik</title>`],
+    [/<title>[^<]*<\/title>/, `<title>${attr(title)}${SUFFIX}</title>`],
     canonicalTag(canonical),
-    body(title, plain(description), links),
+    body(title, plain(description), links, search),
     // Search results show one line, so the line breaks only stay in the card
-    meta("name", "description", plain(text).replace(/\n/g, " / ")),
+    meta("name", "description", search || plain(clip(description)).replace(/\n/g, " / ")),
     meta("property", "og:title", title),
-    meta("property", "og:description", text),
+    meta("property", "og:description", clip(card)),
     meta("property", "og:url", `${SITE}/${path}`),
     // Discord keeps a preview picture per URL, so the address carries a fingerprint of the file: replaced art gets a new address by itself
     meta("property", "og:image", pictureUrl(picture)),
@@ -339,7 +371,8 @@ for (const [path, page] of pages) {
 // The home page keeps its own card and gets the links of the teams menu, which app.js builds
 const teamLinks = Object.entries(TEAM_LISTS).flatMap(([kind, { items }]) => items.map(item => [`${item} Teams`, `${kind}/${slug(item)}`]));
 const toolLinks = ["constructs", "teams", "assets", "assets/memories", "assets/weapons", "assets/resonances", "assets/cubs", "assets/classes", "editor", "calculator", "timeline", ...["modes", "one-time", ...modeLinks.map(([, path]) => path)].filter(path => pages.has(path)), "update-notes", "update-notes/summary", "news"].map(path => [pages.get(path).title, path]);
-const homeText = template.match(/<meta property="og:description" content="([^"]*)">/)[1].replace(/&#10;/g, "\n").replace(/&amp;/g, "&");
+// The text of the page is the long description; the card of index.html (og:description) is the short one
+const homeText = template.match(/<meta name="description" content="([^"]*)">/)[1].replace(/&#10;/g, "\n").replace(/&amp;/g, "&");
 const homeTitle = template.match(/<title>([^<]*)<\/title>/)[1].replace(/&amp;/g, "&");
 const homeTags = [body(homeTitle, plain(homeText), [...teamLinks, ...toolLinks]), meta("property", "og:image", pictureUrl(DEFAULT_IMAGE))];
 writeFileSync(join(STAGE, "index.html"), homeTags.reduce((html, [pattern, value]) => swap(html, pattern, value), template));
@@ -348,4 +381,9 @@ writeFileSync(join(STAGE, "index.html"), homeTags.reduce((html, [pattern, value]
 const characterCards = Object.fromEntries(Object.keys(CONSTRUCTS).map(name => [name, pictureUrl(pages.get(`constructs/${constructId(name)}`).picture)]));
 mkdirSync(join(STAGE, "embed"), { recursive: true });
 writeFileSync(join(STAGE, "embed", "characters.json"), JSON.stringify(characterCards));
-console.log(`${pages.size} páginas com embed próprio em .deploy`);
+// The published sitemap: every page under its main address, the items of Assets included. The sitemap.xml of the root
+// (tools/make-sitemap.mjs) is the shorter list tools/smoke.mjs opens
+const listed = ["", ...[...pages].filter(([path, page]) => page.canonical === path && !["account", "admin"].includes(path)).map(([path]) => path)];
+writeFileSync(join(STAGE, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
+  listed.map(path => `  <url><loc>${SITE}/${encodeURI(path).replace(/&/g, "&amp;")}</loc></url>`).join("\n")}\n</urlset>\n`);
+console.log(`${pages.size} páginas com embed próprio em .deploy, ${listed.length} no sitemap`);
