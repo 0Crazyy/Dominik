@@ -1,4 +1,4 @@
-// Posts of the Updates page, newest first. Written by hand, and only when the site owner asks for a post.
+// Posts of the News page, newest first. Written by hand, and only when the site owner asks for a post.
 // Fields: id (unique, also the link anchor), date (YYYY-MM-DD), type (the badge), title, summary (always visible)
 // and body (Markdown). The body supports: ## section titles, ### subtitles, - lists (indent two spaces for a sub-item),
 // **bold**, *italic*, `code`, [text](https://link) and --- . Posts and sections all start collapsed,

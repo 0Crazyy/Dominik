@@ -1,10 +1,10 @@
-// Summary tab of the Patch History page (/patch-history/summary, once the Roadmap page): a summary of every patch of the CN server until the Global/CN sync, and every patch of the Global server.
+// Summary tab of the Update Notes page (/update-notes/summary, once the Roadmap page): a summary of every patch of the CN server until the Global/CN sync, and every patch of the Global server.
 // Loaded only on that page (loadRoadmap in app.js). New frames and Leaps of each patch are not written here: the page reads them from
 // TIMELINE (data/timeline-data.js), by its China date (date, leap) or Global date (gl, leapGl).
 // Sources: the official update notices, noted in docs/patch-notes-cn.md (pns.kurogames.com, Bilibili wiki copies) and
 // docs/patch-notes-global.md (pgr.kurogame.net, the exported Discord channel). Notes are short English summaries; quotes are the game's.
 // Entry: { date, name, notes: [...] }, plus `versions` (Global integration patches: the CN versions they bundled).
-// Notes take **bold**, `code` and [links](/path), as the Updates posts.
+// Notes take **bold**, `code` and [links](/path), as the News posts.
 
 // Game systems over time: [China date, Global date (null: CN only), text, Global-only date when the change was Global's own]
 const HISTORY_MILESTONES = [
@@ -150,7 +150,7 @@ const HISTORY_GLOBAL = [
   { date: "2026-11-05", name: "A Comet's Afterglow", notes: ["A new download format: a full resource download."] }
 ];
 
-// Special patches, tagged on both Patch History tabs, by "cn-" or "gl-" plus the patch date.
+// Special patches, tagged on both Update Notes tabs, by "cn-" or "gl-" plus the patch date.
 // Anniversary and Half Anniversary: the ones docs/patch-notes-cn.md and docs/patch-notes-global.md mark (CN: Dec 5 launch; Global: Jul 16 launch);
 // Spring Festival (Chinese New Year): the patch running on the lunar new year's day (2020-01-25, 2021-02-12, 2022-02-01, 2023-01-22, 2024-02-10, 2025-01-29, 2026-02-17).
 const HISTORY_EVENTS = {
@@ -178,11 +178,23 @@ function roadmapFrames(date, global) {
   const leaps = TIMELINE.filter(c => (global ? c.leapGl : c.leap) === date);
   return { frames, leaps };
 }
-// The number shown next to a patch in the Patch History: its own, or the first and last of the China versions an integrated Global patch bundles
+// The number shown next to a patch in the Update Notes: its own, or the first and last of the China versions an integrated Global patch bundles
 const historyVersion = p => {
   const list = (p.versions || [p.name]).map(n => PATCH_VERSIONS[n]).filter(Boolean);
   return list.length > 1 ? `${list[0]}–${list[list.length - 1]}` : list[0] || "";
 };
+// Coatings by how they are obtained, from the price the source gives. Every patch lists the types in this order, so each one
+// keeps its place and color while reading down the page. The first test that passes wins
+const COATING_TYPES = [
+  ["debut", "Debut"], ["rc", "Rainbow Cards"], ["bc", "RC or Black Cards"], ["pass", "Tactical Assessment Manual"], ["event", "Event only"], ["free", "Free"]
+];
+function coatingType([frame, , price], debuts) {
+  if (/^Free/.test(price)) return "free";
+  if (/Tactical Assessment Manual/.test(price)) return "pass";
+  if (!/^\d/.test(price) || /^[\d,]+ Fortune/.test(price)) return "event";
+  if (/[\d,] BC\b/.test(price)) return "bc";
+  return debuts.has(frame) ? "debut" : "rc";
+}
 function roadmapEntry(p, global) {
   const { frames, leaps } = roadmapFrames(p.date, global);
   const free = name => TL_FREE[name] ? `<em class="tl-free">${t("Free")}</em>` : "";
@@ -192,22 +204,43 @@ function roadmapEntry(p, global) {
     ...leaps.length ? [`${t("Leap")}: ${leaps.map(c => c.name).join(", ")}`] : [],
     ...p.notes
   ];
+  // Global only (data/coatings-data.js): the source lists the Global releases
+  const coatings = global && typeof COATINGS !== "undefined" && COATINGS[p.date] || [];
+  // The picture shows once its file exists (data/art-data.js, tools/make-art.mjs); until then its place stays empty
+  const coating = ([frame, name, price], i) => {
+    const file = typeof ART !== "undefined" && ART[frame]?.coating?.[coatingKey(name, p.date, i)];
+    return `<li><span class="hist-coat-art">${file ? pic(file, `alt="${esc(name || frame)}"`) : ""}</span><div><b>${esc(name || frame)}</b>${name ? `<small>${esc(frame)}</small>` : ""}<em>${esc(price)}</em></div></li>`;
+  };
+  const debuts = new Set(frames.map(c => c.name));
+  const typed = coatings.map((c, i) => [coatingType(c, debuts), coating(c, i)]);
+  const coatingGroups = COATING_TYPES.map(([type, label]) => {
+    const items = typed.filter(([own]) => own === type);
+    return items.length ? `<div class="hist-coat-group" data-coat="${type}"><h4>${t(label)}</h4><ul class="hist-coats">${items.map(([, html]) => html).join("")}</ul></div>` : "";
+  }).join("");
   return `<article class="hist-patch" id="${esc(`${global ? "gl" : "cn"}-${p.date}`)}">
-    <div class="hist-head"><time datetime="${esc(p.date)}">${updateDate(p.date)}</time><h2>${esc(p.name)}</h2>${historyVersion(p) ? `<span class="hist-ver" title="${t("Game version")}">${historyVersion(p)}</span>` : ""}${p.versions ? `<span class="hist-tag">${t("Integrated")}</span>` : ""}${historyEvent(p, global)}</div>
-    ${frames.length ? `<div class="hist-frames">${frames.map(card).join("")}</div>` : ""}
-    ${notes.length ? `<ul class="hist-notes">${notes.map(n => `<li>${mdInline(t(n))}</li>`).join("")}</ul>` : ""}
+    <div class="hist-head"><time datetime="${esc(p.date)}">${updateDate(p.date)}</time><h2>${esc(p.name)}</h2>${p.versions ? `<span class="hist-tag">${t("Integrated")}</span>` : ""}${historyEvent(p, global)}${historyVersion(p) ? `<span class="hist-ver" title="${t("Game version")}">${historyVersion(p)}</span>` : ""}</div>
+    ${frames.length ? `<h3 class="hist-sec">${t("New characters")}</h3><div class="hist-frames">${frames.map(card).join("")}</div>` : ""}
+    ${coatings.length ? `<h3 class="hist-sec">${t("Coatings")}</h3>${coatingGroups}` : ""}
+    ${notes.length ? `<h3 class="hist-sec">${t("Changes")}</h3><ul class="hist-notes">${notes.map(n => `<li>${mdInline(t(n))}</li>`).join("")}</ul>` : ""}
   </article>`;
 }
 function roadmapBody() {
   const global = roadmapServer === "global", list = global ? HISTORY_GLOBAL : HISTORY_CN;
-  const milestones = HISTORY_MILESTONES.filter(([cn, gl]) => global ? gl : cn).map(([cn, gl, text]) => [global ? gl : cn, text]);
+  // Each milestone goes with the patch that was running on its date (the list is oldest first)
+  const miles = new Map();
+  for (const [cn, gl, text] of HISTORY_MILESTONES) {
+    const date = global ? gl : cn;
+    const patch = date && list.findLast(p => p.date <= date);
+    if (patch) miles.set(patch, [...(miles.get(patch) || []), [date, text]]);
+  }
+  // On the timeline, above the patch; the date only when it is not the patch's own
+  const entry = p => `<div class="hist-item">${miles.has(p) ? `<ul class="hist-mile" aria-label="${t("Milestones")}">${miles.get(p).map(([date, text]) =>
+    `<li>${esc(t(text))}${date === p.date ? "" : ` <time datetime="${esc(date)}">${updateDate(date)}</time>`}</li>`).join("")}</ul>` : ""}${roadmapEntry(p, global)}</div>`;
   const intro = global
     ? t("Global patches, from the launch on 2021-07-16. Until 2025-11-13 Global got the China versions later, bundling two or three into one patch from 2025-01 on; since then both servers get each patch on the same day.")
     : t("China server patches, the first to get each version, up to 2025-11-13, when both servers started getting each patch on the same day.");
   return `<p class="hist-intro">${esc(intro)}</p>
-    <details class="hist-miles"${calcPhone.matches ? "" : " open"}><summary>${t("Milestones")}</summary>
-      <ol>${milestones.map(([date, text]) => `<li><time datetime="${esc(date)}">${updateDate(date)}</time><span>${esc(t(text))}</span></li>`).join("")}</ol></details>
-    <div class="hist-list">${[...list].reverse().map(p => roadmapEntry(p, global)).join("")}</div>`;
+    <div class="hist-list">${[...list].reverse().map(entry).join("")}</div>`;
 }
 function roadmapView() {
   const tab = key => `<button class="tool${roadmapServer === key ? " on" : ""}" type="button" data-road-server="${key}" aria-pressed="${roadmapServer === key}">${key === "cn" ? "CN" : "Global"}</button>`;

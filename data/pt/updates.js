@@ -1,5 +1,5 @@
-/* Portuguese (pt-BR) of the Updates posts (data/updates-data.js), keyed by the English text of each field: type, title, summary and body.
-   Loads with the Updates page, after data/updates-data.js (see loadUpdates in app.js). A post with no entry shows in English. */
+/* Portuguese (pt-BR) of the News posts (data/updates-data.js), keyed by the English text of each field: type, title, summary and body.
+   Loads with the News page, after data/updates-data.js (see loadUpdates in app.js). A post with no entry shows in English. */
 Object.assign(I18N_PT, {
   "Welcome": "Boas-vindas",
   "Welcome to Dominik: what the site is and everything that is already here": "Boas-vindas ao Dominik: o que é o site e tudo o que já tem aqui",

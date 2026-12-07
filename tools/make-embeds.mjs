@@ -249,9 +249,9 @@ for (const [key, path, name] of MODE_LIST.filter(([key]) => MODES_LIVE.includes(
 const oneTimeBc = ONE_TIME.flatMap(set => set.items).reduce((sum, item) => sum + (item.bc || 0), 0);
 if (MODES_LIVE.length === MODE_LIST.length) add("one-time", "One-Time Rewards", `Checklist of the ${GAME} rewards paid only once: ${oneTimeBc.toLocaleString("en-US")} Black Cards and more from the story, challenges and starting missions\n▸ ${ONE_TIME.map(set => set.title).join(" · ")}`,
   image("assets/calculator/black-card.png"), { links: [["Game Modes", "modes"]] });
-add("updates", "Updates", "Changes made to Dominik, post by post: new pages, tools, builds and fixes", DEFAULT_IMAGE);
-add("patch-history/summary", "Patch History · Summary", `Every patch of the ${GAME} Global and China servers in short: new characters, Leaps and the changes to game systems and modes`, DEFAULT_IMAGE);
-add("patch-history", "Patch History", `The full update notes of every ${GAME} patch, Global and China`, DEFAULT_IMAGE);
+add("news", "News", "Changes made to Dominik, post by post: new pages, tools, builds and fixes", DEFAULT_IMAGE);
+add("update-notes/summary", "Update Notes · Summary", `Every patch of the ${GAME} Global and China servers in short: new characters, Leaps and the changes to game systems and modes`, DEFAULT_IMAGE);
+add("update-notes", "Update Notes", `The full update notes of every ${GAME} patch, Global and China`, DEFAULT_IMAGE);
 add("privacy", "Privacy", "How Dominik handles your data: what logging in with Discord shares, the cookies, how long things are kept, and your rights under the LGPD and the GDPR", DEFAULT_IMAGE);
 add("account", "Account", "Your Dominik account: your teams, and your data to download or erase", DEFAULT_IMAGE);
 add("admin", "Admin panel", "Moderation of the teams published on Dominik.", DEFAULT_IMAGE);
@@ -338,7 +338,7 @@ for (const [path, page] of pages) {
 }
 // The home page keeps its own card and gets the links of the teams menu, which app.js builds
 const teamLinks = Object.entries(TEAM_LISTS).flatMap(([kind, { items }]) => items.map(item => [`${item} Teams`, `${kind}/${slug(item)}`]));
-const toolLinks = ["constructs", "teams", "assets", "assets/memories", "assets/weapons", "assets/resonances", "assets/cubs", "assets/classes", "editor", "calculator", "timeline", ...["modes", "one-time", ...modeLinks.map(([, path]) => path)].filter(path => pages.has(path)), "patch-history", "patch-history/summary", "updates"].map(path => [pages.get(path).title, path]);
+const toolLinks = ["constructs", "teams", "assets", "assets/memories", "assets/weapons", "assets/resonances", "assets/cubs", "assets/classes", "editor", "calculator", "timeline", ...["modes", "one-time", ...modeLinks.map(([, path]) => path)].filter(path => pages.has(path)), "update-notes", "update-notes/summary", "news"].map(path => [pages.get(path).title, path]);
 const homeText = template.match(/<meta property="og:description" content="([^"]*)">/)[1].replace(/&#10;/g, "\n").replace(/&amp;/g, "&");
 const homeTitle = template.match(/<title>([^<]*)<\/title>/)[1].replace(/&amp;/g, "&");
 const homeTags = [body(homeTitle, plain(homeText), [...teamLinks, ...toolLinks]), meta("property", "og:image", pictureUrl(DEFAULT_IMAGE))];

@@ -1,4 +1,4 @@
-// Full notes tab of the Patch History page (/patch-history): the full update notes of each patch, drawn like the embeds of the Discord channel.
+// Full notes tab of the Update Notes page (/update-notes): the full update notes of each patch, drawn like the embeds of the Discord channel.
 // Only loads on this page, together with data/roadmap-data.js (the list of patches) and data/patch-notes-index.js. The notes
 // themselves are one file per patch in data/notes/, written by tools/make-patch-notes.mjs and loaded when the reader opens that patch.
 const PATCH_NOTES = {};
@@ -136,7 +136,7 @@ function patchNotice(id, source) {
 const patchBanner = (id, name) => PATCH_BANNERS[id] ? `<a class="ph-banner" href="${esc(PATCH_BANNERS[id])}" target="_blank" rel="noopener">${pic(PATCH_BANNERS[id], `alt="${esc(name)}"`)}</a>` : "";
 function patchNotesHtml(id) {
   const source = patchSource(id), name = $(`#${id} h2`)?.textContent || "";
-  if (!source) return `${patchBanner(id, name)}<p class="ph-none">${t("The full notes of this patch are not here yet. Its summary is in the {summary} tab.", { summary: `<a href="/patch-history/summary${id.startsWith("cn-") ? "#cn" : ""}">${t("Summary")}</a>` })}</p>`;
+  if (!source) return `${patchBanner(id, name)}<p class="ph-none">${t("The full notes of this patch are not here yet. Its summary is in the {summary} tab.", { summary: `<a href="/update-notes/summary${id.startsWith("cn-") ? "#cn" : ""}">${t("Summary")}</a>` })}</p>`;
   if (!PATCH_NOTES[source]) {
     if (!patchLoads[source]) patchLoads[source] = loadScript(`data/notes/${source}.js`).then(() => patchRefresh(), () => { patchLoads[source] = "failed"; patchRefresh(); });
     return `<p class="ph-none">${t(patchLoads[source] === "failed" ? "Could not load this page. Reload the page to try again." : "Loading...")}</p>`;
@@ -153,8 +153,10 @@ function patchEntry(p, global) {
   const id = `${global ? "gl" : "cn"}-${p.date}`;
   const has = global ? PATCH_NOTES_INDEX[id] : PATCH_NOTES_INDEX[id] || PATCH_NOTES_ENGLISH[id];
   const open = location.hash.slice(1) === id;
+  // Under the title, so they never squeeze it; only the version sits at the far right of the box
+  const tags = `${p.versions ? `<span class="hist-tag">${t("Integrated")}</span>` : ""}${historyEvent(p, global)}${has ? "" : `<span class="ph-missing">${t("Summary only")}</span>`}`;
   return `<details class="ph-patch${has ? "" : " ph-empty"}" id="${esc(id)}"${open ? " open" : ""}>
-    <summary>${PATCH_BANNERS[id] ? `<span class="ph-thumb">${pic(PATCH_BANNERS[id])}</span>` : ""}<time datetime="${esc(p.date)}">${updateDate(p.date)}</time><h2>${esc(p.name)}</h2>${historyVersion(p) ? `<span class="hist-ver" title="${t("Game version")}">${historyVersion(p)}</span>` : ""}${p.versions ? `<span class="hist-tag">${t("Integrated")}</span>` : ""}${historyEvent(p, global)}${has ? "" : `<span class="ph-missing">${t("Summary only")}</span>`}</summary>
+    <summary>${PATCH_BANNERS[id] ? `<span class="ph-thumb">${pic(PATCH_BANNERS[id])}</span>` : ""}<time datetime="${esc(p.date)}">${updateDate(p.date)}</time><div class="ph-title"><h2>${esc(p.name)}</h2>${tags ? `<div class="ph-tags">${tags}</div>` : ""}</div>${historyVersion(p) ? `<span class="hist-ver" title="${t("Game version")}">${historyVersion(p)}</span>` : ""}</summary>
     <div class="ph-body">${open ? patchNotesHtml(id) : ""}</div>
   </details>`;
 }

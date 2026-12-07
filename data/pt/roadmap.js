@@ -1,4 +1,4 @@
-/* Portuguese (pt-BR) text of the Patch History summary (data/roadmap-data.js). Same rules as data/pt/ui.js. Loaded only on that tab. */
+/* Portuguese (pt-BR) text of the Update Notes summary (data/roadmap-data.js). Same rules as data/pt/ui.js. Loaded only on that tab. */
 Object.assign(I18N_PT, {
   /* patches */
   "Memory Overclock, and a pity on the Arrival banner: missing the chosen S-Rank makes the next one the chosen":

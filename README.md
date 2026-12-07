@@ -66,7 +66,7 @@ Every team on the site is made by its players in the [Team Builder](https://domi
 
 ### Stay up to date
 
-The [Updates](https://dominiko.app/updates) page lists what changed on the site, newest first.
+The [News](https://dominiko.app/news) page lists what changed on the site, newest first.
 
 ### Plan your pulls
 

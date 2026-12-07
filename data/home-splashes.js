@@ -198,7 +198,7 @@ const HOME_SPLASHES = [
   "Such a lust for revenge! WHO?",
   "Sans Lingua Franca. The world will be torn asunder and then, it shall be free.",
   "The chain of retaliation is what will truly bind this world together as one.",
-  "I'm afraid it's been {years} years since PGR released in CN.",
+  "I'm afraid it's been {years} years.",
   "Age hasn't slowed you down one bit.",
   "In our struggle to survive the present, we push the future farther away.",
   "Someday the world will no longer need us. No need for the gun, or the hand to pull the trigger. I have to drive out this demon inside me and build a better future. That's what we will leave as our legacy.",

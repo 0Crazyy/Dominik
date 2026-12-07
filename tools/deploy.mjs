@@ -26,6 +26,7 @@ const refresh = script => {
 const stageOnly = process.argv.includes("--stage-only");
 if (!stageOnly) ["tools/update-prices.mjs", "tools/update-calculator.mjs", "tools/update-timeline.mjs", "tools/make-sitemap.mjs"].forEach(refresh);
 run("node", ["tools/make-catalog.mjs"]);
+run("node", ["tools/make-art.mjs"]);
 run("node", ["tools/check-assets.mjs"]);
 // Black copies of the white preview icons for WhatsApp, which paints transparency white (assets/whatsapp/, committed).
 // Before the copy, so new ones go up now. Without Python, the copies already there are used

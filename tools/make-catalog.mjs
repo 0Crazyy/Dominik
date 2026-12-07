@@ -157,8 +157,25 @@ const catalog = {
   matrix: Object.keys(d.RESONANCE_EFFECTS).filter(name => exists(d.WEAPON_RES(name))),
   allAtk: d.ALL_ATK,
   memoryResonances: Object.fromEntries(d.MEMORY_RES_NAMES.filter(name => exists(d.MEMORY_RES(name))).map(name => [name, d.MEMORY_RES(name)])),
-  pages: Object.entries(d.TEAM_LISTS).flatMap(([kind, list]) => list.items.map(item => ({ path: `${kind}/${slug(item)}`, name: item, kind: list.label })))
+  pages: Object.entries(d.TEAM_LISTS).flatMap(([kind, list]) => list.items.map(item => ({ path: `${kind}/${slug(item)}`, name: item, kind: list.label }))),
+  // For the profiles: the icons a person can wear (assets/profile/, tools/import-profile-icons.py), newest frames first
+  // (coatings whose frame is unknown come last, under the character's name), and the ranks each frame can be marked at, from its base rank up
+  avatars: profileIcons(Object.keys(d.CONSTRUCTS).sort((a, b) => d.CONSTRUCTS[b][0] - d.CONSTRUCTS[a][0])),
+  frameRanks: {}
 };
+function profileIcons(frames) {
+  const found = files("assets/profile");
+  const coatings = (name, id) => found.map(f => f.match(/^(.+)-coating-\d+\.webp$/)).filter(m => m && m[1] === id)
+    .map(m => ({ key: m[0].slice(0, -5), name, kind: "coating" }));
+  const persons = [...new Set(frames.map(name => name.split(": ")[0]))].filter(person => !frames.some(f => charId(f) === charId(person)));
+  return [
+    ...frames.flatMap(name => [...["default", "awakened"].map(kind => ({ key: `${charId(name)}-${kind}`, name, kind }))
+      .filter(a => exists(`assets/profile/${a.key}.webp`)), ...coatings(name, charId(name))]),
+    ...persons.flatMap(person => coatings(person, charId(person)))
+  ];
+}
+const BASE_RANKS = { B: ["B", "A"], A: ["A"], S: [] };
+for (const [name, [, , , base]] of Object.entries(d.CONSTRUCTS)) catalog.frameRanks[name] = [...BASE_RANKS[base], ...catalog.ranks];
 
 const missing = [
   ...catalog.characters.flatMap(c => [c.symbol, c.portrait, c.weapon, c.construct, ...c.skills].filter(p => p && !exists(p)).map(p => `${c.name}: ${p}`)),

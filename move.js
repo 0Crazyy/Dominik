@@ -32,6 +32,6 @@
       if (KEYS.includes(key) && typeof value === "string" && localStorage.getItem(key) === null) localStorage.setItem(key, value);
     }
   } catch { /* a broken link or storage blocked: the page opens without the old copy */ }
-  // The page's own # (like #cn on Patch History) comes back, without the data
+  // The page's own # (like #cn on Update Notes) comes back, without the data
   history.replaceState(history.state, "", location.pathname + location.search + hash);
 })();

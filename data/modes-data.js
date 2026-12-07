@@ -3,7 +3,7 @@
 // and the page shows "?". Names follow the GRAY RAVENS wiki when a spreadsheet spells them differently.
 // Mode names, art, resets and addresses are not repeated here: they come from ROUND_MODES and MODE_PAGES in app.js (keys warzone, ppc, nrp, clash).
 
-// Text of each mode page. body is Markdown, the same subset as the Updates posts (mdBlocks in app.js): ### subtitles,
+// Text of each mode page. body is Markdown, the same subset as the News posts (mdBlocks in app.js): ### subtitles,
 // "- " lists, **bold**, *italic* and [links](https://...). Sources: the GRAY RAVENS wiki pages linked in "source"
 const MODES_INFO = {
   warzone: {

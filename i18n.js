@@ -42,8 +42,8 @@ function translateStatic() {
     const text = node.nodeValue.trim();
     if (text && I18N_PT[text]) node.nodeValue = node.nodeValue.replace(text, I18N_PT[text]);
   }
-  document.querySelectorAll("#side [placeholder],#side [aria-label]").forEach(el => {
-    for (const attr of ["placeholder", "aria-label"]) if (I18N_PT[el.getAttribute(attr)]) el.setAttribute(attr, I18N_PT[el.getAttribute(attr)]);
+  document.querySelectorAll("#side [placeholder],#side [aria-label],#side [title]").forEach(el => {
+    for (const attr of ["placeholder", "aria-label", "title"]) if (I18N_PT[el.getAttribute(attr)]) el.setAttribute(attr, I18N_PT[el.getAttribute(attr)]);
   });
 }
 if (LANG === "pt") document.addEventListener("DOMContentLoaded", translateStatic);

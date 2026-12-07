@@ -4567,5 +4567,2381 @@ const CATALOG = {
    "name": "Disruption",
    "kind": "Special Derivative Effect"
   }
- ]
+ ],
+ "avatars": [
+  {
+   "key": "leia-fortunaster-default",
+   "name": "Leia: Fortunaster",
+   "kind": "default"
+  },
+  {
+   "key": "leia-fortunaster-awakened",
+   "name": "Leia: Fortunaster",
+   "kind": "awakened"
+  },
+  {
+   "key": "leia-fortunaster-coating-5",
+   "name": "Leia: Fortunaster",
+   "kind": "coating"
+  },
+  {
+   "key": "adelyde-anabasis-default",
+   "name": "Adelyde: Anabasis",
+   "kind": "default"
+  },
+  {
+   "key": "adelyde-anabasis-awakened",
+   "name": "Adelyde: Anabasis",
+   "kind": "awakened"
+  },
+  {
+   "key": "adelyde-anabasis-coating-5",
+   "name": "Adelyde: Anabasis",
+   "kind": "coating"
+  },
+  {
+   "key": "kurumi-tokisaki-default",
+   "name": "Kurumi Tokisaki",
+   "kind": "default"
+  },
+  {
+   "key": "kurumi-tokisaki-awakened",
+   "name": "Kurumi Tokisaki",
+   "kind": "awakened"
+  },
+  {
+   "key": "karenina-effulgence-default",
+   "name": "Karenina: Effulgence",
+   "kind": "default"
+  },
+  {
+   "key": "karenina-effulgence-awakened",
+   "name": "Karenina: Effulgence",
+   "kind": "awakened"
+  },
+  {
+   "key": "karenina-effulgence-coating-5",
+   "name": "Karenina: Effulgence",
+   "kind": "coating"
+  },
+  {
+   "key": "helentine-lacrimosa-default",
+   "name": "Helentine: Lacrimosa",
+   "kind": "default"
+  },
+  {
+   "key": "helentine-lacrimosa-awakened",
+   "name": "Helentine: Lacrimosa",
+   "kind": "awakened"
+  },
+  {
+   "key": "helentine-lacrimosa-coating-5",
+   "name": "Helentine: Lacrimosa",
+   "kind": "coating"
+  },
+  {
+   "key": "lucia-inverse-crown-default",
+   "name": "Lucia: Inverse Crown",
+   "kind": "default"
+  },
+  {
+   "key": "lucia-inverse-crown-awakened",
+   "name": "Lucia: Inverse Crown",
+   "kind": "awakened"
+  },
+  {
+   "key": "lucia-inverse-crown-coating-5",
+   "name": "Lucia: Inverse Crown",
+   "kind": "coating"
+  },
+  {
+   "key": "kamui-aeternion-default",
+   "name": "Kamui: Aeternion",
+   "kind": "default"
+  },
+  {
+   "key": "kamui-aeternion-awakened",
+   "name": "Kamui: Aeternion",
+   "kind": "awakened"
+  },
+  {
+   "key": "kamui-aeternion-coating-5",
+   "name": "Kamui: Aeternion",
+   "kind": "coating"
+  },
+  {
+   "key": "nirvatia-dirge-default",
+   "name": "Nirvatia: Dirge",
+   "kind": "default"
+  },
+  {
+   "key": "nirvatia-dirge-awakened",
+   "name": "Nirvatia: Dirge",
+   "kind": "awakened"
+  },
+  {
+   "key": "nirvatia-dirge-coating-6",
+   "name": "Nirvatia: Dirge",
+   "kind": "coating"
+  },
+  {
+   "key": "rosetta-arete-default",
+   "name": "Rosetta: Arete",
+   "kind": "default"
+  },
+  {
+   "key": "rosetta-arete-awakened",
+   "name": "Rosetta: Arete",
+   "kind": "awakened"
+  },
+  {
+   "key": "rosetta-arete-coating-5",
+   "name": "Rosetta: Arete",
+   "kind": "coating"
+  },
+  {
+   "key": "teddy-spectre-default",
+   "name": "Teddy: Spectre",
+   "kind": "default"
+  },
+  {
+   "key": "teddy-spectre-awakened",
+   "name": "Teddy: Spectre",
+   "kind": "awakened"
+  },
+  {
+   "key": "teddy-spectre-coating-5",
+   "name": "Teddy: Spectre",
+   "kind": "coating"
+  },
+  {
+   "key": "liv-limpidity-default",
+   "name": "Liv: Limpidity",
+   "kind": "default"
+  },
+  {
+   "key": "liv-limpidity-awakened",
+   "name": "Liv: Limpidity",
+   "kind": "awakened"
+  },
+  {
+   "key": "liv-limpidity-coating-5",
+   "name": "Liv: Limpidity",
+   "kind": "coating"
+  },
+  {
+   "key": "liv-limpidity-coating-6",
+   "name": "Liv: Limpidity",
+   "kind": "coating"
+  },
+  {
+   "key": "veronica-aegis-default",
+   "name": "Veronica: Aegis",
+   "kind": "default"
+  },
+  {
+   "key": "veronica-aegis-awakened",
+   "name": "Veronica: Aegis",
+   "kind": "awakened"
+  },
+  {
+   "key": "veronica-aegis-coating-5",
+   "name": "Veronica: Aegis",
+   "kind": "coating"
+  },
+  {
+   "key": "veronica-aegis-coating-6",
+   "name": "Veronica: Aegis",
+   "kind": "coating"
+  },
+  {
+   "key": "discord-secator-default",
+   "name": "Discord: Secator",
+   "kind": "default"
+  },
+  {
+   "key": "discord-secator-awakened",
+   "name": "Discord: Secator",
+   "kind": "awakened"
+  },
+  {
+   "key": "bianca-crepuscule-default",
+   "name": "Bianca: Crepuscule",
+   "kind": "default"
+  },
+  {
+   "key": "bianca-crepuscule-awakened",
+   "name": "Bianca: Crepuscule",
+   "kind": "awakened"
+  },
+  {
+   "key": "bianca-crepuscule-coating-5",
+   "name": "Bianca: Crepuscule",
+   "kind": "coating"
+  },
+  {
+   "key": "bianca-crepuscule-coating-6",
+   "name": "Bianca: Crepuscule",
+   "kind": "coating"
+  },
+  {
+   "key": "bianca-crepuscule-coating-7",
+   "name": "Bianca: Crepuscule",
+   "kind": "coating"
+  },
+  {
+   "key": "dante-default",
+   "name": "Dante",
+   "kind": "default"
+  },
+  {
+   "key": "dante-awakened",
+   "name": "Dante",
+   "kind": "awakened"
+  },
+  {
+   "key": "vergil-default",
+   "name": "Vergil",
+   "kind": "default"
+  },
+  {
+   "key": "vergil-awakened",
+   "name": "Vergil",
+   "kind": "awakened"
+  },
+  {
+   "key": "vera-geiravor-default",
+   "name": "Vera: Geiravor",
+   "kind": "default"
+  },
+  {
+   "key": "vera-geiravor-awakened",
+   "name": "Vera: Geiravor",
+   "kind": "awakened"
+  },
+  {
+   "key": "vera-geiravor-coating-5",
+   "name": "Vera: Geiravor",
+   "kind": "coating"
+  },
+  {
+   "key": "vera-geiravor-coating-6",
+   "name": "Vera: Geiravor",
+   "kind": "coating"
+  },
+  {
+   "key": "jetavie-daybreak-default",
+   "name": "Jetavie: Daybreak",
+   "kind": "default"
+  },
+  {
+   "key": "jetavie-daybreak-awakened",
+   "name": "Jetavie: Daybreak",
+   "kind": "awakened"
+  },
+  {
+   "key": "selena-pianissimo-default",
+   "name": "Selena: Pianissimo",
+   "kind": "default"
+  },
+  {
+   "key": "selena-pianissimo-awakened",
+   "name": "Selena: Pianissimo",
+   "kind": "awakened"
+  },
+  {
+   "key": "selena-pianissimo-coating-5",
+   "name": "Selena: Pianissimo",
+   "kind": "coating"
+  },
+  {
+   "key": "selena-pianissimo-coating-6",
+   "name": "Selena: Pianissimo",
+   "kind": "coating"
+  },
+  {
+   "key": "selena-pianissimo-coating-7",
+   "name": "Selena: Pianissimo",
+   "kind": "coating"
+  },
+  {
+   "key": "lilith-daemonissa-default",
+   "name": "Lilith: Daemonissa",
+   "kind": "default"
+  },
+  {
+   "key": "lilith-daemonissa-awakened",
+   "name": "Lilith: Daemonissa",
+   "kind": "awakened"
+  },
+  {
+   "key": "lilith-daemonissa-coating-5",
+   "name": "Lilith: Daemonissa",
+   "kind": "coating"
+  },
+  {
+   "key": "lilith-daemonissa-coating-6",
+   "name": "Lilith: Daemonissa",
+   "kind": "coating"
+  },
+  {
+   "key": "ishmael-parhelion-default",
+   "name": "Ishmael: Parhelion",
+   "kind": "default"
+  },
+  {
+   "key": "ishmael-parhelion-awakened",
+   "name": "Ishmael: Parhelion",
+   "kind": "awakened"
+  },
+  {
+   "key": "ishmael-parhelion-coating-5",
+   "name": "Ishmael: Parhelion",
+   "kind": "coating"
+  },
+  {
+   "key": "ishmael-parhelion-coating-6",
+   "name": "Ishmael: Parhelion",
+   "kind": "coating"
+  },
+  {
+   "key": "ishmael-parhelion-coating-7",
+   "name": "Ishmael: Parhelion",
+   "kind": "coating"
+  },
+  {
+   "key": "ishmael-parhelion-coating-8",
+   "name": "Ishmael: Parhelion",
+   "kind": "coating"
+  },
+  {
+   "key": "nanami-startrail-default",
+   "name": "Nanami: Startrail",
+   "kind": "default"
+  },
+  {
+   "key": "nanami-startrail-awakened",
+   "name": "Nanami: Startrail",
+   "kind": "awakened"
+  },
+  {
+   "key": "nanami-startrail-coating-5",
+   "name": "Nanami: Startrail",
+   "kind": "coating"
+  },
+  {
+   "key": "nanami-startrail-coating-6",
+   "name": "Nanami: Startrail",
+   "kind": "coating"
+  },
+  {
+   "key": "nanami-startrail-coating-7",
+   "name": "Nanami: Startrail",
+   "kind": "coating"
+  },
+  {
+   "key": "yata-fulgor-default",
+   "name": "Yata: Fulgor",
+   "kind": "default"
+  },
+  {
+   "key": "yata-fulgor-awakened",
+   "name": "Yata: Fulgor",
+   "kind": "awakened"
+  },
+  {
+   "key": "lucia-pyroath-default",
+   "name": "Lucia: Pyroath",
+   "kind": "default"
+  },
+  {
+   "key": "lucia-pyroath-awakened",
+   "name": "Lucia: Pyroath",
+   "kind": "awakened"
+  },
+  {
+   "key": "lucia-pyroath-coating-5",
+   "name": "Lucia: Pyroath",
+   "kind": "coating"
+  },
+  {
+   "key": "lucia-pyroath-coating-6",
+   "name": "Lucia: Pyroath",
+   "kind": "coating"
+  },
+  {
+   "key": "lucia-pyroath-coating-7",
+   "name": "Lucia: Pyroath",
+   "kind": "coating"
+  },
+  {
+   "key": "lucia-pyroath-coating-8",
+   "name": "Lucia: Pyroath",
+   "kind": "coating"
+  },
+  {
+   "key": "wanshi-lucid-dreamer-default",
+   "name": "Wanshi: Lucid Dreamer",
+   "kind": "default"
+  },
+  {
+   "key": "wanshi-lucid-dreamer-awakened",
+   "name": "Wanshi: Lucid Dreamer",
+   "kind": "awakened"
+  },
+  {
+   "key": "wanshi-lucid-dreamer-coating-5",
+   "name": "Wanshi: Lucid Dreamer",
+   "kind": "coating"
+  },
+  {
+   "key": "hanying-solacetune-default",
+   "name": "Hanying: Solacetune",
+   "kind": "default"
+  },
+  {
+   "key": "hanying-solacetune-awakened",
+   "name": "Hanying: Solacetune",
+   "kind": "awakened"
+  },
+  {
+   "key": "hanying-solacetune-coating-5",
+   "name": "Hanying: Solacetune",
+   "kind": "coating"
+  },
+  {
+   "key": "hanying-solacetune-coating-6",
+   "name": "Hanying: Solacetune",
+   "kind": "coating"
+  },
+  {
+   "key": "hanying-solacetune-coating-7",
+   "name": "Hanying: Solacetune",
+   "kind": "coating"
+  },
+  {
+   "key": "bridget-ardeo-default",
+   "name": "Bridget: Ardeo",
+   "kind": "default"
+  },
+  {
+   "key": "bridget-ardeo-awakened",
+   "name": "Bridget: Ardeo",
+   "kind": "awakened"
+  },
+  {
+   "key": "luna-oblivion-default",
+   "name": "Luna: Oblivion",
+   "kind": "default"
+  },
+  {
+   "key": "luna-oblivion-awakened",
+   "name": "Luna: Oblivion",
+   "kind": "awakened"
+  },
+  {
+   "key": "luna-oblivion-coating-5",
+   "name": "Luna: Oblivion",
+   "kind": "coating"
+  },
+  {
+   "key": "luna-oblivion-coating-6",
+   "name": "Luna: Oblivion",
+   "kind": "coating"
+  },
+  {
+   "key": "luna-oblivion-coating-7",
+   "name": "Luna: Oblivion",
+   "kind": "coating"
+  },
+  {
+   "key": "luna-oblivion-coating-8",
+   "name": "Luna: Oblivion",
+   "kind": "coating"
+  },
+  {
+   "key": "teddy-decryptor-default",
+   "name": "Teddy: Decryptor",
+   "kind": "default"
+  },
+  {
+   "key": "teddy-decryptor-awakened",
+   "name": "Teddy: Decryptor",
+   "kind": "awakened"
+  },
+  {
+   "key": "qu-shukra-default",
+   "name": "Qu: Shukra",
+   "kind": "default"
+  },
+  {
+   "key": "qu-shukra-awakened",
+   "name": "Qu: Shukra",
+   "kind": "awakened"
+  },
+  {
+   "key": "qu-shukra-coating-5",
+   "name": "Qu: Shukra",
+   "kind": "coating"
+  },
+  {
+   "key": "qu-shukra-coating-6",
+   "name": "Qu: Shukra",
+   "kind": "coating"
+  },
+  {
+   "key": "qu-shukra-coating-7",
+   "name": "Qu: Shukra",
+   "kind": "coating"
+  },
+  {
+   "key": "watanabe-epitaph-default",
+   "name": "Watanabe: Epitaph",
+   "kind": "default"
+  },
+  {
+   "key": "watanabe-epitaph-awakened",
+   "name": "Watanabe: Epitaph",
+   "kind": "awakened"
+  },
+  {
+   "key": "watanabe-epitaph-coating-5",
+   "name": "Watanabe: Epitaph",
+   "kind": "coating"
+  },
+  {
+   "key": "blackrock-shooter-default",
+   "name": "BLACK★ROCK SHOOTER",
+   "kind": "default"
+  },
+  {
+   "key": "blackrock-shooter-awakened",
+   "name": "BLACK★ROCK SHOOTER",
+   "kind": "awakened"
+  },
+  {
+   "key": "lamia-lost-lullaby-default",
+   "name": "Lamia: Lost Lullaby",
+   "kind": "default"
+  },
+  {
+   "key": "lamia-lost-lullaby-awakened",
+   "name": "Lamia: Lost Lullaby",
+   "kind": "awakened"
+  },
+  {
+   "key": "lamia-lost-lullaby-coating-5",
+   "name": "Lamia: Lost Lullaby",
+   "kind": "coating"
+  },
+  {
+   "key": "lamia-lost-lullaby-coating-6",
+   "name": "Lamia: Lost Lullaby",
+   "kind": "coating"
+  },
+  {
+   "key": "lamia-lost-lullaby-coating-7",
+   "name": "Lamia: Lost Lullaby",
+   "kind": "coating"
+  },
+  {
+   "key": "alisa-echo-default",
+   "name": "Alisa: Echo",
+   "kind": "default"
+  },
+  {
+   "key": "alisa-echo-awakened",
+   "name": "Alisa: Echo",
+   "kind": "awakened"
+  },
+  {
+   "key": "alisa-echo-coating-5",
+   "name": "Alisa: Echo",
+   "kind": "coating"
+  },
+  {
+   "key": "alisa-echo-coating-6",
+   "name": "Alisa: Echo",
+   "kind": "coating"
+  },
+  {
+   "key": "alisa-echo-coating-7",
+   "name": "Alisa: Echo",
+   "kind": "coating"
+  },
+  {
+   "key": "noctis-indomitus-default",
+   "name": "Noctis: Indomitus",
+   "kind": "default"
+  },
+  {
+   "key": "noctis-indomitus-awakened",
+   "name": "Noctis: Indomitus",
+   "kind": "awakened"
+  },
+  {
+   "key": "no21-feral-default",
+   "name": "No.21: Feral",
+   "kind": "default"
+  },
+  {
+   "key": "no21-feral-awakened",
+   "name": "No.21: Feral",
+   "kind": "awakened"
+  },
+  {
+   "key": "no21-feral-coating-5",
+   "name": "No.21: Feral",
+   "kind": "coating"
+  },
+  {
+   "key": "no21-feral-coating-6",
+   "name": "No.21: Feral",
+   "kind": "coating"
+  },
+  {
+   "key": "hanying-zitherwoe-default",
+   "name": "Hanying: Zitherwoe",
+   "kind": "default"
+  },
+  {
+   "key": "hanying-zitherwoe-awakened",
+   "name": "Hanying: Zitherwoe",
+   "kind": "awakened"
+  },
+  {
+   "key": "lucia-crimson-weave-default",
+   "name": "Lucia: Crimson Weave",
+   "kind": "default"
+  },
+  {
+   "key": "lucia-crimson-weave-awakened",
+   "name": "Lucia: Crimson Weave",
+   "kind": "awakened"
+  },
+  {
+   "key": "lucia-crimson-weave-coating-5",
+   "name": "Lucia: Crimson Weave",
+   "kind": "coating"
+  },
+  {
+   "key": "lucia-crimson-weave-coating-6",
+   "name": "Lucia: Crimson Weave",
+   "kind": "coating"
+  },
+  {
+   "key": "lucia-crimson-weave-coating-7",
+   "name": "Lucia: Crimson Weave",
+   "kind": "coating"
+  },
+  {
+   "key": "lucia-crimson-weave-coating-8",
+   "name": "Lucia: Crimson Weave",
+   "kind": "coating"
+  },
+  {
+   "key": "ayla-kaleido-default",
+   "name": "Ayla: Kaleido",
+   "kind": "default"
+  },
+  {
+   "key": "ayla-kaleido-awakened",
+   "name": "Ayla: Kaleido",
+   "kind": "awakened"
+  },
+  {
+   "key": "ayla-kaleido-coating-5",
+   "name": "Ayla: Kaleido",
+   "kind": "coating"
+  },
+  {
+   "key": "ayla-kaleido-coating-6",
+   "name": "Ayla: Kaleido",
+   "kind": "coating"
+  },
+  {
+   "key": "lee-hyperreal-default",
+   "name": "Lee: Hyperreal",
+   "kind": "default"
+  },
+  {
+   "key": "lee-hyperreal-awakened",
+   "name": "Lee: Hyperreal",
+   "kind": "awakened"
+  },
+  {
+   "key": "lee-hyperreal-coating-5",
+   "name": "Lee: Hyperreal",
+   "kind": "coating"
+  },
+  {
+   "key": "bambinata-vitrum-default",
+   "name": "Bambinata: Vitrum",
+   "kind": "default"
+  },
+  {
+   "key": "bambinata-vitrum-awakened",
+   "name": "Bambinata: Vitrum",
+   "kind": "awakened"
+  },
+  {
+   "key": "bianca-stigmata-default",
+   "name": "Bianca: Stigmata",
+   "kind": "default"
+  },
+  {
+   "key": "bianca-stigmata-awakened",
+   "name": "Bianca: Stigmata",
+   "kind": "awakened"
+  },
+  {
+   "key": "bianca-stigmata-coating-7",
+   "name": "Bianca: Stigmata",
+   "kind": "coating"
+  },
+  {
+   "key": "bianca-stigmata-coating-8",
+   "name": "Bianca: Stigmata",
+   "kind": "coating"
+  },
+  {
+   "key": "bianca-stigmata-coating-9",
+   "name": "Bianca: Stigmata",
+   "kind": "coating"
+  },
+  {
+   "key": "noan-arca-default",
+   "name": "Noan: Arca",
+   "kind": "default"
+  },
+  {
+   "key": "noan-arca-awakened",
+   "name": "Noan: Arca",
+   "kind": "awakened"
+  },
+  {
+   "key": "karenina-scire-default",
+   "name": "Karenina: Scire",
+   "kind": "default"
+  },
+  {
+   "key": "karenina-scire-awakened",
+   "name": "Karenina: Scire",
+   "kind": "awakened"
+  },
+  {
+   "key": "karenina-scire-coating-6",
+   "name": "Karenina: Scire",
+   "kind": "coating"
+  },
+  {
+   "key": "karenina-scire-coating-7",
+   "name": "Karenina: Scire",
+   "kind": "coating"
+  },
+  {
+   "key": "karenina-scire-coating-8",
+   "name": "Karenina: Scire",
+   "kind": "coating"
+  },
+  {
+   "key": "haicma-starveil-default",
+   "name": "Haicma: Starveil",
+   "kind": "default"
+  },
+  {
+   "key": "haicma-starveil-awakened",
+   "name": "Haicma: Starveil",
+   "kind": "awakened"
+  },
+  {
+   "key": "nanami-starfarer-default",
+   "name": "Nanami: Starfarer",
+   "kind": "default"
+  },
+  {
+   "key": "nanami-starfarer-awakened",
+   "name": "Nanami: Starfarer",
+   "kind": "awakened"
+  },
+  {
+   "key": "pulao-dragontoll-default",
+   "name": "Pulao: Dragontoll",
+   "kind": "default"
+  },
+  {
+   "key": "pulao-dragontoll-awakened",
+   "name": "Pulao: Dragontoll",
+   "kind": "awakened"
+  },
+  {
+   "key": "pulao-dragontoll-coating-6",
+   "name": "Pulao: Dragontoll",
+   "kind": "coating"
+  },
+  {
+   "key": "selena-capriccio-default",
+   "name": "Selena: Capriccio",
+   "kind": "default"
+  },
+  {
+   "key": "selena-capriccio-awakened",
+   "name": "Selena: Capriccio",
+   "kind": "awakened"
+  },
+  {
+   "key": "selena-capriccio-coating-7",
+   "name": "Selena: Capriccio",
+   "kind": "coating"
+  },
+  {
+   "key": "selena-capriccio-coating-8",
+   "name": "Selena: Capriccio",
+   "kind": "coating"
+  },
+  {
+   "key": "liv-empyrea-default",
+   "name": "Liv: Empyrea",
+   "kind": "default"
+  },
+  {
+   "key": "liv-empyrea-awakened",
+   "name": "Liv: Empyrea",
+   "kind": "awakened"
+  },
+  {
+   "key": "liv-empyrea-coating-7",
+   "name": "Liv: Empyrea",
+   "kind": "coating"
+  },
+  {
+   "key": "roland-flambeau-default",
+   "name": "Roland: Flambeau",
+   "kind": "default"
+  },
+  {
+   "key": "roland-flambeau-awakened",
+   "name": "Roland: Flambeau",
+   "kind": "awakened"
+  },
+  {
+   "key": "vera-garnet-default",
+   "name": "Vera: Garnet",
+   "kind": "default"
+  },
+  {
+   "key": "vera-garnet-awakened",
+   "name": "Vera: Garnet",
+   "kind": "awakened"
+  },
+  {
+   "key": "vera-garnet-coating-7",
+   "name": "Vera: Garnet",
+   "kind": "coating"
+  },
+  {
+   "key": "vera-garnet-coating-8",
+   "name": "Vera: Garnet",
+   "kind": "coating"
+  },
+  {
+   "key": "vera-garnet-coating-9",
+   "name": "Vera: Garnet",
+   "kind": "coating"
+  },
+  {
+   "key": "no21-xxi-default",
+   "name": "No.21: XXI",
+   "kind": "default"
+  },
+  {
+   "key": "no21-xxi-awakened",
+   "name": "No.21: XXI",
+   "kind": "awakened"
+  },
+  {
+   "key": "chrome-glory-default",
+   "name": "Chrome: Glory",
+   "kind": "default"
+  },
+  {
+   "key": "chrome-glory-awakened",
+   "name": "Chrome: Glory",
+   "kind": "awakened"
+  },
+  {
+   "key": "chrome-glory-coating-6001404",
+   "name": "Chrome: Glory",
+   "kind": "coating"
+  },
+  {
+   "key": "chrome-glory-coating-8",
+   "name": "Chrome: Glory",
+   "kind": "coating"
+  },
+  {
+   "key": "chrome-glory-coating-9",
+   "name": "Chrome: Glory",
+   "kind": "coating"
+  },
+  {
+   "key": "selena-tempest-default",
+   "name": "Selena: Tempest",
+   "kind": "default"
+  },
+  {
+   "key": "selena-tempest-awakened",
+   "name": "Selena: Tempest",
+   "kind": "awakened"
+  },
+  {
+   "key": "selena-tempest-coating-6001305",
+   "name": "Selena: Tempest",
+   "kind": "coating"
+  },
+  {
+   "key": "wanshi-hypnos-default",
+   "name": "Wanshi: Hypnos",
+   "kind": "default"
+  },
+  {
+   "key": "wanshi-hypnos-awakened",
+   "name": "Wanshi: Hypnos",
+   "kind": "awakened"
+  },
+  {
+   "key": "a2-default",
+   "name": "A2",
+   "kind": "default"
+  },
+  {
+   "key": "a2-awakened",
+   "name": "A2",
+   "kind": "awakened"
+  },
+  {
+   "key": "9s-default",
+   "name": "9S",
+   "kind": "default"
+  },
+  {
+   "key": "9s-awakened",
+   "name": "9S",
+   "kind": "awakened"
+  },
+  {
+   "key": "2b-default",
+   "name": "2B",
+   "kind": "default"
+  },
+  {
+   "key": "2b-awakened",
+   "name": "2B",
+   "kind": "awakened"
+  },
+  {
+   "key": "luna-laurel-default",
+   "name": "Luna: Laurel",
+   "kind": "default"
+  },
+  {
+   "key": "luna-laurel-awakened",
+   "name": "Luna: Laurel",
+   "kind": "awakened"
+  },
+  {
+   "key": "luna-laurel-coating-6000804",
+   "name": "Luna: Laurel",
+   "kind": "coating"
+  },
+  {
+   "key": "luna-laurel-coating-6000805",
+   "name": "Luna: Laurel",
+   "kind": "coating"
+  },
+  {
+   "key": "luna-laurel-coating-7",
+   "name": "Luna: Laurel",
+   "kind": "coating"
+  },
+  {
+   "key": "changyu-qilin-default",
+   "name": "Changyu: Qilin",
+   "kind": "default"
+  },
+  {
+   "key": "changyu-qilin-awakened",
+   "name": "Changyu: Qilin",
+   "kind": "awakened"
+  },
+  {
+   "key": "qu-pavo-default",
+   "name": "Qu: Pavo",
+   "kind": "default"
+  },
+  {
+   "key": "qu-pavo-awakened",
+   "name": "Qu: Pavo",
+   "kind": "awakened"
+  },
+  {
+   "key": "qu-pavo-coating-6000705",
+   "name": "Qu: Pavo",
+   "kind": "coating"
+  },
+  {
+   "key": "rosetta-rigor-default",
+   "name": "Rosetta: Rigor",
+   "kind": "default"
+  },
+  {
+   "key": "rosetta-rigor-awakened",
+   "name": "Rosetta: Rigor",
+   "kind": "awakened"
+  },
+  {
+   "key": "rosetta-rigor-coating-3",
+   "name": "Rosetta: Rigor",
+   "kind": "coating"
+  },
+  {
+   "key": "rosetta-rigor-coating-6000505",
+   "name": "Rosetta: Rigor",
+   "kind": "coating"
+  },
+  {
+   "key": "camu-crocotta-default",
+   "name": "Camu: Crocotta",
+   "kind": "default"
+  },
+  {
+   "key": "camu-crocotta-awakened",
+   "name": "Camu: Crocotta",
+   "kind": "awakened"
+  },
+  {
+   "key": "vera-rozen-default",
+   "name": "Vera: Rozen",
+   "kind": "default"
+  },
+  {
+   "key": "vera-rozen-awakened",
+   "name": "Vera: Rozen",
+   "kind": "awakened"
+  },
+  {
+   "key": "lucia-plume-default",
+   "name": "Lucia: Plume",
+   "kind": "default"
+  },
+  {
+   "key": "lucia-plume-awakened",
+   "name": "Lucia: Plume",
+   "kind": "awakened"
+  },
+  {
+   "key": "lucia-plume-coating-6210404",
+   "name": "Lucia: Plume",
+   "kind": "coating"
+  },
+  {
+   "key": "lucia-plume-coating-6210405",
+   "name": "Lucia: Plume",
+   "kind": "coating"
+  },
+  {
+   "key": "lucia-plume-coating-9",
+   "name": "Lucia: Plume",
+   "kind": "coating"
+  },
+  {
+   "key": "chrome-arclight-default",
+   "name": "Chrome: Arclight",
+   "kind": "default"
+  },
+  {
+   "key": "chrome-arclight-awakened",
+   "name": "Chrome: Arclight",
+   "kind": "awakened"
+  },
+  {
+   "key": "chrome-arclight-coating-6000205",
+   "name": "Chrome: Arclight",
+   "kind": "coating"
+  },
+  {
+   "key": "sophia-silverfang-default",
+   "name": "Sophia: Silverfang",
+   "kind": "default"
+  },
+  {
+   "key": "sophia-silverfang-awakened",
+   "name": "Sophia: Silverfang",
+   "kind": "awakened"
+  },
+  {
+   "key": "bianca-veritas-default",
+   "name": "Bianca: Veritas",
+   "kind": "default"
+  },
+  {
+   "key": "bianca-veritas-awakened",
+   "name": "Bianca: Veritas",
+   "kind": "awakened"
+  },
+  {
+   "key": "bianca-veritas-coating-6410305",
+   "name": "Bianca: Veritas",
+   "kind": "coating"
+  },
+  {
+   "key": "bianca-veritas-coating-6410306",
+   "name": "Bianca: Veritas",
+   "kind": "coating"
+  },
+  {
+   "key": "watanabe-astral-default",
+   "name": "Watanabe: Astral",
+   "kind": "default"
+  },
+  {
+   "key": "watanabe-astral-awakened",
+   "name": "Watanabe: Astral",
+   "kind": "awakened"
+  },
+  {
+   "key": "ayla-brilliance-default",
+   "name": "Ayla: Brilliance",
+   "kind": "default"
+  },
+  {
+   "key": "ayla-brilliance-awakened",
+   "name": "Ayla: Brilliance",
+   "kind": "awakened"
+  },
+  {
+   "key": "lucia-crimson-abyss-default",
+   "name": "Lucia: Crimson Abyss",
+   "kind": "default"
+  },
+  {
+   "key": "lucia-crimson-abyss-awakened",
+   "name": "Lucia: Crimson Abyss",
+   "kind": "awakened"
+  },
+  {
+   "key": "lucia-crimson-abyss-coating-6210306",
+   "name": "Lucia: Crimson Abyss",
+   "kind": "coating"
+  },
+  {
+   "key": "lucia-crimson-abyss-coating-6210307",
+   "name": "Lucia: Crimson Abyss",
+   "kind": "coating"
+  },
+  {
+   "key": "lucia-crimson-abyss-coating-6210308",
+   "name": "Lucia: Crimson Abyss",
+   "kind": "coating"
+  },
+  {
+   "key": "nanami-pulse-default",
+   "name": "Nanami: Pulse",
+   "kind": "default"
+  },
+  {
+   "key": "nanami-pulse-awakened",
+   "name": "Nanami: Pulse",
+   "kind": "awakened"
+  },
+  {
+   "key": "nanami-pulse-coating-6510306",
+   "name": "Nanami: Pulse",
+   "kind": "coating"
+  },
+  {
+   "key": "nanami-pulse-coating-6510307",
+   "name": "Nanami: Pulse",
+   "kind": "coating"
+  },
+  {
+   "key": "karenina-ember-default",
+   "name": "Karenina: Ember",
+   "kind": "default"
+  },
+  {
+   "key": "karenina-ember-awakened",
+   "name": "Karenina: Ember",
+   "kind": "awakened"
+  },
+  {
+   "key": "karenina-ember-coating-6710306",
+   "name": "Karenina: Ember",
+   "kind": "coating"
+  },
+  {
+   "key": "kamui-tenebrion-default",
+   "name": "Kamui: Tenebrion",
+   "kind": "default"
+  },
+  {
+   "key": "kamui-tenebrion-awakened",
+   "name": "Kamui: Tenebrion",
+   "kind": "awakened"
+  },
+  {
+   "key": "kamui-tenebrion-coating-6610306",
+   "name": "Kamui: Tenebrion",
+   "kind": "coating"
+  },
+  {
+   "key": "kamui-tenebrion-coating-9",
+   "name": "Kamui: Tenebrion",
+   "kind": "coating"
+  },
+  {
+   "key": "liv-luminance-default",
+   "name": "Liv: Luminance",
+   "kind": "default"
+  },
+  {
+   "key": "liv-luminance-awakened",
+   "name": "Liv: Luminance",
+   "kind": "awakened"
+  },
+  {
+   "key": "liv-luminance-coating-6310306",
+   "name": "Liv: Luminance",
+   "kind": "coating"
+  },
+  {
+   "key": "lee-entropy-default",
+   "name": "Lee: Entropy",
+   "kind": "default"
+  },
+  {
+   "key": "lee-entropy-awakened",
+   "name": "Lee: Entropy",
+   "kind": "awakened"
+  },
+  {
+   "key": "lee-entropy-coating-6110306",
+   "name": "Lee: Entropy",
+   "kind": "coating"
+  },
+  {
+   "key": "lucia-dawn-default",
+   "name": "Lucia: Dawn",
+   "kind": "default"
+  },
+  {
+   "key": "lucia-dawn-awakened",
+   "name": "Lucia: Dawn",
+   "kind": "awakened"
+  },
+  {
+   "key": "liv-lux-default",
+   "name": "Liv: Lux",
+   "kind": "default"
+  },
+  {
+   "key": "liv-lux-awakened",
+   "name": "Liv: Lux",
+   "kind": "awakened"
+  },
+  {
+   "key": "liv-lux-coating-6310205",
+   "name": "Liv: Lux",
+   "kind": "coating"
+  },
+  {
+   "key": "watanabe-nightblade-default",
+   "name": "Watanabe: Nightblade",
+   "kind": "default"
+  },
+  {
+   "key": "watanabe-nightblade-awakened",
+   "name": "Watanabe: Nightblade",
+   "kind": "awakened"
+  },
+  {
+   "key": "karenina-blast-default",
+   "name": "Karenina: Blast",
+   "kind": "default"
+  },
+  {
+   "key": "karenina-blast-awakened",
+   "name": "Karenina: Blast",
+   "kind": "awakened"
+  },
+  {
+   "key": "bianca-zero-default",
+   "name": "Bianca: Zero",
+   "kind": "default"
+  },
+  {
+   "key": "bianca-zero-awakened",
+   "name": "Bianca: Zero",
+   "kind": "awakened"
+  },
+  {
+   "key": "nanami-storm-default",
+   "name": "Nanami: Storm",
+   "kind": "default"
+  },
+  {
+   "key": "nanami-storm-awakened",
+   "name": "Nanami: Storm",
+   "kind": "awakened"
+  },
+  {
+   "key": "kamui-bastion-default",
+   "name": "Kamui: Bastion",
+   "kind": "default"
+  },
+  {
+   "key": "kamui-bastion-awakened",
+   "name": "Kamui: Bastion",
+   "kind": "awakened"
+  },
+  {
+   "key": "lee-palefire-default",
+   "name": "Lee: Palefire",
+   "kind": "default"
+  },
+  {
+   "key": "lee-palefire-awakened",
+   "name": "Lee: Palefire",
+   "kind": "awakened"
+  },
+  {
+   "key": "liv-eclipse-default",
+   "name": "Liv: Eclipse",
+   "kind": "default"
+  },
+  {
+   "key": "liv-eclipse-awakened",
+   "name": "Liv: Eclipse",
+   "kind": "awakened"
+  },
+  {
+   "key": "liv-eclipse-coating-8",
+   "name": "Liv: Eclipse",
+   "kind": "coating"
+  },
+  {
+   "key": "lucia-lotus-default",
+   "name": "Lucia: Lotus",
+   "kind": "default"
+  },
+  {
+   "key": "lucia-lotus-awakened",
+   "name": "Lucia: Lotus",
+   "kind": "awakened"
+  },
+  {
+   "key": "karenina-coating-8",
+   "name": "Karenina",
+   "kind": "coating"
+  },
+  {
+   "key": "bianca-coating-9",
+   "name": "Bianca",
+   "kind": "coating"
+  },
+  {
+   "key": "lee-coating-8",
+   "name": "Lee",
+   "kind": "coating"
+  }
+ ],
+ "frameRanks": {
+  "Lucia: Lotus": [
+   "B",
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Liv: Eclipse": [
+   "B",
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Lee: Palefire": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Kamui: Bastion": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Nanami: Storm": [
+   "B",
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Bianca: Zero": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Karenina: Blast": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Watanabe: Nightblade": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Liv: Lux": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Lucia: Dawn": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Lee: Entropy": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Liv: Luminance": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Kamui: Tenebrion": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Karenina: Ember": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Nanami: Pulse": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Lucia: Crimson Abyss": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Ayla: Brilliance": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Watanabe: Astral": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Bianca: Veritas": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Sophia: Silverfang": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Chrome: Arclight": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Lucia: Plume": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Vera: Rozen": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Camu: Crocotta": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Rosetta: Rigor": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Qu: Pavo": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Changyu: Qilin": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Luna: Laurel": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "2B": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "9S": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "A2": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Wanshi: Hypnos": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Selena: Tempest": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Chrome: Glory": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "No.21: XXI": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Vera: Garnet": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Roland: Flambeau": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Liv: Empyrea": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Selena: Capriccio": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Pulao: Dragontoll": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Nanami: Starfarer": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Haicma: Starveil": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Karenina: Scire": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Noan: Arca": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Bianca: Stigmata": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Bambinata: Vitrum": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Lee: Hyperreal": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Ayla: Kaleido": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Lucia: Crimson Weave": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Hanying: Zitherwoe": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "No.21: Feral": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Noctis: Indomitus": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Alisa: Echo": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Lamia: Lost Lullaby": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "BLACK★ROCK SHOOTER": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Watanabe: Epitaph": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Qu: Shukra": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Teddy: Decryptor": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Luna: Oblivion": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Bridget: Ardeo": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Hanying: Solacetune": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Wanshi: Lucid Dreamer": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Lucia: Pyroath": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Yata: Fulgor": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Nanami: Startrail": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Ishmael: Parhelion": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Lilith: Daemonissa": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Selena: Pianissimo": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Jetavie: Daybreak": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Vera: Geiravor": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Vergil": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Dante": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Bianca: Crepuscule": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Discord: Secator": [
+   "A",
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Veronica: Aegis": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Liv: Limpidity": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Teddy: Spectre": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Rosetta: Arete": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Nirvatia: Dirge": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Kamui: Aeternion": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Lucia: Inverse Crown": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Helentine: Lacrimosa": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Karenina: Effulgence": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Kurumi Tokisaki": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Adelyde: Anabasis": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Leia: Fortunaster": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ],
+  "Chaos": [
+   "S",
+   "S5",
+   "SS",
+   "SS3",
+   "SS6",
+   "SSS",
+   "SSS3",
+   "SSS6",
+   "SSS+"
+  ]
+ }
 };

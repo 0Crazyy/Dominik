@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds the full update notes of the Patch History page (/patch-history): one file per patch in data/notes/, loaded only when the
+// Builds the full update notes of the Update Notes page (/update-notes): one file per patch in data/notes/, loaded only when the
 // reader opens that patch, and data/patch-notes-index.js, which says which patches have notes and in which language.
 //
 //   node tools/make-patch-notes.mjs --discord "<export .html or its folder>" --cn "<folder of CN notices>" [--kuro "<folder of .md>"]

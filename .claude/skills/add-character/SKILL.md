@@ -62,8 +62,9 @@ A página de cada personagem (`/constructs/<frame>`, usando só o nome do frame 
 
 1. Na raiz do repositório, gere a miniatura da home: `powershell -File tools/make-thumbs.ps1`. O script só cria as que faltam.
 2. Gere as cópias leves que o site carrega: `node tools/optimize-images.mjs`. Os caminhos no `app.js` continuam apontando para `assets/`; as cópias em `assets-web/` são geradas, nunca editadas à mão.
-3. Rode `node tools/check-assets.mjs` e corrija todos os erros.
+3. Ícones de perfil (default e Awakening): `python tools/import-profile-icons.py "C:\Users\fabio\Pictures\PGR\01 Assets do Jogo\Constructs Files"`. Sem os arquivos `*_default.png` e `*_awakened.png` na pasta do frame, avise o usuário.
 4. Rode `node tools/make-catalog.mjs` e confira que o personagem aparece na contagem e sem imagem faltando.
-5. Rode `node tools/smoke.mjs home constructs/<frame> editor` e corrija os erros. Abra com `Read` os prints em `.smoke/` e confira antes de dizer que terminou. Se não conseguir abrir, diga isso ao usuário.
+5. Rode `node tools/check-assets.mjs` e corrija todos os erros.
+6. Rode `node tools/smoke.mjs home constructs/<frame> editor` e corrija os erros. Abra com `Read` os prints em `.smoke/` e confira antes de dizer que terminou. Se não conseguir abrir, diga isso ao usuário.
 
 Não faça commit nem deploy sem o usuário pedir.

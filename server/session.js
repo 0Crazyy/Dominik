@@ -119,6 +119,9 @@ export const logAdmin = (env, adminId, action, target, detail = "") => env.DB.ba
 // Characters that print nothing or turn the text around them (zero-width spaces, bidi overrides, soft hyphen).
 // The zero-width joiner stays: emoji like 👨‍👩‍👧 are built with it
 export const stripInvisible = s => s.replace(/(?!‍)\p{Cf}/gu, "");
+// Free text written by an account (comments, profile descriptions): invisible characters and control characters out,
+// runs of spaces and blank lines closed up. A bidi override would turn the text around it, so what shows is not what was written
+export const cleanText = raw => typeof raw === "string" ? stripInvisible(raw).replace(/[^\S\n]+/g, " ").replace(/\p{Cc}/gu, c => c === "\n" ? c : "").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim() : "";
 // The name shown for an account: the Discord name, without control or invisible characters, cut to the size of the old author field
 export const cleanName = raw => stripInvisible(String(raw || "").normalize("NFKC").replace(/\p{Cc}/gu, "")).replace(/\s+/g, " ").trim().slice(0, 32) || "Unnamed";
 

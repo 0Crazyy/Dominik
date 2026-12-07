@@ -184,7 +184,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const web = src => src.replace("assets/", "assets-web/").replace(/\.[^./]+$/, ".webp") +(src.startsWith("assets/rank/") ? "?v=6" : "");
 // A white icon of the game as a mask, so it takes the colour of the text around it (art in assets/icons/game, classes in style.css)
 const gameIcon = name => `<svg class="gi gi-${name}" aria-hidden="true"><rect width="100%" height="100%"/></svg>`;
-const pic = (src, attrs = 'alt=""') => `<img src="${esc(web(src))}" data-full="${esc(src)}" ${attrs} loading="lazy" decoding="async">`;
+// Images load lazily unless attrs says otherwise (the first image a page shows)
+const pic = (src, attrs = 'alt=""') => `<img src="${esc(web(src))}" data-full="${esc(src)}" ${attrs}${attrs.includes("loading=") ? "" : ' loading="lazy"'} decoding="async">`;
 // Name shown when hovering an icon, read from its file name ("Memoria - Cottie 1-4.png" is "Cottie")
 function iconName(src = "") {
   const file = src.split("/").pop().replace(/\.\w+$/, "");
@@ -235,6 +236,9 @@ const weaponHref = name => `/assets/weapon/${linkId(name)}`;
 const resonanceHref = name => `/assets/resonance/${linkId(name)}`;
 const cubHref = name => `/assets/cub/${linkId(name)}`;
 const charId = name => linkId(name.replace(":", ""));
+/* exported coatingKey */
+// The file name of a coating's art: its name, or the patch date and its place in the list when the source names none (tools/make-art.mjs)
+const coatingKey = (name, date, i) => name ? linkId(name) : `${date}-${i + 1}`;
 const constructId = name => linkId(name.split(":").at(-1).trim());
 const skillHref = name => `/assets/skill/${charId(name)}`;
 const characterHref = name => `/constructs/${constructId(name)}`;
@@ -1090,7 +1094,7 @@ function buildCost(v) {
     n: amount(shards), price: amount(ED_VOUCHER.promo), per: ED_VOUCHER.promoPerMonth, months }), ...shardLines].join("\n");
   const regularTip = [t("{n} Inver-Shards × {price} Trade Vouchers, the regular price, all at once.", { n: amount(shards), price: amount(ED_VOUCHER.regular) }), ...shardLines].join("\n");
   return `<p class="bcost">${patch ? item("assets/icons/game/book.png",
-      `<a href="/patch-history#gl-${esc(patch.start)}"${when ? ` title="${esc(when)}"` : ""}>${esc(patchLabel(patch))}</a>`) : ""}`
+      `<a href="/update-notes#gl-${esc(patch.start)}"${when ? ` title="${esc(when)}"` : ""}>${esc(patchLabel(patch))}</a>`) : ""}`
     + item(`${CALC_ART}/black-card.png`, shards ? `${value(amount(cost.bc - saved), bcMinTip)}–${value(amount(cost.bc), bcMaxTip)}` : amount(cost.bc),
       shards ? "" : bcTip, t("Black Cards"))
     + (shards ? item(`${CALC_ART}/voucher.png`, `${value(amount(shards * ED_VOUCHER.promo), promoTip)}–${value(amount(shards * ED_VOUCHER.regular), regularTip)}`,
@@ -1187,23 +1191,46 @@ function compBody(sel) {
 // A div, not a nav: the side menu's "nav a" style would apply to its links
 const crumbs = (items, extra = "") => `<div class="crumbs${extra}" role="navigation" aria-label="${t("You are here")}">${items.map(([label, href]) =>
   href ? `<a href="${esc(href)}">${esc(label)}</a>` : `<span>${esc(label)}</span>`).join("")}</div>`;
-// /user/<Discord id>/<name>: every team one account has on the site, newest first. Read from the community teams,
-// so it waits for them to load (communityReady); server/user-page.js serves the address
+// /user/<Discord id>/<name>: the account's profile (/api/profile) and every team it has on the site, newest first.
+// The teams come from the community teams, so they wait for them to load (communityReady); server/user-page.js serves the address
+const profiles = new Map(); // account id -> its public profile: undefined while it loads, null when there is none
+function loadProfile(id) {
+  profiles.set(id, undefined);
+  fetch(`/api/profile?id=${encodeURIComponent(id)}`).then(r => r.ok ? r.json() : null).catch(() => null).then(out => {
+    profiles.set(id, out?.profile || null);
+    if (location.pathname.startsWith(`/user/${id}/`) || location.pathname === `/user/${id}`) route(true);
+  });
+}
+// The constructs a person marked as owned, in order of launch, each with its rank
+const ownedFrames = frames => `<ul class="frames">${Object.keys(CONSTRUCTS).filter(name => frames[name]).map(name =>
+  `<li><a href="${characterHref(name)}" title="${esc(`${name} · ${frames[name]}`)}"><span class="frame-art">${pic(constructPortrait(name))}</span><span class="frame-name">${esc(name)}</span>${pic(`assets/rank/${frames[name]}.png`, `class="frame-rank" alt="${esc(frames[name])}"`)}</a></li>`).join("")}</ul>`;
 function userPage(id) {
+  if (!profiles.has(id)) loadProfile(id);
   const builds = Object.keys(PAGES).flatMap(path => pageBuilds(path)).filter(b => b.user && b.user === id).sort((a, b) => b.teamId - a.teamId);
   const trail = [[t("Teams"), "/teams"], [t("Builders")]];
-  if (!builds.length) return `${crumbs(trail)}<p class="empty">${communityReady ? t("This account has no teams on the site.") : t("Loading...")}</p>`;
-  const name = builds[0].author || t("Unknown");
+  const profile = profiles.get(id), name = profile?.name || builds[0]?.author;
+  if (!name) return `${crumbs(trail)}<p class="empty">${profile === undefined || !communityReady ? t("Loading...") : t("This account has no page on the site.")}</p>`;
   // One tab per page the author has teams on, in menu order (Energy, Derivative Effect, Special), after "All", as on overframe.gg
   if (listFilter.user !== id) Object.assign(listFilter, { user: id, tab: "" });
   const tabs = Object.entries(TEAM_LISTS).flatMap(([kind, { items }]) => items.map(e => `${kind}/${slug(e)}`)).filter(path => builds.some(b => b.path === path));
   if (!tabs.includes(listFilter.tab)) listFilter.tab = "";
   // The author's totals sit at the right of the title, like the like button of a build page
-  const likes = builds.reduce((sum, b) => sum + (b.likes || 0), 0);
+  const likes = profile ? profile.likes : builds.reduce((sum, b) => sum + (b.likes || 0), 0);
   const stat = (label, value, icon = "") => `<span class="brow-votes user-stat"><small>${label}</small><b>${icon}${value}</b></span>`;
-  return `${crumbs([...trail, [name]])}<div class="build-head user-head"><div class="build-head-tx"><h1>${t("Teams by {name}", { name: esc(name) })}</h1></div>
-    <div class="build-head-acts user-stats">${stat(t("Teams"), builds.length)}${stat(t("Likes"), likes, gameIcon("like"))}</div></div>
-    ${buildList("", builds, true, [], tabs)}`;
+  const since = profile ? `<span>${t("Member since {date}", { date: `<time datetime="${localDay(profile.since)}">${postedOn(localDay(profile.since))}</time>` })}</span>` : "";
+  const mine = account.user?.id === id;
+  const tools = [mine ? `<a class="tool" href="/account">${t("Edit profile")}</a>` : "",
+    !mine && account.user?.admin && profile?.bio ? `<button type="button" class="tool ed-danger" data-bio-remove="${esc(id)}">${t("Remove description (admin)")}</button>` : ""].join("");
+  const frames = Object.keys(profile?.frames || {}).length;
+  const teams = builds.length ? buildList("", builds, true, tabs)
+    : `<p class="empty">${communityReady ? t("No teams published yet.") : t("Loading...")}</p>`;
+  return `${crumbs([...trail, [name]])}<div class="build-head user-head">${avatar(profile?.avatar, " large")}<div class="build-head-tx"><h1>${esc(name)}</h1>
+      <p class="user-facts">${since}</p></div>
+    <div class="build-head-acts user-stats">${stat(t("Teams"), profile ? profile.teams : builds.length)}${stat(t("Likes"), likes, gameIcon("like"))}</div></div>
+    ${profile?.bio ? `<p class="user-bio">${esc(profile.bio)}</p>` : ""}${tools ? `<div class="user-tools">${tools}</div>` : ""}
+    ${frames ? `<h2 class="grp">${t("Constructs ({n})", { n: frames })}</h2>${ownedFrames(profile.frames)}` : ""}
+    <h2 class="grp">${t("Teams by {name}", { name: esc(name) })}</h2>
+    ${teams}`;
 }
 // The icon of a team page: energy types and effects keep theirs in different folders
 const pageIcon = path => menuIcon(path.startsWith("energy/") ? "energy-type" : "effects", pageName(path));
@@ -1318,7 +1345,8 @@ const commentsLabel = teamId => { const n = commentsCache.get(teamId)?.length; r
 function teamGuide(v, name) {
   const id = v?.teamId, body = v?.desc ? guideHtml(v.desc) : "";
   if (!body) return commentsSection(id);
-  const tab = id && guideTabs.get(id) === "comments" ? "comments" : "guide";
+  // A link to one comment (#comment-12, from a notification) opens on the comments
+  const tab = id && (guideTabs.get(id) ?? (/^#comment-\d+$/.test(location.hash) ? "comments" : "guide")) === "comments" ? "comments" : "guide";
   const button = (key, label) => `<button type="button" role="tab" class="guide-tab${tab === key ? " on" : ""}" data-guide-tab="${key}"
     aria-selected="${tab === key}" aria-controls="guide-${key}">${label}</button>`;
   return `<section class="guide-box" data-guide="${id || ""}">
@@ -1556,7 +1584,21 @@ const CONSTRUCT_FILTERS = ["Element", "Class", "Rank", "Effect"];
 // What the page calls each group: the data says Element, the game and the Teams menu say Energy
 const groupLabel = group => group === "Element" ? "Energy" : group;
 const constructFilter = {};
-let filtersOpen = false; // the filters start hidden behind a button, so the constructs are the first thing on the page
+let filtersOpen = false; // the filters are a menu that drops over the constructs, opened by a button
+// A click outside the menu, or Escape, closes it. Read while the click goes down: choosing a filter redraws the box it came from
+function closeFilters() {
+  filtersOpen = false;
+  $(".filter-drop .filters")?.classList.remove("open");
+  $(".filter-drop [data-toggle-filters]")?.setAttribute("aria-expanded", "false");
+}
+document.addEventListener("click", e => { if (filtersOpen && !e.target.closest(".filter-drop")) closeFilters(); }, true);
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || !filtersOpen) return;
+  const inside = e.target.closest?.(".filter-drop");
+  closeFilters();
+  if (inside) $(".filter-drop [data-toggle-filters]")?.focus();
+});
+addEventListener("pagechange", () => { filtersOpen = false; });
 const filterQuery = () => Object.fromEntries(CONSTRUCT_FILTERS.map(group => [group.toLowerCase(), constructFilter[group]]));
 function readFilters() {
   const query = new URLSearchParams(location.search);
@@ -1575,7 +1617,7 @@ const filterIcon = (group, value) => group === "Element" ? menuIcon("energy-type
 function constructFilters() {
   const active = CONSTRUCT_FILTERS.filter(group => constructFilter[group]).length;
   const bar = `<div class="filter-bar"><input class="cx-search" type="search" placeholder="${t("Search constructs")}" aria-label="${t("Search constructs")}" value="${esc(constructSearch)}" data-construct-search><button class="tool filter-toggle" data-toggle-filters aria-expanded="${filtersOpen}">${t("Filters")}${active ? ` (${active})` : ""}</button><button class="tool" data-clear-filters${active ? "" : " data-empty"} aria-disabled="${!active}">${t("Clear filters")}</button></div>`;
-  return `${bar}<div class="filters${filtersOpen ? " open" : ""}">${CONSTRUCT_FILTERS.map(group => {
+  return `<div class="filter-drop">${bar}<div class="filters${filtersOpen ? " open" : ""}">${CONSTRUCT_FILTERS.map(group => {
     const tally = new Map();
     for (const c of constructRoster()) { const v = constructValue(c, group); if (v) tally.set(v, (tally.get(v) || 0) + 1); }
     const found = new Set(tally.keys());
@@ -1588,7 +1630,7 @@ function constructFilters() {
       return `<button class="tool chip${on ? " on" : ""}"${style} data-filter="${group}" data-value="${esc(value)}" aria-pressed="${on}"${value ? ` title="${name}" aria-label="${name} ${tally.get(value)}"` : ""}>${icon}${value ? "" : name}${value ? ` <small class="chip-n">${tally.get(value)}</small>` : ""}</button>`;
     };
     return `<div class="filter filter-${group.toLowerCase()}" role="group" aria-label="${t(groupLabel(group))}"><span>${t(groupLabel(group))}</span><div class="filter-bar-tools">${chip("All", "")}${values.map(v => chip(v, v)).join("")}</div></div>`;
-  }).join("")}</div>`;
+  }).join("")}</div></div>`;
 }
 // A tile per construct: the portrait with its name over it, the class and element icons on the
 // top left and the Effect on the top right, all tinted by the element. Newest first
@@ -1598,7 +1640,7 @@ function constructCards() {
   const term = plain(constructSearch.trim()), close = c => term ? nameCloseness(c.name, term) : 0;
   const list = constructRoster().filter(c => CONSTRUCT_FILTERS.every(group => !constructFilter[group] || constructValue(c, group) === constructFilter[group]) && close(c) >= 0)
     .sort((a, b) => close(a) - close(b) || CONSTRUCTS[b.name][0] - CONSTRUCTS[a.name][0]);
-  const count = `<p class="cx-count">${tn(list.length, "{n} construct, newest first", "{n} constructs, newest first")}</p>`;
+  const count = `<p class="cx-count">${tn(list.length, "{n} construct", "{n} constructs")}</p>`;
   if (!list.length) return `${count}<p class="sub">${t("No constructs match these filters.")}</p>`;
   const badge = (group, value) => value ? `<span class="ct-b" title="${esc(t(value))}"><span class="chip-icon">${filterIcon(group, value)}</span></span>` : "";
   const tile = c => {
@@ -1878,7 +1920,6 @@ const creditsPage = () => `<div class="credits-page"><h1>${t("Credits")}</h1><p 
       <p class="contact-label contact-gap">Email</p>
       <div class="contact-name"><strong class="contact-mail"><a href="mailto:info@dominiko.app">info@dominiko.app</a></strong><button class="tool" data-copy="info@dominiko.app">${t("Copy")}</button></div>
       <div class="contact-links">
-        <a class="tool contact-kofi" href="${DISCORD_INVITE}" target="_blank" rel="noopener noreferrer">${pic("assets/credits/discord.png")}${t("Join the Discord server")}</a>
         <a class="tool contact-kofi icon-only" href="${KOFI}" target="_blank" rel="noopener noreferrer" aria-label="${t("Support me on Ko-fi")}" title="${t("Support me on Ko-fi")}">${pic("assets/credits/kofi.png")}</a>
       </div>
     </section>
@@ -1900,7 +1941,7 @@ const siteFooter = () => {
   <p class="legal">© ${new Date().getFullYear()} Dominik. ${t("Dominik is an independent, unofficial project and is not affiliated with Kuro Games. Punishing: Gray Raven and its characters and art belong to their respective owners.")}</p></footer>`;
 };
 
-/* ---------- Updates: posts written in Markdown (data/updates-data.js), which only loads when the page opens ---------- */
+/* ---------- News: posts written in Markdown (data/updates-data.js), which only loads when the page opens ---------- */
 let updatesState = "";
 function loadUpdates() {
   if (updatesState) return;
@@ -1955,9 +1996,9 @@ function mdPost(body) {
 }
 const updateDate = date => new Date(`${date}T00:00:00Z`).toLocaleDateString(loc("en-US"), { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 function updatesPage() {
-  const head = `<h1>${t("Updates")}</h1><p class="sub">${t("Changes made to the site.")}</p>`;
+  const head = `<h1>${t("News")}</h1><p class="sub">${t("Changes made to the site.")}</p>`;
   loadUpdates();
-  if (updatesState !== "ready") return `${head}<p class="empty">${t(updatesState === "failed" ? "Could not load the updates. Reload the page to try again." : "Loading...")}</p>`;
+  if (updatesState !== "ready") return `${head}<p class="empty">${t(updatesState === "failed" ? "Could not load the news. Reload the page to try again." : "Loading...")}</p>`;
   const target = decodeURIComponent(location.hash.slice(1));
   return `${head}<div class="upd-list">${UPDATES.map((post, i) => `<article class="upd" id="${esc(post.id)}">
     <details class="upd-post"${i === 0 || post.id === target ? " open" : ""}>
@@ -1971,13 +2012,14 @@ function updatesPage() {
   </article>`).join("")}</div>`;
 }
 
-/* ---------- Patch History: two tabs, the full update notes of each patch (/patch-history: data/patch-history.js draws it, the notes
-   are in data/notes/) and a summary of each (/patch-history/summary, the old Roadmap: data/roadmap-data.js draws it) ---------- */
+/* ---------- Update Notes: two tabs, the full update notes of each patch (/update-notes: data/patch-history.js draws it, the notes
+   are in data/notes/) and a summary of each (/update-notes/summary, the old Roadmap: data/roadmap-data.js draws it) ---------- */
 let roadmapState = "", patchHistoryState = "";
 // One load of roadmap-data.js, shared by both tabs (a second run of the file would redeclare its constants)
 let roadmapScript = null;
 // In Portuguese the translated notes come along; if they fail, the notes still show in English
-const loadRoadmapScript = () => roadmapScript ||= Promise.all([loadScript("data/roadmap-data.js"), LANG === "pt" ? loadScript("data/pt/roadmap.js").catch(() => {}) : null]);
+const loadRoadmapScript = () => roadmapScript ||= Promise.all([loadScript("data/roadmap-data.js"), loadScript("data/coatings-data.js").catch(() => {}),
+  LANG === "pt" ? loadScript("data/pt/roadmap.js").catch(() => {}) : null]);
 function loadRoadmap() {
   if (roadmapState) return;
   roadmapState = "loading";
@@ -1992,8 +2034,8 @@ function loadPatchHistory() {
 // The two tabs keep the server: on CN (#cn, or #cn-<date> of an open patch) the other tab opens on CN too
 const PATCH_VIEWS = [["", "Full notes"], ["summary", "Summary"]];
 const patchCnHash = () => location.hash.startsWith("#cn") ? "#cn" : "";
-const patchViews = view => `<div class="ph-views" role="navigation" aria-label="${t("Patch History")}">${PATCH_VIEWS.map(([key, name]) =>
-  `<a href="/patch-history${key ? `/${key}` : ""}${patchCnHash()}" data-patch-view${key === view ? ` class="on" aria-current="page"` : ""}>${t(name)}</a>`).join("")}</div>`;
+const patchViews = view => `<div class="ph-views" role="navigation" aria-label="${t("Update Notes")}">${PATCH_VIEWS.map(([key, name]) =>
+  `<a href="/update-notes${key ? `/${key}` : ""}${patchCnHash()}" data-patch-view${key === view ? ` class="on" aria-current="page"` : ""}>${t(name)}</a>`).join("")}</div>`;
 // The server tabs change the hash without redrawing the page: the link takes it when clicked (capture runs before the router)
 document.addEventListener("click", e => {
   const link = e.target.closest?.("[data-patch-view]");
@@ -2001,18 +2043,20 @@ document.addEventListener("click", e => {
 }, true);
 function patchHistoryPage(view) {
   const summary = view === "summary";
-  const head = `<h1>${t("Patch History")}</h1><p class="sub">${summary
+  const head = `<h1>${t("Update Notes")}</h1><p class="sub">${summary
     ? t("Every patch of the Global and China servers in short: new characters, Leaps and the changes to game systems and modes.")
     : t("The full update notes of every patch of the Global and China servers.")}</p>${patchViews(summary ? "summary" : "")}`;
   if (summary) loadRoadmap(); else loadPatchHistory();
   const state = summary ? roadmapState : patchHistoryState;
-  if (state !== "ready") return `${summary ? head : `<div class="ph-page">${head}`}<p class="empty">${t(state === "failed" ? "Could not load this page. Reload the page to try again." : "Loading...")}</p>${summary ? "" : "</div>"}`;
+  // Both tabs sit in the same centred column
+  const page = body => `<div class="ph-page">${head}${body}</div>`;
+  if (state !== "ready") return page(`<p class="empty">${t(state === "failed" ? "Could not load this page. Reload the page to try again." : "Loading...")}</p>`);
   if (summary) {
     roadmapServer = patchCnHash() ? "cn" : "global";
-    return head + roadmapView();
+    return page(roadmapView());
   }
   patchServer = patchCnHash() ? "cn" : "global";
-  return `<div class="ph-page">${head}${patchView()}</div>`;
+  return page(patchView());
 }
 
 /* ---------- BC calculator: the BC Planner tab of the spreadsheet, with patch income from calculator-data.js ---------- */
@@ -3168,7 +3212,7 @@ function homePatch() {
     const coins = CURRENCIES.filter(c => current.gains[c.key]).map(c => `<div class="pc-coin" title="${esc(coinTip(c))}">${pic(c.art, `alt="${esc(coinTip(c))}"`)}
       <span><b>${amount(current.gains[c.key])}</b><small>${t("{n} left", { n: amount(left[c.key] || 0) })}</small></span></div>`).join("");
     now = `<article class="pcard pc-now">
-      ${current.banner ? `<span class="pc-bg" aria-hidden="true">${pic(current.banner)}</span>` : ""}
+      ${current.banner ? `<span class="pc-bg" aria-hidden="true">${pic(current.banner, 'alt="" loading="eager" fetchpriority="high"')}</span>` : ""}
       <div class="pc-head"><small class="pc-kicker">${t("Current patch")}</small>
         <h2 class="pc-name">${esc(current.patch)}${current.version ? ` <span class="pc-ver">v${esc(current.version)}</span>` : ""}</h2>
         <p class="pc-span">${patchSpan(current)}${time ? ` · ${t("day {n} of {total}", { n: time.day, total: time.days })}` : ""}</p></div>
@@ -3851,19 +3895,16 @@ $("#main").addEventListener("toggle", e => {
   if (id) oneTimeOpen[e.target.open ? "add" : "delete"](id);
 }, true);
 
-/* ---------- Memory art: click a portrait on a memory page to see it close up ---------- */
-document.addEventListener("click", e => {
-  const img = e.target.closest?.(".mem-art-col > img");
-  if (!img) return;
-  const arts = [...img.closest(".mem-arts-list").querySelectorAll(":scope > .mem-art-col > img")];
-  let at = arts.indexOf(img);
+/* ---------- Art close up: memory art, and the pictures of a construct's art box ---------- */
+// arts: [{ src, alt }]; with more than one, arrows (and the arrow keys) go through them
+function zoomArt(arts, at, label) {
   const box = document.createElement("div");
   box.className = "art-zoom";
   box.setAttribute("role", "dialog");
-  box.setAttribute("aria-label", t("Memory art, close up"));
+  box.setAttribute("aria-label", label);
   const nav = arts.length > 1;
   box.innerHTML = `<img alt="">${nav ? `<button type="button" class="prev" aria-label="${t("Previous art")}">‹</button><button type="button" class="next" aria-label="${t("Next art")}">›</button>` : ""}<button type="button" class="close" aria-label="${t("Close")}">×</button>`;
-  const show = step => { at = (at + step + arts.length) % arts.length; const big = box.querySelector("img"); big.src = arts[at].dataset.full; big.alt = arts[at].alt; };
+  const show = step => { at = (at + step + arts.length) % arts.length; const big = box.querySelector("img"); big.src = arts[at].src; big.alt = arts[at].alt; };
   // The box lives on <body>, outside the page that gets redrawn: leaving the page (Back, Forward) must close it too
   const close = () => { box.remove(); document.removeEventListener("keydown", onKey); removeEventListener("popstate", close); };
   const onKey = k => {
@@ -3882,6 +3923,12 @@ document.addEventListener("click", e => {
   show(0);
   document.body.append(box);
   box.querySelector(".close").focus();
+}
+document.addEventListener("click", e => {
+  const img = e.target.closest?.(".mem-art-col > img");
+  if (!img) return;
+  const arts = [...img.closest(".mem-arts-list").querySelectorAll(":scope > .mem-art-col > img")];
+  zoomArt(arts.map(a => ({ src: a.dataset.full, alt: a.alt })), arts.indexOf(img), t("Memory art, close up"));
 });
 
 /* ---------- New tags: gone once the tile or build is clicked ---------- */
@@ -4049,7 +4096,8 @@ function redrawCommunity(before) {
 
 /* ---------- accounts: log in with Discord, like, report and delete teams (functions/api/) ---------- */
 // The account of this browser, from /api/me. ready turns true once the answer arrives, logged in or not
-const account = { user: null, liked: new Set(), disliked: new Set(), ready: false, teams: null, drafts: null };
+const account = { user: null, liked: new Set(), disliked: new Set(), ready: false, teams: null, drafts: null,
+  profile: null, unread: 0, notes: null }; // profile: the account's own; notes: its notifications, read again on each visit
 const loginHref = (back = location.pathname + location.search) => `/api/auth/login?back=${encodeURIComponent(back)}`;
 // The Sign in page (/account while logged out) lists the ways to log in; it remembers the page to come back to
 const signInHref = (back = location.pathname + location.search) => `/account?back=${encodeURIComponent(back)}`;
@@ -4068,8 +4116,8 @@ const postJson = (url, body, method = "POST") => fetch(url, { method, headers: {
   .then(async r => ({ status: r.status, ...(await r.json().catch(() => ({}))) })).catch(() => ({ error: "network" }));
 // Keep in step with REASONS in functions/api/report.js
 const REPORT_REASONS = ["Offensive or hateful", "Spam or advertising", "Wrong or misleading build", "Copied from someone else", "Other"];
-// The pages that change with the account, drawn again once it is known: a build page, /account and /admin
-const accountPages = () => ["account", "admin"].includes(location.pathname.split("/")[1]) || Boolean(shown);
+// The pages that change with the account, drawn again once it is known: a build page, a user's page, /account and /admin
+const accountPages = () => ["account", "admin", "user"].includes(location.pathname.split("/")[1]) || Boolean(shown);
 
 // Resolves once the answer is in. The Team Builder asks again before sending a "logged out" visitor to Sign in:
 // they may have logged in after this page loaded (another tab, or the Back button bringing back this page)
@@ -4078,6 +4126,7 @@ function loadAccount() {
     account.user = me?.user || null;
     account.liked = new Set(me?.liked || []);
     account.disliked = new Set(me?.disliked || []);
+    account.unread = me?.unread || 0;
     account.ready = true;
     drawAccount();
     if (accountPages()) route(true);
@@ -4178,15 +4227,22 @@ async function syncAll() {
 }
 // A page restored from the back/forward cache keeps the account it had when it was left
 addEventListener("pageshow", e => { if (e.persisted) loadAccount(); });
-// The account box of the side menu
+// The account line at the foot of the side menu: who is signed in, then the notifications and the admin panel as icons
 function drawAccount() {
   const box = $("#accountBox");
   if (!box) return;
-  const user = account.user;
+  const user = account.user, unread = user ? account.unread : 0;
+  // The bell leads to the list on /account. The closed rail only shows the avatar, which gets a mark, and on phones,
+  // where the menu is closed, the menu button gets one too
+  const label = unread ? tn(unread, "{n} unread notification", "{n} unread notifications") : t("Notifications");
+  const icon = (cls, href, name, art, extra = "") => `<a class="account-ico ${cls}" href="${href}" aria-label="${esc(name)}" title="${esc(name)}"><svg class="ico" aria-hidden="true"><use href="#${art}"/></svg>${extra}</a>`;
+  $("#menuBtn")?.classList.toggle("has-news", unread > 0);
+  const person = '<svg class="ico ico-art ico-person" aria-hidden="true"><rect width="100%" height="100%"/></svg>';
   box.innerHTML = user
-    ? `<a class="account-me" href="/account"><svg class="ico ico-art ico-person" aria-hidden="true"><rect width="100%" height="100%"/></svg><span>${esc(user.name)}</span></a>`
-      + (user.admin || user.no2fa ? `<a class="account-admin" href="/admin"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg>${t("Admin panel")}</a>` : "")
-    : `<a class="account-login" href="${esc(signInHref())}" data-signin><svg class="ico ico-art ico-person" aria-hidden="true"><rect width="100%" height="100%"/></svg>${t("Sign in")}</a>`;
+    ? `<a class="account-me${unread ? " has-news" : ""}" href="/account" title="${esc(user.name)}">${AVATAR_KEY.test(user.avatar || "") ? avatar(user.avatar) : person}<span>${esc(user.name)}</span></a>`
+      + icon("account-bell", "/account#notifications", label, "i-bell", unread ? `<b aria-hidden="true">${unread > 99 ? "99+" : unread}</b>` : "")
+      + (user.admin || user.no2fa ? icon("account-admin", "/admin", t("Admin panel"), "i-shield") : "")
+    : `<a class="account-login" href="${esc(signInHref())}" data-signin>${person}${t("Sign in")}</a>`;
 }
 // A login link carries the page the visitor is on, which changes as they browse
 document.addEventListener("click", e => {
@@ -4280,7 +4336,11 @@ const COMMENT_ERRORS = {
 function commentRow(c) {
   const mine = account.user?.id === c.user, canDelete = mine || account.user?.admin;
   const del = canDelete ? `<button type="button" class="cm-del" data-comment-delete="${c.id}">${mine ? t("Delete") : t("Remove (admin)")}</button>` : "";
-  return `<li class="cm"><div class="cm-head"><b>${esc(c.author)}</b><time datetime="${new Date(c.created).toISOString()}">${esc(localDateTime(c.created))}</time>${del}</div><p>${esc(c.body)}</p></li>`;
+  // The name and the icon open the person's page; a deleted account has none
+  const known = /^[\w-]{1,32}$/.test(c.user || "") && c.author !== "Deleted account";
+  const face = known ? `<a class="cm-face" href="${esc(userHref(c.user, c.author))}" tabindex="-1" aria-hidden="true">${avatar(c.avatar)}</a>` : `<span class="cm-face">${avatar("")}</span>`;
+  const name = known ? `<a href="${esc(userHref(c.user, c.author))}">${esc(c.author)}</a>` : esc(c.author);
+  return `<li class="cm${location.hash === `#comment-${c.id}` ? " cm-target" : ""}" id="comment-${c.id}">${face}<div class="cm-main"><div class="cm-head"><b>${name}</b><time datetime="${new Date(c.created).toISOString()}">${esc(localDateTime(c.created))}</time>${del}</div><p>${esc(c.body)}</p></div></li>`;
 }
 function commentsSection(teamId, load = true) {
   if (!teamId) return "";
@@ -4298,6 +4358,15 @@ async function loadComments(teamId) {
   if (!result?.comments) return;
   commentsCache.set(teamId, result.comments);
   paintComments(teamId);
+  toComment();
+}
+// A link to one comment scrolls to it once, when the comments arrive
+let anchoredAt = "";
+function toComment() {
+  const row = /^#comment-\d+$/.test(location.hash) && anchoredAt !== location.href && $(location.hash);
+  if (!row || row.closest("[hidden]")) return;
+  anchoredAt = location.href;
+  row.scrollIntoView({ block: "center" });
 }
 // Draws the section again without touching the box being typed in
 function paintComments(teamId) {
@@ -4375,6 +4444,202 @@ function openReport(id) {
   box.showModal();
 }
 
+/* ---------- profiles and notifications: the icon, description and constructs a person shows (/api/profile), and what
+   happened on their teams (/api/notifications). The editing is on /account; the page others see is userPage ---------- */
+const BIO_MAX = 300; // keep in step with server/profile.js
+const AVATAR_KEY = /^[a-z0-9-]{1,60}-(default|awakened|coating-\d+)$/;
+// The icon of an account, wherever a person is shown: one of the game's profile icons (assets/profile/), or else a silhouette.
+// extra: " large" for the head of a page
+function avatar(key, extra = "") {
+  return AVATAR_KEY.test(key || "") ? `<span class="avatar${extra}">${pic(`assets/profile/${key}.webp`)}</span>`
+    : `<span class="avatar none${extra}"><svg class="ico ico-art ico-person" aria-hidden="true"><rect width="100%" height="100%"/></svg></span>`;
+}
+function loadNotes() {
+  account.notes = fetch("/api/notifications").then(r => r.ok ? r.json() : null).catch(() => null);
+  account.notes.then(out => {
+    account.notes = out?.notifications || [];
+    if (out) { account.unread = out.unread; drawAccount(); }
+    if (location.pathname === "/account") route(true);
+  });
+}
+// One kind of notification for now; replies will add theirs
+const NOTE_TEXT = { comment: "{name} commented on {team}" };
+function noteRow(n) {
+  const href = `${buildHref(n.page, `c-${n.team}`, n.name)}#comment-${n.comment}`;
+  return `<li class="note${n.read ? "" : " unread"}"><a href="${esc(href)}" data-notice="${n.id}">${avatar(n.avatar)}<span class="note-tx">
+    <span>${t(NOTE_TEXT[n.type], { name: `<b>${esc(n.actorName)}</b>`, team: `<b>${esc(n.name)}</b>` })}${n.read ? "" : ` <i class="note-new">${t("New")}</i>`}</span>
+    <span class="note-body">${esc(n.excerpt)}</span><small><time datetime="${new Date(n.created).toISOString()}">${esc(localDateTime(n.created))}</time></small></span></a></li>`;
+}
+function notesSection() {
+  const list = Array.isArray(account.notes) ? account.notes.filter(n => NOTE_TEXT[n.type]) : null;
+  return `<section class="account-card" id="notifications"><h2>${t("Notifications")}</h2>
+    ${!list ? `<p class="sub">${t("Loading...")}</p>` : !list.length ? `<p class="sub">${t("Nothing yet. Comments on your teams show up here.")}</p>`
+      : `<ul class="note-list">${list.map(noteRow).join("")}</ul>${list.some(n => !n.read) ? `<div class="account-buttons"><button type="button" class="tool" data-notes-read>${t("Mark all as read")}</button></div>` : ""}`}</section>`;
+}
+async function readNotes(body) {
+  for (const n of Array.isArray(account.notes) ? account.notes : []) if (body.all || n.id === body.id) n.read = true;
+  const result = await postJson("/api/notifications", body);
+  if (!result.ok) return;
+  account.unread = result.unread;
+  drawAccount();
+}
+// The Profile card of /account shows what is saved; the fields come out with Edit, and close again on the next visit
+let editingProfile = false;
+function profileSection() {
+  const own = account.profile, head = `<section class="account-card" id="profile"><h2>${t("Profile")}</h2>`;
+  if (!own || own.then) return `${head}<p class="sub">${t("Loading...")}</p></section>`;
+  const count = Object.keys(own.frames).length;
+  const intro = `<p class="sub">${t("Anyone can see it on your profile page. Your icon also shows beside your comments.")}</p>`;
+  if (!editingProfile) return `${head}${intro}
+    <div class="profile-icon">${avatar(own.avatar, " large")}<p class="profile-text${own.bio ? "" : " sub"}">${own.bio ? esc(own.bio) : t("No description yet.")}</p></div>
+    <p class="sub">${count ? tn(count, "{n} construct marked.", "{n} constructs marked.") : t("No constructs marked.")}${own.hideFrames ? ` ${t("Hidden from your profile.")}` : ""}</p>
+    <div class="account-buttons"><button type="button" class="tool" data-profile-edit>${t("Edit")}</button></div></section>`;
+  return `${head}${intro}
+    <div class="profile-icon">${avatar(own.avatar, " large")}<div class="account-buttons"><button type="button" class="tool" data-pick-avatar>${t("Choose icon")}</button>${own.avatar ? `<button type="button" class="tool" data-avatar-none>${t("Remove icon")}</button>` : ""}</div></div>
+    <form class="profile-bio" data-bio><label class="ed-field"><span>${t("Description · optional")}</span><textarea name="bio" rows="3" maxlength="${BIO_MAX}">${esc(own.bio)}</textarea></label>
+      <div class="cm-bar"><span class="cm-status" role="status" aria-live="polite"></span><button class="tool">${t("Save description")}</button></div></form>
+    <h3>${t("Your constructs")}</h3>
+    <p class="sub">${count ? tn(count, "{n} construct marked.", "{n} constructs marked.") : t("Mark the constructs you own and their ranks.")}</p>
+    <div class="account-buttons"><button type="button" class="tool" data-edit-frames>${t("Edit constructs")}</button></div>
+    <label class="profile-hide"><input type="checkbox" data-hide-frames${own.hideFrames ? " checked" : ""}> ${t("Hide my constructs from my profile")}</label>
+    <div class="account-buttons profile-done"><button type="button" class="tool" data-profile-done>${t("Done")}</button></div></section>`;
+}
+// The card is replaced whole, not patched (route(true)): patching would turn the button just clicked into another one
+// while its click is still being handled
+function openProfile(editing) {
+  editingProfile = editing;
+  $("#profile").outerHTML = profileSection();
+}
+const PROFILE_ERRORS = {
+  links: "Links are not allowed in the description.",
+  long: "That description is too long.",
+  wait: "Wait a minute before writing the description again.",
+  daily: "You wrote too many descriptions today. Try again tomorrow.",
+  saves: "Too many profile changes in the last hour. Try again later."
+};
+// Sends only what changed. Returns the answer, with ok when it was saved
+async function saveProfile(change) {
+  const result = await postJson("/api/profile", change, "PUT");
+  if (result.error === "login") location.href = signInHref();
+  if (result.ok) {
+    account.profile = result.profile;
+    account.user.avatar = result.profile.avatar;
+    profiles.delete(account.user.id);
+    commentsCache.clear();
+  }
+  return result;
+}
+const profileError = result => t(PROFILE_ERRORS[result.error] || "That didn't work. Reload the page and try again.");
+const profileFailed = (result = {}) => alert(profileError(result));
+// A box over the page with a search that hides the entries ([data-name]) that don't match. The text typed has to start
+// a word of the name: "liv" finds Liv, not Oblivion
+function profileBox(title, body, buttons = "") {
+  const box = document.createElement("dialog");
+  box.className = "report-box profile-box";
+  box.innerHTML = `<h2>${title}</h2><input type="search" placeholder="${t("Search a construct")}" aria-label="${t("Search a construct")}">
+    <div class="profile-grid">${body}</div><p class="report-status" role="status"></p>
+    <div class="report-buttons"><button type="button" class="tool" data-box-close>${t("Cancel")}</button>${buttons}</div>`;
+  document.body.append(box);
+  box.addEventListener("close", () => box.remove());
+  box.addEventListener("click", e => { if (e.target === box || e.target.closest("[data-box-close]")) box.close(); });
+  $("input[type=search]", box).addEventListener("input", e => {
+    const term = e.target.value.trim().toLowerCase();
+    // Split before each word: after the start, or after anything that is not a letter or a number
+    box.querySelectorAll("[data-name]").forEach(item => {
+      item.hidden = !item.dataset.name.split(/(?<![\p{L}\p{N}])/u).some((_, i, words) => words.slice(i).join("").startsWith(term));
+    });
+  });
+  box.showModal();
+  return box;
+}
+// The icons and the ranks come from the catalog, which loads with the Team Builder's code
+async function pickAvatar() {
+  try { await loadEditor(); } catch { return profileFailed(); }
+  // One grid of icons, with no captions: the name is in the hover hint and is what the search looks at
+  const kinds = { default: t("Default"), awakened: "Awakening", coating: "Coating" };
+  const box = profileBox(t("Choose icon"), CATALOG.avatars.map(a => {
+    const label = esc(`${a.name} · ${kinds[a.kind]}`);
+    return `<button type="button" class="pick-icon${a.key === account.profile?.avatar ? " on" : ""}" data-avatar="${a.key}" data-name="${esc(a.name.toLowerCase())}" title="${label}" aria-label="${label}">${pic(`assets/profile/${a.key}.webp`)}</button>`;
+  }).join(""));
+  box.addEventListener("click", async e => {
+    const choice = e.target.closest("[data-avatar]");
+    if (!choice) return;
+    const result = await saveProfile({ avatar: choice.dataset.avatar });
+    if (!result.ok) return profileFailed(result);
+    box.close();
+    drawAccount();
+    route(true);
+  });
+}
+async function editFrames() {
+  try { await loadEditor(); } catch { return profileFailed(); }
+  const own = account.profile?.frames || {};
+  const box = profileBox(t("Your constructs"), Object.keys(CONSTRUCTS).filter(name => CATALOG.frameRanks[name]).map(name =>
+    `<label class="own-frame${own[name] ? " on" : ""}" data-name="${esc(name.toLowerCase())}"><span class="frame-art">${pic(constructPortrait(name))}</span><span class="frame-name">${esc(name)}</span>
+      <select data-frame="${esc(name)}" aria-label="${esc(t("Rank of {name}", { name }))}"><option value="">—</option>${CATALOG.frameRanks[name].map(rank => `<option${own[name] === rank ? " selected" : ""}>${rank}</option>`).join("")}</select></label>`).join(""),
+    `<button type="button" class="tool ed-primary" data-frames-save>${t("Save")}</button>`);
+  box.addEventListener("change", e => e.target.closest(".own-frame")?.classList.toggle("on", Boolean(e.target.value)));
+  box.addEventListener("click", async e => {
+    const save = e.target.closest("[data-frames-save]");
+    if (!save) return;
+    save.disabled = true;
+    const frames = Object.fromEntries([...box.querySelectorAll("[data-frame]")].filter(s => s.value).map(s => [s.dataset.frame, s.value]));
+    const result = await saveProfile({ frames });
+    save.disabled = false;
+    if (!result.ok) { $(".report-status", box).textContent = profileError(result); return; }
+    box.close();
+    route(true);
+  });
+}
+$("#main").addEventListener("submit", async e => {
+  const form = e.target.closest("[data-bio]");
+  if (!form) return;
+  e.preventDefault();
+  const status = $(".cm-status", form), button = $("button", form);
+  button.disabled = true;
+  const result = await saveProfile({ bio: form.elements.bio.value });
+  button.disabled = false;
+  if (result.ok) form.elements.bio.value = result.profile.bio;
+  status.textContent = result.ok ? t("Saved.") : profileError(result);
+});
+$("#main").addEventListener("change", async e => {
+  const hide = e.target.closest("[data-hide-frames]");
+  if (!hide) return;
+  const result = await saveProfile({ hideFrames: hide.checked });
+  if (!result.ok) { hide.checked = !hide.checked; profileFailed(result); }
+});
+$("#main").addEventListener("click", async e => {
+  if (e.target.closest("[data-profile-edit]")) return openProfile(true);
+  if (e.target.closest("[data-profile-done]")) {
+    const typed = $("[data-bio] textarea")?.value.trim();
+    if (typed !== undefined && typed !== account.profile.bio && !confirm(t("Discard the description you have not saved?"))) return;
+    return openProfile(false);
+  }
+  if (e.target.closest("[data-pick-avatar]")) pickAvatar();
+  if (e.target.closest("[data-edit-frames]")) editFrames();
+  if (e.target.closest("[data-avatar-none]")) {
+    const result = await saveProfile({ avatar: "" });
+    if (!result.ok) return profileFailed(result);
+    drawAccount();
+    route(true);
+  }
+  if (e.target.closest("[data-notes-read]")) { await readNotes({ all: true }); route(true); }
+  // data-notice, not data-note: the cards' Notes tabs use that one
+  const notice = e.target.closest("[data-notice]");
+  if (notice) {
+    const id = Number(notice.dataset.notice), found = Array.isArray(account.notes) && account.notes.find(n => n.id === id);
+    if (found) guideTabs.set(found.team, "comments");
+    readNotes({ id });
+  }
+  const remove = e.target.closest("[data-bio-remove]");
+  if (remove && confirm(t("Erase this person's description? This can't be undone."))) {
+    const id = remove.dataset.bioRemove, result = await postJson("/api/profile", { id }, "DELETE");
+    if (!result.ok) return profileFailed();
+    profiles.delete(id);
+    route(true);
+  }
+});
+
 // /account: the visitor's account, their teams, and their data (download or erase)
 const LOGIN_NOTES = {
   expired: "The login took too long. Try again.",
@@ -4407,11 +4672,18 @@ function accountPage() {
   const drafts = Array.isArray(account.drafts) ? account.drafts : null;
   const teams = Array.isArray(account.teams) ? account.teams : null;
   const row = team => `<li><a href="${esc(buildHref(team.page, `c-${team.id}`, team.name))}">${esc(team.name)}</a> <small>${esc(team.page)} · ${postedOn(localDay(team.created))} · ${gameIcon("like")}${team.likes}${team.status === "approved" ? "" : ` · ${t("taken down by an admin")}`}</small></li>`;
+  if (!account.profile) {
+    account.profile = fetch("/api/me?profile=1").then(r => r.json()).then(me => me.profile || null).catch(() => null);
+    account.profile.then(own => { account.profile = own; if (location.pathname === "/account") route(true); });
+  }
+  if (!account.notes) loadNotes();
   return `${head}${notice}<section class="account-card">
-      <div class="account-who"><div><strong>${esc(user.name)}</strong>
-        <small>${user.admin || user.no2fa ? t("Admin") : t("Member")} · Discord ${esc(user.id)}</small></div></div>
-      <div class="account-buttons">${user.admin || user.no2fa ? `<a class="tool" href="/admin">${t("Admin panel")}</a>` : ""}<button class="tool" data-logout>${t("Log out")}</button></div>
+      <div class="account-who">${avatar(user.avatar, " large")}<div><strong>${esc(user.name)}</strong>
+        <small>Discord ${esc(user.id)}</small></div></div>
+      <div class="account-buttons"><a class="tool" href="${esc(userHref(user.id, user.name))}">${t("My profile")}</a>${user.admin || user.no2fa ? `<a class="tool" href="/admin">${t("Admin panel")}</a>` : ""}<button class="tool" data-logout>${t("Log out")}</button></div>
     </section>
+    ${notesSection()}
+    ${profileSection()}
     <section class="account-card"><h2>${t("Username")}</h2>
       <p class="sub">${t("The name shown as the author of your teams and comments. You can change it once an hour.")}</p>
       <form class="account-buttons" data-rename><input type="text" name="name" maxlength="32" minlength="2" required value="${esc(user.name)}" aria-label="${t("Username")}" autocomplete="off">
@@ -4424,12 +4696,12 @@ function accountPage() {
       <p class="sub">${t("Teams saved from the Team Builder without publishing. Only you can see them, on any device.")}</p>
       ${!drafts ? `<p class="sub">${t("Loading...")}</p>` : drafts.length ? `<ul class="account-teams">${drafts.map(d => `<li><a href="/editor?draft=${d.id}">${esc(d.name)}</a> <small>${esc([d.page, d.char].filter(Boolean).join(" · "))} · ${postedOn(localDay(d.updated))}</small></li>`).join("")}</ul>` : `<p class="sub">${t("No drafts yet. Use Save draft in the {link}.", { link: `<a href="/editor">${t("Team Builder")}</a>` })}</p>`}</section>
     <section class="account-card"><h2>${t("Your data")}</h2>
-      <p class="sub">${t("Download everything the site keeps about your account, or erase the account with your teams, drafts, likes, dislikes, comments and reports. Erasing can't be undone.")} <a href="/privacy">${t("Privacy")}</a></p>
+      <p class="sub">${t("Download everything the site keeps about your account, or erase the account with your profile, teams, drafts, likes, dislikes, comments and reports. Erasing can't be undone.")} <a href="/privacy">${t("Privacy")}</a></p>
       <div class="account-buttons"><a class="tool" href="/api/me/export" download>${gameIcon("download")}${t("Download my data")}</a>${user.owner ? "" : `<button class="tool ed-danger" data-erase>${t("Delete my account")}</button>`}</div>
     </section>`;
 }
 async function eraseAccount() {
-  if (!confirm(t("Delete your account? Your teams, likes, dislikes, comments and reports are erased too, and this can't be undone."))) return;
+  if (!confirm(t("Delete your account? Your profile, teams, likes, dislikes, comments and reports are erased too, and this can't be undone."))) return;
   const result = await postJson("/api/me", null, "DELETE");
   if (!result.ok) { alert(t("The account could not be deleted. Try again.")); return; }
   markFresh();
@@ -4481,7 +4753,7 @@ function adminPage() {
 
 /* ---------- Privacy: how the site handles personal data (LGPD, GDPR, CCPA) ---------- */
 // Written for visitors. Change PRIVACY_UPDATED whenever the text changes, and keep it true to what functions/api/ does
-const PRIVACY_UPDATED = "2026-12-02";
+const PRIVACY_UPDATED = "2026-12-06";
 const PRIVACY = [
   ["Who is responsible", [
     "Dominik is an independent site run by one person, known on Discord as crazy117, who decides how its data is used (the \"controller\" under Brazil's LGPD and the EU's GDPR). Questions and requests go to crazy117 on Discord or to {mail}; the contact is on the {credits} page.",
@@ -4491,6 +4763,8 @@ const PRIVACY = [
     "Browsing needs no account, and the site itself keeps no record of who visits it.",
     "When you log in with Discord, the site receives your Discord user id and display name, and nothing else: no email, no password, no avatar, no list of servers. The id tells your account apart; the name is shown as the author of your teams.",
     "What you do with an account is kept with it: the teams you publish, the teams you like or dislike, the comments you write, and the reports you send.",
+    "Every account has a public profile page with its name, the day it first logged in, its teams and their likes. If you choose to, it also shows an icon from the game, a short description and the constructs you own with their ranks; you can hide the constructs. Your icon also shows beside your comments. To limit abuse, the site counts how many profile changes you made in the last hour and how many descriptions you wrote in the last day.",
+    "When someone comments on one of your teams, the site keeps a notification for you, so you can see it when you come back.",
     "When you are logged in, the site also keeps your Planner and One-Time checklist entries, the team open in the Team Builder, and the drafts you save there, so they follow you to other devices. Only you can see them, and they are never published.",
     "When you publish a team or create a short link in the Team Builder, the site keeps your internet address in hashed form (scrambled with a secret, so it can't be turned back into the address) to limit how many each address can send. It is erased after 2 days.",
     "Publishing a team runs Cloudflare Turnstile, a check that tells people from bots without puzzles. Cloudflare Web Analytics counts page views without cookies and without identifying anyone.",
@@ -4515,13 +4789,13 @@ const PRIVACY = [
     "Cloudflare's servers are spread around the world, so your data may be handled outside Brazil or the European Union. Cloudflare covers these transfers with the standard contractual clauses and its data processing terms (LGPD art. 33; GDPR chapter V)."
   ]],
   ["How long data is kept", [
-    "Your account, teams, drafts, saved Planner data, likes, dislikes, comments and reports: until you delete them or your account.",
-    "Login sessions: 30 days. Hashed addresses: 2 days. The record of admin actions: 1 year.",
+    "Your account, profile, teams, drafts, saved Planner data, likes, dislikes, comments and reports: until you delete them or your account.",
+    "Notifications: about 90 days. Login sessions: 30 days. Hashed addresses: 2 days. The record of admin actions: 1 year.",
     "A team taken down by an admin stays stored, off the site, so the decision can be reviewed or undone."
   ]],
   ["Your rights", [
     "Under the LGPD (art. 18) you can confirm what is kept, see it, correct it, take a copy, have it erased, and be told who it is shared with. The GDPR (arts. 15 to 21) gives the same rights, plus objecting to processing based on legitimate interest. The UK GDPR gives UK residents the same rights. The United States has no single federal privacy law, but state laws such as California's CCPA/CPRA and those of Virginia, Colorado and other states give similar rights (to know, correct and delete your data, and to opt out of its sale or sharing); the site does not sell or share personal information.",
-    "On your {account} page you can download everything the site keeps about you, or erase your account with your teams, likes, dislikes, comments and reports. For anything else, message crazy117 on Discord or write to {mail}.",
+    "On your {account} page you can download everything the site keeps about you, or erase your account with your profile, teams, likes, dislikes, comments and reports. For anything else, message crazy117 on Discord or write to {mail}.",
     "You can also complain to a data protection authority: the ANPD in Brazil, the authority of your country, or your state attorney general in the US."
   ]],
   ["Age", [
@@ -4542,7 +4816,7 @@ const PRIVACY = [
   ]]
 ];
 function privacyPage() {
-  const links = { mail: `<a href="mailto:info@dominiko.app">info@dominiko.app</a>`, credits: `<a href="/credits">${t("Credits")}</a>`, account: `<a href="/account">${t("Account")}</a>`, updates: `<a href="/updates">${t("Updates")}</a>` };
+  const links = { mail: `<a href="mailto:info@dominiko.app">info@dominiko.app</a>`, credits: `<a href="/credits">${t("Credits")}</a>`, account: `<a href="/account">${t("Account")}</a>`, updates: `<a href="/news">${t("News")}</a>` };
   return `<div class="privacy-page"><h1>${t("Privacy")}</h1>
     <p class="sub">${t("How Dominik handles your data, under Brazil's LGPD, the EU's GDPR, US state laws and similar laws.")}</p>
     ${PRIVACY.map(([title, paragraphs]) => `<section><h2>${t(title)}</h2>${paragraphs.map(text => `<p>${t(text, links)}</p>`).join("")}</section>`).join("")}
@@ -5311,7 +5585,7 @@ $("#main").addEventListener("click", e => {
   note.classList.add("flash");
 });
 // Every character at the bottom of a construct page, one portrait each (its newest frame), with the current one marked.
-// The other frames of the same character stay in Related Frames
+// The other frames of the same character come first, in their own centred section (relatedFrames)
 const charOf = name => name.split(":")[0].trim();
 const PICKER_KEY = "dominik-cpk";
 let pickerClosed = (() => { try { return localStorage.getItem(PICKER_KEY) === "1"; } catch { return false; } })();
@@ -5326,7 +5600,7 @@ function charPicker(ch) {
     const on = who === here;
     return `<a class="cpk-item${on ? " on" : ""}" href="${characterHref(c.name)}"${on ? ` aria-current="page"` : ""}${tipAttr(c.name)}><span class="slot">${pic(c.portrait, 'alt=""')}</span><span class="cpk-name">${esc(who).replace(/★/g, "★<wbr>")}</span></a>`;
   }).join("");
-  return `<div role="navigation" class="cpk${pickerClosed ? " closed" : ""}" aria-label="${t("Constructs")}"><button type="button" class="cpk-toggle" data-cpk aria-expanded="${!pickerClosed}" aria-label="${t(pickerClosed ? "Show constructs" : "Hide constructs")}"><span aria-hidden="true">▲</span></button><div class="cpk-grid">${items}</div></div>`;
+  return `${relatedFrames(ch)}<div role="navigation" class="cpk${pickerClosed ? " closed" : ""}" aria-label="${t("Constructs")}"><button type="button" class="cpk-toggle" data-cpk aria-expanded="${!pickerClosed}" aria-label="${t(pickerClosed ? "Show constructs" : "Hide constructs")}"><span aria-hidden="true">▲</span></button><div class="cpk-grid">${items}</div></div>`;
 }
 $("#main").addEventListener("click", e => {
   const toggle = e.target.closest("[data-cpk]");
@@ -5367,7 +5641,7 @@ function relatedFrames(ch) {
   const links = Object.keys(CONSTRUCTS).filter(name => name !== ch.name && who(name) === who(ch.name) && roster.has(name))
     .sort((a, b) => CONSTRUCTS[a][0] - CONSTRUCTS[b][0])
     .map(name => `<a class="slot" href="${characterHref(name)}"${tipAttr(name)} aria-label="${esc(name)}">${pic(roster.get(name).portrait)}</a>`).join("");
-  return links ? `<div class="cx-related"><small>${t("Related Frames")}</small><div>${links}</div></div>` : "";
+  return links ? `<div role="navigation" class="cx-related" aria-label="${t("Related Frames")}"><small>${t("Related Frames")}</small><div>${links}</div></div>` : "";
 }
 // A frame's memory: its signature one, else the element's own set (the "<Element> Boost" set that is no frame's signature)
 function frameMemory(frame) {
@@ -5376,6 +5650,47 @@ function frameMemory(frame) {
   const set = (MEMORY_TABS[element] || []).find(([name, boost]) => boost === `${element} Boost` && !SIGNATURE_OWNER[name]);
   return set ? { name: set[0], signature: false } : null;
 }
+// The art box of a construct page, like a wiki's: story sprites, renders, profile icons and coatings, in tabs. What each frame has
+// comes from data/art-data.js; with nothing but its portrait, the box is just the portrait
+const ART_TABS = [["sprite", "Sprite"], ["portrait", "Portrait"], ["coating", "Coatings"], ["render", "Render"]];
+// The tab and picture each frame shows, kept while browsing
+const artPick = new Map();
+function artBox(ch) {
+  const art = typeof ART !== "undefined" && ART[ch.name] || {};
+  const tabs = ART_TABS.map(([kind, label]) => ({ kind, label, files: kind === "portrait" ? [ch.portrait, ...art.portrait || []] : Object.values(art[kind] || {}) }))
+    .filter(tab => tab.files.length);
+  const alt = `alt="${esc(ch.name)}"`;
+  const pick = artPick.get(ch.name), tab = tabs.find(x => x.kind === pick?.kind) || tabs[0];
+  const at = tab === tabs.find(x => x.kind === pick?.kind) ? Math.min(pick.i, tab.files.length - 1) : 0;
+  const button = (kind, i, on, cls, inside, label = "") => `<button type="button" class="${cls}${on ? " on" : ""}" data-art="${kind}" data-art-i="${i}" aria-pressed="${on}"${label && ` aria-label="${esc(label)}"`}>${inside}</button>`;
+  // Sprites and portraits fill a square, renders and coatings an upright frame. Sprites and renders are placed so that every
+  // frame shows them with the same zoom and with the character in the middle (art.crop, from make-art)
+  const place = at === 0 && art.crop?.[tab.kind];
+  const focus = place ? ` style="width:${place[0]}%;left:${place[1]}%;top:${place[2]}%"` : "";
+  return `<div class="cx-art" data-art-frame="${esc(ch.name)}">
+    ${tabs.length > 1 ? `<div class="cx-art-tabs">${tabs.map(x => button(x.kind, 0, x === tab, "", t(x.label))).join("")}</div>` : ""}
+    <button type="button" class="slot cx-art-view art-${tab.kind}${place ? " framed" : ""}" data-art-zoom aria-label="${t("Enlarge image")}">${pic(tab.files[at], `${alt}${focus} loading="eager"`)}</button>
+    ${tabs.some(x => x.files.length > 1) ? `<div class="cx-art-picks">${tabs.map(x => `<div class="cx-art-pick${x === tab && x.files.length > 1 ? "" : " off"}">${x.files.map((file, i) => button(x.kind, i, x === tab && i === at, "slot", pic(file), `${t(x.label)} ${i + 1}`)).join("")}</div>`).join("")}</div>` : ""}
+  </div>`;
+}
+$("#main").addEventListener("click", e => {
+  const view = e.target.closest("[data-art-zoom]");
+  if (view) {
+    // The pictures of the tab on screen
+    const img = $("img", view), name = view.closest("[data-art-frame]").dataset.artFrame;
+    const thumbs = [...view.parentElement.querySelectorAll(".cx-art-pick:not(.off) img")];
+    const files = thumbs.length ? thumbs.map(x => x.dataset.full) : [img.dataset.full];
+    zoomArt(files.map(src => ({ src, alt: name })), files.indexOf(img.dataset.full), t("Art, close up"));
+    return;
+  }
+  const button = e.target.closest("[data-art]"), box = button?.closest("[data-art-frame]");
+  if (!box) return;
+  const name = box.dataset.artFrame, { art, artI } = button.dataset;
+  artPick.set(name, { kind: art, i: Number(artI) });
+  const ch = constructRoster().find(x => x.name === name);
+  box.outerHTML = artBox(ch);
+  $(`.cx-art [data-art="${art}"][data-art-i="${artI}"].on`)?.focus({ preventScroll: true });
+});
 function characterPage(ch) {
   skillChar = ch;
   const [, element, type, rank, effect] = CONSTRUCTS[ch.name];
@@ -5400,33 +5715,42 @@ function characterPage(ch) {
     // The memory goes last: below the CUB, or below the weapon when the frame has no CUB
     memorySet && `<a class="acard wpn cx-mem" href="${memoryHref(memory.name)}">${thumb(memorySet[2] && memFile(memory.name, "1-4"))}<div><h3>${esc(memory.name)}</h3><p>${t(memory.signature ? "Signature Memory" : "Recommended Memory")}</p></div></a>`
   ].filter(Boolean).join("");
-  // Wide screens: the portrait and the details stay on the left while the skills use the rest of the width
-  return `${pageTrail([[t("Constructs"), "/constructs"], [ch.name]])}<h1>${esc(ch.name)}</h1>
-    <div class="cx-page">${PHYLOTREE.includes(ch.name) ? '<img class="cx-phylo" src="assets/factions/Phylotree.svg" alt="" decoding="async">' : ""}
-      <aside class="cx-side"><div class="slot">${pic(ch.portrait, `alt="${esc(ch.name)}"`)}</div>
+  // The builds sit above the skills and each comes in its own script: drawn as they arrive, one would push the other down
+  // (layout shift), so the column waits for both
+  const builds = buildsSection(ch);
+  loadSkills();
+  const beta = BETA_PREVIEW[ch.name]?.groups === "all" ? betaNote(ch) : "";
+  const main = buildsState === "loading" || skillsState === "loading" ? `<p class="empty cx-wait">${t("Loading skills...")}</p>`
+    : `${builds}<h2 class="grp">${t("Skills")}</h2>${comboSection(ch)}${skillsPanel(ch)}${damageSection(ch)}`;
+  // Like a wiki's infobox: wide screens keep the name, the portrait and the details on the right while the skills use the rest
+  // of the width. The box comes first in the page, so on narrow screens it opens it
+  return`${pageTrail([[t("Constructs"), "/constructs"], [ch.name]])}
+    <div class="cx-wrap"><div class="cx-page">${PHYLOTREE.includes(ch.name) ? '<img class="cx-phylo" src="assets/factions/Phylotree.svg" alt="" decoding="async">' : ""}
+      <aside class="cx-side"><h1 class="cx-name">${esc(ch.name)}</h1>${artBox(ch)}
         <div class="cx-attrs">${attr("Rank", rank)}${attr("Class", type)}${attr("Element", element)}${attr("Effect", effect)}</div>
-        <div class="cx-gear">${gear}</div>${relatedFrames(ch)}</aside>
-      <div class="cx-main">${BETA_PREVIEW[ch.name]?.groups === "all" ? betaNote(ch) : ""}${buildsSection(ch)}<h2 class="grp">${t("Skills")}</h2>${comboSection(ch)}${skillsPanel(ch)}${damageSection(ch)}</div>
-    </div>${charPicker(ch)}`;
+        <div class="cx-gear">${gear}</div></aside>
+      <div class="cx-main">${beta}${main}</div>
+    </div></div>${charPicker(ch)}`;
 }
 
 /* ---------- builds: the recommended builds of a construct ---------- */
-// data/builds-data.js loads on the first construct page, like the damage calculator. The "Builds" tab beside the skill tabs only
-// shows for frames with an entry in BUILDS. A failed load just leaves the tab out
+// data/builds-data.js loads on the first construct page, like the damage calculator. The "Recommended Builds" section above the skills
+// only shows for frames with an entry in BUILDS. A failed load just leaves it out, and the next page change tries again
 let buildsState = "";
+addEventListener("pagechange", () => { if (buildsState === "failed") buildsState = ""; });
 function loadBuilds() {
-  if (buildsState && buildsState !== "failed") return;
+  if (buildsState) return;
   buildsState = "loading";
   const script = document.createElement("script");
   script.src = "data/builds-data.js";
-  script.onload = () => { buildsState = "ready"; buildsFill(); };
-  script.onerror = () => { script.remove(); buildsState = "failed"; };
+  script.onload = () => { buildsState = "ready"; route(); toClass(); };
+  script.onerror = () => { script.remove(); buildsState = "failed"; route(); };
   document.head.append(script);
 }
 const buildsHas = name => buildsState === "ready" && Boolean(BUILDS[name]);
 // The build each frame shows, kept while browsing
 const buildsPick = new Map();
-// "ATK order only": memories placed by the ATK rule alone, not kept in the slots of the frame's main build. Saved in the browser
+// "ATK priority": memories placed by the ATK rule alone, not kept in the slots of the frame's main build. Saved in the browser
 let buildsAtk = localStorage.getItem("dominik-build-atk") === "1";
 // Resonance of the top slot of a memory, with the icon the game gives it; the bottom slot raises the level of a skill
 const BUILD_TOP = { ATK: ["ATK +15", "Ressonancia - ALL ATK.png"], "Yellow Orb": ["Yellow Orb Level +1", "Ressonancia - Yellow Orb.png"],
@@ -5499,14 +5823,14 @@ function buildPlacement(sets, ref = null) {
 }
 // Where each memory sits is decided once for the whole frame, build by build in the order the page shows them (the Energy builds first):
 // the first build follows the ATK rule, each next one keeps every memory it shares with the builds before in the slots they gave it,
-// so a memory is not upgraded again for each build. With "ATK order only" every build follows the ATK rule alone
+// so a memory is not upgraded again for each build. With "ATK priority" every build follows the ATK rule alone
 const buildPlans = new Map();
-function buildPlan(frame, build) {
-  const key = frame + (buildsAtk ? "|atk" : "");
+function buildPlan(frame, build, atk = buildsAtk) {
+  const key = frame + (atk ? "|atk" : "");
   if (!buildPlans.has(key)) {
     const plan = new Map(), seen = new Map(), { builds } = BUILDS[frame];
     for (const sc of buildScopes(frame).scopes) for (const { i } of sc.list) {
-      const placement = buildPlacement(builds[i].sets, buildsAtk || !seen.size ? null : seen);
+      const placement = buildPlacement(builds[i].sets, atk || !seen.size ? null : seen);
       plan.set(builds[i], placement);
       const known = new Set(seen.keys());
       placement.slots.forEach((names, k) => { if (names && !known.has(names[0])) seen.set(names[0], [...(seen.get(names[0]) || []), k + 1]); });
@@ -5515,7 +5839,12 @@ function buildPlan(frame, build) {
   }
   return buildPlans.get(key).get(build);
 }
-function buildGrid({ slots, legend, shared }) {
+// Whether "ATK priority" moves any memory of the build: where it doesn't, the button has nothing to offer
+const buildAtkMoves = (frame, build) => {
+  const slots = atk => buildPlan(frame, build, atk).slots.map(names => names?.[0]).join();
+  return slots(false) !== slots(true);
+};
+function buildGrid({ slots, legend, shared }, moves) {
   const tile = (names, i) => {
     const name = names?.[0], art = name && MEM_INDEX.get(name)?.ext && memFile(name, BUILD_ART[i % 3]);
     return `<${name ? `a href="${memoryHref(name)}"` : "div"} class="bd-tile"${name ? tipAttr(names.join(" / ")) : ""}><i>${i + 1}</i>${art ? pic(art) : ""}</${name ? "a" : "div"}>`;
@@ -5523,7 +5852,8 @@ function buildGrid({ slots, legend, shared }) {
   // One chip per set, like the game's Set Skill tags ("Cottie | 4"); a set that Weapon Harmony helps to fill is red. Only the first of
   // a set's alternatives is named: the others go in buildAlternatives
   const chip = ({ names, pieces, harmony }) => `<span class="bd-pill${harmony ? " hm" : ""}"${harmony ? tipAttr(t("Weapon Harmony"), t("{n} pieces come from Weapon Harmony", { n: harmony })) : ""}><a href="${memoryHref(names[0])}">${esc(names[0])}</a><b>${pieces}</b></span>`;
-  return `<div class="bd-place"><div class="bd-grid">${slots.map(tile).join("")}</div><p class="bd-legend">${[...legend.filter(l => !l.harmony), ...legend.filter(l => l.harmony)].map(chip).join("")}</p><p class="bd-place-note${shared ? "" : " off"}"${shared ? "" : " aria-hidden=\"true\""}>${t("Slots arranged to save upgrade resources.")}</p></div>`;
+  const atk = `<button class="bd-opt bd-atk${buildsAtk ? " on" : ""}${moves ? "" : " off"}" type="button" data-bd-atk aria-pressed="${buildsAtk}"${moves ? "" : ' aria-hidden="true"'}${tipAttr(t("ATK priority"), t("Place the memories by the ATK rule alone. Off: they keep the slots of the main build, so a memory is not upgraded again for each build"))}>${t("ATK priority")}</button>`;
+  return `<div class="bd-place"><div class="bd-grid">${slots.map(tile).join("")}</div><p class="bd-legend">${[...legend.filter(l => !l.harmony), ...legend.filter(l => l.harmony)].map(chip).join("")}</p>${atk}<p class="bd-place-note${shared ? "" : " off"}"${shared ? "" : " aria-hidden=\"true\""}>${t("Slots arranged to save upgrade resources.")}</p></div>`;
 }
 // "Guinevere ×2 can also be Einsteina": the other memories a set may use
 const buildAlternatives = sets => sets.filter(([names]) => Array.isArray(names)).map(([names, pieces]) =>
@@ -5539,41 +5869,43 @@ function buildTeamNotes(b, team) {
     return Object.values(BUILD_FX_ENERGY).includes(about) && (b.fx ? BUILD_FX_ENERGY[b.fx] === about : true);
   });
 }
-function buildCard(frame, b, weapon, on, team = []) {
+function buildCard(frame, b, weapon, on, team = [], frameNotes = []) {
   const alts = buildAlternatives(b.sets);
-  // Details: only what belongs to this build. The team lines of the frame show on the builds they are about (buildTeamNotes); what is said of
-  // the weapon resonances sits under their list, the same in every build
-  const notes = [...buildTeamNotes(b, team).map(n => t(n)), ...(b.note ? [t(b.note)] : []), ...(alts ? [alts] : [])];
+  // The right column: Details is only what belongs to this build (the team lines of the frame show on the builds they are about,
+  // buildTeamNotes); Notes is what holds for the character in every build, its weapon resonances included
+  const details = [...buildTeamNotes(b, team).map(n => t(n)), ...(b.note ? [t(b.note)] : []), ...(alts ? [alts] : [])];
+  const notes = [...frameNotes, ...(weapon?.notes || [])].map(n => t(n));
+  const noteList = (title, list) => list.length ? `<h3 class="bd-h">${title}</h3><ul class="bd-notes">${list.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : "";
+  const side = noteList(t("Details"), details) + noteList(t("Notes"), notes);
   const top = b.top.map(key => buildChip(frame, key)).join("<i>/</i>");
   const bottom = b.bottom.map(key => buildChip(frame, key)).join("<i>/</i>");
-  return `<article class="bd-build${on ? "" : " bd-off"}"${on ? "" : " aria-hidden=\"true\""}>${buildGrid(buildPlan(frame, b))}<div class="bd-info">
+  return `<article class="bd-build${on ? "" : " bd-off"}"${on ? "" : " aria-hidden=\"true\""}>${buildGrid(buildPlan(frame, b), buildAtkMoves(frame, b))}<div class="bd-info">
     ${top || bottom ? `<dl class="bd-res"><div><dt>${t("Top resonance")}</dt><dd>${top}</dd></div><div><dt>${t("Bottom resonance")}</dt><dd>${bottom}</dd></div></dl>` : ""}
-    ${weapon ? buildWeapon(weapon) : ""}</div>${notes.length ? `<aside class="bd-notebox"><h3 class="bd-h">${t("Details")}</h3><ul class="bd-notes">${notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></aside>` : "<div></div>"}</article>`;
+    ${weapon ? buildWeapon(weapon) : ""}</div>${side ? `<aside class="bd-notebox">${side}</aside>` : "<div></div>"}</article>`;
 }
-function buildWeapon({ min, list, notes = [] }) {
+function buildWeapon({ min, list }) {
   const row = ([name, , role]) => `<li><a class="slot" href="${resonanceHref(name)}">${pic(WEAPON_RES(name))}</a>
     <div><h4>${esc(name)}${role ? `<span class="bd-tag bd-role">${esc(t(role))}</span>` : ""}</h4></div></li>`;
   return `<div class="bd-wcol"><h3 class="bd-h">${t("Weapon Resonance")}</h3><p class="bd-intro">${t("In order of priority. Minimum recommended amount: {n}", { n: min })}</p>
-    <ol class="bd-wr">${list.map(row).join("")}</ol>${notes.length ? `<ul class="bd-notes bd-wnotes">${notes.map(n => `<li>${esc(t(n))}</li>`).join("")}</ul>` : ""}</div>`;
+    <ol class="bd-wr">${list.map(row).join("")}</ol></div>`;
 }
 // Every build is drawn in the same place and only the open one shows, so the box keeps the height of the tallest and nothing below moves.
-// The two button rows have a fixed height and never wrap (the second scrolls sideways), so switching Energy, Effect or build moves nothing.
+// The build buttons of every scope share one place the same way, and wrap into more lines: nothing scrolls sideways.
 // Row 1 is the scope: Energy (builds with no Effect), then one button per Effect or Special Effect the frame has builds for.
-// Row 2 is the builds of that scope in one order for every frame: the ranks of the frame (SS, SS3, SSS, SSS+), then Main, then
-// alternates, then support and the rest
+// Row 2 is the builds of that scope: the signature build (main: true) first, then the ranks of the frame (SS, SS3, SSS, SSS+),
+// then the rest in the order of the data
 const BUILD_RANKS = ["SS", "SS3", "SSS", "SSS+"];
+// What a build button says: the rank the name asks for ("SS3", "SSS0 or higher"), in the color of its icon, and the goal of the build
 function buildTitle(n) {
-  const m = n.match(/(SSS+|SSS|SS)(d)?/);
-  if (!m) return { label: n, rank: -1 };
-  const rank = m[1] === "SS" && m[2] === "3" ? "SS3" : m[1];
-  const rest = n.split(" · ").filter(p => !p.includes(m[0]) && !/investment$/i.test(p));
-  return { label: [rank, ...rest].join(" · "), rank: BUILD_RANKS.indexOf(rank) };
+  const m = n.match(/\b(SSS\+|SSS|SS3|SS)0?(?![\w+])( or (higher|lower))?/);
+  const goal = n.split(" · ").filter(p => !m || !p.includes(m[0])).join(" · ");
+  if (!m) return { goal, rankName: "", mark: "", rank: -1 };
+  return { goal, rankName: m[1], mark: m[3] === "higher" ? "≥" : m[3] === "lower" ? "≤" : "", rank: BUILD_RANKS.indexOf(m[1]) };
 }
-const buildGroup = n => /^(main|general|dps|principal)/i.test(n) ? 1 : /altern|niche|secondary|specialized|harmony|experimental|uniframe/i.test(n) ? 2 : /support|sub-dps|tank|utility/i.test(n) ? 3 : 4;
 function buildScopes(name) {
   const { builds } = BUILDS[name];
   const info = builds.map((b, i) => ({ i, ...buildTitle(b.n), order: 0 }));
-  info.forEach(x => { x.order = x.rank >= 0 ? x.rank : 10 * buildGroup(builds[x.i].n); });
+  info.forEach(x => { x.order = builds[x.i].main ? -1 : x.rank >= 0 ? x.rank : BUILD_RANKS.length; });
   // One scope per Energy or Effect; the builds of a scope in display order (stable: the data's order breaks ties)
   const scopes = [];
   builds.forEach((b, i) => {
@@ -5588,26 +5920,33 @@ function buildScopes(name) {
 function buildsPanel(name) {
   const { builds, weapon, notes = [], team = [], updated } = BUILDS[name];
   const element = CONSTRUCTS[name]?.[1], { scopes } = buildScopes(name);
-  const open = buildsPick.has(name) ? Math.min(buildsPick.get(name), builds.length - 1) : scopes[0].list[0].i;
+  const signature = builds.findIndex(b => b.main);
+  const open = buildsPick.has(name) ? Math.min(buildsPick.get(name), builds.length - 1) : signature >= 0 ? signature : scopes[0].list[0].i;
   const scope = scopes.find(sc => sc.list.some(x => x.i === open));
   const scopeButton = sc => {
     const kind = !sc.fx ? "Energy" : SPECIAL_EFFECT.includes(sc.fx) ? "Special Effect" : "Effect", value = sc.fx || element;
     const icon = value && `<span class="chip-icon">${filterIcon(!sc.fx ? "Element" : "Effect", value)}</span>`;
     return `<button class="bd-opt bd-scope${sc === scope ? " on" : ""}" type="button" data-bd-pick="${sc.list[0].i}">${icon || ""}<span class="bd-sc"><small>${esc(t(kind))}</small><b>${esc(t(value || "General"))}</b></span></button>`;
   };
-  const tabs = scope.list.map(x => {
-    // Two builds of one scope can share a title ("Support"): the later ones are numbered
-    const same = scope.list.filter(y => y.label === x.label), nth = same.indexOf(x) + 1;
-    return `<button class="bd-opt${x.i === open ? " on" : ""}" type="button" data-bd-pick="${x.i}"><span>${esc(/^SS/.test(x.label) ? x.label : t(x.label))}${nth > 1 ? " " + nth : ""}</span></button>`;
+  const setNames = i => builds[i].sets.map(([names, pieces]) => `${[].concat(names)[0]} ×${pieces}`).join(", ");
+  const tabs = sc => sc.list.map(x => {
+    const { goal, rankName, mark } = x;
+    const text = goal ? esc(t(goal)) : "";
+    const full = [rankName && mark + rankName, goal && t(goal)].filter(Boolean).join(" · ");
+    const rank = rankName ? `<span class="bd-rank ${rankName.startsWith("SSS") ? "bd-gold" : "bd-red"}">${mark}${rankName.replace("+", "<i>+</i>")}</span>` : "";
+    // Two builds with the same rank, goal and sets (they differ in resonance): the later ones are numbered
+    const same = sc.list.filter(y => y.goal === goal && y.rankName === rankName && y.mark === mark && setNames(y.i) === setNames(x.i)), nth = same.indexOf(x) + 1;
+    const arts = builds[x.i].sets.map(([names]) => { const memory = [].concat(names)[0]; return MEM_INDEX.get(memory)?.ext ? pic(memFile(memory, BUILD_ART[0]), 'alt=""') : ""; }).join("");
+    return `<button class="bd-opt bd-tab${x.i === open ? " on" : ""}" type="button" data-bd-pick="${x.i}" aria-pressed="${x.i === open}"${tipAttr(full || setNames(x.i), setNames(x.i))}><span class="bd-name">${rank}${text}${nth > 1 ? " " + nth : ""}</span><span class="bd-arts">${arts}</span></button>`;
   }).join("");
   const showScopes = scopes.length > 1, showTabs = scopes.some(sc => sc.list.length > 1);
-  return `<h2 class="grp">${t("Recommended Builds")}</h2>${notes.length ? `<ul class="bd-notes">${notes.map(n => `<li>${esc(t(n))}</li>`).join("")}</ul>` : ""}
-    ${`<div class="bd-bar">${showScopes ? `<div class="bd-scopes">${scopes.map(scopeButton).join("")}</div>` : ""}${showTabs ? `<div class="bd-tabs">${tabs}</div>` : ""}<button class="bd-opt bd-atk${buildsAtk ? " on" : ""}" type="button" data-bd-atk aria-pressed="${buildsAtk}"${tipAttr(t("ATK order only"), t("Place the memories by the ATK rule alone. Off: they keep the slots of the main build, so a memory is not upgraded again for each build"))}><span>${t("ATK order only")}</span></button></div>`}
-    <div class="bd-stack">${builds.map((b, i) => buildCard(name, b, weapon, i === open, team)).join("")}</div>
+  return `<h2 class="grp">${t("Recommended Builds")}</h2>
+    ${showScopes || showTabs ? `<div class="bd-bar">${showScopes ? `<div class="bd-scopes">${scopes.map(scopeButton).join("")}</div>` : ""}${showTabs ? `<div class="bd-tabsets">${scopes.map(sc => `<div class="bd-tabs${sc === scope ? "" : " bd-off"}">${tabs(sc)}</div>`).join("")}</div>` : ""}</div>` : ""}
+    <div class="bd-stack">${builds.map((b, i) => buildCard(name, b, weapon, i === open, team, notes)).join("")}</div>
     ${updated ? `<p class="bd-updated">${t("Last updated in {patch}", { patch: esc(updated) })}</p>` : ""}`;
 }
 function buildsSection(ch) {
-  if (buildsState !== "ready") loadBuilds();
+  loadBuilds();
   return `<div id="cxBuilds" class="cx-builds" data-bd-char="${esc(ch.name)}">${buildsHas(ch.name) ? buildsPanel(ch.name) : ""}</div>`;
 }
 function buildsFill() {
@@ -6582,7 +6921,7 @@ function route(patch = false) {
     pageUrl = location.href;
   }
   splashKeep = patch;
-  const html = kind === "assets" ? assetsPage(key, pick) : kind === "constructs" ? (key || part ? (character ? characterPage(character) : `${lostPage()}`) : charactersPage()) : kind === "credits" ? creditsPage() : kind === "account" ? accountPage() : kind === "admin" ? adminPage() : kind === "privacy" ? privacyPage() : kind === "updates" ? updatesPage() : kind === "patch-history" ? patchHistoryPage(key) : kind === "calculator" ? calculatorPage() : kind === "timeline" ? timelinePage() : kind === "editor" ? editorPage()
+  const html = kind === "assets" ? assetsPage(key, pick) : kind === "constructs" ? (key || part ? (character ? characterPage(character) : `${lostPage()}`) : charactersPage()) : kind === "credits" ? creditsPage() : kind === "account" ? accountPage() : kind === "admin" ? adminPage() : kind === "privacy" ? privacyPage() : kind === "news" ? updatesPage() : kind === "update-notes" ? patchHistoryPage(key) : kind === "calculator" ? calculatorPage() : kind === "timeline" ? timelinePage() : kind === "editor" ? editorPage()
     : kind === "teams" ? (key ? `${lostPage()}` : teamsPage()) : kind === "modes" ? modesPage(key, part) : kind === "one-time" ? oneTimePage(key) : kind === "user" ? userPage(key || "") : path ? team(path, pick) : home();
   // One box around the page, centered on wide screens; each kind of page sets its width in style.css (.page[data-page])
   const page = `${siteNotice()}<div class="page" data-page="${esc(TEAM_LISTS[kind] && key ? "team" : kind || "home")}">${html}</div>${siteFooter()}`;
@@ -6705,7 +7044,7 @@ function dropOldHash() {
 function markNav() {
   const [kind, key] = location.pathname.split("/").filter(Boolean);
   const path = key ? `${kind}/${key}` : kind || "";
-  const navPath = { "assets/memory": "assets/memories", "assets/weapon": "assets/weapons", "assets/resonance": "assets/resonances", "assets/cub": "assets/cubs", "assets/skill": "constructs", "patch-history/summary": "patch-history" }[path] || path;
+  const navPath = { "assets/memory": "assets/memories", "assets/weapon": "assets/weapons", "assets/resonance": "assets/resonances", "assets/cub": "assets/cubs", "assets/skill": "constructs", "update-notes/summary": "update-notes" }[path] || path;
   document.querySelectorAll("#side a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "/" + navPath));
   showGroups();
 }
@@ -6717,6 +7056,11 @@ function pageChanged() {
   pageUrl = location.href;
   if (oldUrl === pageUrl) return;
   dispatchEvent(new Event("pagechange"));
+  // Read again on the next visit
+  profiles.clear();
+  account.notes = null;
+  editingProfile = false;
+  anchoredAt = "";
   closeFocus(true);
   setNav(false);
   scrollSaved.set(oldUrl, scrollY);
@@ -6740,7 +7084,8 @@ function pageChanged() {
 // A class link (/assets/classes#tank) opens the Classes page at that class
 function toClass() {
   const id = decodeURIComponent(location.hash.slice(1));
-  if (id) document.querySelector(`.cls[id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start" });
+  // The bell of the side menu opens /account#notifications
+  if (id) document.querySelector(id === "notifications" ? "#notifications" : `.cls[id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start" });
 }
 // Links inside the site change the page without reloading it. Ctrl+click and the like stay with the browser,
 // and so do links to the API (the Discord login, the data download) and downloads, which the server answers itself
@@ -6800,7 +7145,7 @@ function searchData() {
     ...EFFECT.map(e => ({ label: t(e), desc: e, kind: t("Effect teams"), href: `/effect/${slug(e)}`, art: `assets/effects/${e}.png` })),
     ...SPECIAL_EFFECT.map(e => ({ label: t(e), desc: e, kind: t("Special Effect teams"), href: `/special/${slug(e)}`, art: `assets/effects/${e}.png` })),
     ...Object.keys(MEMORY_TABS).map(tab => ({ label: t("{tab} memories", { tab: t(tab) }), kind: t("Memories"), href: `/assets/memories/${slug(tab)}`, art: "", desc: both(`${tab} memories`) })),
-    ...[["Constructs", "/constructs"], ["Teams", "/teams"], ["Assets", "/assets"], ["Memories", "/assets/memories"], ["Weapons", "/assets/weapons"], ["Weapon Resonance", "/assets/resonances"], ["C.U.B.s", "/assets/cubs"], ["Classes", "/assets/classes"], ["Updates", "/updates"], ["Credits", "/credits"]]
+    ...[["Constructs", "/constructs"], ["Teams", "/teams"], ["Assets", "/assets"], ["Memories", "/assets/memories"], ["Weapons", "/assets/weapons"], ["Weapon Resonance", "/assets/resonances"], ["C.U.B.s", "/assets/cubs"], ["Classes", "/assets/classes"], ["News", "/news"], ["Credits", "/credits"]]
       .map(([label, href]) => ({ label: t(label), kind: t("Page"), href, art: "", desc: both(label) })),
     { label: t("Planner"), kind: t("Tool"), href: "/calculator", art: `${CALC_ART}/black-card.png`, desc: both("Planner") },
     { label: t("Meta Timeline"), kind: t("Tool"), href: "/timeline", art: classIcon("Attacker"), desc: both("Meta Timeline") },
