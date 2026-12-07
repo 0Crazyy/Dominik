@@ -1,6 +1,6 @@
 /* Admin panel (/admin): loads only on that page, and only for an admin account (adminPage() in app.js).
    It reads and changes data through /api/admin/*, which checks the account again on every request: hiding this file
-   from someone protects nothing, the server does. Tabs: Reports, Teams, Users and Log, under a row of counts (/api/admin/stats). */
+   from someone protects nothing, the server does. Tabs: Reports (comments, then teams), Teams, Users and Log, under a row of counts (/api/admin/stats). */
 const ADM_TABS = [["reported", "Reports"], ["teams", "Teams"], ["users", "Users"], ["log", "Log"]];
 const ADM_STATUSES = [["approved", "On the site"], ["removed", "Taken down"], ["pending", "Waiting (old queue)"], ["rejected", "Rejected (old queue)"]];
 // What can be done to a team in each status, as [action, label]
@@ -28,6 +28,8 @@ const adm = {
   tab: "reported",
   views: { reported: { q: "", page: "", sort: "reports" }, teams: { q: "", status: "approved", page: "", sort: "new" }, users: { q: "", filter: "all", sort: "seen" }, log: { action: "" } },
   rows: null, more: false, error: "", loading: false, asked: 0, message: "", stats: null, statsAsked: false, toggled: new Set(),
+  // The reported comments, shown above the teams in Reports (/api/admin/comment-reports); null: could not be read
+  comments: [],
   // The reports of each account opened in Users (/api/admin/reports), by Discord id: { received, sent } or { loading } or { error }
   reports: {}
 };
@@ -82,8 +84,11 @@ function admUrl(offset) {
 async function admLoad(more = false) {
   const asked = ++adm.asked;
   adm.loading = true;
-  const answer = await fetch(admUrl(more ? adm.rows.length : 0)).then(r => r.json()).catch(() => ({ error: "network" }));
+  const read = url => fetch(url).then(r => r.json()).catch(() => ({ error: "network" }));
+  const [answer, reported] = await Promise.all([read(admUrl(more ? adm.rows.length : 0)),
+    adm.tab === "reported" && !more ? read("/api/admin/comment-reports") : null]);
   if (asked !== adm.asked) return;
+  if (reported) adm.comments = reported.comments || null;
   adm.loading = false;
   if (answer.error) {
     adm.error = answer.error;
@@ -122,7 +127,43 @@ function admPageName(path) {
   return entry ? `${t(TEAM_LISTS[kind].label)} › ${t(entry)}` : path;
 }
 
+// In Reports, the reported comments come first, then the reported teams
 function admBody() {
+  if (adm.tab !== "reported") return admList();
+  const comments = adm.comments;
+  if (comments && !comments.length) return admList();
+  const block = comments ? `<ul class="adm-rlist">${comments.map(admComment).join("")}</ul>` : `<p class="adm-none">${t("The list could not be loaded. Reload the page to try again.")}</p>`;
+  return `<h3 class="adm-rh">${t("Comments")}${comments ? ` <span class="adm-badge">${comments.length}</span>` : ""}</h3>${block}
+    ${adm.rows.length || adm.error ? `<h3 class="adm-rh">${t("Teams")}</h3>${admList()}` : ""}`;
+}
+function admComment(c) {
+  const href = `${buildHref(c.page, `c-${c.team_id}`, c.name)}#comment-${c.id}`;
+  const counted = c.reports.reduce((m, r) => m.set(r, (m.get(r) || 0) + 1), new Map());
+  const button = (verdict, label, cls = "") => `<button class="tool${cls}" data-adm-comment="${c.id}" data-adm-verdict="${verdict}">${t(label)}</button>`;
+  return `<li class="adm-rrow adm-comment"><div><strong><a href="${esc(href)}" target="_blank" rel="noopener">${esc(c.name)}</a></strong>
+      <small>${t("by {name}", { name: admUserLink(c.user_id, c.author) })} · ${admDate(c.created)}</small>
+      <p class="adm-quote">${esc(c.body)}</p>
+      <ul class="adm-reports">${[...counted].map(([r, n]) => `<li>${esc(t(r))}${n > 1 ? ` <b>×${n}</b>` : ""}</li>`).join("")}</ul></div>
+    <div class="adm-actions">${button("remove", "Take down", " ed-danger")}${button("dismiss", "Keep it, close the reports")}</div></li>`;
+}
+// Takes a reported comment down (the same request as on its page) or keeps it and closes its reports
+async function admJudge(id, verdict) {
+  if (verdict === "remove" && !confirm(t("Hide this comment? It stays in the database, out of sight."))) return;
+  const result = verdict === "remove" ? await postJson("/api/comments", { id }, "DELETE") : await postJson("/api/admin/comment-reports", { id });
+  if (["state", "gone"].includes(result.error)) {
+    adm.message = t("Someone changed this first. The list was loaded again.");
+    return admLoad();
+  }
+  adm.message = result.ok ? t("Done.") : t("That did not work. Try again.");
+  if (result.ok) {
+    adm.comments = adm.comments.filter(c => c.id !== id);
+    commentsCache.clear();
+    admStats();
+  }
+  admDraw();
+}
+
+function admList() {
   if (adm.error && !adm.rows.length) return `<p class="empty">${adm.error === "admin" ? t("Admins only.") : t("The list could not be loaded. Reload the page to try again.")}</p>`;
   const [row, none, cls] = { users: [admUser, "No accounts found.", " adm-users"], log: [admLogRow, "Nothing recorded yet.", " adm-log"] }[adm.tab]
     || [admTeam, adm.tab === "reported" ? "No open reports." : "No teams found.", ""];
@@ -300,7 +341,7 @@ function admApply(kind, id, action, result, removeTeams) {
 
 $("#main").addEventListener("click", e => {
   if (location.pathname !== "/admin") return;
-  const el = e.target.closest("[data-adm-tab], [data-adm-tile], [data-adm-open], [data-adm-more], [data-adm-find], [data-adm-goto], [data-adm-action], [data-adm-reports], [data-adm-purge]");
+  const el = e.target.closest("[data-adm-tab], [data-adm-tile], [data-adm-open], [data-adm-more], [data-adm-find], [data-adm-goto], [data-adm-action], [data-adm-reports], [data-adm-purge], [data-adm-comment]");
   if (!el) {
     // A click anywhere on a team's line, outside its links and buttons, opens it too
     const line = !e.target.closest("a, button, select, input") && e.target.closest("[data-adm-line]");
@@ -324,6 +365,7 @@ $("#main").addEventListener("click", e => {
     admDraw();
   }
   else if (d.admPurge) admPurge(d.admPurge, d.admReport);
+  else if (d.admComment) admJudge(Number(d.admComment), d.admVerdict);
   else if (d.admAction) admAct(d.admTeam ? "team" : "user", d.admTeam || d.admUser, d.admAction);
 });
 function admToggle(id) {

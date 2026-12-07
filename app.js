@@ -1341,7 +1341,7 @@ function guideHtml(src, media = true) {
 }
 // The tab open in the guide box of each team, kept while the page is drawn again (the account arriving, a like)
 const guideTabs = new Map();
-const commentsLabel = teamId => { const n = commentsCache.get(teamId)?.length; return `${t("Comments")}${n === undefined ? "" : ` (${n})`}`; };
+const commentsLabel = teamId => { const n = commentsCache.get(teamId) && commentCount(commentsCache.get(teamId)); return `${t("Comments")}${n === undefined ? "" : ` (${n})`}`; };
 function teamGuide(v, name) {
   const id = v?.teamId, body = v?.desc ? guideHtml(v.desc) : "";
   if (!body) return commentsSection(id);
@@ -4116,6 +4116,8 @@ const postJson = (url, body, method = "POST") => fetch(url, { method, headers: {
   .then(async r => ({ status: r.status, ...(await r.json().catch(() => ({}))) })).catch(() => ({ error: "network" }));
 // Keep in step with REASONS in functions/api/report.js
 const REPORT_REASONS = ["Offensive or hateful", "Spam or advertising", "Wrong or misleading build", "Copied from someone else", "Other"];
+// Keep in step with COMMENT_REASONS in functions/api/report.js
+const COMMENT_REASONS = ["Offensive or hateful", "Spam or advertising", "Other"];
 // The pages that change with the account, drawn again once it is known: a build page, a user's page, /account and /admin
 const accountPages = () => ["account", "admin", "user"].includes(location.pathname.split("/")[1]) || Boolean(shown);
 
@@ -4321,37 +4323,61 @@ $("#main").addEventListener("click", e => {
   if (report) openReport(Number(report.dataset.report));
   if (remove) deleteTeam(Number(remove.dataset.teamDelete));
 });
-/* ---------- comments under a community team: /api/comments ---------- */
+/* ---------- comments under a community team, with one level of replies: /api/comments ---------- */
 const COMMENT_MAX = 500;
 const commentsCache = new Map(); // team id -> its comments, so a redraw of the page doesn't blink
+const replyingTo = new Map(); // team id -> the comment whose reply box is open
+// A deleted comment keeps its place while it has replies, and doesn't count
+const commentCount = list => list.filter(c => !c.deleted).length;
 const COMMENT_ERRORS = {
   links: "Links are not allowed in comments.",
   long: "That comment is too long.",
   limit: "You are commenting too fast. Wait a little and try again.",
   duplicate: "You already wrote that.",
   gone: "This team is no longer on the site.",
+  nocomment: "The comment you were answering is gone.",
   login: "Log in with Discord to comment.",
   network: "The comment could not be sent. Check your connection and try again."
 };
-function commentRow(c) {
+function commentRow(c, list) {
+  const target = location.hash === `#comment-${c.id}` ? " cm-target" : "";
+  if (c.deleted) return `<div class="cm cm-deleted${target}" id="comment-${c.id}"><p>${t("Comment deleted")}</p></div>`;
   const mine = account.user?.id === c.user, canDelete = mine || account.user?.admin;
   const del = canDelete ? `<button type="button" class="cm-del" data-comment-delete="${c.id}">${mine ? t("Delete") : t("Remove (admin)")}</button>` : "";
   // The name and the icon open the person's page; a deleted account has none
   const known = /^[\w-]{1,32}$/.test(c.user || "") && c.author !== "Deleted account";
   const face = known ? `<a class="cm-face" href="${esc(userHref(c.user, c.author))}" tabindex="-1" aria-hidden="true">${avatar(c.avatar)}</a>` : `<span class="cm-face">${avatar("")}</span>`;
   const name = known ? `<a href="${esc(userHref(c.user, c.author))}">${esc(c.author)}</a>` : esc(c.author);
-  return `<li class="cm${location.hash === `#comment-${c.id}` ? " cm-target" : ""}" id="comment-${c.id}">${face}<div class="cm-main"><div class="cm-head"><b>${name}</b><time datetime="${new Date(c.created).toISOString()}">${esc(localDateTime(c.created))}</time>${del}</div><p>${esc(c.body)}</p></div></li>`;
+  // Under the top comment of its group, who is being answered goes without saying
+  const answered = c.replyTo && c.replyTo !== c.parent && list.find(o => o.id === c.replyTo && !o.deleted);
+  const to = answered ? `<small class="cm-to">${t("Replying to {name}", { name: esc(answered.author) })}</small>` : "";
+  const actions = account.user ? `<div class="cm-actions"><button type="button" data-comment-reply="${c.id}">${t("Reply")}</button>${mine ? "" : `<button type="button" data-comment-report="${c.id}">${t("Report")}</button>`}</div>` : "";
+  return `<div class="cm${target}" id="comment-${c.id}">${face}<div class="cm-main"><div class="cm-head"><b>${name}</b><time datetime="${new Date(c.created).toISOString()}">${esc(localDateTime(c.created))}</time>${del}</div>${to}<p>${esc(c.body)}</p>${actions}</div></div>`;
+}
+// The form for a new comment, or, with the comment answered, for a reply
+function commentForm(teamId, answered) {
+  const label = answered ? t("Write a reply...") : t("Write a comment...");
+  const cancel = answered ? `<button type="button" class="tool" data-reply-cancel>${t("Cancel")}</button>` : "";
+  return `<form class="cm-form" data-comment-form="${teamId}"${answered ? ` data-reply-to="${answered.id}"` : ""}><textarea name="body" rows="${answered ? 2 : 3}" maxlength="${COMMENT_MAX}" required placeholder="${label}" aria-label="${label}"></textarea>
+    <div class="cm-bar"><span class="cm-status" role="status" aria-live="polite"></span>${cancel}<button class="tool ed-primary">${answered ? t("Post reply") : t("Post comment")}</button></div></form>`;
+}
+// Each top comment with its replies under it, and the open reply box at the end of its group
+function commentThreads(teamId, list) {
+  const open = account.user && list.find(c => c.id === replyingTo.get(teamId) && !c.deleted);
+  return list.filter(c => !c.parent).map(top => {
+    const replies = list.filter(c => c.parent === top.id).map(c => `<li>${commentRow(c, list)}</li>`).join("");
+    const form = open && (open.parent || open.id) === top.id ? commentForm(teamId, open) : "";
+    return `<li>${commentRow(top, list)}${replies || form ? `<div class="cm-replies">${replies ? `<ul>${replies}</ul>` : ""}${form}</div>` : ""}</li>`;
+  }).join("");
 }
 function commentsSection(teamId, load = true) {
   if (!teamId) return "";
   const list = commentsCache.get(teamId);
   if (load) queueMicrotask(() => loadComments(teamId));
-  const form = account.user
-    ? `<form class="cm-form" data-comment-form="${teamId}"><textarea name="body" rows="3" maxlength="${COMMENT_MAX}" required placeholder="${t("Write a comment...")}" aria-label="${t("Write a comment...")}"></textarea>
-        <div class="cm-bar"><span class="cm-status" role="status" aria-live="polite"></span><button class="tool ed-primary">${t("Post comment")}</button></div></form>`
+  const form = account.user ? commentForm(teamId)
     : account.ready ? `<p class="cm-login"><a href="${esc(signInHref())}" data-signin>${t("Log in with Discord to comment")}</a></p>` : "";
-  return `<section class="comments" id="comments" data-comments="${teamId}"><h2>${gameIcon("chat")}${t("Comments")}${list ? ` (${list.length})` : ""}</h2>${form}
-    ${list ? (list.length ? `<ul class="cm-list">${list.map(commentRow).join("")}</ul>` : `<p class="empty">${t("No comments yet.")}</p>`) : `<p class="empty">${t("Loading...")}</p>`}</section>`;
+  return `<section class="comments" id="comments" data-comments="${teamId}"><h2>${gameIcon("chat")}${t("Comments")}${list ? ` (${commentCount(list)})` : ""}</h2>${form}
+    ${list ? (list.length ? `<ul class="cm-list">${commentThreads(teamId, list)}</ul>` : `<p class="empty">${t("No comments yet.")}</p>`) : `<p class="empty">${t("Loading...")}</p>`}</section>`;
 }
 async function loadComments(teamId) {
   const result = await fetch(`/api/comments?team=${teamId}`).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -4368,30 +4394,40 @@ function toComment() {
   anchoredAt = location.href;
   row.scrollIntoView({ block: "center" });
 }
-// Draws the section again without touching the box being typed in
+// Draws the section again keeping what is typed in the comment box and in the reply box, and where the cursor was
 function paintComments(teamId) {
   const count = $(`[data-guide-count="${teamId}"]`);
   if (count) count.textContent = commentsLabel(teamId);
   const box = $(`[data-comments="${teamId}"]`);
   if (!box) return;
-  const draft = $("textarea", box)?.value || "";
+  const find = reply => $(reply ? "[data-reply-to] textarea" : "[data-comment-form]:not([data-reply-to]) textarea", box);
+  const typed = [false, true].map(reply => {
+    const area = find(reply);
+    return area && { reply, text: area.value, at: area === document.activeElement ? [area.selectionStart, area.selectionEnd] : null };
+  }).filter(Boolean);
   const next = document.createElement("template");
   next.innerHTML = commentsSection(teamId, false);
   box.innerHTML = $("section", next.content).innerHTML;
-  const area = $("textarea", box);
-  if (area && draft) area.value = draft;
+  for (const { reply, text, at } of typed) {
+    const area = find(reply);
+    if (!area) continue;
+    area.value = text;
+    if (at) { area.focus({ preventScroll: true }); area.setSelectionRange(...at); }
+  }
 }
 async function postComment(form) {
-  const teamId = Number(form.dataset.commentForm), area = form.elements.body, status = $(".cm-status", form), button = $("button", form);
+  const teamId = Number(form.dataset.commentForm), replyTo = Number(form.dataset.replyTo) || null;
+  const area = form.elements.body, status = $(".cm-status", form), button = $("button:not([type=button])", form);
   const text = area.value.trim();
   if (!text) return;
   button.disabled = true;
   status.textContent = "";
-  const result = await postJson("/api/comments", { team: teamId, body: text });
+  const result = await postJson("/api/comments", { team: teamId, body: text, replyTo });
   button.disabled = false;
   if (result.error === "login") { location.href = signInHref(); return; }
   if (!result.ok) { status.textContent = t(COMMENT_ERRORS[result.error] || COMMENT_ERRORS.network); return; }
   area.value = "";
+  if (replyTo) replyingTo.delete(teamId);
   commentsCache.set(teamId, [...(commentsCache.get(teamId) || []), result.comment]);
   paintComments(teamId);
 }
@@ -4401,8 +4437,18 @@ async function deleteComment(button) {
   if (!confirm(mine ? t("Delete this comment for good?") : t("Hide this comment? It stays in the database, out of sight."))) return;
   const result = await postJson("/api/comments", { id }, "DELETE");
   if (!result.ok) { alert(t("The comment could not be deleted. Reload the page and try again.")); return; }
-  commentsCache.set(teamId, (commentsCache.get(teamId) || []).filter(c => c.id !== id));
+  // Read again: with replies the comment stays as "deleted", and an empty one may have gone with its last reply
+  loadComments(teamId);
+}
+// Opens the reply box under a comment's group, or closes it (id null)
+function replyBox(teamId, id) {
+  const open = $(`[data-comments="${teamId}"] [data-reply-to] textarea`);
+  // A reply box open under another comment is closed first, so its text isn't carried to someone else
+  if (open) open.value = "";
+  if (id) replyingTo.set(teamId, id);
+  else replyingTo.delete(teamId);
   paintComments(teamId);
+  if (id) $(`[data-comments="${teamId}"] [data-reply-to] textarea`)?.focus();
 }
 addEventListener("submit", e => {
   if (!e.target.matches?.("[data-comment-form]")) return;
@@ -4410,15 +4456,21 @@ addEventListener("submit", e => {
   postComment(e.target);
 });
 addEventListener("click", e => {
-  const del = e.target.closest?.("[data-comment-delete]");
+  const box = e.target.closest?.("[data-comments]");
+  if (!box) return;
+  const teamId = Number(box.dataset.comments);
+  const del = e.target.closest("[data-comment-delete]"), reply = e.target.closest("[data-comment-reply]"), report = e.target.closest("[data-comment-report]");
   if (del) deleteComment(del);
+  if (reply) replyBox(teamId, Number(reply.dataset.commentReply));
+  if (e.target.closest("[data-reply-cancel]")) replyBox(teamId, null);
+  if (report) openReport(Number(report.dataset.commentReport), true);
 });
 // The report form: a reason from the list and an optional note
-function openReport(id) {
+function openReport(id, onComment = false) {
   const box = document.createElement("dialog");
   box.className = "report-box";
-  box.innerHTML = `<h2>${t("Report this team")}</h2><p class="sub">${t("Tell the admins what is wrong with it. They review every report.")}</p>
-    <div class="report-reasons">${REPORT_REASONS.map((r, i) => `<label><input type="radio" name="reportReason" value="${esc(r)}"${i ? "" : " checked"}> ${t(r)}</label>`).join("")}</div>
+  box.innerHTML = `<h2>${onComment ? t("Report this comment") : t("Report this team")}</h2><p class="sub">${t("Tell the admins what is wrong with it. They review every report.")}</p>
+    <div class="report-reasons">${(onComment ? COMMENT_REASONS : REPORT_REASONS).map((r, i) => `<label><input type="radio" name="reportReason" value="${esc(r)}"${i ? "" : " checked"}> ${t(r)}</label>`).join("")}</div>
     <label class="ed-field"><span>${t("Details · optional")}</span><textarea maxlength="300" rows="3"></textarea></label>
     <p class="report-status" role="status"></p>
     <div class="report-buttons"><button class="tool" data-report-cancel>${t("Cancel")}</button><button class="tool ed-primary" data-report-send>${t("Send report")}</button></div>`;
@@ -4429,10 +4481,11 @@ function openReport(id) {
     const send = e.target.closest("[data-report-send]");
     if (!send) return;
     send.disabled = true;
-    const result = await postJson("/api/report", { id, reason: $("input[name=reportReason]:checked", box).value, note: $("textarea", box).value });
+    const result = await postJson("/api/report", { [onComment ? "comment" : "id"]: id, reason: $("input[name=reportReason]:checked", box).value, note: $("textarea", box).value });
     const status = $(".report-status", box);
     if (result.ok) {
-      status.textContent = result.already ? t("You already reported this team.") : t("Thanks. The admins will take a look.");
+      const again = onComment ? t("You already reported this comment.") : t("You already reported this team.");
+      status.textContent = result.already ? again : t("Thanks. The admins will take a look.");
       send.hidden = true;
       $("[data-report-cancel]", box).textContent = t("Close");
       return;
@@ -4462,8 +4515,8 @@ function loadNotes() {
     if (location.pathname === "/account") route(true);
   });
 }
-// One kind of notification for now; replies will add theirs
-const NOTE_TEXT = { comment: "{name} commented on {team}" };
+// A comment on one of the account's teams, or a reply to one of its comments
+const NOTE_TEXT = { comment: "{name} commented on {team}", reply: "{name} replied to your comment on {team}" };
 function noteRow(n) {
   const href = `${buildHref(n.page, `c-${n.team}`, n.name)}#comment-${n.comment}`;
   return `<li class="note${n.read ? "" : " unread"}"><a href="${esc(href)}" data-notice="${n.id}">${avatar(n.avatar)}<span class="note-tx">
@@ -4473,7 +4526,7 @@ function noteRow(n) {
 function notesSection() {
   const list = Array.isArray(account.notes) ? account.notes.filter(n => NOTE_TEXT[n.type]) : null;
   return `<section class="account-card" id="notifications"><h2>${t("Notifications")}</h2>
-    ${!list ? `<p class="sub">${t("Loading...")}</p>` : !list.length ? `<p class="sub">${t("Nothing yet. Comments on your teams show up here.")}</p>`
+    ${!list ? `<p class="sub">${t("Loading...")}</p>` : !list.length ? `<p class="sub">${t("Nothing yet. Comments on your teams and replies to your comments show up here.")}</p>`
       : `<ul class="note-list">${list.map(noteRow).join("")}</ul>${list.some(n => !n.read) ? `<div class="account-buttons"><button type="button" class="tool" data-notes-read>${t("Mark all as read")}</button></div>` : ""}`}</section>`;
 }
 async function readNotes(body) {
@@ -4753,7 +4806,7 @@ function adminPage() {
 
 /* ---------- Privacy: how the site handles personal data (LGPD, GDPR, CCPA) ---------- */
 // Written for visitors. Change PRIVACY_UPDATED whenever the text changes, and keep it true to what functions/api/ does
-const PRIVACY_UPDATED = "2026-12-06";
+const PRIVACY_UPDATED = "2026-12-07";
 const PRIVACY = [
   ["Who is responsible", [
     "Dominik is an independent site run by one person, known on Discord as crazy117, who decides how its data is used (the \"controller\" under Brazil's LGPD and the EU's GDPR). Questions and requests go to crazy117 on Discord or to {mail}; the contact is on the {credits} page.",
@@ -4764,7 +4817,7 @@ const PRIVACY = [
     "When you log in with Discord, the site receives your Discord user id and display name, and nothing else: no email, no password, no avatar, no list of servers. The id tells your account apart; the name is shown as the author of your teams.",
     "What you do with an account is kept with it: the teams you publish, the teams you like or dislike, the comments you write, and the reports you send.",
     "Every account has a public profile page with its name, the day it first logged in, its teams and their likes. If you choose to, it also shows an icon from the game, a short description and the constructs you own with their ranks; you can hide the constructs. Your icon also shows beside your comments. To limit abuse, the site counts how many profile changes you made in the last hour and how many descriptions you wrote in the last day.",
-    "When someone comments on one of your teams, the site keeps a notification for you, so you can see it when you come back.",
+    "When someone comments on one of your teams or replies to one of your comments, the site keeps a notification for you, so you can see it when you come back.",
     "When you are logged in, the site also keeps your Planner and One-Time checklist entries, the team open in the Team Builder, and the drafts you save there, so they follow you to other devices. Only you can see them, and they are never published.",
     "When you publish a team or create a short link in the Team Builder, the site keeps your internet address in hashed form (scrambled with a secret, so it can't be turned back into the address) to limit how many each address can send. It is erased after 2 days.",
     "Publishing a team runs Cloudflare Turnstile, a check that tells people from bots without puzzles. Cloudflare Web Analytics counts page views without cookies and without identifying anyone.",
@@ -4789,7 +4842,7 @@ const PRIVACY = [
     "Cloudflare's servers are spread around the world, so your data may be handled outside Brazil or the European Union. Cloudflare covers these transfers with the standard contractual clauses and its data processing terms (LGPD art. 33; GDPR chapter V)."
   ]],
   ["How long data is kept", [
-    "Your account, profile, teams, drafts, saved Planner data, likes, dislikes, comments and reports: until you delete them or your account.",
+    "Your account, profile, teams, drafts, saved Planner data, likes, dislikes, comments and reports: until you delete them or your account. If a comment you delete has replies, its place stays, with no name or text, until the replies are gone.",
     "Notifications: about 90 days. Login sessions: 30 days. Hashed addresses: 2 days. The record of admin actions: 1 year.",
     "A team taken down by an admin stays stored, off the site, so the decision can be reviewed or undone."
   ]],

@@ -33,6 +33,6 @@ Só anotações, sem tempo previsto. Nada aqui está em andamento. Cada ideia co
 - [ ] **Loja do Simulation Score (Simulation score shop) com calculadora** de aprimoramentos de constructs.
 - [ ] **Builds populares por rank na página de cada personagem:** uma opção que mostra as builds mais usadas, separadas por rank. A aba "Builds" de hoje (`data/builds-data.js`) traz as recomendadas, não as populares.
 - [ ] **Comentários do Dominik sobre cada construct:** um espaço em cada página de construct com Dominik comentando sobre aquele construct.
-- [ ] **Responder aos comentários:** hoje os comentários dos times (`comments.js`) não têm resposta.
+- [x] ~~**Responder aos comentários:** hoje os comentários dos times (`comments.js`) não têm resposta.~~ Feito: um nível de respostas, aviso no sino e denúncia de comentário.
 - [x] ~~**Notificação de comentários:** avisar o autor quando uma build (time) dele receber um comentário.~~ Feito: sino no menu e lista em `/account`.
 - [ ] **Stories recap:** resumos das histórias do jogo.

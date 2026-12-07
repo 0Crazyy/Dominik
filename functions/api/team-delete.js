@@ -17,6 +17,7 @@ export async function onRequestPost({ request, env }) {
       env.DB.prepare("DELETE FROM dislikes WHERE team_id = ?").bind(id),
       env.DB.prepare("DELETE FROM reports WHERE team_id = ?").bind(id),
       env.DB.prepare("DELETE FROM comments WHERE team_id = ?").bind(id),
+      env.DB.prepare("DELETE FROM comment_reports WHERE team_id = ?").bind(id),
       env.DB.prepare("DELETE FROM notifications WHERE team_id = ?").bind(id),
       env.DB.prepare("DELETE FROM teams WHERE id = ?").bind(id)
     ]);

@@ -79,6 +79,45 @@ Cookie: dk_session={{session}}
 
 { "id": 1, "reason": "Spam or advertising", "note": "teste" }
 
+### Comentários de um time (um comentário apagado que tem respostas vem como { id, deleted })
+GET {{host}}/api/comments?team=1
+
+### Comentar (replyTo responde um comentário; sem ele, é um comentário novo). Erros: links, long, duplicate, limit, nocomment
+POST {{host}}/api/comments
+Content-Type: application/json
+Origin: {{host}}
+Cookie: dk_session={{session}}
+
+{ "team": 1, "body": "Teste", "replyTo": null }
+
+### Apagar um comentário (o autor apaga de vez; um admin oculta)
+DELETE {{host}}/api/comments
+Content-Type: application/json
+Origin: {{host}}
+Cookie: dk_session={{session}}
+
+{ "id": 1 }
+
+### Denunciar um comentário (não dá para o próprio)
+POST {{host}}/api/report
+Content-Type: application/json
+Origin: {{host}}
+Cookie: dk_session={{session}}
+
+{ "comment": 1, "reason": "Spam or advertising", "note": "teste" }
+
+### Admin: comentários com denúncia aberta
+GET {{host}}/api/admin/comment-reports
+Cookie: dk_session={{session}}
+
+### Admin: manter o comentário e fechar as denúncias dele
+POST {{host}}/api/admin/comment-reports
+Content-Type: application/json
+Origin: {{host}}
+Cookie: dk_session={{session}}
+
+{ "id": 1 }
+
 ### Admin: times com denúncia aberta (status: approved, removed, pending, rejected ou reported)
 GET {{host}}/api/admin/teams?status=reported
 Cookie: dk_session={{session}}

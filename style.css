@@ -2598,6 +2598,11 @@ html:has(.art-zoom){overflow:hidden}
 .adm-rrow strong{font:700 14px "Quantico"}
 .adm-rrow p{margin:2px 0;overflow-wrap:anywhere}
 .adm-rrow small{display:block;color:var(--mute);font-size:12.5px}
+.adm-comment{font-family:var(--prose);font-size:14px;line-height:1.45}
+.adm-comment a{color:#fff}
+.adm-comment .adm-quote{margin:6px 0;white-space:pre-wrap}
+.adm-comment>.adm-actions{flex:none}
+.adm-body>.adm-rh{margin:10px 0 8px}
 .adm-rrow .tool{flex:none;padding:6px 11px;font-size:12.5px}
 .adm-rrow .ed-danger,.adm-users .adm-more .ed-danger{background:none;color:#ff8a94;border-color:#6b2a30}
 .adm-lgrid{display:grid;grid-template-columns:160px minmax(80px,170px) 120px minmax(0,1fr);gap:12px}
@@ -2638,6 +2643,15 @@ html:has(.art-zoom){overflow:hidden}
 .cm-head b{color:var(--txt);font-size:14px}
 .cm-del{margin-left:auto;padding:0;border:0;background:none;color:var(--mute);font:inherit;cursor:pointer}
 .cm-del:hover{color:#ff4d4d}
+.cm-actions{display:flex;gap:14px;margin-top:6px}
+.cm-actions button{padding:0;border:0;background:none;color:var(--mute);font:inherit;font-size:13px;cursor:pointer}
+.cm-actions button:hover{color:var(--txt);text-decoration:underline}
+.cm-to{display:block;margin-top:2px;font-size:12.5px;color:var(--mute)}
+.cm-replies{display:grid;gap:8px;margin-top:8px;padding-left:36px}
+.cm-replies ul{display:grid;gap:8px;list-style:none;padding:0}
+.cm-deleted p{color:var(--mute);font-style:italic}
+.cm-bar .cm-status{margin-right:auto}
+@media (max-width:600px){.cm-replies{padding-left:16px}}
 .cm p{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--prose);font-size:15px;line-height:1.45}
 /* The site-wide bar (#noticeBox): red text on a dark slate, apart from the page background */
 #noticeBox .notice{background:#22242d;border-bottom:2px solid var(--red);color:#ff5a5a}

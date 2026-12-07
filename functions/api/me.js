@@ -5,6 +5,7 @@
 import { hasAdminRole, isAdmin, isOwner, json, needUser, RENAME_COOLDOWN, setCookie } from "../../server/session.js";
 import { unreadCount } from "../../server/notifications.js";
 import { ownProfile, profileRow } from "../../server/profile.js";
+import { dropEmptyComments } from "../../server/comments.js";
 
 export async function onRequestGet({ request, env }) {
   const { user } = await needUser(request, env, { write: false });
@@ -37,7 +38,14 @@ export async function onRequestDelete({ request, env }) {
     env.DB.prepare(`DELETE FROM likes WHERE user_id = ?1 OR team_id IN (${mine})`).bind(user.id),
     env.DB.prepare(`DELETE FROM dislikes WHERE user_id = ?1 OR team_id IN (${mine})`).bind(user.id),
     env.DB.prepare(`DELETE FROM reports WHERE user_id = ?1 OR team_id IN (${mine})`).bind(user.id),
-    env.DB.prepare(`DELETE FROM comments WHERE user_id = ?1 OR team_id IN (${mine})`).bind(user.id),
+    env.DB.prepare(`DELETE FROM comment_reports WHERE user_id = ?1 OR team_id IN (${mine})
+      OR comment_id IN (SELECT id FROM comments WHERE user_id = ?1)`).bind(user.id),
+    env.DB.prepare(`DELETE FROM comments WHERE team_id IN (${mine})`).bind(user.id),
+    // A comment that others answered stays as an empty row, so their replies keep their place
+    env.DB.prepare(`UPDATE comments SET status = 'deleted', body = '', user_id = '' WHERE user_id = ?1
+      AND EXISTS (SELECT 1 FROM comments r WHERE r.parent_id = comments.id AND r.user_id <> ?1)`).bind(user.id),
+    env.DB.prepare("DELETE FROM comments WHERE user_id = ?1").bind(user.id),
+    dropEmptyComments(env),
     env.DB.prepare(`DELETE FROM notifications WHERE user_id = ?1 OR actor_id = ?1 OR team_id IN (${mine})`).bind(user.id),
     env.DB.prepare("DELETE FROM profiles WHERE user_id = ?1").bind(user.id),
     env.DB.prepare("DELETE FROM sync WHERE user_id = ?1").bind(user.id),
