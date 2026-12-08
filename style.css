@@ -284,11 +284,24 @@ h2.grp::after{content:"";flex:1;height:1px;background:var(--line)}
 .fx-stat-row.fx-draft{border-style:dashed}
 .fx-stat{font:600 12px var(--prose);color:var(--txt)}
 .fx-stat small{color:var(--mute);font-size:10px}
-.fx-vals{display:flex;flex-wrap:wrap;gap:4px}
 .fx-max{margin-left:3px;font-size:10px;opacity:.8}
 .fx-v{display:inline-block;min-width:36px;padding:1px 6px;border:1px solid;border-radius:0;font:700 11px "Quantico";text-align:center;cursor:default}
 .fx-passive{color:#8fd3ff;border-color:#8fd3ff66;background:#8fd3ff14}
 .fx-active{color:#ffb35a;border-color:#ffb35a66;background:#ffb35a14}
+.fx-toggle{margin-left:8px;padding:2px 10px;background:var(--bg);border:1px solid var(--line);border-radius:0;color:#dcdce0;font:700 11px "Quantico";letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.fx-toggle:hover,.fx-toggle[aria-expanded="true"]{border-color:#fff;color:#fff}
+.fx-src{display:none;padding:0;list-style:none}
+.fx-open .fx-part,.fx-open .fx-char{max-height:none}
+.fx-open .fx-stats{flex-direction:column;flex-wrap:nowrap}
+.fx-open .fx-stat-row{display:flex;justify-content:space-between;padding:4px 6px}
+.fx-open .fx-src{display:grid;gap:4px;width:100%;margin-top:2px;padding-top:5px;border-top:1px solid var(--line)}
+.fx-src li{display:flex;align-items:flex-start;gap:8px}
+.fx-src .fx-v{flex:none;min-width:52px}
+.fx-src li>div{min-width:0;overflow-wrap:anywhere}
+.fx-src b{font:600 12px var(--prose);color:var(--txt)}
+.fx-src p{margin:0;font:11px/1.4 var(--prose);color:var(--mute)}
+.fx-src p.fx-note{font-style:italic}
+.fx-src li.fx-off{opacity:.5}
 .fx-people{margin-top:8px}
 .fx-people>summary{display:inline-block;padding:3px 10px;background:var(--bg);border:1px solid var(--line);border-radius:0;color:#dcdce0;font:700 11px "Quantico";letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
 .fx-people>summary:hover,.fx-people[open]>summary{border-color:#fff;color:#fff}
@@ -1849,16 +1862,25 @@ nav .nav-credits{color:var(--mute)}
 @media(max-width:900px){.cx-page>.cx-phylo{width:min(480px,100%)}}
 .cx-side{display:grid;gap:12px;min-width:0;position:sticky;top:20px;grid-column:2;grid-row:1}
 .cx-side>.slot{aspect-ratio:1}
-/* The art box: tabs on top, the picture, and the other pictures of the tab below it */
+/* The art box: tabs on top, the picture, and the other pictures of the tab */
 .cx-art{display:grid;gap:4px;min-width:0;align-content:start}
 .cx-art-tabs{display:flex;gap:4px}
-.cx-art-tabs button{flex:1;min-width:0;min-height:30px;padding:2px 4px;background:var(--panel);border:1px solid var(--line);color:var(--mute);font:700 11px "Quantico";cursor:pointer}
+.cx-art-tabs button{flex:1;min-width:0;min-height:30px;padding:2px 4px;background:var(--panel);border:1px solid var(--line);color:var(--mute);font:700 11px "Quantico";cursor:pointer;text-transform:uppercase}
 .cx-art-tabs button.on{border-color:var(--red);color:#fff}
-.cx-art-view{width:100%;min-height:0;aspect-ratio:1;padding:0;cursor:zoom-in}
+.cx-art-view{width:100%;min-height:0;aspect-ratio:3/4;padding:0;cursor:zoom-in}
 /* Out of the flow: a tall picture must not stretch its frame */
 .cx-art-view img{position:absolute;inset:0;object-fit:cover;object-position:top}
-.cx-art-view:is(.art-render,.art-coating){aspect-ratio:3/4}
 .cx-art-view:is(.art-render,.art-coating) img{object-fit:contain;object-position:center}
+/* A portrait's box is square, hugging the picture, with its thumbnails below. With tabs, the stage keeps the height of the
+   3:4 pictures, so what comes after it stays put, and the portrait sits in its middle (higher only if the thumbnails need it) */
+.cx-art-view.art-portrait{aspect-ratio:1}
+.cx-art-tabs+.cx-art-stage{aspect-ratio:3/4}
+.cx-art-stage:has(>.art-portrait){grid-template-rows:minmax(0,1fr) auto minmax(max-content,1fr)}
+.cx-art-view.art-portrait{grid-row:2}
+.cx-art-view.art-portrait+.cx-art-picks{position:static;grid-row:3;align-self:center;padding:3px 0}
+/* Always one row: with many pictures or a narrow box, the thumbnails shrink */
+.cx-art-view.art-portrait+.cx-art-picks .cx-art-pick{flex-wrap:nowrap}
+.cx-art-view.art-portrait+.cx-art-picks button{flex:0 1 44px;min-width:0;height:auto;aspect-ratio:1}
 /* Placed by its own width, left and top (inline, from data/art-data.js) */
 .cx-art-view.framed img{inset:auto;height:auto;max-width:none;max-height:none}
 .cx-art-slide{position:relative}
@@ -1873,10 +1895,11 @@ nav .nav-credits{color:var(--mute)}
 @media(prefers-reduced-motion:reduce){.cx-art-view img:is(.slid,.slid-back){animation:none}}
 /* Sideways swipes change the picture; up and down still scroll the page */
 .cx-art-view,.az-stage{touch-action:pan-y pinch-zoom}
-.cx-art-picks{display:grid}
-.cx-art-pick{grid-area:1/1;display:flex;flex-wrap:wrap;align-content:start;gap:4px}
-.cx-art-pick.off{visibility:hidden}
-.cx-art-pick button{width:44px;height:44px;padding:0;cursor:pointer}
+.cx-art-stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-width:0}
+.cx-art-picks{position:absolute;left:6px;right:6px;bottom:6px;display:grid;grid-template-columns:minmax(0,1fr);pointer-events:none}
+.cx-art-pick{grid-area:1/1;display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.cx-art-pick.off{display:none}
+.cx-art-pick button{width:44px;height:44px;padding:0;cursor:pointer;pointer-events:auto}
 .cx-art-pick button.on{border-color:var(--red)}
 .cx-art-pick img{object-position:top}
 /* The title bar of the infobox */
@@ -1885,22 +1908,32 @@ nav .nav-credits{color:var(--mute)}
 .cx-main>h2.grp:first-child{margin-top:0}
 /* Holds the page tall while builds and skills load, so the footer doesn't jump */
 .cx-wait{min-height:100vh}
-.cx-attrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.cx-attr{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:0;min-width:0}
-.cx-attr .chip-icon{width:34px;height:34px}
-.cx-attr .chip-icon img{width:34px;height:34px}
-.cx-attr .chip-icon b{font-size:26px}
+/* One infobox: the attributes two by two, then a thin row for each piece of equipment */
+.cx-info{min-width:0;background:var(--panel);border:1px solid var(--line)}
+.cx-attrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cx-attr{display:flex;align-items:center;gap:10px;padding:8px 12px;min-width:0}
+.cx-attr:nth-child(even){border-left:1px solid var(--line)}
+.cx-attr:nth-child(n+3){border-top:1px solid var(--line)}
+.cx-attr:last-child:nth-child(odd){grid-column:1/-1}
+.cx-attr .chip-icon{width:28px;height:28px}
+.cx-attr .chip-icon img{width:28px;height:28px}
+.cx-attr .chip-icon b{font-size:22px}
 .cx-attr small{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 .cx-attr span{font-weight:700}
 /* Next to the portrait on tablets a tile is about 120px wide: smaller icon and padding so "Glaciation" stays inside */
 .cx-attr>div{min-width:0;overflow-wrap:anywhere}
 .cx-attrs{container-type:inline-size}
 @container (max-width:340px){.cx-attr{gap:7px;padding:8px}.cx-attr .chip-icon,.cx-attr .chip-icon img{width:24px;height:24px}.cx-attr .chip-icon b{font-size:20px}.cx-attr span{font-size:14px}}
-.cx-gear{display:grid;gap:10px}
+.cx-gear{display:grid}
 /* The C.U.B. card is a link (a.wpn, with the 96px column of the weapon list): same 56px icon column as the weapon type card */
-.cx-gear a.wpn{grid-template-columns:56px minmax(0,1fr);gap:0 14px}
+.cx-gear a.wpn{grid-template-columns:44px minmax(0,1fr);gap:0 12px}
+.cx-gear .acard{gap:12px;padding:8px 12px;background:none;border:0;border-top:1px solid var(--line)}
+.cx-gear .acard .slot{width:44px;height:44px}
+.cx-gear .acard h3{margin:0;font-size:15px}
+.cx-gear a.acard:hover,a.cx-attr:hover{background:#ffffff0a;box-shadow:inset 0 0 0 1px var(--red)}
+.cx-gear .acard:hover{transform:none}
 /* The memory card: the 5:7 piece and zoom of an equipped memory (.mem .slot) */
-.cx-mem .slot{height:auto;aspect-ratio:5/7;border:2px solid #000}
+.cx-gear .cx-mem .slot{height:auto;aspect-ratio:5/7;border:2px solid #000}
 .cx-mem .slot img{object-fit:cover;transform:scale(1.07)}
 .cx-mem .slot img[data-full$=".webp"]{transform:scale(1.34)}
 /* The other frames of the character, centred above the list of all constructs */
@@ -2020,9 +2053,14 @@ button.beta-n:hover,button.beta-n:focus-visible{outline:1px solid #fff;outline-o
 .cn{margin-left:4px;font-size:.8em;font-weight:500;color:var(--mute);white-space:nowrap}
 .cx-sk-body ul{padding-left:18px}
 .cx-sk-body .sv{color:#ff6b6b;font-weight:700}
+/* Two columns on a low window: the picture shrinks, keeping its shape, so the infobox below it still fits on screen.
+   540px is about what the rest of the column and the top of the page take; the picture is 3:4 */
+@container cxpage (min-width:861px){.cx-side{--art-h:max(240px,100vh - 540px)}.cx-side>.slot{width:min(100%,var(--art-h));justify-self:center}.cx-art-stage{width:min(100%,var(--art-h)*.75);justify-self:center}}
 /* Too narrow for two columns (window, or pinned menu): the infobox goes on top */
 .cx-wrap{container:cxpage/inline-size}
-@container cxpage (max-width:860px){.cx-page{grid-template-columns:minmax(0,1fr)}.cx-side{position:static;grid-column:1;grid-row:auto;grid-template-columns:minmax(0,160px) minmax(0,1fr);align-items:start}.cx-main{grid-row:auto}.cx-name{grid-column:1/-1}.cx-gear{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
+@container cxpage (max-width:860px){.cx-page{grid-template-columns:minmax(0,1fr)}.cx-side{position:static;grid-column:1;grid-row:auto;align-items:start}.cx-main{grid-row:auto}}
+/* The art stays on the right, as on wide screens, with the infobox beside it */
+@media(min-width:561px){@container cxpage (max-width:860px){.cx-side{grid-template-columns:minmax(0,1fr) minmax(0,220px);}.cx-name{grid-column:1/-1}.cx-side>.slot,.cx-side>.cx-art{grid-column:2;grid-row:2}.cx-info{grid-column:1;grid-row:2}}}
 @media(max-width:560px){.cx-side{grid-template-columns:minmax(0,1fr)}.cx-side>.slot,.cx-side>.cx-art{width:100%;max-width:220px;justify-self:center}.cx-skills{grid-template-columns:minmax(0,1fr)}.cx-sk-rail{position:static;display:flex;flex-wrap:wrap;gap:10px}.cx-sk-rail button{width:60px}.cx-sk-rail .ic{width:44px;height:44px}.cx-sk-rail small{font-size:9px}.cx-skill{padding:14px 16px}.cx-sk-top{grid-template-columns:56px minmax(0,1fr);gap:12px}.cx-sk-top .cx-level{grid-column:1/-1}}
 @media(max-width:760px){.cx-skill{scroll-margin-top:72px}} /* below the sticky top bar of phones */
 
@@ -3167,8 +3205,7 @@ h2.grp a:hover{color:#fff}
 .ot-item:has(input:checked) .ot-gain{opacity:.45}
 @media(max-width:760px){.mode-head{flex-direction:column;align-items:flex-start;gap:12px;padding:18px}.mode-head-art{width:60px;height:60px}.mode-head h1{font-size:28px}.ot-prog{flex-basis:100%;margin-left:0}.ot-totals{position:static}.ppc-table{max-width:none;max-height:360px}}
 /* Classes page (/assets/classes) and the class card of a construct page, which links to it */
-a.cx-attr{color:inherit;transition:border-color .2s}
-a.cx-attr:hover{border-color:var(--red)}
+a.cx-attr{color:inherit;transition:background .2s,box-shadow .2s}
 .cls-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .cls{padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:0;scroll-margin-top:16px}
 .cls:target{border-color:var(--red)}

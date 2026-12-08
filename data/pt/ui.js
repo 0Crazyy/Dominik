@@ -1420,8 +1420,18 @@ Object.assign(I18N_PT, {
     "renovado pelo mais forte",
   "flat":
     "fixo",
-  "Buffs from the classes, rank skills, Leader Skill, memories, weapons, resonances and C.U.B.s, and every reduction on the enemy, for the team's Energy or Effect. Passive buffs are summed; each Active one is shown on its own, since they rarely run at the same time. Reductions only renew: the strongest counts. Bonuses to a single skill are not counted. Hover or tap a value to see where it comes from.":
-    "Buffs das classes, skills de rank, Leader Skill, memórias, armas, ressonâncias e C.U.B.s, e toda redução no inimigo, para a Energy ou o Efeito do time. Os buffs passivos são somados; cada Active é mostrado à parte, já que raramente rodam ao mesmo tempo. As reduções só renovam: vale a mais forte. Bônus de uma única skill não são contados. Passe o mouse ou toque em um valor para ver de onde ele vem.",
+  "Buffs from the classes, rank skills, Leader Skill, memories, weapons, resonances and C.U.B.s, and every reduction on the enemy, for the team's Energy or Effect. Each value is the total, Passive and Active together: the most the team reaches with everything running at once. Reductions only renew: the strongest counts. Bonuses to a single skill are not counted. Use Show sources, or hover or tap a value, to see where it comes from.":
+    "Buffs das classes, skills de rank, Leader Skill, memórias, armas, ressonâncias e C.U.B.s, e toda redução no inimigo, para a Energy ou o Efeito do time. Cada valor é o total, Passive e Active juntos: o máximo que o time alcança com tudo ligado ao mesmo tempo. As reduções só renovam: vale a mais forte. Bônus de uma única skill não são contados. Use Mostrar fontes, ou passe o mouse ou toque em um valor, para ver de onde ele vem.",
+  "does not add up with the stronger one":
+    "não acumula com o mais forte",
+  "Show sources":
+    "Mostrar fontes",
+  "Hide sources":
+    "Ocultar fontes",
+  "Always on.":
+    "Sempre ligado.",
+  "Not always on: set off by a skill, QTE, 3-Ping or entering battle, or only in a certain state, like Matrix or a target with an effect. A total in this color counts something of this kind, so it is the most the team reaches with all of it running at once.":
+    "Nem sempre ligado: ativado por uma skill, QTE, 3-Ping ou ao entrar em batalha, ou só em certo estado, como Matrix ou um alvo com um efeito. Um total nesta cor conta algo desse tipo, então é o máximo que o time alcança com tudo ligado ao mesmo tempo.",
   "Whole team":
     "Time inteiro",
   "Enemy debuffs":

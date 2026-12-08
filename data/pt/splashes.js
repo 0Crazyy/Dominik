@@ -219,5 +219,48 @@ Object.assign(I18N_PT, {
   "Intriguing trickster, hiding himself behind the joker act. We both can see that from a mile away, can't we?":
     "Trapaceiro intrigante, escondido atrás do papel de bobo da corte. Nós dois enxergamos isso de longe, não é?",
   "What happened to that \"hyena\" of Alkdilek?": "O que aconteceu com aquela \"hiena\" de Alkdilek?",
-  "The little league... What would be the circumstances to make them join forces today, once again?": "A pequena liga... Que circunstâncias fariam eles unirem forças hoje, mais uma vez?"
+  "The little league... What would be the circumstances to make them join forces today, once again?": "A pequena liga... Que circunstâncias fariam eles unirem forças hoje, mais uma vez?",
+  "Alisa? Who's that? Are you in a fever dream?": "Alisa? Quem é essa? Você está delirando de febre?",
+  "She'll always have your back, but don't depend on her, even if it's against her will.":
+    "Ela sempre vai te dar cobertura, mas não dependa dela, mesmo que isso seja contra a vontade dela.",
+  "The Purifying Force captain isn't as harsh as she should be, but it seems she can't let go of her grace, unfortunately.":
+    "A capitã da Purifying Force não é tão dura quanto deveria, mas parece que ela não consegue abrir mão da própria graça, infelizmente.",
+  "Bazookas, giant hammers and, now, giant anchors... The Engineering Force captain has a \"bombastic\" taste, doesn't she?":
+    "Bazucas, martelos gigantes e, agora, âncoras gigantes... A capitã da Engineering Force tem um gosto \"bombástico\", não tem?",
+  "I used to find it unsettling when that girl from WGAA started to talk, but I got used to it. It's how some people keep themselves sane in these troubled times.":
+    "Eu achava perturbador quando aquela garota da WGAA começava a falar, mas me acostumei. É assim que algumas pessoas mantêm a sanidade nestes tempos turbulentos.",
+  "Losing your memories and forgetting what you loved and cherished must be an indescribable feeling. That young man from Alkdilek went through that once, just like you.":
+    "Perder suas memórias e esquecer o que você amava e prezava deve ser uma sensação indescritível. Aquele jovem de Alkdilek já passou por isso uma vez, assim como você.",
+  "Luna has changed. She was once a naive kid who thought everything around her was a gray zone, and now she is within the gray zone she once hated, and doesn't even realize it.":
+    "A Luna mudou. Ela já foi uma criança ingênua que achava que tudo ao seu redor era uma zona cinzenta, e agora está dentro da zona cinzenta que um dia odiou, e nem percebe.",
+  "She gave up her good life to prove wrong someone who said \"Your art is inaccurate\", becoming a soldier to learn what real war is, only to die because of it. Arrogance always has a price.":
+    "Ela abriu mão da boa vida para provar o erro de quem disse \"Sua arte não é fiel\", virou soldado para aprender o que é a guerra de verdade, só para morrer por causa disso. A arrogância sempre tem um preço.",
+  "\"Good morning, have you eaten?\" Surprised? I've seen Pulao greet foreigners this way, and my favorite part was the other side's reaction.":
+    "\"Bom dia, já comeu?\" Surpreso? Já vi Pulao cumprimentar estrangeiros assim, e a minha parte favorita foi a reação do outro lado.",
+  "Manners makyth man.": "As boas maneiras fazem o homem.",
+  "Coatings... give you no tactical advantage whatsoever.": "Coatings... não dão vantagem tática nenhuma.",
+  "That was some fancy scoring. Pretty good.": "Que pontuação caprichada. Muito bom.",
+  "I won't scatter your sorrow to the heartless sea. I will always be with you. Plant your roots in me. You're all diamonds.":
+    "Não vou espalhar sua tristeza no mar sem coração. Sempre estarei com você. Crie raízes em mim. Vocês são todos diamantes.",
+  "The world calls for wetwork, and we answered. No greater good. No just cause.":
+    "O mundo pede serviço sujo, e nós atendemos. Sem bem maior. Sem causa justa.",
+  "We have no nation, no philosophy, no ideology... We are soldiers without borders, our purpose defined by the era we live in.":
+    "Não temos nação, nem filosofia, nem ideologia... Somos soldados sem fronteiras, com o propósito definido pela era em que vivemos.",
+  "Something created to maintain world balance, independent of the struggles for supremacy and the cycles of revenge between countries.":
+    "Algo criado para manter o equilíbrio do mundo, independente das disputas por supremacia e dos ciclos de vingança entre países.",
+  "Such a lust for revenge! WHO?": "Que sede de vingança! QUEM?",
+  "Sans Lingua Franca. The world will be torn asunder and then, it shall be free.":
+    "Sem Lingua Franca. O mundo será despedaçado e, então, será livre.",
+  "The chain of retaliation is what will truly bind this world together as one.":
+    "É a corrente de retaliação que vai de fato unir este mundo em um só.",
+  "I'm afraid it's been {years} years.": "Receio que já se passaram {years} anos.",
+  "Age hasn't slowed you down one bit.": "A idade não te deixou nem um pouco mais lento.",
+  "In our struggle to survive the present, we push the future farther away.":
+    "Na luta para sobreviver ao presente, empurramos o futuro para mais longe.",
+  "Someday the world will no longer need us. No need for the gun, or the hand to pull the trigger. I have to drive out this demon inside me and build a better future. That's what we will leave as our legacy.":
+    "Um dia o mundo não vai mais precisar de nós. Não vai precisar da arma, nem da mão que puxa o gatilho. Preciso expulsar este demônio dentro de mim e construir um futuro melhor. É esse o legado que vamos deixar.",
+  "Humankind is the only virus cursed to live with the horrifying knowledge of its host's fragile mortality.":
+    "A humanidade é o único vírus amaldiçoado a viver com a terrível consciência de que seu hospedeiro é frágil e mortal.",
+  "Punishing sent us to a hell but we are going even deeper. Take back everything that we have lost.":
+    "O Punishing nos mandou para um inferno, mas vamos ainda mais fundo. Recuperar tudo o que perdemos."
 });

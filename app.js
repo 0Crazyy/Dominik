@@ -5772,7 +5772,7 @@ function frameMemory(frame) {
 }
 // The art box of a construct page, like a wiki's: story sprites, renders, profile icons and coatings, in tabs. What each frame has
 // comes from data/art-data.js; with nothing but its portrait, the box is just the portrait
-const ART_TABS = [["sprite", "Sprite"], ["portrait", "Portrait"], ["coating", "Coatings"], ["render", "Render"]];
+const ART_TABS = [["sprite", "Sprite"], ["portrait", "Portrait"], ["coating", "Coatings"], ["render", "Full-body"]];
 // The art a frame has, by tab; the box and the close-up viewer read the same list
 function artTabs(ch) {
   const art = typeof ART !== "undefined" && ART[ch.name] || {};
@@ -5801,9 +5801,11 @@ function artBox(ch) {
   const pick = artPick.get(ch.name), tab = tabs.find(x => x.kind === pick?.kind) || tabs[0];
   const at = pick && tab.kind === pick.kind ? Math.min(pick.i, tab.files.length - 1) : first(tab);
   const button = (kind, i, on, cls, inside, label = "") => `<button type="button" class="${cls}${on ? " on" : ""}" data-art="${kind}" data-art-i="${i}" aria-pressed="${on}"${label && ` aria-label="${esc(label)}"`}>${inside}</button>`;
-  // Sprites and portraits fill a square, renders and coatings an upright frame. Sprites and renders are placed so that every
-  // frame shows them with the same zoom and with the character in the middle (art.crop, from make-art)
-  const place = art.crop?.[tab.kind]?.[at];
+  // Every tab uses the same upright frame, so what is below the box stays put when the tab changes. Sprites and renders are
+  // placed so that every frame shows them with the same zoom and with the character in the middle (art.crop, from make-art)
+  let place = art.crop?.[tab.kind]?.[at];
+  // The sprite places were measured in a square: 4/3 wider around the middle, they fill the upright frame the same way
+  if (place && tab.kind === "sprite") place = [place[0] * 4 / 3, 50 - (50 - place[1]) * 4 / 3, place[2]];
   // Renders have no thumbnails, only arrows on the picture to slide through them (coatings have both)
   const slides = ["render", "coating"].includes(tab.kind) && tab.files.length > 1;
   const focus = place ? ` style="width:${place[0]}%;left:${place[1]}%;top:${place[2]}%"` : "";
@@ -5812,8 +5814,8 @@ function artBox(ch) {
   const arrow = (cls, i, sign, label) => i >= 0 && i < tab.files.length ? `<button type="button" class="cx-art-arrow ${cls}" data-art="${tab.kind}" data-art-i="${i}" aria-label="${label}">${sign}</button>` : "";
   return `<div class="cx-art" data-art-frame="${esc(ch.name)}">
     ${tabs.length > 1 ? `<div class="cx-art-tabs">${tabs.map(x => button(x.kind, first(x), x === tab, "", t(x.label))).join("")}</div>` : ""}
-    ${slides ? `<div class="cx-art-slide">${view}${arrow("cx-art-prev", at - 1, "‹", t("Previous image"))}${arrow("cx-art-next", at + 1, "›", t("Next image"))}</div>` : view}
-    ${tabs.some(x => x.kind !== "render" && x.files.length > 1) ? `<div class="cx-art-picks">${tabs.map(x => `<div class="cx-art-pick${x === tab && x.files.length > 1 ? "" : " off"}">${x.kind === "render" ? "" : x.files.map((file, i) => button(x.kind, i, x === tab && i === at, "slot", pic(file), `${t(x.label)} ${i + 1}`)).join("")}</div>`).join("")}</div>` : ""}
+    <div class="cx-art-stage">${slides ? `<div class="cx-art-slide">${view}${arrow("cx-art-prev", at - 1, "‹", t("Previous image"))}${arrow("cx-art-next", at + 1, "›", t("Next image"))}</div>` : view}
+    ${tabs.some(x => x.kind !== "render" && x.files.length > 1) ? `<div class="cx-art-picks">${tabs.map(x => `<div class="cx-art-pick${x === tab && x.files.length > 1 ? "" : " off"}">${x.kind === "render" ? "" : x.files.map((file, i) => button(x.kind, i, x === tab && i === at, "slot", pic(file), `${t(x.label)} ${i + 1}`)).join("")}</div>`).join("")}</div>` : ""}</div>
   </div>`;
 }
 $("#main").addEventListener("click", e => {
@@ -5880,8 +5882,8 @@ function characterPage(ch) {
   return`${pageTrail([[t("Constructs"), "/constructs"], [ch.name]])}
     <div class="cx-wrap"><div class="cx-page">${PHYLOTREE.includes(ch.name) ? '<img class="cx-phylo" src="assets/factions/Phylotree.svg" alt="" decoding="async">' : ""}
       <aside class="cx-side"><h1 class="cx-name">${esc(ch.name)}</h1>${artBox(ch)}
-        <div class="cx-attrs">${attr("Rank", rank)}${attr("Class", type)}${attr("Element", element)}${attr("Effect", effect)}</div>
-        <div class="cx-gear">${gear}</div></aside>
+        <div class="cx-info"><div class="cx-attrs">${attr("Rank", rank)}${attr("Class", type)}${attr("Element", element)}${attr("Effect", effect)}</div>
+        <div class="cx-gear">${gear}</div></div></aside>
       <div class="cx-main">${beta}${main}</div>
     </div></div>${charPicker(ch)}`;
 }
@@ -7247,7 +7249,8 @@ function toClass() {
   if (id) document.querySelector(id === "notifications" ? "#notifications" : `.cls[id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start" });
 }
 // Links inside the site change the page without reloading it. Ctrl+click and the like stay with the browser,
-// and so do links to the API (the Discord login, the data download) and downloads, which the server answers itself
+// and so do links to the API (the Discord login, the data download), downloads and links to a new tab (the "Full size" of
+// a picture is a file, not a page)
 addEventListener("click", e => {
   const mark = e.target.closest?.(".hero-mark[data-splash]");
   if (mark) {
@@ -7268,7 +7271,7 @@ addEventListener("click", e => {
     pageChanged();
     return;
   }
-  const link = e.target.closest?.('a[href^="/"]:not([href^="/api/"]):not([download])');
+  const link = e.target.closest?.('a[href^="/"]:not([href^="/api/"]):not([download]):not([target])');
   if (!link || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   if (link.pathname === location.pathname && link.search === location.search) {

@@ -7,6 +7,8 @@
 // so it was not used as a source. Nothing here is the site's own opinion: when the sources change, update the entry.
 // Three signature builds (main: true) have no such source: Kamui: Aeternion's is the setup of the owner's own account,
 // Liv: Limpidity's Natasha + Cottie one was written by the owner, and Helentine: Lacrimosa's is a deduction, said so in its note.
+// On 2026-12-08, by the owner's decision, the weapon resonance order of the Tanks, Breakers, Supports, Amplifiers, Overlinker and some of the
+// newest frames stopped following the wiki, and the notes of the older Tanks were rewritten (release order and skill texts; not a fresh meta test).
 //
 // BUILDS[frame] = {
 //   updated: patch of the source's last update,
@@ -45,11 +47,11 @@ const BUILDS = {
           "high"
         ],
         [
-          "Incandescence",
+          "Matrix Lightning",
           "medium"
         ],
         [
-          "Matrix Lightning",
+          "Incandescence",
           "medium"
         ]
       ],
@@ -121,8 +123,12 @@ const BUILDS = {
           "high"
         ],
         [
+          "Incandescence",
+          "medium"
+        ],
+        [
           "Dead Line Timing",
-          "high"
+          "medium"
         ]
       ],
       "notes": [
@@ -148,16 +154,16 @@ const BUILDS = {
       "min": 2,
       "list": [
         [
-          "Dead Line Timing",
-          "high"
-        ],
-        [
           "Superconducting Axial Ray",
           "high"
         ],
         [
           "Glorious Spear",
           "high"
+        ],
+        [
+          "Dead Line Timing",
+          "medium"
         ],
         [
           "Incandescence",
@@ -262,24 +268,24 @@ const BUILDS = {
       "min": 2,
       "list": [
         [
-          "Dead Line Timing",
-          "high"
-        ],
-        [
           "Domain Deconstruction",
           "high"
         ],
         [
           "Glorious Afterglow",
-          "medium"
+          "high"
         ],
         [
           "Incandescence",
           "medium"
+        ],
+        [
+          "Dead Line Timing",
+          "low"
         ]
       ],
       "notes": [
-        "Dead Line Timing and Domain Deconstruction swap priority when using Cottie."
+        "In the Ultima Slash DPS build, run Glorious Afterglow, Incandescence and Matrix Lightning, without Domain Deconstruction."
       ]
     }
   },
@@ -307,6 +313,10 @@ const BUILDS = {
         [
           "Incandescence",
           "medium"
+        ],
+        [
+          "Dead Line Timing",
+          "low"
         ]
       ]
     }
@@ -327,16 +337,21 @@ const BUILDS = {
           "high"
         ],
         [
-          "Matrix Lightning",
+          "Incandescence",
           "high"
         ],
         [
-          "Incandescence",
+          "Matrix Lightning",
           "medium"
+        ],
+        [
+          "Dead Line Timing",
+          "low"
         ]
       ],
       "notes": [
-        "Her damage is low compared to teammates, so resonating her signature weapon is not recommended."
+        "Her damage is low compared to teammates, so resonating her signature weapon is not recommended.",
+        "In the DPS builds, Dead Line Timing comes first."
       ]
     }
   },
@@ -401,11 +416,11 @@ const BUILDS = {
           "high"
         ],
         [
-          "Dead Line Timing",
+          "Incandescence",
           "medium"
         ],
         [
-          "Incandescence",
+          "Dead Line Timing",
           "medium"
         ]
       ],
@@ -431,19 +446,19 @@ const BUILDS = {
       "min": 2,
       "list": [
         [
-          "Dead Line Timing",
-          "high"
-        ],
-        [
           "Domain Deconstruction",
           "high"
         ],
         [
           "Matrix Lightning",
-          "low"
+          "high"
         ],
         [
           "Incandescence",
+          "medium"
+        ],
+        [
+          "Dead Line Timing",
           "low"
         ]
       ],
@@ -465,24 +480,28 @@ const BUILDS = {
       "min": 2,
       "list": [
         [
-          "Dead Line Timing",
-          "high"
-        ],
-        [
           "Domain Deconstruction",
           "high"
         ],
         [
           "Glorious Afterglow",
-          "medium"
+          "high"
         ],
         [
           "Incandescence",
           "medium"
+        ],
+        [
+          "Matrix Lightning",
+          "medium"
+        ],
+        [
+          "Dead Line Timing",
+          "low"
         ]
       ],
       "notes": [
-        "Dead Line Timing drops in priority at SS3 or higher, because of the bonus 3-Ping on each rotation.",
+        "At SS3 or higher Dead Line Timing matters even less, because of the bonus 3-Ping on each rotation.",
         "If another team member uses Domain Deconstruction, do not use it here."
       ]
     }
@@ -502,11 +521,11 @@ const BUILDS = {
           "high"
         ],
         [
-          "Matrix Lightning",
+          "Incandescence",
           "high"
         ],
         [
-          "Incandescence",
+          "Matrix Lightning",
           "medium"
         ]
       ],
@@ -535,11 +554,11 @@ const BUILDS = {
           "high"
         ],
         [
-          "Matrix Lightning",
+          "Incandescence",
           "high"
         ],
         [
-          "Incandescence",
+          "Matrix Lightning",
           "medium"
         ],
         [
@@ -554,11 +573,10 @@ const BUILDS = {
   },
   "Karenina: Effulgence": {
     updated: "Steering By Light",
-    notes: ["SS0 Effulgence and the Cottie builds need Dead Line Timing."],
     builds: [
       { n: "DPS", ranks: "all", sets: [["Santiago",4], ["Patton",4]], top: ["ATK"], bottom: ["Signature Move"], note: "Used in Warzone. Assumes you're using Selena: Pianissimo." },
       { n: "DPS", fx: "Darkflow", sets: [["Santiago",4], ["Bathlon",4]], top: ["ATK"], bottom: ["Signature Move"], note: "Normal Darkflow, with Limpidity. Used in Darkflow Warzone." },
-      { n: "DPS", sets: [["Santiago",4], ["Cottie",4]], top: ["ATK"], bottom: ["Signature Move"], note: "Used in Warzone. Assumes the team uses Hanying: Solacetune in the team. Assumes Hanying: Solacetune is atleast SSS." },
+      { n: "DPS", sets: [["Santiago",4], ["Cottie",4]], top: ["ATK"], bottom: ["Signature Move"], note: "Used in Warzone. Assumes Hanying: Solacetune, at least SSS, is in the team." },
       { n: "DPS", fx: "Darkflow", sets: [["Santiago",4], ["Cottie",4]], top: ["ATK"], bottom: ["Signature Move"], note: "Solo, or a team without Limpidity." }
     ],
     weapon: {
@@ -570,19 +588,23 @@ const BUILDS = {
         ],
         [
           "Glorious Afterglow",
-          "medium"
+          "high"
         ],
         [
           "Incandescence",
           "medium"
         ],
         [
+          "Dead Line Timing",
+          "low"
+        ],
+        [
           "Matrix Lightning",
-          "medium"
+          "low"
         ]
       ],
       "notes": [
-        "Dead Line Timing is unnecessary: Effulgence does not rely on the extra Signal Orbs to finish her damage cycle.",
+        "Dead Line Timing is only needed at SS0 and in the Cottie builds.",
         "If another team member uses Domain Deconstruction, use Glorious Afterglow instead."
       ]
     }
@@ -669,12 +691,16 @@ const BUILDS = {
           "high"
         ],
         [
-          "Dead Line Timing",
-          "medium"
+          "Matrix Lightning",
+          "high"
         ],
         [
           "Incandescence",
           "medium"
+        ],
+        [
+          "Dead Line Timing",
+          "low"
         ],
         [
           "Resonant Echo",
@@ -705,15 +731,15 @@ const BUILDS = {
           "high"
         ],
         [
-          "Dead Line Timing",
-          "medium"
+          "Matrix Lightning",
+          "high"
         ],
         [
           "Incandescence",
-          "low"
+          "medium"
         ],
         [
-          "Matrix Lightning",
+          "Dead Line Timing",
           "low"
         ]
       ],
@@ -745,16 +771,20 @@ const BUILDS = {
           "high"
         ],
         [
-          "Incandescence",
-          "low"
+          "Matrix Lightning",
+          "high"
         ],
         [
-          "Matrix Lightning",
+          "Incandescence",
+          "medium"
+        ],
+        [
+          "Dead Line Timing",
           "low"
         ]
       ],
       "notes": [
-        "If Lucid Dreamer takes up more field time, swap the priority of Incandescence and Matrix Lightning."
+        "With little field time, Incandescence can take priority over Matrix Lightning."
       ]
     }
   },
@@ -774,10 +804,6 @@ const BUILDS = {
       "min": 2,
       "list": [
         [
-          "Dead Line Timing",
-          "high"
-        ],
-        [
           "Superconducting Axial Ray",
           "high"
         ],
@@ -787,6 +813,10 @@ const BUILDS = {
         ],
         [
           "Incandescence",
+          "medium"
+        ],
+        [
+          "Dead Line Timing",
           "medium"
         ]
       ],
@@ -869,12 +899,16 @@ const BUILDS = {
       "min": 2,
       "list": [
         [
+          "Superconducting Axial Ray",
+          "high"
+        ],
+        [
           "Glorious Spear",
           "high"
         ],
         [
-          "Superconducting Axial Ray",
-          "high"
+          "Incandescence",
+          "medium"
         ],
         [
           "Dead Line Timing",
@@ -917,11 +951,11 @@ const BUILDS = {
     }
   },
   "Kamui: Bastion": {
-    builds: [
-      { n: "DPS", sets: [["Hanna",4], ["Cottie",2]], top: ["ATK"], bottom: ["Class Skill"], note: "DPS set. Mainly used in Babel Tower. Bastion is typically not used as a Da Vinci QTE support. Ayla: Brilliance is a more effective physical QTE support in most cases. Used in: High difficulty content." },
-      { n: "Tank", ranks: "all", sets: [["Patton",4], ["Catherine",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Main Tank build. Used in: High Difficulty, Pain Cage, Warzone, Clash Reflection, Norman." },
-      { n: "DPS", ranks: "all", sets: [["Hanna",4], ["Patton",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Used in: High Difficulty, Pain Cage, Warzone, Clash Reflection, Norman." },
-      { n: "Support", sets: [["Da Vinci",4], ["Catherine",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Physical QTE debuff set. Use Voltaire / Lantern Festival: Reunion if someone else is already carrying Catherine. Used in: Phantom Pain Cage, Norman Revival Plan, High difficulty content." }
+    notes: ["Older Tank, low priority for new resources. Newer for Physical teams: Hanying: Solacetune (Tank) and Karenina: Effulgence (Breaker)."],
+    builds: [      { n: "DPS", sets: [["Hanna",4], ["Cottie",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Mainly for the Babel Tower event." },
+      { n: "Tank", ranks: "all", sets: [["Patton",4], ["Catherine",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Main Tank build." },
+      { n: "DPS", ranks: "all", sets: [["Hanna",4], ["Patton",2]], top: ["ATK"], bottom: ["Class Skill"] },
+      { n: "Support", sets: [["Da Vinci",4], ["Catherine",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Physical QTE debuff set. If a teammate already holds Catherine, use Voltaire or Lantern Festival - Reunion." }
     ],
     weapon: {
       "min": 1,
@@ -931,27 +965,24 @@ const BUILDS = {
           "high"
         ],
         [
+          "Matrix Lightning",
+          "high"
+        ],
+        [
+          "Incandescence",
+          "medium"
+        ],
+        [
           "Dead Line Timing",
-          "medium"
-        ],
-        [
-          "Resonant Echo",
-          "medium"
-        ],
-        [
-          "Boundary's Annihilation",
           "low"
         ]
-      ],
-      "notes": [
-        "Boundary's Annihilation is mainly equipped in Phantom Pain Cage to keep 100% HP for the highest possible score."
       ]
     }
   },
   "Nanami: Storm": {
-    builds: [
-      { n: "Support", sets: [["Da Vinci",4], ["Catherine",2]], top: ["Blue Orb"], bottom: ["Class Skill"], note: "QTE support set. Outclassed completely by Rosetta: Rigor. Only worth investing in if you do not have Rosetta: Rigor or need extra characters for content like Babel Tower. Used in: Phantom Pain Cage, War Zone, Norman Revival Plan, High difficulty content." },
-      { n: "Tank", ranks: "all", sets: [["Patton",4], ["Catherine",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Used in: High Difficulty, Pain Cage, Warzone, Clash Reflection, Norman." }
+    notes: ["Older Tank, low priority for new resources. Newer for Physical teams: Hanying: Solacetune (Tank) and Karenina: Effulgence (Breaker)."],
+    builds: [      { n: "Support", sets: [["Da Vinci",4], ["Catherine",2]], top: ["Blue Orb"], bottom: ["Class Skill"], note: "QTE support. Rosetta: Rigor does this job better; use Storm when you need more characters." },
+      { n: "Tank", ranks: "all", sets: [["Patton",4], ["Catherine",2]], top: ["ATK"], bottom: ["Class Skill"] }
     ],
     weapon: {
       "min": 1,
@@ -961,20 +992,17 @@ const BUILDS = {
           "high"
         ],
         [
+          "Matrix Lightning",
+          "high"
+        ],
+        [
+          "Incandescence",
+          "medium"
+        ],
+        [
           "Dead Line Timing",
-          "medium"
-        ],
-        [
-          "Resonant Echo",
-          "medium"
-        ],
-        [
-          "Boundary's Annihilation",
           "low"
         ]
-      ],
-      "notes": [
-        "Boundary's Annihilation is mainly equipped in Phantom Pain Cage to keep 100% HP for the highest possible score."
       ]
     }
   },
@@ -1071,12 +1099,16 @@ const BUILDS = {
       "min": 2,
       "list": [
         [
+          "Superconducting Axial Ray",
+          "high"
+        ],
+        [
           "Glorious Spear",
           "high"
         ],
         [
-          "Superconducting Axial Ray",
-          "high"
+          "Incandescence",
+          "medium"
         ],
         [
           "Dead Line Timing",
@@ -1154,12 +1186,16 @@ const BUILDS = {
       "min": 2,
       "list": [
         [
+          "Superconducting Axial Ray",
+          "high"
+        ],
+        [
           "Glorious Spear",
           "high"
         ],
         [
-          "Superconducting Axial Ray",
-          "high"
+          "Incandescence",
+          "medium"
         ],
         [
           "Dead Line Timing",
@@ -1173,10 +1209,10 @@ const BUILDS = {
     }
   },
   "Kamui: Tenebrion": {
-    builds: [
-      { n: "Tank", ranks: "all", sets: [["Bathlon",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "General-purpose set if paired with Luna: Laurel. Bathlon provides debuffs for Luna: Laurel on QTE and still allows Tenebrion to deal damage on-field. Maintaining Tenebrion's Signature Move buff is not a concern since Bathlon provides Signal Orbs for Tenebrion and Luna's on-field time is very long. Double QTE Triggers are extremely important for Luna, so Tenebrion should not be using Da Vinci. Double QTE Trigger: activate the QTE of the character who is not holding Da Vinci, wait until they finish their QTE animation and disappear from the field, activate the Da Vinci user's QTE and trigger the first character's QTE again (via Da Vinci's effect). Used in: Phantom Pain Cage, War Zone, Norman Revival Plan, High difficulty content." },
-      { n: "Sub-DPS", sets: [["Hanna",4], ["Einsteina",2]], top: ["Red Orb"], bottom: ["Class Skill"], note: "Sub-DPS set for general content when paired with Watanabe: Astral. Hanna Matrixes help with survivability on hard stages. Not recommended to invest much in if you're planning to get Luna: Laurel. Einsteina offers higher ATK than Hanna but placing Einsteina in Grid 1-3 allows for easy swapping between all three sets. Used in: War Zone, High difficulty content." },
-      { n: "Support", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "QTE support set. Phantom Pain Cage only set for now. Starts seeing more usage after Selena: Capriccio's release. Usage becomes high after Capriccio's buff. Typically paired with Vera: Rozen's Buff Set. Selena: Capriccio buff-orientated set. Karenina: Scire solo DPS support set. Used in: Phantom Pain Cage, Norman Revival Plan, High difficulty content." }
+    notes: ["Older Tank, low priority for new resources. Newer for Dark teams: Rosetta: Arete (Breaker)."],
+    builds: [      { n: "Tank", ranks: "all", sets: [["Bathlon",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "For a team with Luna: Laurel: Bathlon gives the debuff on QTE while Tenebrion still deals damage, and Laurel gets the Double QTE Trigger, so Tenebrion does not use Da Vinci." },
+      { n: "Sub-DPS", sets: [["Hanna",4], ["Einsteina",2]], top: ["Red Orb"], bottom: ["Class Skill"], note: "For a team with Watanabe: Astral. Hanna's Matrix helps survival on hard stages." },
+      { n: "Support", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "QTE support, mostly for the Phantom Pain Cage." }
     ],
     weapon: {
       "min": 1,
@@ -1186,20 +1222,17 @@ const BUILDS = {
           "high"
         ],
         [
+          "Matrix Lightning",
+          "high"
+        ],
+        [
+          "Incandescence",
+          "medium"
+        ],
+        [
           "Dead Line Timing",
-          "medium"
-        ],
-        [
-          "Resonant Echo",
-          "medium"
-        ],
-        [
-          "Boundary's Annihilation",
           "low"
         ]
-      ],
-      "notes": [
-        "Boundary's Annihilation is mainly equipped in Phantom Pain Cage to keep 100% HP for the highest possible score."
       ]
     }
   },
@@ -1233,9 +1266,9 @@ const BUILDS = {
     }
   },
   "Nanami: Pulse": {
-    builds: [
-      { n: "Support", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "General-purpose QTE support set. Used in: War Zone, Norman Revival Plan, High difficulty content." },
-      { n: "PPC Support", sets: [["Shakespeare",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Primarily used in Phantom Pain Cage as a QTE debuffer for Karenina: Ember using Hanna. Starting with The Surviving Lucem used for solo Liv: Empyrea Phantom Pain Cage strategies as well. Used in: Phantom Pain Cage. Alternate build. Used if another team member is already holding 4x Da Vinci." }
+    notes: ["Newer for Fire teams: Watanabe: Epitaph and Bridget: Ardeo (Tanks) and Kamui: Aeternion (Breaker)."],
+    builds: [      { n: "Support", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "General QTE support." },
+      { n: "PPC Support", sets: [["Shakespeare",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "QTE debuff set for the Phantom Pain Cage, when a teammate already holds 4-set Da Vinci." }
     ],
     weapon: {
       "min": 1,
@@ -1245,16 +1278,21 @@ const BUILDS = {
           "high"
         ],
         [
-          "Resonant Echo",
+          "Matrix Lightning",
+          "high"
+        ],
+        [
+          "Incandescence",
           "medium"
         ],
         [
-          "Boundary's Annihilation",
+          "Dead Line Timing",
+          "low"
+        ],
+        [
+          "Resonant Echo",
           "low"
         ]
-      ],
-      "notes": [
-        "Boundary's Annihilation is mainly equipped in Phantom Pain Cage to keep 100% HP for the highest possible score."
       ]
     }
   },
@@ -1289,10 +1327,10 @@ const BUILDS = {
     }
   },
   "Ayla: Brilliance": {
-    builds: [
-      { n: "Support", ranks: "all", sets: [["Da Vinci",4], ["Catherine",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Physical QTE debuff set. Use Voltaire / Lantern Festival: Reunion if someone else is already carrying Catherine. Used in: Phantom Pain Cage, War Zone, Norman Revival Plan, High difficulty content." },
-      { n: "DPS", sets: [["Patton",4], ["Darwin",2]], top: ["ATK"], bottom: ["Class Skill"], note: "General DPS set. Used in high difficulty content where survival is more important than clearing speed. Used in: High difficulty content." },
-      { n: "Support", sets: [["Chen Jiyuan",4], ["Gloria",2]], top: ["ATK"], bottom: ["Class Skill"], note: "QTE support set when paired with Lucia: Plume. Changyu: Qilin outperforms Ayla if he's at SSS-Rank and owns his Signature Weapon. Chrome: Glory outperforms both even at S-Rank. Used in: Phantom Pain Cage, Norman Revival Plan." }
+    notes: ["Older Tank, low priority for new resources. Newer for Physical teams: Hanying: Solacetune (Tank) and Karenina: Effulgence (Breaker)."],
+    builds: [      { n: "Support", ranks: "all", sets: [["Da Vinci",4], ["Catherine",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Physical QTE debuff set. If a teammate already holds Catherine, use Voltaire or Lantern Festival - Reunion." },
+      { n: "DPS", sets: [["Patton",4], ["Darwin",2]], top: ["ATK"], bottom: ["Class Skill"], note: "For hard content where survival matters more than clear speed." },
+      { n: "Support", sets: [["Chen Jiyuan",4], ["Gloria",2]], top: ["ATK"], bottom: ["Class Skill"], note: "QTE support for Lucia: Plume." }
     ],
     weapon: {
       "min": 1,
@@ -1302,20 +1340,17 @@ const BUILDS = {
           "high"
         ],
         [
+          "Matrix Lightning",
+          "high"
+        ],
+        [
+          "Incandescence",
+          "medium"
+        ],
+        [
           "Dead Line Timing",
-          "medium"
-        ],
-        [
-          "Resonant Echo",
-          "medium"
-        ],
-        [
-          "Boundary's Annihilation",
           "low"
         ]
-      ],
-      "notes": [
-        "Boundary's Annihilation is mainly equipped in Phantom Pain Cage to keep 100% HP for the highest possible score."
       ]
     }
   },
@@ -1383,12 +1418,16 @@ const BUILDS = {
       "min": 2,
       "list": [
         [
+          "Superconducting Axial Ray",
+          "high"
+        ],
+        [
           "Glorious Spear",
           "high"
         ],
         [
-          "Superconducting Axial Ray",
-          "high"
+          "Incandescence",
+          "medium"
         ]
       ],
       "notes": [
@@ -1398,9 +1437,9 @@ const BUILDS = {
     }
   },
   "Chrome: Arclight": {
-    builds: [
-      { n: "Support", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "QTE support for Bianca: Veritas. Used whenever Veritas is the only DPS in the team. Used in: Phantom Pain Cage, Norman Revival Plan, High difficulty content." },
-      { n: "Sub-DPS · SSS0 or higher", sets: [["Heisen",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Sub-DPS set. Recommend at SSS-Rank and above. Used in: Phantom Pain Cage, War Zone, High difficulty content." }
+    notes: ["Older Tank, low priority for new resources. Newer for Lightning teams: Nanami: Startrail (Tank)."],
+    builds: [      { n: "Support", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "QTE support for when Bianca: Veritas is the only DPS." },
+      { n: "Sub-DPS · SSS0 or higher", sets: [["Heisen",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"] }
     ],
     weapon: {
       "min": 1,
@@ -1410,20 +1449,17 @@ const BUILDS = {
           "high"
         ],
         [
+          "Matrix Lightning",
+          "high"
+        ],
+        [
+          "Incandescence",
+          "medium"
+        ],
+        [
           "Dead Line Timing",
-          "medium"
-        ],
-        [
-          "Resonant Echo",
-          "medium"
-        ],
-        [
-          "Boundary's Annihilation",
           "low"
         ]
-      ],
-      "notes": [
-        "Boundary's Annihilation is mainly equipped in Phantom Pain Cage to keep 100% HP for the highest possible score."
       ]
     }
   },
@@ -1466,12 +1502,16 @@ const BUILDS = {
       "min": 2,
       "list": [
         [
+          "Superconducting Axial Ray",
+          "high"
+        ],
+        [
           "Glorious Spear",
           "high"
         ],
         [
-          "Superconducting Axial Ray",
-          "high"
+          "Incandescence",
+          "medium"
         ]
       ],
       "notes": [
@@ -1503,10 +1543,10 @@ const BUILDS = {
     }
   },
   "Rosetta: Rigor": {
-    builds: [
-      { n: "Tank", ranks: "all", main: true, sets: [["Leeuwenhoek",4], ["Catherine",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Set used for general debuffing. Can also be used as a Sub-DPS on War Zone. Great performance in all content. Used in: Phantom Pain Cage, War Zone, Norman Revival Plan, High difficulty content. Requires Leap." },
-      { n: "PPC Support · SSS0 or higher", sets: [["Da Vinci",4], ["Catherine",2]], top: ["ATK"], bottom: ["Class Skill"], note: "To be paired with 4 Signa and 4 Phillip on Alisa: Echo harmony build. Set used after Alisa: Echo's release. Provides a higher boost in damage than Leeuwenhoek due to the low defenses on bosses. Used in: Phantom Pain Cage. Only used in Pain Cage. Requires SSS Rigor or higher. Requires Leap." },
-      { n: "PPC Support", sets: [["Da Vinci",4], ["Voltaire",2], ["Catherine",2]], top: ["ATK"], bottom: ["Class Skill"], note: "To be paired with 4 Signa and 4 Phillip on Alisa: Echo harmony build. Harmony build. Set used after Alisa: Echo's release. Provides a higher boost in damage than Leeuwenhoek due to the low defenses on bosses. If a Catherine 2-piece set but no Da Vinci sets have already been built for Rigor prior to using this build, it would be more resource efficient to retain Catherine in the memory placements and use harmony to activate Da Vinci instead. Top resonance: ATK: ATK +15 x4. Bottom resonance: Class Passive: Class Skill Level +1 x4. Used in: Phantom Pain Cage." }
+    notes: ["Newer for Physical teams: Hanying: Solacetune (Tank) and Karenina: Effulgence (Breaker)."],
+    builds: [      { n: "Tank", ranks: "all", main: true, sets: [["Leeuwenhoek",4], ["Catherine",2]], top: ["ATK"], bottom: ["Class Skill"], note: "General debuff set, also usable as Sub-DPS in the War Zone. Needs the Leap." },
+      { n: "PPC Support · SSS0 or higher", sets: [["Da Vinci",4], ["Catherine",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Phantom Pain Cage only, with Alisa: Echo on 4-set Signa and 4-set Phillip. Needs the Leap." },
+      { n: "PPC Support", sets: [["Da Vinci",4], ["Voltaire",2], ["Catherine",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Weapon Harmony version of the Phantom Pain Cage support for Alisa: Echo. If you already have 2-set Catherine and no Da Vinci, keep the Catherine memories and get Da Vinci from Harmony." }
     ],
     weapon: {
       "min": 2,
@@ -1516,20 +1556,21 @@ const BUILDS = {
           "high"
         ],
         [
-          "Dead Line Timing",
+          "Matrix Lightning",
+          "high"
+        ],
+        [
+          "Incandescence",
           "medium"
+        ],
+        [
+          "Dead Line Timing",
+          "low"
         ],
         [
           "Resonant Echo",
-          "medium"
-        ],
-        [
-          "Boundary's Annihilation",
           "low"
         ]
-      ],
-      "notes": [
-        "Boundary's Annihilation is mainly equipped in Phantom Pain Cage to keep 100% HP for the highest possible score."
       ]
     }
   },
@@ -1557,10 +1598,10 @@ const BUILDS = {
     }
   },
   "Changyu: Qilin": {
-    builds: [
-      { n: "Support", ranks: "all", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "QTE Support for Ice teams. General-use set. Used in: Phantom Pain Cage, Norman Revival Plan, High difficulty content." },
-      { n: "Sub-DPS", sets: [["Chen Jiyuan",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Sub-DPS set. Qilin's QTE hits come out very slowly, so this is not recommended as a QTE support set. Used in: High difficulty content." },
-      { n: "Support", sets: [["Gloria",2], ["Lantern Festival - Reunion",2], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "QTE support set. The other character uses Da Vinci to allow Double QTE Triggers as well. Double QTE Trigger: activate the QTE of the character who is not holding Da Vinci, wait until they finish their QTE animation and disappear from the field, activate the Da Vinci user's QTE and trigger the first character's QTE again (via Da Vinci's effect). Used in: War Zone." }
+    notes: ["Older Tank, low priority for new resources. Newer for Ice teams: Wanshi: Lucid Dreamer (Tank) and Leia: Fortunaster (Breaker)."],
+    builds: [      { n: "Support", ranks: "all", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "General QTE support for Ice teams." },
+      { n: "Sub-DPS", sets: [["Chen Jiyuan",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Not for QTE support: his QTE hits come out very slowly." },
+      { n: "Support", sets: [["Gloria",2], ["Lantern Festival - Reunion",2], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "For the War Zone: the teammate holds Da Vinci. Double QTE Trigger: use the QTE of the teammate without Da Vinci, wait for them to leave the field, then use the Da Vinci user's QTE to trigger it again." }
     ],
     weapon: {
       "min": 1,
@@ -1570,20 +1611,17 @@ const BUILDS = {
           "high"
         ],
         [
-          "Resonant Echo",
+          "Matrix Lightning",
+          "high"
+        ],
+        [
+          "Incandescence",
           "medium"
         ],
         [
           "Dead Line Timing",
-          "medium"
-        ],
-        [
-          "Boundary's Annihilation",
           "low"
         ]
-      ],
-      "notes": [
-        "Boundary's Annihilation is mainly equipped in Phantom Pain Cage to keep 100% HP for the highest possible score."
       ]
     }
   },
@@ -1655,12 +1693,16 @@ const BUILDS = {
       "min": 2,
       "list": [
         [
+          "Superconducting Axial Ray",
+          "high"
+        ],
+        [
           "Glorious Spear",
           "high"
         ],
         [
-          "Superconducting Axial Ray",
-          "high"
+          "Incandescence",
+          "medium"
         ],
         [
           "Matrix Lightning",
@@ -1673,9 +1715,9 @@ const BUILDS = {
     }
   },
   "A2": {
-    builds: [
-      { n: "DPS", sets: [["Patton",4], ["Catherine",2]], top: ["ATK"], bottom: ["Class Skill"], note: "General DPS set. Allows A2 to debuff for the other DPS on the team and deal damage at the same time. Used in: Phantom Pain Cage, War Zone, Norman Revival Plan, High difficulty content. General set that allows her to debuff for the other DPS on the team and dish out damage at the same time." },
-      { n: "DPS · SSS0 or higher", sets: [["Patton",4], ["Frederick",2]], top: ["ATK"], bottom: ["Class Skill"], note: "DPS set if you don't plan to switch-out A2 at all (solo DPS). Recommended for the budget NieR team. A2 at SSS-Rank and both 2B / 9S at SS-Rank or lower. Used in: War Zone, Norman Revival Plan, High difficulty content." }
+    notes: ["Older Tank, low priority for new resources. Newer for Physical teams: Hanying: Solacetune (Tank) and Karenina: Effulgence (Breaker)."],
+    builds: [      { n: "DPS", sets: [["Patton",4], ["Catherine",2]], top: ["ATK"], bottom: ["Class Skill"], note: "General set: debuffs for the other DPS while dealing damage." },
+      { n: "DPS · SSS0 or higher", sets: [["Patton",4], ["Frederick",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Solo DPS, without swapping her out. For a budget NieR team with 2B and 9S at SS or lower." }
     ],
     weapon: {
       "min": 1,
@@ -1685,12 +1727,16 @@ const BUILDS = {
           "high"
         ],
         [
-          "Dead Line Timing",
+          "Matrix Lightning",
           "high"
         ],
         [
-          "Matrix Lightning",
+          "Incandescence",
           "medium"
+        ],
+        [
+          "Dead Line Timing",
+          "low"
         ]
       ]
     }
@@ -1707,12 +1753,16 @@ const BUILDS = {
       "min": 2,
       "list": [
         [
+          "Superconducting Axial Ray",
+          "high"
+        ],
+        [
           "Glorious Spear",
           "high"
         ],
         [
-          "Superconducting Axial Ray",
-          "high"
+          "Incandescence",
+          "medium"
         ],
         [
           "Dead Line Timing",
@@ -1745,9 +1795,9 @@ const BUILDS = {
     }
   },
   "Chrome: Glory": {
-    builds: [
-      { n: "Support", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "General-purpose set. Primarily used as a QTE Support set for Phantom Pain Cage. Also used as a Sub-DPS/Support set when in a team with Ayla: Kaleido and another Sub-DPS, like Lucia: Plume. Used in: Phantom Pain Cage, War Zone, Norman Revival Plan, High difficulty content." },
-      { n: "DPS", ranks: "all", sets: [["Chen Jiyuan",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "General-purpose DPS set. This set is used when Glory's DPS holds more importance to the team due to weaker team members; notably, when missing Ayla: Kaleido. Used in: Phantom Pain Cage, War Zone, Norman Revival Plan, High difficulty content." }
+    notes: ["Older Tank, low priority for new resources. Newer for Ice teams: Wanshi: Lucid Dreamer (Tank) and Leia: Fortunaster (Breaker)."],
+    builds: [      { n: "Support", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Mostly QTE support in the Phantom Pain Cage. Also Sub-DPS next to Ayla: Kaleido and another damage dealer." },
+      { n: "DPS", ranks: "all", sets: [["Chen Jiyuan",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "For when Glory's own damage matters more, as in a team without Ayla: Kaleido." }
     ],
     weapon: {
       "min": 1,
@@ -1757,23 +1807,24 @@ const BUILDS = {
           "high"
         ],
         [
-          "Resonant Echo",
+          "Matrix Lightning",
+          "high"
+        ],
+        [
+          "Incandescence",
           "medium"
         ],
         [
           "Dead Line Timing",
-          "medium"
+          "low"
         ]
-      ],
-      "notes": [
-        "Resonant Echo takes priority over Dead Line Timing in Phantom Pain Cage to extend the window of time where maximum damage is dealt."
       ]
     }
   },
   "No.21: XXI": {
-    builds: [
-      { n: "Support", ranks: "all", sets: [["Bathlon",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "General-purpose QTE support set. Allows XXI to debuff on QTE. Can also be used for DPS on high difficulty stages. Used in: Phantom Pain Cage, War Zone, Norman Revival Plan, High difficulty content." },
-      { n: "Support", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "QTE support set. Only use this set if there is already someone carrying Bathlon on the team, such as Watanabe: Astral or Kamui: Tenebrion and you don't plan to field her often. Used in: Phantom Pain Cage, War Zone, Norman Revival Plan, High difficulty content." }
+    notes: ["Older Tank, low priority for new resources. Newer for Dark teams: Rosetta: Arete (Breaker)."],
+    builds: [      { n: "Support", ranks: "all", sets: [["Bathlon",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Debuffs on QTE. Can also deal damage on hard stages." },
+      { n: "Support", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Only when a teammate already holds Bathlon and she stays off the field." }
     ],
     weapon: {
       "min": 1,
@@ -1783,30 +1834,27 @@ const BUILDS = {
           "high"
         ],
         [
+          "Matrix Lightning",
+          "high"
+        ],
+        [
+          "Incandescence",
+          "medium"
+        ],
+        [
           "Dead Line Timing",
-          "medium"
-        ],
-        [
-          "Resonant Echo",
-          "medium"
-        ],
-        [
-          "Boundary's Annihilation",
           "low"
         ]
-      ],
-      "notes": [
-        "Boundary's Annihilation is mainly equipped in Phantom Pain Cage to keep 100% HP for the highest possible score."
       ]
     }
   },
   "Vera: Garnet": {
-    builds: [
-      { n: "Tank", ranks: "all", sets: [["Tifa",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Core Passive"], note: "All-purpose set. Lets Vera deal high damage while still providing debuff support. Used when there is a sub-DPS on the team, like Selena: Tempest / Lucia: Dawn / Bianca: Veritas. As Lucia: Crimson Weave is the Lightning team's main damage dealer, optimal Bottom Resonances become Class Passive instead of Core Passive if the player can afford to change them. Used in: Phantom Pain Cage, War Zone, Norman Revival Plan, High difficulty content." },
-      { n: "Support", sets: [["Da Vinci",4], ["Tifa",4]], top: ["ATK"], bottom: ["Class Skill"], note: "Weapon Harmony: Da Vinci. The Einsteina Harmony is carried by a teammate." },
-      { n: "Support", sets: [["Tifa",4], ["Heisen",2]], top: ["ATK"], bottom: ["Core Passive"], note: "Ideal when Vera is the only DPS on the team. The other two characters are just providing QTE support. Equip one character with Einsteina in this case. Phantom Pain Cagestrategies where Vera is the only DPS utilize this set. It can be used in general content if you don't have an invested Lightning sub-DPS. As Lucia: Crimson Weave is the Lightning team's main damage, dealer optimal Bottom Resonances become Class Passive instead of Core Passive if the player can afford to change them. Used in: Phantom Pain Cage, Norman Revival Plan, High difficulty content. Harmony Set (Requires Harmony on Signature 6* Weapon) Used in: High Difficulty, Pain Cage, Warzone, Clash Reflection, Norman." },
-      { n: "PPC Tank · SSS0 or higher", sets: [["Tifa",4], ["Cottie",2]], top: ["ATK"], bottom: ["Core Passive"], note: "Used in high difficulty content where survival is more important than clearing speed. Can be used for more Signature Moves on stages with high survival pressure. Used in a select few Phantom Pain Cage strategies if Vera is at SSS-Rank or above. As Lucia: Crimson Weave is the Lightning team's main damage dealer, optimal Bottom Resonances become Class Passive instead of Core Passive if the player can afford to change them. Used in: Phantom Pain Cage, High difficulty content." },
-      { n: "Support", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Used in some single-rotation strategies with Lucia: Crimson Weave. Vera needs to use Lightning Fall to apply her Lightning resistance debuff. Used in: Phantom Pain Cage, Norman Revival Plan, High difficulty content." }
+    notes: ["Newer for Lightning teams: Nanami: Startrail (Tank). With Lucia: Crimson Weave as the main DPS, Class Skill on the bottom slot is better than Core Passive."],
+    builds: [      { n: "Tank", ranks: "all", sets: [["Tifa",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Core Passive"], note: "Damage with debuff support, for a team that has a Sub-DPS." },
+      { n: "Support", sets: [["Da Vinci",4], ["Tifa",4]], top: ["ATK"], bottom: ["Class Skill"], note: "Weapon Harmony on Da Vinci; a teammate holds Einsteina." },
+      { n: "Support", sets: [["Tifa",4], ["Heisen",2]], top: ["ATK"], bottom: ["Core Passive"], note: "For when Vera is the only DPS and the others only give QTE support; one of them holds Einsteina." },
+      { n: "PPC Tank · SSS0 or higher", sets: [["Tifa",4], ["Cottie",2]], top: ["ATK"], bottom: ["Core Passive"], note: "For hard content with high survival pressure: more Signature Moves." },
+      { n: "Support", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Single-rotation setup with Lucia: Crimson Weave. Use Lightning Fall to apply the Lightning Resistance reduction." }
     ],
     weapon: {
       "min": 2,
@@ -1816,22 +1864,21 @@ const BUILDS = {
           "high"
         ],
         [
-          "Dead Line Timing",
+          "Matrix Lightning",
           "high"
+        ],
+        [
+          "Incandescence",
+          "medium"
+        ],
+        [
+          "Dead Line Timing",
+          "low"
         ],
         [
           "Resonant Echo",
           "low"
-        ],
-        [
-          "Incandescence",
-          "low"
         ]
-      ],
-      "notes": [
-        "1st priority: Domain Deconstruction.",
-        "2nd priority: Dead Line Timing.",
-        "Pick between Resonant Echo and Incandescence depending on the situation."
       ]
     }
   },
@@ -1870,21 +1917,25 @@ const BUILDS = {
       "min": 2,
       "list": [
         [
-          "Glorious Spear",
-          "high"
-        ],
-        [
           "Superconducting Axial Ray",
           "high"
         ],
         [
-          "Dead Line Timing",
+          "Glorious Spear",
           "high"
+        ],
+        [
+          "Incandescence",
+          "medium"
+        ],
+        [
+          "Dead Line Timing",
+          "medium"
         ]
       ],
       "notes": [
         "Swap Resonances depending on the situation if you don't have three slots unlocked.",
-        "Dead Line Timing does not have high priority if both Epitaph and Pyroath are acquired and Epitaph is SSS0-Rank or higher."
+        "Dead Line Timing matters less with both Epitaph and Pyroath, and Epitaph at SSS0 or higher."
       ]
     }
   },
@@ -1907,6 +1958,10 @@ const BUILDS = {
         [
           "Glorious Spear",
           "high"
+        ],
+        [
+          "Incandescence",
+          "medium"
         ],
         [
           "Dead Line Timing",
@@ -1942,10 +1997,10 @@ const BUILDS = {
     }
   },
   "Nanami: Starfarer": {
-    builds: [
-      { n: "Sub-DPS", ranks: "all", sets: [["Unimate",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "General sub-DPS set. Used in: Phantom Pain Cage, War Zone, Norman Revival Plan, High difficulty content." },
-      { n: "DPS", sets: [["Unimate",4], ["Condelina",2]], top: ["ATK"], bottom: ["Core Passive"], note: "Solo DPS set. Only recommended if you don't have Liv: Empyrea / any fire DPS. Used in: War Zone, Norman Revival Plan, High difficulty content." },
-      { n: "PPC Support", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Niche build (prior Hyperreal) High usage build (post Hyperreal) Prior to Lee: Hyperreal's release: only for Pain Cage single rotation clears (niche usage), high usage afterwards. QTE Support set. General Phantom Pain Cage set if you have a complete Fire team (Empyrea and Hyperreal). Requires good team rotation execution. Can also be used in other content offering similar performance to Unimate. Use Blue Orbs to lower Fire resistance, then swap to DPS. Signature Weapon is required to use this build. Used in: Phantom Pain Cage." }
+    notes: ["Older Tank, low priority for new resources. Newer for Fire teams: Watanabe: Epitaph and Bridget: Ardeo (Tanks) and Kamui: Aeternion (Breaker)."],
+    builds: [      { n: "Sub-DPS", ranks: "all", sets: [["Unimate",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "General Sub-DPS set." },
+      { n: "DPS", sets: [["Unimate",4], ["Condelina",2]], top: ["ATK"], bottom: ["Core Passive"], note: "Solo DPS, only without another Fire damage dealer." },
+      { n: "PPC Support", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "QTE support for the Phantom Pain Cage, with a full Fire team (Liv: Empyrea and Lee: Hyperreal): apply the Fire Resistance reduction with Blue Orbs, then swap to the DPS. Needs the signature weapon." }
     ],
     weapon: {
       "min": 1,
@@ -1955,7 +2010,11 @@ const BUILDS = {
           "high"
         ],
         [
-          "Resonant Echo",
+          "Matrix Lightning",
+          "high"
+        ],
+        [
+          "Incandescence",
           "medium"
         ],
         [
@@ -1990,17 +2049,16 @@ const BUILDS = {
     }
   },
   "Karenina: Scire": {
-    builds: [
-      { n: "Tank", ranks: "all", sets: [["Bathlon",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Used in: High Difficulty, Pain Cage, Warzone, Clash Reflection, Norman." },
-      { n: "Tank", sets: [["Bathlon",4], ["Boone",4]], top: ["ATK"], bottom: ["Core Passive"], note: "For Warzone swap rotation: needs Selena: Capriccio to bring Einsteina." },
-      { n: "DPS · SS3 or higher", main: true, sets: [["Boone",4], ["Bathlon",4]], top: ["ATK"], bottom: ["Core Passive", "Class Skill"], note: "This build fully replaces the Condelina and Einsteina build starting from Polaris Bond. Can be used before Polaris Bond if Selena: Capriccio is able to carry Einsteina. Not recommended without Weapon Harmony. Hypertune Set. Before Polaris Bond, Bathlon's effect is chance-based and therefore unreliable. Provides a significant DPS boost as long as Capriccio carries 2-set Einsteina. Top resonance: ATK: ATK +15 x6. Bottom resonance: Space Walk/Tank: Core Passive/Class Passive Level +1 x6. Used in: General-purpose DPS build, Usable at SS3-Rank or higher. Harmony Set (Requires Harmony on Signature 6* Weapon) Used in: High Difficulty, Pain Cage, Warzone, Clash Reflection, Norman." },
-      { n: "DPS · SS3 or higher", sets: [["Boone",4], ["Condelina",2], ["Einsteina",2]], top: ["ATK"], bottom: ["Core Passive", "Class Skill"], note: "Without Weapon Harmony keep 2-set Einsteina. Hypertune Set. Transitional build used until the Bathlon rework in Polaris Bond or until Capriccio is able to carry Einsteina. Top resonance: ATK: ATK +15 x6. Bottom resonance: Space Walk/Tank: Core Passive/Class Passive Level +1 x6. Used in: General-purpose DPS build, Usable at SS3-Rank or higher." },
-      { n: "Support · SS0", sets: [["Bathlon",4], ["Gloria",2], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Without Weapon Harmony keep 2-set Einsteina. Niche build to maximize debuffs with low investment. Before Polaris Bond, Bathlon's effect is chance-based and therefore unreliable. Top resonance: ATK: ATK +15 x4, ATK +10 x2. Bottom resonance: Tank, ATK: Class Skill Level +1 x4, ATK +10 x2. Used in: Support-oriented build, Only used at SS0-Rank or lower." },
-      { n: "Support", sets: [["Da Vinci",4], ["Bathlon",4]], top: ["ATK"], bottom: ["Class Skill"], note: "This build will only see use starting from Polaris Bond. Not recommended without Weapon Harmony. Scire holding 4-set Da Vinci allows Selena: Capriccio to hold both 2-set Einsteina and 2-set Guinevere without dropping 4-set Seraphine. Capriccio is reliant on 4-set Seraphine to provide her Dark Radiation buff. Before Polaris Bond, Bathlon's effect is chance-based and therefore unreliable. Top resonance: ATK: ATK +15 x6. Bottom resonance: Tank: Class Skill Level +1 x6. Used in: Support-oriented Phantom Pain Cage build for use with Lamia: Lost Lullaby as main DPS, Used alongside Lamia's 4-set Cottie build." },
-      { n: "PPC Support", sets: [["Da Vinci",4], ["Gloria",2], ["Lantern Festival - Reunion",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Without Weapon Harmony keep 4-set Da Vinci and 2-set Gloria. Scire holding 4-set Da Vinci allows Selena: Capriccio to hold both 2-set Einsteina and 2-set Guinevere in addition to 4-set Seraphine. Capriccio is reliant on 4-set Seraphine to provide her Dark Radiation buff. Top resonance: ATK: ATK +15 x2, ATK +10 x4. Bottom resonance: Tank, ATK: Class Skill Level +1 x2, ATK +10 x4. Used in: Support-oriented Phantom Pain Cage build for use with Lamia: Lost Lullaby as main DPS, Starting from Polaris Bond, only used alongside Lamia's 4-set Bathlon build." },
-      { n: "Support · SSS0 or higher", sets: [["Da Vinci",4], ["Shakespeare",4]], top: ["ATK"], bottom: ["Class Skill"], note: "This build will only see use starting from Polaris Bond. This build will be retired in Shaper's Ripples if Lucia: Pyroath is acquired. Not recommended without Weapon Harmony. Takes advantage of Scire's SSS-rank passive providing an additional 5% Extra DMG Reduction to further boost Epitaph's damage. Top resonance: ATK: ATK +15 x6. Bottom resonance: Tank: Class Skill Level +1 x6. Used in: Support-oriented Phantom Pain Cage build for use with Watanabe: Epitaph, Usable at SSS0-Rank or higher, Used with Epitaph's 4-set Cottie build in the absence of Nanami: Pulse carrying Hydro Heat." },
-      { n: "Support", fx: "Plasma Beam", sets:[["Da Vinci",4], ["Heisen",4]], top: ["ATK"], bottom: ["Class Skill"], note: "This build will only see use starting from Shaper's Ripples if Lucia: Pyroath is acquired. Not recommended without Weapon Harmony. Hypertune Set. Allows Scire to act as the enabler for Pyroath in Plasma Beam content. Top resonance: ATK: ATK +15 x6. Bottom resonance: Tank: Class Skill Level +1 x6. Used in: Support-oriented Plasma Beam build for use with Pyroath as main DPS, Requires Character Leap, Highly recommended to run the Dead Line Timing weapon resonance, as her Plasma Beam rotation demands more orbs than can be reliably generated without it." },
-      { n: "Tank", fx: "Plasma Beam", sets:[["Heisen",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Leaped Scire set for Plasma damage enablement; Highly recommended to have 1 weapon resonance for a more consistent Plasma stack gain. Requires Leap. Used in: Pain Cage, Warzone, Intensive Battle." }
+    notes: ["Newer for Dark teams: Rosetta: Arete (Breaker)."],
+    builds: [      { n: "Tank", ranks: "all", sets: [["Bathlon",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"] },
+      { n: "Tank", sets: [["Bathlon",4], ["Boone",4]], top: ["ATK"], bottom: ["Core Passive"], note: "War Zone swap rotation: Selena: Capriccio holds Einsteina." },
+      { n: "DPS · SS3 or higher", main: true, sets: [["Boone",4], ["Bathlon",4]], top: ["ATK"], bottom: ["Core Passive", "Class Skill"], note: "Main DPS set. Selena: Capriccio holds 2-set Einsteina. Needs Weapon Harmony." },
+      { n: "Support · SS0", sets: [["Bathlon",4], ["Gloria",2], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Low investment debuff set." },
+      { n: "Support", sets: [["Da Vinci",4], ["Bathlon",4]], top: ["ATK"], bottom: ["Class Skill"], note: "Scire holds Da Vinci, so Selena: Capriccio can keep 4-set Seraphine with 2-set Einsteina and 2-set Guinevere. Needs Weapon Harmony." },
+      { n: "PPC Support", sets: [["Da Vinci",4], ["Gloria",2], ["Lantern Festival - Reunion",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Phantom Pain Cage support for Lamia: Lost Lullaby. Without Weapon Harmony keep 4-set Da Vinci and 2-set Gloria." },
+      { n: "Support · SSS0 or higher", sets: [["Da Vinci",4], ["Shakespeare",4]], top: ["ATK"], bottom: ["Class Skill"], note: "Phantom Pain Cage support for Watanabe: Epitaph: her SSS passive adds to his damage. Needs Weapon Harmony." },
+      { n: "Support", fx: "Plasma Beam", sets:[["Da Vinci",4], ["Heisen",4]], top: ["ATK"], bottom: ["Class Skill"], note: "Plasma Beam support for Lucia: Pyroath. Needs the Leap and, ideally, Dead Line Timing, as this rotation uses more Orbs than she makes. Needs Weapon Harmony." },
+      { n: "Tank", fx: "Plasma Beam", sets:[["Heisen",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Plasma Beam set for the leapt Scire. One weapon resonance makes the Plasma stacks more consistent." }
     ],
     weapon: {
       "min": 1,
@@ -2010,21 +2068,24 @@ const BUILDS = {
           "high"
         ],
         [
-          "Dead Line Timing",
+          "Matrix Lightning",
           "high"
         ],
         [
-          "Resonant Echo",
+          "Incandescence",
           "medium"
         ],
         [
-          "Incandescence",
+          "Dead Line Timing",
+          "low"
+        ],
+        [
+          "Resonant Echo",
           "low"
         ]
       ],
       "notes": [
         "Dead Line Timing and Resonant Echo are only recommended at SS3-Rank and above, as Karenina won't be a DPS at lower Ranks.",
-        "Dead Line Timing has higher priority than Domain Deconstruction if Karenina is at least SS3-Rank or above.",
         "Resonant Echo is a strong quality of life upgrade in War Zone if Karenina is at least SS3-Rank or above."
       ]
     }
@@ -2155,8 +2216,12 @@ const BUILDS = {
           "high"
         ],
         [
+          "Incandescence",
+          "medium"
+        ],
+        [
           "Dead Line Timing",
-          "high"
+          "medium"
         ]
       ],
       "notes": [
@@ -2198,12 +2263,16 @@ const BUILDS = {
       "min": 2,
       "list": [
         [
+          "Superconducting Axial Ray",
+          "high"
+        ],
+        [
           "Glorious Spear",
           "high"
         ],
         [
-          "Superconducting Axial Ray",
-          "high"
+          "Incandescence",
+          "medium"
         ],
         [
           "Dead Line Timing",
@@ -2231,6 +2300,10 @@ const BUILDS = {
         [
           "Glorious Spear",
           "high"
+        ],
+        [
+          "Incandescence",
+          "medium"
         ],
         [
           "Dead Line Timing",
@@ -2278,6 +2351,10 @@ const BUILDS = {
         [
           "Glorious Spear",
           "high"
+        ],
+        [
+          "Incandescence",
+          "medium"
         ],
         [
           "Dead Line Timing",
@@ -2390,12 +2467,16 @@ const BUILDS = {
       "min": 2,
       "list": [
         [
+          "Superconducting Axial Ray",
+          "high"
+        ],
+        [
           "Glorious Spear",
           "high"
         ],
         [
-          "Superconducting Axial Ray",
-          "high"
+          "Incandescence",
+          "medium"
         ],
         [
           "Dead Line Timing",
@@ -2405,10 +2486,10 @@ const BUILDS = {
     }
   },
   "Bridget: Ardeo": {
-    builds: [
-      { n: "Tank", ranks: "all", sets: [["Shakespeare",4], ["Darwin",2], ["Einsteina",2]], top: ["ATK"], bottom: ["Signature Move"], note: "Used in: High Difficulty, Pain Cage, Warzone, Clash Reflection, Norman." },
-      { n: "Sub-DPS · SSS0 or higher", sets: [["Shakespeare",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Signature Move"], note: "Sub-DPS build when Ardeo is SSS-Rank or higher. Can use Tank resonance instead instead to capitalize on Ardeo's Fire Resistance reduction and compliment the main DPS for the team. Used in: Phantom Pain Cage, Norman Revival Plan, High difficulty content." },
-      { n: "Support", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Support-oriented build with another team member using 4-set Shakespeare. General-purpose build for most content. Used in: Phantom Pain Cage, War Zone, High difficulty content." },
+    notes: ["Newer for Fire teams: Kamui: Aeternion (Breaker)."],
+    builds: [      { n: "Tank", ranks: "all", sets: [["Shakespeare",4], ["Darwin",2], ["Einsteina",2]], top: ["ATK"], bottom: ["Signature Move"] },
+      { n: "Sub-DPS · SSS0 or higher", sets: [["Shakespeare",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Signature Move"], note: "The Class Skill resonance also works, to focus on supporting the main DPS." },
+      { n: "Support", sets: [["Da Vinci",4], ["Einsteina",2]], top: ["ATK"], bottom: ["Class Skill"], note: "For when a teammate holds 4-set Shakespeare." },
       { n: "Tank", ranks: "all", sets: [["Einsteina",2], ["Shakespeare",4], ["Alphonse",2]], top: ["ATK"], bottom: ["Signature Move"] },
       { n: "Support", sets: [["Einsteina",2], ["Da Vinci",4], ["Gloria",2]], top: ["ATK"], bottom: ["Class Skill"], note: "Weapon Harmony: Gloria, Lantern Festival - Reunion or 2 Einsteina." }
     ],
@@ -2420,20 +2501,21 @@ const BUILDS = {
           "high"
         ],
         [
-          "Dead Line Timing",
+          "Matrix Lightning",
+          "high"
+        ],
+        [
+          "Incandescence",
           "medium"
+        ],
+        [
+          "Dead Line Timing",
+          "low"
         ],
         [
           "Resonant Echo",
-          "medium"
-        ],
-        [
-          "Boundary's Annihilation",
           "low"
         ]
-      ],
-      "notes": [
-        "Boundary's Annihilation is mainly equipped in Phantom Pain Cage to keep 100% HP for the highest possible score."
       ]
     }
   },
