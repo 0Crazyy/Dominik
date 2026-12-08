@@ -1125,10 +1125,11 @@ function buildCost(v) {
 function listRow(path, b, extra = []) {
   const { name: patch } = COMPS[b.comp];
   const main = focusCard(b), mates = b.cards.filter(c => c !== main);
-  const search = [b.name, b.sub, patch, b.group, b.author, ...b.tags, ...b.cards.map(c => c.name)].filter(Boolean).join(" ").toLowerCase();
+  // The Energy or Effect of the team's page is searched too ("glaciation")
+  const search = [b.name, b.sub, patch, b.group, b.author, ...b.tags, ...b.cards.map(c => c.name), pageName(path), t(pageName(path))].filter(Boolean).join(" ");
   const key = isNewTeam(b.comp) && `row:${b.variant || b.comp}`, tag = key && !isSeen(key) ? key : "";
-  // data-likes, data-date and data-name feed the Sort and Posted since filters above the list (applyListFilters)
-  return `<a class="brow" href="${buildHref(path, b.variant || b.comp)}" data-search="${esc(search)}" data-likes="${b.likes || 0}" data-date="${esc(b.date || "")}" data-active="${esc(lastActive(b))}" data-name="${esc(b.name.toLowerCase())}" data-page="${esc(path)}"${tag ? ` data-new="${esc(tag)}"` : ""}>
+  // data-likes, data-date, data-name and data-focus feed the Sort, Posted since and Focus filters above the list (applyListFilters)
+  return `<a class="brow" href="${buildHref(path, b.variant || b.comp)}" data-search="${esc(search)}" data-likes="${b.likes || 0}" data-date="${esc(b.date || "")}" data-active="${esc(lastActive(b))}" data-name="${esc(b.name.toLowerCase())}" data-page="${esc(path)}" data-focus="${esc(main.name)}"${tag ? ` data-new="${esc(tag)}"` : ""}>
     <span class="brow-art">${main.portrait ? pic(main.portrait) : ""}</span>
     <span class="brow-tx"><b>${esc(b.name)}</b>${b.sub ? `<span class="brow-sub">${esc(b.sub)}</span>` : ""}${b.author || b.date ? `<span class="brow-by">${byLine(b.author, b.date, b.user, true)}</span>` : ""}
       <small>${t("{main} with {mates}", { main: `<em>${esc(main.name)}</em>`, mates: mates.map(c => esc(c.name.split(":")[0])).join(t(" and ")) })}</small>
@@ -1139,7 +1140,7 @@ function listRow(path, b, extra = []) {
 }
 // The filters above a list of builds, kept while the page is drawn again (the account arriving, a like)
 const LIST_SORTS = [["likes", "Most liked"], ["new", "Newest"], ["old", "Oldest"], ["name", "Name"]];
-const listFilter = { sort: "likes", since: "" };
+const listFilter = { sort: "likes", since: "", focus: "" };
 // The patches a "Posted since" can start from: those already out, newest first, back to the one the oldest build was posted in.
 // A team edited later counts from its edit, like a new post
 function sincePatches(builds) {
@@ -1158,7 +1159,13 @@ function buildList(path, builds = pageBuilds(path), pageTags = false, tabs = [])
   const sort = `<label class="bfilter"><span>${t("Sort")}</span><select data-list-sort>${LIST_SORTS.map(([key, label]) => option(key, t(label), key === listFilter.sort)).join("")}</select></label>`;
   const since = patches.length ? `<label class="bfilter"><span>${t("Posted since")}</span><select data-list-since>${option("", t("Any time"), !listFilter.since)}${patches.map((p, i) =>
     option(p.start, i ? patchLabel(p) : t("{patch} (current)", { patch: patchLabel(p) }), p.start === listFilter.since)).join("")}</select></label>` : "";
-  return `<div class="picker"><div class="bfilters">${sort}${since}<label class="bfilter bfilter-search"><span>${t("Build name")}</span><span class="bsearch"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="${esc(tn(builds.length, "Search {n} build", "Search {n} builds"))}" aria-label="${t("Search builds by name, patch or character")}"></span></label></div>
+  // Only the characters some build of this list is shown by (focusCard), each with its number of builds
+  const tally = new Map();
+  for (const b of builds) { const { name } = focusCard(b); tally.set(name, (tally.get(name) || 0) + 1); }
+  if (!tally.has(listFilter.focus)) listFilter.focus = "";
+  const focus = `<label class="bfilter"><span>${t("Focus")}</span><select data-list-focus>${option("", t("Any character"), !listFilter.focus)}${[...tally.keys()].sort((a, b) => a.localeCompare(b)).map(name =>
+    option(name, `${name} (${tally.get(name)})`, name === listFilter.focus)).join("")}</select></label>`;
+  return `<div class="picker"><div class="bfilters">${sort}${since}${focus}<label class="bfilter bfilter-search"><span>${t("Build name")}</span><span class="bsearch"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="${esc(tn(builds.length, "Search {n} build", "Search {n} builds"))}" aria-label="${t("Search builds by name, patch or character")}"></span></label></div>
     ${tabs.length ? listTabs(tabs) : ""}
     <div class="blist">${builds.map(b => listRow(b.path, b, pageTags ? [pageName(b.path)] : [])).join("")}</div>
     <p class="empty" hidden>${t("No builds match this search.")}</p></div>`;
@@ -1175,12 +1182,13 @@ function fitListTabs() {
   row.classList.toggle("icons", row.scrollWidth > row.clientWidth + 1);
 }
 addEventListener("resize", fitListTabs);
-// Sorts and hides the rows of a list; the search words, the patch, the tab and the order all apply together.
+// Sorts and hides the rows of a list; the search words, the patch, the focus, the tab and the order all apply together.
 // Ties keep the order the rows came in (newest first)
 function applyListFilters(picker, rows) {
-  const words = $(".bsearch input", picker).value.toLowerCase().split(/\s+/).filter(Boolean), since = listFilter.since;
+  const typed = $(".bsearch input", picker).value, { since, focus } = listFilter;
+  const found = searchQueries(typed).length ? searchRank(rows, typed, row => row.dataset.search) : null;
   const tab = $(".ltabs", picker) && listFilter.tab;
-  for (const row of rows) row.hidden = !words.every(w => row.dataset.search.includes(w)) || Boolean(since && row.dataset.active < since) || Boolean(tab && row.dataset.page !== tab);
+  for (const row of rows) row.hidden = Boolean(found && !found.has(row)) || Boolean(since && row.dataset.active < since) || Boolean(focus && row.dataset.focus !== focus) || Boolean(tab && row.dataset.page !== tab);
   const by = {
     likes: (a, b) => b.dataset.likes - a.dataset.likes,
     new: (a, b) => b.dataset.date.localeCompare(a.dataset.date),
@@ -1281,7 +1289,7 @@ function team(path, pick) {
 // Under the title of a Teams page: the game's text for the Energy or Effect (ENERGY_INFO), the Energy and Effects it pairs
 // with, and which values change its damage (DMG_RULES, from the game's "DMG Boost Description")
 // With no name (/teams, no Energy or Effect picked) it explains the page and the rules box in general, in the same places
-const TEAMS_INTRO = "Community teams for every Energy, Derivative Effect and Special Derivative Effect. Pick one below to see its teams and which values change its damage. Until then, every team of the site is listed.";
+const TEAMS_INTRO = "Teams built and published by players in the Team Builder. All of them are listed here: pick an Energy or Effect below to filter the list.";
 function typeInfo(kind, name) {
   const general = !name;
   const rule = general ? { rules: DMG_RULES.effect.rules, factors: DMG_RULES.energy.factors.map(([label]) => [label, null]) }
@@ -1491,12 +1499,9 @@ function sortedRows(table) {
   const sort = tableSort[table], { name, value, text } = SORT_TABLES[table];
   // A search puts the rows whose name is closest first (nameCloseness), then the ones that match only
   // in the rest of the text (a memory's boost, a weapon's owner); the chosen order applies within each group
-  const term = plain(tableSearch[table].trim()), tier = new Map();
-  if (term) for (const row of shownRows[table]) {
-    const close = nameCloseness(name(row), term);
-    tier.set(row, close >= 0 ? close : plain(text(row)).includes(term) ? 4 : -1);
-  }
-  const rows = term ? shownRows[table].filter(row => tier.get(row) >= 0) : shownRows[table];
+  const term = searchQueries(tableSearch[table]).length, { desc } = SORT_TABLES[table];
+  const tier = searchRank(shownRows[table], tableSearch[table], name, text, desc);
+  const rows = term ? shownRows[table].filter(row => tier.has(row)) : shownRows[table];
   const closer = (a, b) => term ? tier.get(a) - tier.get(b) : 0;
   if (!sort) return term ? [...rows].sort(closer) : rows;
   const byName = (a, b) => name(a).localeCompare(name(b));
@@ -1550,6 +1555,8 @@ const weaponRow = ([owner, name, type, file, , rank]) => {
 };
 const SORT_TABLES = {
   memories: { columns: STAT_NAMES, release: true, row: set => memoryRow(set), name: ([name]) => name, text: ([name, boost]) => `${name} ${boost}`,
+    // The set effects, in both languages in Portuguese ("fire dmg")
+    desc: ([name]) => unmark((MEMORY_EFFECTS[name] || []).map(text => LANG === "pt" ? `${t(text)} ${text}` : text).join(" ")),
     // By patch; in one patch the rarer set first, then the newer one (MEMORY_RELEASE). A set with no patch goes last
     tie: ([a], [b]) => weaponRank(b) - weaponRank(a) || (MEMORY_RELEASE[b] ?? 0) - (MEMORY_RELEASE[a] ?? 0),
     value: ([name], column) => column === "Release" ? patchIndex(memoryPatch(name)) : MEMORY_STATS[name][STAT_NAMES.indexOf(column)] },
@@ -1659,8 +1666,9 @@ function constructFilters() {
 let constructSearch = "";
 function constructCards() {
   // A search puts the closest names first (nameCloseness), the newest first within each group
-  const term = plain(constructSearch.trim()), close = c => term ? nameCloseness(c.name, term) : 0;
-  const list = constructRoster().filter(c => CONSTRUCT_FILTERS.every(group => !constructFilter[group] || constructValue(c, group) === constructFilter[group]) && close(c) >= 0)
+  const roster = constructRoster(), term = searchQueries(constructSearch).length, tier = searchRank(roster, constructSearch, c => c.name);
+  const close = c => term ? tier.get(c) ?? -1 : 0;
+  const list = roster.filter(c => CONSTRUCT_FILTERS.every(group => !constructFilter[group] || constructValue(c, group) === constructFilter[group]) && close(c) >= 0)
     .sort((a, b) => close(a) - close(b) || CONSTRUCTS[b.name][0] - CONSTRUCTS[a.name][0]);
   const count = `<p class="cx-count">${tn(list.length, "{n} construct", "{n} constructs")}</p>`;
   if (!list.length) return `${count}<p class="sub">${t("No constructs match these filters.")}</p>`;
@@ -3953,7 +3961,8 @@ function onSwipe(root, selector, go) {
   });
 }
 // The close-up viewer: title and version on top, the picture in the middle and, with more than one, a strip of thumbnails
-// below. arts: [{ src, alt, title, name, group }]; title, name (of the version) and group (of the strip) are optional
+// below. arts: [{ src, alt, title, name, group, lines }]; title, name (of the version), group (of the strip) and lines (what to
+// write under the title, one per line, in place of group and name) are optional
 function zoomArt(arts, at, label) {
   const box = document.createElement("div");
   box.className = "art-zoom";
@@ -3976,7 +3985,7 @@ function zoomArt(arts, at, label) {
     big.src = art.src;
     big.alt = art.alt;
     $in("h2").textContent = art.title || art.alt;
-    $in(".az-head p").textContent = [art.group, art.name].filter(Boolean).join(" · ");
+    $in(".az-head p").textContent = art.lines ? art.lines.filter(Boolean).join("\n") : [art.group, art.name].filter(Boolean).join(" · ");
     $in(".az-full").href = "/" + art.src.replace(/^\//, "");
     if (!nav) return;
     $in(".prev").hidden = at === 0;
@@ -4686,11 +4695,9 @@ function profileBox(title, body, buttons = "") {
   box.addEventListener("close", () => box.remove());
   box.addEventListener("click", e => { if (e.target === box || e.target.closest("[data-box-close]")) box.close(); });
   $("input[type=search]", box).addEventListener("input", e => {
-    const term = e.target.value.trim().toLowerCase();
-    // Split before each word: after the start, or after anything that is not a letter or a number
-    box.querySelectorAll("[data-name]").forEach(item => {
-      item.hidden = !item.dataset.name.split(/(?<![\p{L}\p{N}])/u).some((_, i, words) => words.slice(i).join("").startsWith(term));
-    });
+    const typed = e.target.value, items = [...box.querySelectorAll("[data-name]")];
+    const found = searchQueries(typed).length ? searchRank(items, typed, item => item.dataset.name) : null;
+    items.forEach(item => { item.hidden = Boolean(found && !found.has(item)); });
   });
   box.showModal();
   return box;
@@ -5795,22 +5802,37 @@ function frameMemory(frame) {
 }
 // The art box of a construct page, like a wiki's: story sprites, renders, profile icons and coatings, in tabs. What each frame has
 // comes from data/art-data.js; with nothing but its portrait, the box is just the portrait
-const ART_TABS = [["sprite", "Sprite"], ["portrait", "Portrait"], ["coating", "Coatings"], ["render", "Full-body"]];
+// The outfits (coating-*) are in the Full-body list, after the default renders (make-art)
+const ART_TABS = [["sprite", "Sprite"], ["portrait", "Portrait"], ["render", "Full-body"]];
 // The art a frame has, by tab; the box and the close-up viewer read the same list
 function artTabs(ch) {
   const art = typeof ART !== "undefined" && ART[ch.name] || {};
   return ART_TABS.map(([kind, label]) => ({ kind, label, files: kind === "portrait" ? [ch.portrait, ...art.portrait || []] : Object.values(art[kind] || {}) }))
     .filter(tab => tab.files.length);
 }
-// What each picture is called in the viewer: the version of a render, the name of a coating
-function artName(kind, file, i, count) {
+// What the viewer says under the construct's name: [outfit, collection], or just what the picture is. Outfit names come
+// from data/outfits-data.js (the game's own, so not translated): [name, collection, profile icon, 1 for the default ones]
+function artCaption(ch, kind, file) {
+  const list = typeof OUTFITS !== "undefined" && OUTFITS[ch.name] || [];
   const stem = file.split("/").pop().replace(/\.\w+$/, "");
+  const standard = name => (list.find(o => o[3] && o[0] === name) || list.find(o => o[3]) || [name, "Default"]).slice(0, 2);
+  if (kind === "render" && stem.startsWith("coating-")) {
+    // The file's key comes from the Summary's spelling of the name, so they are compared without punctuation
+    const fold = name => name.toLowerCase().replace(/[^a-z0-9]/g, ""), key = fold(stem.slice(8));
+    return list.find(o => !o[3] && fold(o[0]) === key)?.slice(0, 2) || [t("Coating")];
+  }
   if (kind === "render") {
     const suffix = stem.replace(/^render-?/, "");
-    return suffix === "basic" ? "Basic" : suffix === "modified" ? "Modified" : suffix ? t("Other form") : "Final";
+    return suffix === "basic" ? standard("Generic") : suffix === "modified" ? standard("Generic - Modified")
+      : suffix ? [t("Other form")] : standard("Generic - Final");
   }
-  if (kind === "coating") return stem.replace(/^coating-/, "").split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-  return count > 1 ? String(i + 1) : "";
+  if (kind === "portrait") {
+    if (file === ch.portrait) return [t("Awakened"), "Default"];
+    const variant = stem.match(/-coating-(\w+)$/)?.[1];
+    if (!variant) return standard("Generic");
+    return list.find(o => !o[3] && o[2].replace(/^.*?(\d+)$/, "$1") === variant)?.slice(0, 2) || [t("Coating")];
+  }
+  return [t("Story sprite")];
 }
 // The tab and picture each frame shows, kept while browsing
 const artPick = new Map();
@@ -5829,8 +5851,8 @@ function artBox(ch) {
   let place = art.crop?.[tab.kind]?.[at];
   // The sprite places were measured in a square: 4/3 wider around the middle, they fill the upright frame the same way
   if (place && tab.kind === "sprite") place = [place[0] * 4 / 3, 50 - (50 - place[1]) * 4 / 3, place[2]];
-  // Renders have no thumbnails, only arrows on the picture to slide through them (coatings have both)
-  const slides = ["render", "coating"].includes(tab.kind) && tab.files.length > 1;
+  // Renders have no thumbnails, only arrows on the picture to slide through them
+  const slides = tab.kind === "render" && tab.files.length > 1;
   const focus = place ? ` style="width:${place[0]}%;left:${place[1]}%;top:${place[2]}%"` : "";
   const view = `<button type="button" class="slot cx-art-view art-${tab.kind}${place ? " framed" : ""}" data-art-zoom data-kind="${tab.kind}" data-at="${at}" aria-label="${t("Enlarge image")}">${pic(tab.files[at], `${alt}${focus} loading="eager"`)}</button>`;
   // No arrow past either end: the first picture only goes right, the last one only back
@@ -5846,8 +5868,11 @@ $("#main").addEventListener("click", e => {
   if (view) {
     // All the art of the frame, opened on the picture on screen
     const name = view.closest("[data-art-frame]").dataset.artFrame;
-    const tabs = artTabs(constructRoster().find(x => x.name === name));
-    const arts = tabs.flatMap(x => x.files.map((src, i) => ({ src, alt: name, title: name, group: t(x.label), name: artName(x.kind, src, i, x.files.length), kind: x.kind, i })));
+    const ch = constructRoster().find(x => x.name === name);
+    const arts = artTabs(ch).flatMap(x => x.files.map((src, i) => {
+      const lines = artCaption(ch, x.kind, src);
+      return { src, alt: name, title: name, group: t(x.label), name: lines[0], lines, kind: x.kind, i };
+    }));
     zoomArt(arts, arts.findIndex(a => a.kind === view.dataset.kind && a.i === Number(view.dataset.at)), t("Art, close up"));
     return;
   }
@@ -6884,11 +6909,12 @@ function route(patch = false) {
   const picker = $(".picker");
   if (!picker) return;
   // The search and the filters only hide and reorder rows
-  const box = $(".bsearch input", picker), rows = [...picker.querySelectorAll(".brow")], sort = $("[data-list-sort]", picker), since = $("[data-list-since]", picker);
+  const box = $(".bsearch input", picker), rows = [...picker.querySelectorAll(".brow")], sort = $("[data-list-sort]", picker), since = $("[data-list-since]", picker), focus = $("[data-list-focus]", picker);
   const apply = () => applyListFilters(picker, rows);
   box.oninput = apply;
   if (sort) sort.onchange = () => { listFilter.sort = sort.value; apply(); };
   if (since) since.onchange = () => { listFilter.since = since.value; apply(); };
+  if (focus) focus.onchange = () => { listFilter.focus = focus.value; apply(); };
   picker.querySelectorAll("[data-list-tab]").forEach(btn => btn.onclick = () => {
     listFilter.tab = btn.dataset.listTab;
     picker.querySelectorAll("[data-list-tab]").forEach(b => { b.classList.toggle("on", b === btn); b.setAttribute("aria-pressed", b === btn); });
@@ -7066,24 +7092,85 @@ addEventListener("popstate", pageChanged);
 
 /* ---------- search: the box at the top of the side menu ---------- */
 const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-// How close a name is to a search (q already passed through plain): 0 the whole name, 1 its start,
-// 2 the start of one of its words, 3 any part of it, -1 no match. Every search box ranks by it
-function nameCloseness(name, q) {
-  const n = plain(String(name));
-  return n === q ? 0 : n.startsWith(q) ? 1 : n.split(/[^a-z0-9]+/).some(word => word.startsWith(q)) ? 2 : n.includes(q) ? 3 : -1;
+/* The one rule of every search box (searchRank): accents and punctuation don't count ("lucia crimson" finds
+   "Lucia: Crimson Weave", "cub" finds "C.U.B.") and every word typed has to be there, in any order. Only when nothing
+   matches that way, a word with a typo is accepted */
+// Short names players type for a mode: searched besides what was typed, never instead of it
+const SEARCH_ALIASES = [[/\bppc\b/, "phantom pain cage"], [/\bwar zone\b/, "warzone"], [/\bnrp\b/, "norman revival plan"]];
+const wordsOf = s => plain(String(s)).match(/[\p{L}\p{N}]+/gu) || [];
+// A text ready to be looked into: its words, then each piece between spaces without punctuation ("c.u.b." also as "cub")
+const searchText = s => ` ${wordsOf(s).join(" ")} ${plain(String(s)).split(/\s+/).map(piece => piece.replace(/[^\p{L}\p{N}]/gu, "")).join(" ")} `;
+// What was typed as lists of words: itself, and its alias when it has one. Empty when there is no letter or number
+function searchQueries(query) {
+  const typed = wordsOf(query).join(" ");
+  if (!typed) return [];
+  return [typed, ...SEARCH_ALIASES.filter(([short]) => short.test(typed)).map(([short, full]) => typed.replace(short, full))].map(q => q.split(" "));
+}
+const hasWords = (text, queries) => { const hay = searchText(text); return queries.some(words => words.every(w => hay.includes(w))); };
+// How close a name is to a search: 0 the whole name, 1 its start, 2 every word typed starts one of its words,
+// 3 every word typed is somewhere in it, -1 no match
+function nameCloseness(name, queries) {
+  const joined = wordsOf(name).join(" "), hay = searchText(name);
+  const found = queries.map(words => {
+    const q = words.join(" ");
+    return joined === q ? 0 : joined.startsWith(q) ? 1 : words.every(w => hay.includes(` ${w}`)) ? 2 : words.every(w => hay.includes(w)) ? 3 : -1;
+  }).filter(tier => tier >= 0);
+  return found.length ? Math.min(...found) : -1;
+}
+// Letters to add, drop, change or swap with the next one to turn a into b
+function typoCount(a, b) {
+  const rows = [Array.from({ length: b.length + 1 }, (_, j) => j)];
+  for (let i = 1; i <= a.length; i++) {
+    rows[i] = [i];
+    for (let j = 1; j <= b.length; j++) {
+      rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) rows[i][j] = Math.min(rows[i][j], rows[i - 2][j - 2] + 1);
+    }
+  }
+  return rows[a.length][b.length];
+}
+// A typed word against the start of a word of the text: one typo from 4 letters on, two from 8. Numbers are never guessed
+function nearWord(typed, word) {
+  if (typed.length < 4 || /\d/.test(typed)) return word.startsWith(typed);
+  const max = typed.length < 8 ? 1 : 2;
+  for (let n = typed.length - max; n <= typed.length + max; n++) if (typoCount(typed, word.slice(0, n)) <= max) return true;
+  return false;
+}
+const nearWords = (text, queries) => { const list = wordsOf(text); return queries.some(words => words.every(w => list.some(word => nearWord(w, word)))); };
+// An effect text is long, and short words are in almost all of them: with one among the words typed ("no.21"),
+// they only count together, as typed
+const inEffect = (text, queries) => queries.some(words => words.every(w => w.length > 2) ? hasWords(text, [words]) : searchText(text).includes(` ${words.join(" ")}`));
+// The items that match, each with how far it is from what was typed: 0-3 by the name (nameCloseness), 4 by the other
+// words about it (more: kind, owner, type), 5 by both together ("bianca weapon"), 8 only with the effect text
+// (desc, 3+ letters typed), 9 with a typo, looked for only when nothing else matched
+function searchRank(items, query, name, more = () => "", desc = () => "") {
+  const queries = searchQueries(query), found = new Map();
+  if (!queries.length) return found;
+  const long = plain(query.trim()).length > 2;
+  for (const item of items) {
+    const own = name(item), rest = more(item);
+    let tier = nameCloseness(own, queries);
+    if (tier < 0) tier = hasWords(rest, queries) ? 4 : hasWords(`${own} ${rest}`, queries) ? 5 : long && inEffect(`${own} ${rest} ${desc(item)}`, queries) ? 8 : -1;
+    if (tier >= 0) found.set(item, tier);
+  }
+  if (!found.size) for (const item of items) if (nearWords(`${name(item)} ${more(item)}`, queries)) found.set(item, 9);
+  return found;
 }
 let searchItems = null;
 function searchData() {
   if (searchItems) return searchItems;
   // In Portuguese an effect text is searched in both languages, and a page by its English name too
   const both = text => LANG === "pt" && text ? `${t(text)} ${text}` : text;
+  // when: the release of the item (the frame's place in CONSTRUCTS, or its patch's), 0 when unknown. Pages, tools and
+  // modes have none: they are always current (NOW) and stay first among equally close results
+  const NOW = Number.MAX_SAFE_INTEGER, released = frame => CONSTRUCTS[frame]?.[0] ?? 0;
   const items = [
-    ...constructRoster().map(c => ({ label: c.name, kind: t("Construct"), href: characterHref(c.name), art: c.portrait })),
+    ...constructRoster().map(c => ({ label: c.name, kind: t("Construct"), href: characterHref(c.name), art: c.portrait, when: released(c.name) })),
     // desc: the effect text, searched after the names ("Glaciation DMG", "Extra DMG Reduction")
-    ...Object.values(MEMORY_TABS).flat().map(([name, boost, ext]) => ({ label: name, kind: `${t("Memory")} · ${boost}`, href: memoryHref(name), art: ext && memFile(name, "1-4"), desc: unmark((MEMORY_EFFECTS[name] || []).map(both).join(" ")) })),
-    ...WEAPONS.map(([owner, name, , file, effect, rank]) => ({ label: name, kind: owner ? `${t("Weapon")} · ${owner}` : t("{n}-star weapon", { n: rank || weaponRank(name, file) }), href: weaponHref(name), art: file && weaponFile(file), desc: unmark(both(effect || "")) })),
-    ...cubList().map(c => ({ label: c.name, kind: `C.U.B. · ${c.owner || t("Rank {n}", { n: c.rank })}`, href: cubHref(c.name), art: c.art, desc: (CUB_SKILLS[c.art.split("/").at(-2)] || []).map(([, text]) => unmark(both(text))).join(" ") })),
-    ...Object.entries(RESONANCE_EFFECTS).map(([name, effect]) => ({ label: name, kind: t("Weapon Resonance"), href: resonanceHref(name), art: WEAPON_RES(name), desc: both(effect) })),
+    ...Object.values(MEMORY_TABS).flat().map(([name, boost, ext]) => ({ label: name, kind: `${t("Memory")} · ${boost}`, href: memoryHref(name), art: ext && memFile(name, "1-4"), when: patchIndex(memoryPatch(name)) ?? 0, desc: unmark((MEMORY_EFFECTS[name] || []).map(both).join(" ")) })),
+    ...WEAPONS.map(([owner, name, , file, effect, rank]) => ({ label: name, when: WEAPON_PATCH[name] ? patchIndex(WEAPON_PATCH[name]) ?? 0 : released(weaponFrame([owner, name, "", file])), kind: owner ? `${t("Weapon")} · ${owner}` : t("{n}-star weapon", { n: rank || weaponRank(name, file) }), href: weaponHref(name), art: file && weaponFile(file), desc: unmark(both(effect || "")) })),
+    ...cubList().map(c => ({ label: c.name, when: released(c.owner), kind: `C.U.B. · ${c.owner || t("Rank {n}", { n: c.rank })}`, href: cubHref(c.name), art: c.art, desc: (CUB_SKILLS[c.art.split("/").at(-2)] || []).map(([, text]) => unmark(both(text))).join(" ") })),
+    ...Object.entries(RESONANCE_EFFECTS).map(([name, effect]) => ({ label: name, when: 0, kind: t("Weapon Resonance"), href: resonanceHref(name), art: WEAPON_RES(name), desc: both(effect) })),
     ...ENERGY.map(e => ({ label: t(e), desc: e, kind: t("Energy teams"), href: `/energy/${slug(e)}`, art: `assets/energy-type/${e}.png` })),
     ...EFFECT.map(e => ({ label: t(e), desc: e, kind: t("Effect teams"), href: `/effect/${slug(e)}`, art: `assets/effects/${e}.png` })),
     ...SPECIAL_EFFECT.map(e => ({ label: t(e), desc: e, kind: t("Special Effect teams"), href: `/special/${slug(e)}`, art: `assets/effects/${e}.png` })),
@@ -7098,25 +7185,17 @@ function searchData() {
     { label: t("Game Modes"), kind: t("Page"), href: "/modes", art: "", desc: both("Game Modes") },
     ...MODES_DRAFT ? [{ label: t("One-Time Rewards"), kind: t("Page"), href: "/one-time", art: "assets/icons/one-time.png", desc: both("One-Time Rewards Black Cards checklist") }] : [],
     ...Object.entries(PAGES).flatMap(([path, ids]) => ids.flatMap(id => (COMPS[id].variants || [{ id, name: COMPS[id].name }]).map(v =>
-      ({ label: v.name, kind: t("Team · {name}", { name: COMPS[id].name }), href: buildHref(path, v.id), art: "", team: true }))))
+      ({ label: v.name, kind: t("Team · {name}", { name: COMPS[id].name }), href: buildHref(path, v.id), art: "", team: true, when: Date.parse(lastActive(v)) || 0 }))))
   ];
-  return searchItems = items.map(item => ({ ...item, text: plain(item.label), more: plain(item.kind).replace(/\./g, ""), desc: plain(item.desc || "") }));
+  return searchItems = items.map(item => ({ when: NOW, ...item }));
 }
+// The closest first (searchRank), then the newest. Teams come after the rest: most have a character's name, and would
+// push out that character's weapon and C.U.B.; between equally close teams, the last posted or updated first
 function searchFor(query) {
-  const q = plain(query.trim());
-  // The closer the name is to what was typed, the higher it goes: the whole name, its start, the start of a word, any part of it, then the description
-  // A match only in the effect text (3+ letters typed) comes last, after any name
-  const closeness = item => {
-    const close = nameCloseness(item.text, q);
-    return close >= 0 ? close : item.more.includes(q) ? 4 : q.length > 2 && item.desc.includes(q) ? 8 : 9;
-  };
-  // Teams come after the rest: most have a character's name, and would push out that character's weapon and C.U.B.
-  const score = item => {
-    const close = closeness(item);
-    return close && close < 8 && item.team ? close + 3 : close;
-  };
-  return searchData().map(item => [score(item), item]).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0] || a[1].text.length - b[1].text.length).slice(0, 8)
-    .map(([s, item]) => s === 8 ? { ...item, kind: `${item.kind} · ${t("in effect")}` } : item);
+  const found = searchRank(searchData(), query, item => item.label, item => item.kind, item => item.desc || "");
+  const score = ([item, tier]) => tier && tier < 8 && item.team ? tier + 3 : tier;
+  return [...found].sort((a, b) => score(a) - score(b) || Boolean(a[0].team) - Boolean(b[0].team) || b[0].when - a[0].when).slice(0, 8)
+    .map(([item, tier]) => tier === 8 ? { ...item, kind: `${item.kind} · ${t("in effect")}` } : item);
 }
 const searchBox = $("#searchBox"), searchResults = $("#searchResults");
 function showSearch() {
@@ -7132,6 +7211,11 @@ function clearSearch() {
   showSearch();
 }
 searchBox.addEventListener("input", showSearch);
+// The panel covers the menu, so it closes on a click or a Tab outside the search, and comes back with the box
+searchBox.addEventListener("focus", showSearch);
+searchBox.addEventListener("click", showSearch);
+addEventListener("pointerdown", e => { if (!e.target.closest(".site-search")) searchResults.hidden = true; });
+$(".site-search").addEventListener("focusout", e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) searchResults.hidden = true; });
 searchBox.addEventListener("keydown", e => {
   if (e.key === "Escape") clearSearch();
   if (e.key === "Enter") $("a", searchResults)?.click();

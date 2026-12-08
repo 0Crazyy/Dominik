@@ -5,6 +5,7 @@ Uso:
   python tools/import-art.py huaxu drafts/huaxu-renders     (capturas do tools/capture-huaxu.mjs: os renders)
   python tools/import-art.py formas drafts/huaxu-formas    (capture-huaxu --formas: o render-2)
   python tools/import-art.py modified drafts/huaxu-modified   (versão Generic - Modified; "basic" para a Generic)
+  python tools/import-art.py coatings drafts/huaxu-coatings   (tools/capture-versoes.mjs: <frame>__<chave>.png)
   python tools/import-art.py um <arquivo> <pasta do frame> <nome>
 
 Renders ficam cortados rente ao personagem; sprites inteiros (o enquadramento é do site). Arquivos de comparação
@@ -188,6 +189,12 @@ def main(args):
             frame, kind = os.path.splitext(file)
             if kind.lower() == ".png" and "--" not in frame:
                 save(os.path.join(args[1], file), frame, "render-" + args[0], True)
+    elif len(args) == 2 and args[0] == "coatings":
+        for file in sorted(os.listdir(args[1])):
+            stem, kind = os.path.splitext(file)
+            if kind.lower() == ".png" and "__" in stem:
+                frame, key = stem.split("__", 1)
+                save(os.path.join(args[1], file), frame, "coating-" + key, True)
     elif len(args) == 4 and args[0] == "um":
         save(*args[1:])
     else:

@@ -16,6 +16,7 @@
 //       node tools/capture-huaxu.mjs starfarer --animacoes        só lista as animações do modo Menu
 //       node tools/capture-huaxu.mjs starfarer --animacao=Nome    captura nessa animação (grava <frame>--Nome.png, para comparar)
 //       node tools/capture-huaxu.mjs starfarer --tempo=18.5       para a animação nesse segundo (grava <frame>--18.5.png)
+//       node tools/capture-huaxu.mjs geiravor --versao="Generic"  outra versão do modelo, pelo nome do botão (grava <frame>--Generic.png)
 //       node tools/capture-huaxu.mjs --formas                     as transformações e modelos alternativos (FORMS)
 //       node tools/capture-huaxu.mjs --formas dante vergil        só essas
 //       node tools/capture-huaxu.mjs --formas startrail --preparar   deixa tudo pronto e para antes da foto: a janela fica
@@ -85,10 +86,11 @@ const FORMS = {
 };
 const timeArg = process.argv.find(a => a.startsWith("--tempo="))?.slice(8);
 const animationArg = process.argv.find(a => a.startsWith("--animacao="))?.slice(11);
+const versionArg = process.argv.find(a => a.startsWith("--versao="))?.slice(9);
 const LIST = process.argv.includes("--animacoes");
 const PREPARE = process.argv.includes("--preparar");
-// --animacao e --tempo marcam o nome do arquivo, para comparar; os de FORMS não
-const file = frame => join(OUT, `${frame}${animationArg ? `--${animationArg}` : ""}${timeArg ? `--${timeArg}` : ""}.png`);
+// --animacao, --tempo e --versao marcam o nome do arquivo, para comparar; os de FORMS não
+const file = frame => join(OUT, `${frame}${animationArg ? `--${animationArg}` : ""}${timeArg ? `--${timeArg}` : ""}${versionArg ? `--${versionArg.replace(/[<>:"/|?*]/g, "_")}` : ""}.png`);
 const missing = Object.keys(FORMAS ? FORMS : SLUGS).filter(frame => !existsSync(file(frame)));
 
 const args = process.argv.slice(2);
@@ -155,15 +157,15 @@ async function capture(page, frame) {
     if (await hint.count()) await hint.click();
     // A versão é um botão na página do construct e uma opção de marcar na do inimigo
     // "version: null" fica na versão que a página abre (a final)
-    const version = form && form.version !== null && (form.version ? page.locator("label").getByText(form.version, { exact: true }) : page.getByRole("button", { name: "Generic - Modified", exact: true }));
+    const version = versionArg ? page.getByRole("button", { name: versionArg, exact: true }) : form && form.version !== null && (form.version ? page.locator("label").getByText(form.version, { exact: true }) : page.getByRole("button", { name: "Generic - Modified", exact: true }));
     const picked = Boolean(version) && await version.count() > 0;
-    if (form?.version && !picked) throw new Error(`não achei a versão ${form.version}`);
+    if ((versionArg || form?.version) && !picked) throw new Error(`não achei a versão ${versionArg || form.version}`);
     if (picked) {
       await version.click();
       await pause(3000);
       await settled();
     }
-    const model = picked ? form.version || "Generic - Modified" : (await page.locator("body").innerText()).match(/^(.*?)\s*\n?\s*DEFAULT\b/m)?.[1].trim() || "?";
+    const model = picked ? versionArg || form.version || "Generic - Modified" : (await page.locator("body").innerText()).match(/^(.*?)\s*\n?\s*DEFAULT\b/m)?.[1].trim() || "?";
 
     const menu = page.getByText("Menu", { exact: true }).first();
     const hasMenu = form?.mode !== "Fight" && await menu.count() > 0;

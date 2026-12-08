@@ -653,7 +653,8 @@ html.locked{overflow:hidden}
 #searchBox{width:100%;padding:9px 12px;background:#0b0809;border:1px solid var(--side-line);border-radius:0;color:var(--txt);font:600 14px "Quantico"}
 #searchBox::placeholder{color:var(--mute)}
 #searchBox:focus{outline:0;border-color:var(--red)}
-#searchResults:not([hidden]){display:grid;gap:2px;margin-top:6px}
+/* A panel over the menu, under the box: the links below don't move while the person types */
+#searchResults:not([hidden]){display:grid;gap:2px;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:20;max-height:min(520px,calc(100dvh - 180px));overflow:hidden auto;scrollbar-width:thin;padding:4px;background:#1a1314;border:1px solid color-mix(in srgb,var(--red) 55%,transparent);box-shadow:0 18px 40px #000c}
 nav a.sr{justify-content:flex-start;align-items:center;gap:10px;padding:6px 8px;font-size:14px;font-weight:400}
 .sr img,.sr-art{flex:none;width:34px;height:34px;object-fit:cover}
 .sr-art{background:#ffffff14}
@@ -2126,12 +2127,14 @@ input[type=search]::-webkit-search-cancel-button:hover{opacity:1;background:line
 a.ctile{position:relative;display:block;overflow:hidden;border:1px solid var(--line);border-bottom:0;border-radius:0;background:#111}
 a.ctile:hover{border-color:color-mix(in srgb,var(--c) 60%,#fff0);transform:translateY(-2px)}
 .ctile .slot{aspect-ratio:1/1.1;border:0;border-radius:0}
-.ctile .slot img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;filter:brightness(.8);transition:filter .15s}
+.ctile .slot img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;filter:brightness(.8);transition:filter .15s,opacity .15s}
 .ctile:hover .slot img{filter:none}
 .ctile .slot{position:relative}
 .ctile .slot img.ct-ult{position:absolute;inset:0;opacity:0;transition:opacity .15s}
 .ctile:hover .slot img.ct-ult,.ctile:focus-visible .slot img.ct-ult{opacity:1}
 @media(hover:none){.ctile .slot img.ct-ult{display:none}}
+/* The awakened art is transparent around the character: the default one fades out under it */
+@media not all and (hover:none){.ctile:hover .slot img:not(.ct-ult):has(+.ct-ult),.ctile:focus-visible .slot img:not(.ct-ult):has(+.ct-ult){opacity:0}}
 .ct-top{position:absolute;top:5px;left:5px;display:flex;flex-direction:column;gap:4px}
 .ct-fx{position:absolute;top:5px;right:5px}
 .ct-b{display:grid;place-items:center;width:26px;height:26px;background:#000000a6;border:1px solid #ffffff2b;border-radius:50%}
@@ -2367,7 +2370,7 @@ html:has(.art-zoom){overflow:hidden}
 .az-head{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line)}
 .az-head>div{flex:1;min-width:0}
 .az-head h2{margin:0;font:700 18px "Quantico";color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.az-head p{margin:2px 0 0;color:var(--mute);font:700 12px "Quantico"}
+.az-head p{margin:2px 0 0;color:var(--mute);font:700 12px/1.5 "Quantico";white-space:pre-line}
 .art-zoom button,.az-full{background:#0000004b;border:1px solid var(--line);color:#fff;cursor:pointer}
 .art-zoom button:hover,.az-full:hover{border-color:var(--red)}
 .az-full{padding:8px 12px;font:700 12px "Quantico";text-decoration:none;white-space:nowrap}

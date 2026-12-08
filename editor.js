@@ -661,6 +661,15 @@ const FX_KINDS = [["passive", "Passive", "Always on."], ["active", "Active", "No
 // Stats that do not change the damage dealt: left out of the box (a DEF reduction on the enemy still counts)
 const FX_NOT_DAMAGE = new Set(["DEF"]);
 const FX_DRAFTS = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+// Frames whose Effect reduction takes the place of an Energy one ("instead", "becomes", "is changed to" in their skills),
+// as [new stat, replaced stat]. Only on that Effect's page: an Energy page does not show the Effect one
+const FX_REPLACES = {
+  "Hanying: Solacetune": ["Ultima Slash Resistance", "Physical Resistance"],
+  "Kamui: Aeternion": ["Plasma Beam Resistance", "Fire Resistance"],
+  "Karenina: Effulgence": ["Darkflow Resistance", "Physical Resistance"],
+  "Nanami: Startrail": ["Ignition Resistance", "Fire Resistance"],
+  "Watanabe: Epitaph": ["Darkflow Resistance", "Fire Resistance"]
+};
 // The order stats are listed in; debuffs on the enemy follow the same list
 const FX_STAT_ORDER = ["ATK", "DMG", "Extra DMG Bonus", "All Elemental DMG", ...CUB_ELEMENTS.map(e => `${e} DMG`), ...[...EFFECT, ...SPECIAL_EFFECT].map(e => `${e} DMG`),
   "CRIT Rate", "CRIT DMG", "DEF", "All Resistance", "All Elemental Resistance", ...CUB_ELEMENTS.map(e => `${e} Resistance`), ...[...EFFECT, ...SPECIAL_EFFECT].map(e => `${e} Resistance`), "Extra DMG Reduction"];
@@ -794,7 +803,7 @@ function teamBuffs(team) {
     // An Active buff keeps its sentence: what sets it off and how long it lasts (Da Vinci's +20% lasts 2s)
     const entry = { label: `${item.source}${b.rank ? ` (${b.rank})` : ""}`, type: item.type, value, per: b.max ? b.value : 0, max: b.max || 0, kind: item.kind,
       text: item.kind !== "passive" && b.text ? t(b.text) : "", note: elemental ? t("{stat}, made all-elemental by the Annihilator", { stat: t(own) }) : "", counted: true };
-    if (value < 0) return reduce(stat, b, item, entry);
+    if (value < 0) return reduce(stat, own, b, item, entry);
     if (FX_NOT_DAMAGE.has(stat)) return;
     const key = `${stat}|${b.flat ? 1 : 0}`;
     const row = part.get(key) || part.set(key, { stat, flat: !!b.flat, stacks: { passive: new Map(), active: new Map() }, draft: false }).get(key);
@@ -814,19 +823,28 @@ function teamBuffs(team) {
      swapping to a Breaker leaves one "Extra DMG Reduction decreases" in the game). Each stack (a frame, a memory, a resonance)
      has its base, the strongest it applies, and a frame's ranks add to its own ("adds": Watanabe's Scorching Invasion −25%,
      −10% at SS3 and −10% at SSS, makes −45%). It is one value, shown as Active; each base has its sentence in the tip, so a
-     source that needs a state says so (Breaker's −30% during Hypermatrix Deduction). cuts: stat → { stat, flat, draft, stacks: Map(stack → { base: entry, adds: [entry] }) } */
+     source that needs a state says so (Breaker's −30% during Hypermatrix Deduction). cuts: stat → { stat, flat, draft, stacks: Map(stack|own stat → { base: entry, adds: [entry] }) } */
   const cuts = new Map();
-  const reduce = (stat, b, item, entry) => {
+  const reduce = (stat, own, b, item, entry) => {
     entry.kind = "active";
     entry.text = !b.adds && b.text ? t(b.text) : "";
     const cut = cuts.get(stat) || cuts.set(stat, { stat, flat: !!b.flat, draft: false, stacks: new Map() }).get(stat);
-    const stack = cut.stacks.get(item.stack) || cut.stacks.set(item.stack, { base: null, adds: [] }).get(item.stack);
+    // own: the stat before an Annihilator turns it into All Elemental. A rank adds only to the reduction of its own element
+    // (Nanami: Startrail's Lightning −45% and Fire −45% are two options, not one of −65%)
+    const id = `${item.stack}|${own}`;
+    const stack = cut.stacks.get(id) || cut.stacks.set(id, { base: null, adds: [] }).get(id);
     if (b.adds) stack.adds.push(entry);
     // A weaker base of the same stack is covered by the stronger one, and not listed
     else if (!stack.base || entry.value < stack.base.value) stack.base = entry;
     cut.draft ||= item.draft;
   };
-  for (const item of teamEffects(team)) {
+  const items = teamEffects(team), replaced = new Set();
+  // Counts only when the new reduction is really on (its Leap, its one Tank/Breaker: teamEffects already checked both)
+  for (const item of items) for (const b of item.buffs) {
+    const swap = item.type === "Skill" && FX_REPLACES[team.cards[item.owners[0].slot].char];
+    if (swap && b.stat === swap[0] && types?.has(b.stat.match(FX_TYPED)[1])) replaced.add(`${item.stack}|${swap[1]}`);
+  }
+  for (const item of items) {
     // The same buff of one source lands once in each part, even when two characters wear the source
     const done = new Set();
     item.buffs.forEach((b, i) => {
@@ -835,6 +853,7 @@ function teamBuffs(team) {
         done.add(`${id}|${i}`);
         put(part, b, item);
       };
+      if (b.value < 0 && replaced.has(`${item.stack}|${b.stat}`)) return;
       if (b.value < 0) once("enemy", enemy);
       else if (item.to === "team" && b.class) team.cards.forEach((c, slot) => { if (edChar(c.char)?.class === b.class) once(slot, chars[slot]); });
       else if (item.to === "team") once("whole", whole);
@@ -1405,19 +1424,16 @@ function edShowResonanceMenu(i, anchor, selectedSlot = -1, side = "") {
   edPositionPicker(picker, stage, anchor);
 }
 function edFilterPicker(query) {
-  const term = plain(query.trim()), box = $("#edPickerOptions");
+  const term = searchQueries(query).length, box = $("#edPickerOptions");
   if (!box) return;
   let visible = 0;
   const more = $("[data-ed-more]", box), expanded = more?.getAttribute("aria-expanded") === "true";
   // Searching looks through every option, the closest names first (nameCloseness), then the ones that
   // match only in their info (a memory's boost); with no search, the first order comes back and the
   // "Others" ones follow the button
-  const tier = option => {
-    if (!term) return 0;
-    const close = nameCloseness(option.dataset.edPickerName, term);
-    return close >= 0 ? close : option.dataset.edPickerSearch.includes(term) ? 4 : -1;
-  };
-  const ranked = [...box.querySelectorAll(".ed-picker-option")].map(option => ({ option, tier: tier(option), at: Number(option.dataset.edPickerAt) }));
+  const options = [...box.querySelectorAll(".ed-picker-option")];
+  const found = searchRank(options, query, option => option.dataset.edPickerName, () => "", option => option.dataset.edPickerSearch);
+  const ranked = options.map(option => ({ option, tier: term ? found.get(option) ?? -1 : 0, at: Number(option.dataset.edPickerAt) }));
   ranked.sort((a, b) => (a.tier < 0) - (b.tier < 0) || a.tier - b.tier || a.at - b.at);
   ranked.forEach(({ option, tier: rank }) => {
     box.insertBefore(option, more || null);

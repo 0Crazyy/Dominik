@@ -742,6 +742,9 @@ Object.assign(I18N_PT, {
   "No resonance": "Sem ressonância",
   "Any of the 3 ATK Resonance": "Qualquer uma das 3 ressonâncias de ATK",
   "Skill": "Habilidade",
+  "Story sprite": "Sprite de história",
+  "Awakened": "Despertado",
+  "Coating": "Pintura",
   "Resonance": "Ressonância",
   "Edit the {slot} slot": "Editar o slot {slot}",
   "character": "personagem",
@@ -860,6 +863,8 @@ Object.assign(I18N_PT, {
   "Oldest": "Mais antigos",
   "Posted since": "Publicados desde",
   "Any time": "Qualquer data",
+  "Focus": "Foco",
+  "Any character": "Qualquer personagem",
   "{patch} (current)": "{patch} (atual)",
   "Posted in {patch}": "Publicado em {patch}",
   "Updated in {patch}": "Atualizado em {patch}",
@@ -1099,8 +1104,8 @@ Object.assign(I18N_PT, {
     "Checklist de recompensas pagas uma única vez",
   "Game Modes":
     "Modos",
-  "Community teams for every Energy, Derivative Effect and Special Derivative Effect.":
-    "Times da comunidade para cada Energy, Efeito Derivado e Efeito Derivado Especial.",
+  "Teams built and published by players in the Team Builder. All of them are listed here: pick an Energy or Effect below to filter the list.":
+    "Times montados e publicados por jogadores no Editor. Todos aparecem aqui: escolha uma Energy ou um Efeito abaixo para filtrar a lista.",
   "{bc} BC (first copy free)":
     "{bc} BC (primeira cópia grátis)",
   "free with its frame":

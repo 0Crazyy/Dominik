@@ -5,7 +5,7 @@ import js from "@eslint/js";
 import globals from "globals";
 
 // The site has no modules: index.html loads these as plain scripts, so they all share their top-level names
-const DATA = ["data/assets-data.js", "data/calculator-data.js", "data/timeline-data.js", "data/skills-data.js", "data/catalog-data.js", "data/team-effects-data.js", "data/home-splashes.js", "data/updates-data.js", "data/modes-data.js", "data/roadmap-data.js", "data/coatings-data.js", "data/art-data.js","data/patch-notes-index.js", "data/patch-history.js", "data/damage-formulas.js", "data/damage-data.js"];
+const DATA = ["data/assets-data.js", "data/calculator-data.js", "data/timeline-data.js", "data/skills-data.js", "data/catalog-data.js", "data/team-effects-data.js", "data/home-splashes.js", "data/updates-data.js", "data/modes-data.js", "data/roadmap-data.js", "data/coatings-data.js", "data/art-data.js", "data/outfits-data.js", "data/patch-notes-index.js", "data/patch-history.js", "data/damage-formulas.js", "data/damage-data.js"];
 const SCRIPTS = [...DATA, "move.js", "i18n.js", "app.js", "editor.js", "admin-panel.js"];
 const declared = SCRIPTS.flatMap(file =>
   [...readFileSync(new URL(file, import.meta.url), "utf8").matchAll(/^(const|let|function)\s+([\w$]+)/gm)].map(m => [m[2], m[1] === "let" ? "writable" : "readonly", file]));

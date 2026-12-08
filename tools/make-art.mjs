@@ -4,7 +4,7 @@
 //   assets/characters/<frame>/art/sprite*.webp     aba "Sprite"
 //   assets/characters/<frame>/art/render*.webp     aba "Render", nesta ordem: render-basic, render-modified (a que abre),
 //                                                  render (Final), render-2 em diante (formas e skins)
-//   assets/characters/<frame>/art/coating-<chave>.webp   aba "Coatings" e a Summary
+//   assets/characters/<frame>/art/coating-<chave>.webp   no fim da aba "Full-body" (depois das renders) e na Summary
 //   assets/profile/<frame>-*.webp                  aba "Portrait" (sem o -awakened, que é a mesma arte do retrato)
 // A chave de um coating é o nome dele em minúsculas com hífens ("End Messenger" -> end-messenger); sem nome na wiki,
 // é a data do patch no Global e a posição na lista (2026-09-24-1).
@@ -89,7 +89,7 @@ const placement = (kind, id, file) => {
   const suffix = file.match(/-(\w+)\.\w+$/)?.[1];
   const key = suffix && file.includes(`/${kind}-`) ? `${id}#${suffix}` : id;
   if (POINTS[kind][key] === null) return null;
-  const point = POINTS[kind][key] || (kind === "render" && [50, 0, 100]);
+  const point = POINTS[kind][key] || /#(basic|modified)$/.test(key) && POINTS[kind][id] || (kind === "render" && [50, 0, 100]);
   if (!point) {
     console.log(`AVISO  sem os pontos de enquadramento em POINTS.${kind}: ${file}`);
     return null;
@@ -119,6 +119,8 @@ for (const name of Object.keys(CONSTRUCTS)) {
       .map(f => `assets/profile/${f}`),
     coating
   };
+  // The outfits come after the default renders and the other forms, in the same tab
+  entry.render.push(...pick(/^coating-/));
   const crop = Object.fromEntries(["sprite", "render"].flatMap(kind => {
     const at = entry[kind].map(file => placement(kind, id, file));
     return at.some(Boolean) ? [[kind, at]] : [];
@@ -139,14 +141,12 @@ ${Object.entries(art).map(([name, v]) => `  ${JSON.stringify(name)}: ${JSON.stri
 
 const COATINGS = new Function(read("data/coatings-data.js") + ";return COATINGS")();
 let total = 0;
-const missing = [], used = new Set();
+const missing = [];
 for (const [date, coatings] of Object.entries(COATINGS)) coatings.forEach(([frame, name], i) => {
   total++;
   const key = coatingKey(name, date, i);
-  if (frames[frame]?.coating[key]) used.add(`${frame}/${key}`);
-  else missing.push(`${frame ? charId(frame) : "?"}  coating-${key}`);
+  if (!frames[frame]?.coating[key]) missing.push(`${frame ? charId(frame) : "?"}  coating-${key}`);
 });
 if (process.argv.includes("--chaves")) console.log(missing.join("\n"));
-for (const [name, v] of Object.entries(frames)) for (const key of Object.keys(v.coating)) if (!used.has(`${name}/${key}`)) console.log(`AVISO  coating sem entrada na Summary: ${v.coating[key]}`);
 const count = kind => Object.values(frames).filter(v => Object.keys(v[kind]).length).length;
 console.log(`art-data.js: ${count("sprite")} frames com sprite, ${count("render")} com render, ${count("portrait")} com retratos; ${total - missing.length} de ${total} coatings com imagem.`);
