@@ -14,10 +14,13 @@ const UPDATES = [
 - The portrait became an **art box** with tabs: **Sprite** (story art), **Portrait** (profile icons) and **Render** (full body).
 - Every frame but Chaos has a sprite and a render, framed the same way. Click a picture to see it up close.
 - The renders are screenshots of the 3D viewer on [Huaxu](https://huaxu.app), so most of them show no weapon.
+- Frames with another form or transformation have it as a second render. Arrows on the picture slide between them.
+- The close-up view shows every art of the frame, with thumbnails by tab. On phones, swipe to change the picture.
 
 ## Construct pages: recommended builds
 - A new **Builds** tab beside the skills: memory sets, Weapon Harmony, memory resonances and the weapon resonances in order of priority, with their minimum amounts.
 - Each build is named by its goal, its rank or both, and the signature build opens first.
+- Each build button shows its rank, or **All ranks** when a source says it works at every rank.
 - **ATK priority** reorders the memories to show their ATK order.
 
 ## Profiles and notifications
@@ -39,6 +42,9 @@ const UPDATES = [
 - You can now **dislike** a team. The number of dislikes is not shown on the site.
 - **Disruption** moved to Special Effects. Old links still work.
 - On phones, the Team Builder shows each card's notes and rotation right below the cards.
+- **Copy** on a team page opens its setup in the Team Builder as a new team: characters and equipment, without the author's name, notes and rotations.
+- Team pages have a new header: the element icon, the author, the time since the last update with its patch, and the investment, with the buttons at the top.
+- The Team Builder buttons were tidied up: **Link**, **Export** and **Clear all**, next to the drafts and **Publish**.
 
 ## Planner and home
 - The home page has a **patch card**: the current and next patch, the resets, what they pay and the new frames.
@@ -57,7 +63,8 @@ const UPDATES = [
 ## Also
 - The site moved to **[dominiko.app](https://dominiko.app)**. The old address sends you there with the data saved in your browser.
 - Spelling fixes in several skill texts.
-- On touch screens, buttons act on the first tap.`
+- On touch screens, buttons act on the first tap.
+- Layout fixes on medium and small screens: Team Builder, Meta Timeline, game mode pages and Classes.`
   },
   {
     id: "team-pages-and-modes",

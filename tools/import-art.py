@@ -3,12 +3,14 @@
 Uso:
   python tools/import-art.py sprites "<pasta rolestory do Huaxu, baixada à mão>"
   python tools/import-art.py huaxu drafts/huaxu-renders     (capturas do tools/capture-huaxu.mjs: os renders)
+  python tools/import-art.py formas drafts/huaxu-formas    (capture-huaxu --formas: o render-2)
+  python tools/import-art.py modified drafts/huaxu-modified   (versão Generic - Modified; "basic" para a Generic)
   python tools/import-art.py um <arquivo> <pasta do frame> <nome>
 
 Renders ficam cortados rente ao personagem; sprites inteiros (o enquadramento é do site). Arquivos de comparação
 (<frame>--<animação>.png) são ignorados.
 
-O nome é "sprite", "render", "render-2" etc., ou "coating-<chave>" (a chave que o tools/make-art.mjs --chaves lista).
+O nome é "sprite", "render" (a versão Final), "render-basic", "render-modified", "render-2" em diante (formas e skins), ou "coating-<chave>" (a chave que o tools/make-art.mjs --chaves lista).
 Depois, rode: node tools/make-art.mjs  e  node tools/optimize-images.mjs
 """
 import os
@@ -25,6 +27,11 @@ MAX_CAPTURE = 2400
 OFF_CENTRE = {"lucia-pyroath", "luna-oblivion", "nanami-starfarer"}
 # Capturas com uma peça solta do modelo longe, abaixo dos pés: sai tudo o que vem depois do primeiro vão vazio
 LOOSE_BELOW = {"lucia-pyroath"}
+# Formas de outro feitio (asas, mecha, cavalo): cortadas rente e mostradas inteiras, sem entrada em POINTS no make-art
+WIDE_FORMS = {"dante", "vergil", "rosetta-arete", "nanami-starfarer", "alisa-echo"}
+# Frames em que a forma de --formas é a que o site mostra primeiro: ela vira o "render" e a captura normal o "render-2"
+# (a Lamia abre com as pernas humanas, e a cauda é a outra forma)
+FORM_FIRST = {"lamia-lost-lullaby"}
 # Sprite de história: pasta do frame -> arquivo da pasta rolestory (sem o prefixo imgi_N_). Um só por frame, no estado
 # normal (sem outras expressões, poses ou roupas), de preferência sem o personagem cortado nas laterais. Os códigos
 # saem do arquivo de sprites do Huaxu (huaxu.app/na/wiki/cast/static) e do campo "image" de
@@ -139,14 +146,16 @@ def centred_box(alpha):
     return (middle - half, box[1], middle + half, box[3])
 
 
-def save(source, frame, name, capture=False):
+def save(source, frame, name, capture=False, tight=None):
     folder = os.path.join(ROOT, "assets", "characters", frame)
     if not os.path.isdir(folder):
         sys.exit(f"ERRO  não existe a pasta do frame: {folder}")
     image = Image.open(source).convert("RGBA")
     # Quase invisível conta como vazio: algumas artes têm um véu de alfa 1 ou 2 em volta
     alpha = image.getchannel("A")
-    box = centred_box(alpha) if capture and frame not in OFF_CENTRE else tight_box(alpha, frame)
+    if tight is None:
+        tight = not capture or frame in OFF_CENTRE
+    box = tight_box(alpha, frame) if tight else centred_box(alpha)
     image = image.crop(box)
     limit = MAX_CAPTURE if capture else MAX_SIDE
     image.thumbnail((limit, limit), Image.LANCZOS)
@@ -168,7 +177,17 @@ def main(args):
         for file in sorted(os.listdir(args[1])):
             frame, kind = os.path.splitext(file)
             if kind.lower() == ".png" and "--" not in frame:
-                save(os.path.join(args[1], file), frame, "render", True)
+                save(os.path.join(args[1], file), frame, "render-2" if frame in FORM_FIRST else "render", True)
+    elif len(args) == 2 and args[0] == "formas":
+        for file in sorted(os.listdir(args[1])):
+            frame, kind = os.path.splitext(file)
+            if kind.lower() == ".png" and "--" not in frame:
+                save(os.path.join(args[1], file), frame, "render" if frame in FORM_FIRST else "render-2", True, frame in WIDE_FORMS)
+    elif len(args) == 2 and args[0] in ("basic", "modified"):
+        for file in sorted(os.listdir(args[1])):
+            frame, kind = os.path.splitext(file)
+            if kind.lower() == ".png" and "--" not in frame:
+                save(os.path.join(args[1], file), frame, "render-" + args[0], True)
     elif len(args) == 4 and args[0] == "um":
         save(*args[1:])
     else:

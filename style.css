@@ -370,11 +370,10 @@ h2.grp::after{content:"";flex:1;height:1px;background:var(--line)}
 .brow-tags i.tag-ver{min-width:3.4em}
 .brow-tags i.tag-bc{min-width:7.6em}
 .brow-tags i.tag-res{min-width:9.1em}
-/* A team's page: its patch, Black Cards, Trade Vouchers and weapon resonances as plain text, each with its icon (buildCost) */
+/* A team's page: its Black Cards, Trade Vouchers and weapon resonances as plain text, each with its icon (buildCost) */
 .bcost{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 16px;font-size:14px;color:var(--txt)}
 .bcost-item{display:inline-flex;align-items:center;gap:6px}
 .bcost-item img{width:20px;height:20px;object-fit:contain}
-.bcost a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .bcost-collab{flex-basis:100%;padding:6px 10px;border:1px solid color-mix(in srgb,#c9a227 55%,transparent);background:#2b2412;color:#f0dca0;font:13px var(--prose)}
 /* The two teammates at the right end of a row, so a team can be found by its faces */
 .brow-mates{margin-left:auto;align-self:center;padding-left:8px}
@@ -392,7 +391,8 @@ h2.grp::after{content:"";flex:1;height:1px;background:var(--line)}
 .mem .slot.named .n{padding-left:3px;background:none;clip-path:none;writing-mode:horizontal-tb}
 /* Cards share the width of the panel. --u is 1px on a card of 360px or more and shrinks with narrower cards, so all of its fixed sizes shrink together */
 .comp{display:flex;align-items:stretch;padding:15px 0;view-transition-name:comp}
-.comp-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px}
+.comp-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-right:24px}
+.comp-tools .tool{text-transform:uppercase;letter-spacing:.06em}
 .tool{padding:8px 14px;background:var(--panel);border:1px solid var(--line);border-radius:0;color:var(--txt);font:600 13px "Quantico";cursor:pointer}
 .tool:hover{background:#4a4a4f}
 .tool:disabled{opacity:.6;cursor:wait}
@@ -1531,6 +1531,8 @@ nav .nav-credits{color:var(--mute)}
 .tl-item em{font-size:12px;font-style:normal;font-weight:700;white-space:nowrap}
 .tl-item.now em{color:var(--c)}
 @media(max-width:1000px){.tl-summary{grid-template-columns:minmax(0,1fr)}.tl-chart{--lab:96px}.tl-reign span{display:none}}
+/* Beside the side menu the labels still need their full width, for "Next ≈ Feb 2027" */
+@media(min-width:761px) and (max-width:1000px){.tl-chart{--lab:132px}}
 @media(max-width:760px){.tl-scroll,.tl-zoom{display:none}.tl-list{display:grid}.tl-records,.tl-watch ol{grid-template-columns:minmax(0,1fr)}.tl-tools [data-tl-now]{margin-left:0}}
 /* Small phones: the watch value drops under the name, so names stay whole */
 @media(max-width:400px){.tl-watch li{grid-template-columns:16px 34px minmax(0,1fr);gap:0 8px}.tl-watch li::before{grid-row:span 2}.tl-watch li img{grid-row:span 2}.tl-watch li em{grid-column:3;font-size:12px}}
@@ -1599,6 +1601,15 @@ nav .nav-credits{color:var(--mute)}
   .ed-team-tags{grid-row:3;grid-column:1/-1;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:14px}
   .ed-team-tags>.ed-team-heading,.ed-team-sub>.ed-team-heading{grid-column:auto}
   .ed-team-rotation{grid-row:4}
+}
+/* Too narrow for the name and the three position boxes in one row: the name takes its own, and the boxes wrap under it */
+@media(min-width:761px) and (max-width:1199px){
+  .ed-team-layout{grid-template-columns:minmax(0,1fr)}
+  .ed .ed-team-roles{display:flex;flex-wrap:wrap;grid-row:2;grid-column:1;gap:10px;padding:0;border:0}
+  .ed-team-roles .ed-field{flex:1 1 240px}
+  .ed .ed-team-sub{grid-row:3}
+  .ed-team-tags{grid-row:4}
+  .ed-team-rotation{grid-row:5}
 }
 /* The tag field: chips and a typing box inside one input-like box, with the suggestions in a list that floats under it */
 .ed-tag-field{position:relative;min-width:0;max-width:760px}
@@ -1850,6 +1861,18 @@ nav .nav-credits{color:var(--mute)}
 .cx-art-view:is(.art-render,.art-coating) img{object-fit:contain;object-position:center}
 /* Placed by its own width, left and top (inline, from data/art-data.js) */
 .cx-art-view.framed img{inset:auto;height:auto;max-width:none;max-height:none}
+.cx-art-slide{position:relative}
+.cx-art-arrow{position:absolute;top:50%;transform:translateY(-50%);width:30px;height:48px;padding:0;background:#000000a6;border:1px solid var(--line);color:#fff;font-size:26px;line-height:1;cursor:pointer}
+.cx-art-arrow:hover{border-color:var(--red)}
+.cx-art-prev{left:4px}
+.cx-art-next{right:4px}
+.cx-art-view img.slid{animation:art-slide .22s ease-out}
+@keyframes art-slide{from{translate:24px 0;opacity:0}}
+.cx-art-view img.slid-back{animation:art-slide-back .22s ease-out}
+@keyframes art-slide-back{from{translate:-24px 0;opacity:0}}
+@media(prefers-reduced-motion:reduce){.cx-art-view img:is(.slid,.slid-back){animation:none}}
+/* Sideways swipes change the picture; up and down still scroll the page */
+.cx-art-view,.az-stage{touch-action:pan-y pinch-zoom}
 .cx-art-picks{display:grid}
 .cx-art-pick{grid-area:1/1;display:flex;flex-wrap:wrap;align-content:start;gap:4px}
 .cx-art-pick.off{visibility:hidden}
@@ -2137,7 +2160,7 @@ a.ctile:hover{border-color:color-mix(in srgb,var(--c) 60%,#fff0);transform:trans
 .ed-head-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:-2px}
 .ed-head-sep{width:1px;height:30px;margin:0 6px;background:var(--line)}
 .ed-head-actions .ed-pill{height:42px;padding:0 18px;font-size:14px}
-.ed-head-actions .ed-pill-icon img{width:18px;height:18px}
+.ed-head-page .ed-pill,.ed-head-actions .ed-pill,.ed-head-actions .ed-cta{text-transform:uppercase;letter-spacing:.06em}
 .ed-cta{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 34px;background:var(--red);border:1px solid var(--red);border-radius:0;color:#fff;font:700 16px "Quantico";letter-spacing:.02em;cursor:pointer;box-shadow:0 4px 14px #cf142440;transition:background .15s,box-shadow .15s}
 .ed-cta:hover:not(:disabled){background:#e3192b;box-shadow:0 4px 18px #cf142466}
 .ed-cta:disabled{opacity:.45;cursor:default;box-shadow:none}
@@ -2145,11 +2168,10 @@ a.ctile:hover{border-color:color-mix(in srgb,var(--c) 60%,#fff0);transform:trans
 .ed-captcha.on{display:grid}
 .ed-captcha p{margin:0;color:var(--txt);font:600 13px "Quantico"}
 @media(max-width:760px){.ed-head{gap:12px}.ed-head-actions{width:100%;margin-bottom:0}.ed-head-actions .ed-cta{margin-left:auto}.ed-head-sep{display:none}}
+/* The actions don't fit in one row: link, export and clear on the first, drafts and Publish on the second */
+@media(min-width:561px) and (max-width:1000px){.ed-head-actions{width:100%;margin-bottom:0}.ed-head-actions .ed-head-sep{display:block;flex-basis:100%;height:0;margin:-5px 0}.ed-head-actions .ed-cta{margin-left:0}}
 @media(max-width:560px){.ed-head h1{font-size:28px}.ed-head-actions .ed-pill{flex:1 1 0;padding:0 8px;font-size:13px}.ed-head-actions .ed-cta{flex:1 1 100%;order:-1;margin:0}}
 .ed-pill{padding:5px 11px;background:none;border:1px solid var(--line);border-radius:0;color:var(--mute);font:600 12px "Quantico";cursor:pointer;transition:color .15s,border-color .15s,background .15s}
-.ed-pill-icon{display:inline-flex;align-items:center;gap:6px}
-.ed-pill-icon img{width:15px;height:15px;object-fit:contain;opacity:.75;transition:opacity .15s}
-.ed-pill-icon:hover:not(:disabled) img{opacity:1}
 .ed-pill:hover:not(:disabled){border-color:#fff;color:#fff}
 .ed-pill:disabled{opacity:.45;cursor:default}
 .ed-pill-danger:hover:not(:disabled){background:#cf142426;border-color:var(--red)}
@@ -2300,14 +2322,37 @@ a.ctile:hover{border-color:color-mix(in srgb,var(--c) 60%,#fff0);transform:trans
 .mem-art-col>img{width:100%;height:auto;display:block}
 @media(max-width:600px){.mem-arts-list{grid-template-columns:1fr}}
 .mem-art-col>img{cursor:zoom-in}
-.art-zoom{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:#000000e6;cursor:zoom-out}
+.art-zoom{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:#000000d9}
 /* The page behind stays where it is */
 html:has(.art-zoom){overflow:hidden}
-.art-zoom img{max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);object-fit:contain}
-.art-zoom button{position:absolute;top:10px;right:14px;width:40px;height:40px;border:0;background:#00000080;color:#fff;font-size:28px;line-height:1;cursor:pointer}
-.art-zoom .prev,.art-zoom .next{top:50%;transform:translateY(-50%);width:48px;height:64px;font-size:40px}
-.art-zoom .prev{left:10px;right:auto}
-.art-zoom .next{right:10px}
+.az-panel{display:flex;flex-direction:column;width:min(1280px,100%);height:100%;min-width:0;background:var(--panel);border:1px solid var(--line)}
+.az-head{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.az-head>div{flex:1;min-width:0}
+.az-head h2{margin:0;font:700 18px "Quantico";color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.az-head p{margin:2px 0 0;color:var(--mute);font:700 12px "Quantico"}
+.art-zoom button,.az-full{background:#0000004b;border:1px solid var(--line);color:#fff;cursor:pointer}
+.art-zoom button:hover,.az-full:hover{border-color:var(--red)}
+.az-full{padding:8px 12px;font:700 12px "Quantico";text-decoration:none;white-space:nowrap}
+.az-head .close{width:36px;height:36px;padding:0;font-size:24px;line-height:1}
+.az-stage{position:relative;flex:1;min-height:0;background:radial-gradient(ellipse at center,#ffffff14,#00000000 70%),#08080a}
+/* Small pictures (icons) stay their size; large ones fit the stage */
+.az-stage img{-webkit-user-drag:none;user-select:none;position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:scale-down}
+.az-stage .prev,.az-stage .next{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;padding:0;font-size:34px;line-height:1;background:#000000a6}
+.az-stage .prev{left:8px}
+.az-stage .next{right:8px}
+.az-stage button[hidden]{display:none}
+.az-foot{display:grid;gap:6px;padding:8px 12px 10px;border-top:1px solid var(--line);min-width:0}
+.az-count{justify-self:center;color:var(--mute);font:700 12px "Quantico"}
+.az-strip{display:flex;gap:16px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.az-group{flex:none}
+.az-group:first-child{margin-left:auto}
+.az-group:last-child{margin-right:auto}
+.az-group small{display:block;margin-bottom:4px;color:var(--mute);font:700 10px "Quantico"}
+.az-group>div{display:flex;gap:4px}
+.art-zoom .az-thumb{width:56px;height:56px;padding:0}
+.art-zoom .az-thumb[aria-current="true"]{border-color:var(--red)}
+.az-thumb img{object-position:top}
+@media(max-width:560px){.art-zoom{padding:0}.az-panel{border:0}.az-head h2{font-size:15px}.az-stage .prev,.az-stage .next{width:34px;height:52px;font-size:26px}.art-zoom .az-thumb{width:48px;height:48px}}
 /* Damage calculator on a construct page. Bars: Energy hits in the site red, Effect hits in blue (validated pair on --panel) */
 .dmg{--dmg-energy:#cf1424;--dmg-effect:#3b8ee8;container-type:inline-size;display:grid;gap:14px;margin:12px 0 24px;padding:16px;background:var(--panel);border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--red) 55%,transparent)}
 .dmg-note,.dmg-ref{font-size:13px;line-height:1.5;color:var(--mute)}
@@ -2460,9 +2505,19 @@ html:has(.art-zoom){overflow:hidden}
 .account-me span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .team-actions{display:contents}
 /* A build page's title, with the like button at its right */
-.build-head{display:flex;align-items:flex-start;gap:16px}
-.build-head-tx{flex:1;min-width:0}
-.build-head-acts{flex:none;display:flex;gap:8px;padding-top:4px}
+.build-head{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px}
+.build-head:not(.user-head){margin-bottom:14px}
+.build-head-tx{flex:1 1 480px;min-width:0}
+.build-title{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.build-title>div{min-width:0}
+.build-title h1{overflow-wrap:anywhere}
+.build-icon{flex:none;display:grid;place-items:center;width:64px;height:64px}
+.build-icon img{width:100%;height:100%;object-fit:contain}
+.build-head .brow-by{font-size:15px;white-space:normal}
+.build-title .bcost{margin-bottom:0}
+.build-head .brow-by a{color:#ff5a66;text-decoration:none;transition:text-shadow .15s,color .15s}
+.build-head .brow-by a:hover,.build-head .brow-by a:focus-visible{color:#ff7a84;text-decoration:none;text-shadow:0 0 8px rgba(255,70,85,.75)}
+.build-head-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-left:auto;padding-top:4px}
 /* Author page: teams and likes at the right of the title, in the look of the like count of each row (.brow-votes) */
 .user-head{align-items:center}
 .user-head h1{margin:0}
@@ -2487,7 +2542,8 @@ html:has(.art-zoom){overflow:hidden}
 .brow-votes small{font:700 10px "Quantico";letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 .brow-votes b{display:flex;align-items:center;font:700 22px "Quantico";line-height:1}
 .brow-votes .gi{width:16px;height:16px;margin-right:6px;color:var(--mute)}
-@media(max-width:560px){.build-head{gap:10px}.like-btn{min-width:56px;height:36px;padding:0 10px;font-size:15px}.brow-votes{min-width:44px;padding-left:10px}.brow-votes small{display:none}.brow-votes b{font-size:17px}.brow-votes .gi{width:13px;height:13px;margin-right:4px}.user-stat small{display:block}}
+@media(max-width:560px){.build-title h1{font-size:23px}.build-head .brow-by time{white-space:nowrap}.build-title{gap:10px}.build-icon{width:44px;height:44px}.build-head{gap:10px}.like-btn{min-width:56px;height:36px;padding:0 10px;font-size:15px}.brow-votes{min-width:44px;padding-left:10px}.brow-votes small{display:none}.brow-votes b{font-size:17px}.brow-votes .gi{width:13px;height:13px;margin-right:4px}.user-stat small{display:block}}
+@media(max-width:560px){.build-head:not(.user-head) .build-head-tx{flex-basis:100%}.build-head:not(.user-head) .build-head-acts{margin-left:0;justify-content:flex-start;padding:0 0 14px}.comp-tools{justify-content:flex-start;margin-right:0}.comp-tools .ed-danger{margin-left:0}.build-title{display:grid;grid-template-columns:auto minmax(0,1fr)}.build-title>div{display:contents}.build-title>div>p{grid-column:1/-1}.build-title>div>.brow-by{margin-top:8px}.build-tags{margin-bottom:12px}}
 /* Phones: the teammates' portraits give their room to the name; the row still names them ("with X and Y") */
 @media(max-width:480px){.brow .brow-mates{display:none}}
 .empty a,.privacy-page a,.account-card a:not(.tool,.signin-option){color:#fff;text-decoration:underline}
@@ -2720,8 +2776,8 @@ h2.grp a:hover{color:#fff}
 .mode-back{justify-self:start;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
 .mode-back::before{content:"‹ "}
 .mode-back:hover{color:#fff}
-.mode-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1px;margin:12px 0 0;background:var(--line);border:1px solid var(--line)}
-.mode-facts>div{padding:12px 16px;background:var(--panel)}
+.mode-facts{display:flex;flex-wrap:wrap;gap:1px;margin:12px 0 0;background:var(--line);border:1px solid var(--line)}
+.mode-facts>div{flex:1 1 240px;min-width:0;padding:12px 16px;background:var(--panel)}
 .mode-facts dt{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
 .mode-facts dd{margin:4px 0 0;font-family:var(--prose);font-size:15px;line-height:1.45}
 .mode-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:12px;align-items:start}
@@ -3014,7 +3070,7 @@ h2.grp a:hover{color:#fff}
 .nrp-mod-top{display:flex;flex-direction:column;align-items:center;gap:5px;margin-bottom:8px;text-align:center}
 .nrp-mod-top img{flex:none;width:44px;height:44px;object-fit:contain}
 .nrp-mod-top b{font:700 13px "Quantico";color:#fff}
-.nrp-mod p{font-family:var(--prose);font-size:13px;line-height:1.4;color:#c9c8d4}
+.nrp-mod p{overflow-wrap:anywhere;font-family:var(--prose);font-size:13px;line-height:1.4;color:#c9c8d4}
 /* Ore Shop */
 .nrp-shop{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,3fr);gap:10px}
 .nrp-price{display:inline-flex;align-items:center;gap:5px;font:700 15px "Quantico";font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap}
@@ -3113,7 +3169,7 @@ h2.grp a:hover{color:#fff}
 /* Classes page (/assets/classes) and the class card of a construct page, which links to it */
 a.cx-attr{color:inherit;transition:border-color .2s}
 a.cx-attr:hover{border-color:var(--red)}
-.cls-list{display:grid;gap:14px}
+.cls-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .cls{padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:0;scroll-margin-top:16px}
 .cls:target{border-color:var(--red)}
 .cls-head{display:flex;align-items:center;gap:14px}
@@ -3131,6 +3187,7 @@ a.cx-attr:hover{border-color:var(--red)}
 .cls-role{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .cls-role:first-of-type{border-top:0;padding-top:0}
 .cls-role .effect{flex:1;min-width:0}
+.cls .effect li{min-width:0;overflow-wrap:anywhere}
 .cls-roles{display:flex;gap:4px;flex:none;min-width:28px}
 .cls-roles .chip-icon,.cls-roles .chip-icon img{width:28px;height:28px}
 .cls .cls-mech small{margin:8px 0 0;text-transform:none;letter-spacing:0;font-weight:400}
@@ -3291,6 +3348,9 @@ a.pc-time.pc-due:hover,a.pc-time.pc-due:focus-visible{border-color:#ffc14d}
 .bd-rank.bd-red{color:#ff3b30}
 .bd-rank.bd-gold{color:#f2cb24}
 .bd-rank i{font-style:normal;color:#ff3b30}
+/* "All ranks", for a build with no rank in its name */
+.bd-rank.bd-any{font-size:10px;font-weight:700;color:var(--mute)}
+.bd-opt.on .bd-rank.bd-any{color:#ffffffb3}
 .bd-arts{display:flex;flex:none;gap:2px}
 .bd-arts img{width:22px;height:28px;object-fit:cover}
 .bd-atk{align-self:center;justify-content:center;min-height:30px}

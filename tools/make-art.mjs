@@ -2,7 +2,8 @@
 // Escreve data/art-data.js com as artes que existem de cada frame: a caixa de artes da página do construct e os
 // coatings da aba Summary mostram o que estiver na lista.
 //   assets/characters/<frame>/art/sprite*.webp     aba "Sprite"
-//   assets/characters/<frame>/art/render*.webp     aba "Render"
+//   assets/characters/<frame>/art/render*.webp     aba "Render", nesta ordem: render-basic, render-modified (a que abre),
+//                                                  render (Final), render-2 em diante (formas e skins)
 //   assets/characters/<frame>/art/coating-<chave>.webp   aba "Coatings" e a Summary
 //   assets/profile/<frame>-*.webp                  aba "Portrait" (sem o -awakened, que é a mesma arte do retrato)
 // A chave de um coating é o nome dele em minúsculas com hífens ("End Messenger" -> end-messenger); sem nome na wiki,
@@ -27,7 +28,8 @@ const { charId, coatingKey } = new Function(`${line("const slug = ")}\n${line("c
 //   sprite: [middle of the torso from the left, height of the eyes, height of the waist]
 //   render: [middle of the torso from the left, top of the head, soles of the feet]
 // Renders are Huaxu captures (tools/capture-huaxu.mjs), which come in centred and trimmed: [50, 0, 100], no line needed.
-// Only the ones where the character is off the middle of the picture have one (OFF_CENTRE in tools/import-art.py)
+// Only the ones where the character is off the middle of the picture have one (OFF_CENTRE in tools/import-art.py).
+// "<frame>#2" is render-2 ("<frame>#modified" is render-modified); null shows it whole, for forms of another shape (WIDE_FORMS in tools/import-art.py)
 const POINTS = {
   sprite: {
     "2b": [55, 22, 69], "9s": [50, 21, 69], "a2": [44, 21, 75], "adelyde-anabasis": [59, 21, 72],
@@ -54,7 +56,8 @@ const POINTS = {
     "watanabe-nightblade": [41, 23, 75], "yata-fulgor": [58, 24, 75]
   },
   render: {
-    "lucia-pyroath": [57, 0, 100], "luna-oblivion": [41, 3, 100], "nanami-starfarer": [47, 0, 100]
+    "lucia-pyroath": [57, 0, 100], "luna-oblivion": [41, 3, 100], "nanami-starfarer": [47, 0, 100],
+    "alisa-echo#2": null, "dante#2": null, "nanami-starfarer#2": null, "rosetta-arete#2": null, "vergil#2": null
   }
 };
 // The part of the picture each frame shows, in its pixels: { width, height, left, top }
@@ -84,7 +87,10 @@ const size = file => {
 };
 // Where the picture goes inside its frame: [width, left, top], in percent of the frame
 const placement = (kind, id, file) => {
-  const point = POINTS[kind][id] || (kind === "render" && [50, 0, 100]);
+  const suffix = file.match(/-(\w+)\.\w+$/)?.[1];
+  const key = suffix && file.includes(`/${kind}-`) ? `${id}#${suffix}` : id;
+  if (POINTS[kind][key] === null) return null;
+  const point = POINTS[kind][key] || (kind === "render" && [50, 0, 100]);
   if (!point) {
     console.log(`AVISO  sem os pontos de enquadramento em POINTS.${kind}: ${file}`);
     return null;
@@ -93,23 +99,30 @@ const placement = (kind, id, file) => {
   return [pct(w / f.width), pct(-f.left / f.width), pct(-f.top / f.height)];
 };
 
+const renderOrder = file => {
+  const suffix = file.match(/\/render(?:-(\w+))?\.\w+$/)?.[1];
+  return suffix === "basic" ? -2 : suffix === "modified" ? -1 : Number(suffix || 1);
+};
 const profile = list("assets/profile");
 const art = {}, frames = {};
 for (const name of Object.keys(CONSTRUCTS)) {
   const id = charId(name), dir = `assets/characters/${id}/art`, files = list(dir);
-  const pick = re => files.filter(f => re.test(f)).map(f => `${dir}/${f}`);
+  // By name without the extension, so "render" comes before "render-2"
+  const stem = f => f.replace(/\.\w+$/, "");
+  const pick = re => files.filter(f => re.test(f)).sort((a, b) => stem(a).localeCompare(stem(b), "en", { numeric: true })).map(f => `${dir}/${f}`);
   const coating = Object.fromEntries(files.filter(f => f.startsWith("coating-")).map(f => [f.slice(8).replace(/\.\w+$/, ""), `${dir}/${f}`]));
   const entry = {
     sprite: pick(/^sprite/),
-    render: pick(/^render/),
+    // Basic, Modified, then the Final ("render") and the other forms by number
+    render: pick(/^render/).sort((a, b) => renderOrder(a) - renderOrder(b)),
     portrait: profile.filter(f => f.startsWith(`${id}-`) && /^(default|coating-\w+)\.\w+$/.test(f.slice(id.length + 1)))
       .sort((a, b) => /coating/.test(a) - /coating/.test(b) || a.localeCompare(b, "en", { numeric: true }))
       .map(f => `assets/profile/${f}`),
     coating
   };
   const crop = Object.fromEntries(["sprite", "render"].flatMap(kind => {
-    const at = entry[kind].length && placement(kind, id, entry[kind][0]);
-    return at ? [[kind, at]] : [];
+    const at = entry[kind].map(file => placement(kind, id, file));
+    return at.some(Boolean) ? [[kind, at]] : [];
   }));
   frames[name] = entry;
   const kept = Object.fromEntries(Object.entries(entry).filter(([, v]) => Object.keys(v).length));
@@ -119,7 +132,7 @@ for (const name of Object.keys(CONSTRUCTS)) {
 
 writeFileSync(join(ROOT, "data/art-data.js"), `// Gerado por tools/make-art.mjs a partir das pastas de assets; não edite à mão.
 // ART[frame] = { sprite: [arquivos], render: [arquivos], portrait: [arquivos], coating: { chave: arquivo },
-//   crop: { sprite|render: [largura, esquerda, topo] da imagem, em % da moldura } }
+//   crop: { sprite|render: por arquivo, [largura, esquerda, topo] da imagem em % da moldura, ou null (inteira) } }
 const ART = {
 ${Object.entries(art).map(([name, v]) => `  ${JSON.stringify(name)}: ${JSON.stringify(v)}`).join(",\n")}
 };

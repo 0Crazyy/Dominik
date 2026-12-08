@@ -987,6 +987,14 @@ function localTimes(text, html = true) {
 }
 // "2026-11-15" as "Nov 15, 2026"; empty for a build without a date
 const postedOn = date => /^\d{4}-\d\d-\d\d$/.test(date || "") ? new Date(date + "T12:00:00Z").toLocaleDateString(loc("en-US"), { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "";
+// A moment (ms) as the time since it: "2 days ago", with the full date and time on hover
+const AGO_STEPS = [["year", 31536e6], ["month", 2592e6], ["day", 864e5], ["hour", 36e5], ["minute", 6e4]];
+function timeAgo(ms) {
+  if (!Number.isFinite(ms)) return "";
+  const past = Math.max(0, Date.now() - ms), [unit, size] = AGO_STEPS.find(([, step]) => past >= step) || AGO_STEPS.at(-1);
+  const text = new Intl.RelativeTimeFormat(loc("en-US"), { numeric: "auto" }).format(-Math.floor(past / size), unit);
+  return `<time datetime="${new Date(ms).toISOString()}" title="${esc(localDateTime(ms))}">${esc(text)}</time>`;
+}
 // The author opens their page (userPage) when the team has an account behind it. Inside a row, which is a link itself,
 // it can't be a link: a span with data-href, followed by the click handler at the end of this file
 const userHref = (id, name) => `/user/${id}/${teamSlug(name)}`;
@@ -1064,15 +1072,21 @@ function costTags(b) {
     + `<i class="tag-cost tag-bc" title="${esc(bcTip)}">${amount(cost.bc)} BC${cost.voucher.length ? "*" : ""}${collab.length ? "†" : ""}</i>`
     + `<i class="tag-cost tag-res" title="${esc(t("Weapon resonance slots filled on the team's 6★ weapons"))}">${esc(tn(cost.resonances, "{n} Weapon Res.", "{n} Weapon Res."))}</i>`;
 }
-// The same facts on a team's page, as plain text with icons: its patch (number and name, linked to its notes), the
+// " (4.9 A Comet's Afterglow)" after the time of the last update on a team's page, linked to the notes of the patch live that day
+function patchRef(day) {
+  const patch = patchOn(day);
+  if (!patch) return "";
+  const when = t("Updated in {patch}", { patch: patch.patch });
+  return ` (<a href="/update-notes#gl-${esc(patch.start)}" title="${esc(when)}">${esc(patchLabel(patch))}</a>)`;
+}
+// The same facts on a team's page, as plain text with icons: the
 // Black Cards, and for frames whose shards the Voucher Shop sells, the range of Black Cards (all from the banner, or
 // those rank-ups bought with vouchers) and the Trade Vouchers that buys (discounted and regular prices)
 function buildCost(v) {
   if (!v?.cost) return "";
-  const { cost } = v, day = lastActive(v), patch = patchOn(day);
+  const { cost } = v;
   // name: the currency, shown only by its icon (alt text) and its hover text
   const item = (icon, html, tip = "", name = "") => `<span class="bcost-item"${tip ? ` title="${esc(tip)}"` : ""}>${pic(icon, `alt="${esc(name)}"`)}${html}</span>`;
-  const when = patch && t(v.updated && day === v.updated ? "Updated in {patch}" : "Posted in {patch}", { patch: patch.patch });
   // A Leap frame is bought whole with vouchers (first copy too); the other Voucher Shop frames only their rank-ups (edFrameCost)
   const shards = cost.voucher.reduce((sum, f) => sum + f.voucher, 0), saved = cost.voucher.reduce((sum, f) => sum + (f.voucherBc ?? f.rankBc), 0);
   const names = list => list.map(f => f.name).join(", "), whole = cost.voucher.filter(f => f.whole), ranks = cost.voucher.filter(f => !f.whole);
@@ -1093,8 +1107,7 @@ function buildCost(v) {
   const promoTip = [t("{n} Inver-Shards × {price} Trade Vouchers, the monthly discount. Only {per} a month are discounted, so this takes {months} months.", {
     n: amount(shards), price: amount(ED_VOUCHER.promo), per: ED_VOUCHER.promoPerMonth, months }), ...shardLines].join("\n");
   const regularTip = [t("{n} Inver-Shards × {price} Trade Vouchers, the regular price, all at once.", { n: amount(shards), price: amount(ED_VOUCHER.regular) }), ...shardLines].join("\n");
-  return `<p class="bcost">${patch ? item("assets/icons/game/book.png",
-      `<a href="/update-notes#gl-${esc(patch.start)}"${when ? ` title="${esc(when)}"` : ""}>${esc(patchLabel(patch))}</a>`) : ""}`
+  return `<p class="bcost">`
     + item(`${CALC_ART}/black-card.png`, shards ? `${value(amount(cost.bc - saved), bcMinTip)}–${value(amount(cost.bc), bcMaxTip)}` : amount(cost.bc),
       shards ? "" : bcTip, t("Black Cards"))
     + (shards ? item(`${CALC_ART}/voucher.png`, `${value(amount(shards * ED_VOUCHER.promo), promoTip)}–${value(amount(shards * ED_VOUCHER.regular), regularTip)}`,
@@ -1181,11 +1194,13 @@ function pager(cards) {
   const member = (c, i) => `<button class="pg-${c.bar}" data-slide="${i}" aria-label="${esc(t("Show {name}", { name: c.name }))}">${c.portrait ? pic(c.portrait) : ""}<span>${esc(c.name.split(":")[0])}</span></button>`;
   return `<div class="pager" role="group" aria-label="${t("Team members")}"><button class="pg-step" data-slide-step="-1" aria-label="${t("Previous character")}">‹</button>${cards.map(member).join("")}<button class="pg-step" data-slide-step="1" aria-label="${t("Next character")}">›</button></div>`;
 }
+// The buttons of a build, at the top beside like and dislike
+const buildTools = v => `<div class="comp-tools">${copyButton(v)}<button class="tool" data-export>${t("Export")}</button>${teamActions(v)}</div>`;
 function compBody(sel) {
   const shownCards = pickedCards(sel);
   if (!shownCards) return "";
   shownTeam = { id: sel, title: [COMPS[sel].name, pickedVariant(sel)?.name].filter(Boolean).join(" · "), cards: shownCards };
-  return `<div class="comp-tools"><button class="tool" data-export>${t("Export image")}</button>${teamActions(pickedVariant(sel))}</div>` + pager(shownCards) + comp(sel, shownCards);
+  return pager(shownCards) + comp(sel, shownCards);
 }
 // A path of pages, like a breadcrumb: [label, href] pairs, the label alone where there is no page to open
 // A div, not a nav: the side menu's "nav a" style would apply to its links
@@ -1243,13 +1258,14 @@ function team(path, pick) {
   const trail = [[t("Teams"), "/teams"], [t(TEAM_LISTS[kind].label)], [t(list), `/${path}`]];
   if (pick) {
     if (!shown) return `${crumbs(trail)}<p class="empty">${t("Build not found.")}</p>`;
-    const v = pickedVariant(shown), name = v?.name || COMPS[shown].name, by = byLine(v?.author, v?.date, v?.user);
+    const v = pickedVariant(shown), name = v?.name || COMPS[shown].name, ago = timeAgo(v?.active);
+    const by = [byLine(v?.author, "", v?.user), ago && `${t("Last updated {date}", { date: ago })}${patchRef(lastActive(v))}`].filter(Boolean).join(" · ");
     const main = focusCard({ cards: pickedCards(shown) || [], focus: v?.focus });
     const tags = buildTags(shown, v?.group, "", v?.tags);
-    // The like and dislike buttons sit at the right of the title, as on build sites like overframe.gg
+    // The build's buttons, then like and dislike, sit at the right of the title, as on build sites like overframe.gg
     const like = likeButton(v) + dislikeButton(v);
-    return `${crumbs(main ? [...trail, [main.name, characterHref(main.name)]] : trail)}<div class="build-head"><div class="build-head-tx"><h1>${esc(name)}</h1>
-      ${by ? `<p class="brow-by">${by}</p>` : ""}${v?.updated && v.updated !== v.date ? `<p class="brow-by">${t("Last updated {date}", { date: `<time datetime="${esc(v.updated)}">${postedOn(v.updated)}</time>` })}${patchOn(v.updated) ? ` (${esc(PATCH_VERSIONS[patchOn(v.updated).patch] || patchOn(v.updated).patch)})` : ""}</p>` : ""}${buildCost(v)}${tags ? `<p class="brow-tags build-tags">${tags}</p>` : ""}</div>${like ? `<div class="build-head-acts">${like}</div>` : ""}</div>
+    return `${crumbs(main ? [...trail, [main.name, characterHref(main.name)]] : trail)}<div class="build-head"><div class="build-head-tx"><div class="build-title"><span class="build-icon" title="${esc(t(list))}">${pageIcon(path)}</span><div><h1>${esc(name)}</h1>
+      ${by ? `<p class="brow-by">${by}</p>` : ""}${buildCost(v)}</div></div>${tags ? `<p class="brow-tags build-tags">${tags}</p>` : ""}</div><div class="build-head-acts">${buildTools(v)}${like}</div></div>
       ${v?.team ? teamEffectsHtml(v.team) : ""}<div id="compBox">${compBody(shown)}</div>${teamGuide(v, name)}`;
   }
   const head = `${crumbs(trail, " one-row")}<h1>${t(list)}</h1>${typeInfo(kind, list)}`;
@@ -3897,32 +3913,78 @@ $("#main").addEventListener("toggle", e => {
 
 /* ---------- Art close up: memory art, and the pictures of a construct's art box ---------- */
 // arts: [{ src, alt }]; with more than one, arrows (and the arrow keys) go through them
+// A finger swipe sideways on "selector" inside "root": go(1) for the next picture, go(-1) for the one before. Two fingers
+// (pinch) and a zoomed-in page are left to the browser
+function onSwipe(root, selector, go) {
+  let from = null;
+  root.addEventListener("pointerdown", e => {
+    const area = e.pointerType === "touch" && e.isPrimary && !(window.visualViewport?.scale > 1.01) && e.target.closest(selector);
+    from = area ? { x: e.clientX, y: e.clientY, area } : null;
+  });
+  root.addEventListener("pointercancel", () => { from = null; });
+  root.addEventListener("pointerup", e => {
+    if (!from || !e.isPrimary) return;
+    const dx = e.clientX - from.x, dy = e.clientY - from.y, { area } = from;
+    from = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) go(dx < 0 ? 1 : -1, area);
+  });
+}
+// The close-up viewer: title and version on top, the picture in the middle and, with more than one, a strip of thumbnails
+// below. arts: [{ src, alt, title, name, group }]; title, name (of the version) and group (of the strip) are optional
 function zoomArt(arts, at, label) {
   const box = document.createElement("div");
   box.className = "art-zoom";
   box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
   box.setAttribute("aria-label", label);
   const nav = arts.length > 1;
-  box.innerHTML = `<img alt="">${nav ? `<button type="button" class="prev" aria-label="${t("Previous art")}">‹</button><button type="button" class="next" aria-label="${t("Next art")}">›</button>` : ""}<button type="button" class="close" aria-label="${t("Close")}">×</button>`;
-  const show = step => { at = (at + step + arts.length) % arts.length; const big = box.querySelector("img"); big.src = arts[at].src; big.alt = arts[at].alt; };
+  const groups = [...new Set(arts.map(a => a.group || ""))];
+  const strip = nav ? `<div class="az-strip">${groups.map(group => `<div class="az-group">${group ? `<small>${esc(group)}</small>` : ""}<div>${arts.map((a, i) => (a.group || "") === group
+    ? `<button type="button" class="slot az-thumb" data-az="${i}" aria-label="${esc([group, a.name || a.alt].filter(Boolean).join(" · "))}">${pic(a.src)}</button>` : "").join("")}</div></div>`).join("")}</div>` : "";
+  box.innerHTML = `<div class="az-panel">
+    <header class="az-head"><div><h2></h2><p></p></div><a class="az-full" target="_blank" rel="noopener">${t("Full size")}</a><button type="button" class="close" aria-label="${t("Close")}">×</button></header>
+    <div class="az-stage"><img alt="">${nav ? `<button type="button" class="prev" aria-label="${t("Previous art")}">‹</button><button type="button" class="next" aria-label="${t("Next art")}">›</button>` : ""}</div>
+    ${nav ? `<footer class="az-foot"><span class="az-count"></span>${strip}</footer>` : ""}
+  </div>`;
+  const $in = sel => box.querySelector(sel);
+  const show = to => {
+    at = Math.max(0, Math.min(to, arts.length - 1));
+    const art = arts[at], big = $in(".az-stage img");
+    big.src = art.src;
+    big.alt = art.alt;
+    $in("h2").textContent = art.title || art.alt;
+    $in(".az-head p").textContent = [art.group, art.name].filter(Boolean).join(" · ");
+    $in(".az-full").href = "/" + art.src.replace(/^\//, "");
+    if (!nav) return;
+    $in(".prev").hidden = at === 0;
+    $in(".next").hidden = at === arts.length - 1;
+    $in(".az-count").textContent = `${at + 1} / ${arts.length}`;
+    box.querySelectorAll(".az-thumb").forEach(b => b.setAttribute("aria-current", Number(b.dataset.az) === at));
+    // Keeps the current thumbnail in sight without moving anything but the strip
+    const thumb = $in(`.az-thumb[data-az="${at}"]`), bar = $in(".az-strip");
+    if (bar.clientWidth) bar.scrollLeft += thumb.getBoundingClientRect().left - bar.getBoundingClientRect().left - (bar.clientWidth - thumb.offsetWidth) / 2;
+  };
   // The box lives on <body>, outside the page that gets redrawn: leaving the page (Back, Forward) must close it too
   const close = () => { box.remove(); document.removeEventListener("keydown", onKey); removeEventListener("popstate", close); };
   const onKey = k => {
     if (k.key === "Escape") close();
-    else if (nav && k.key === "ArrowLeft") show(-1);
-    else if (nav && k.key === "ArrowRight") show(1);
+    else if (nav && k.key === "ArrowLeft") show(at - 1);
+    else if (nav && k.key === "ArrowRight") show(at + 1);
   };
   box.addEventListener("click", ev => {
     const btn = ev.target.closest("button");
-    if (btn?.classList.contains("prev")) show(-1);
-    else if (btn?.classList.contains("next")) show(1);
-    else close();
+    if (btn?.classList.contains("prev")) show(at - 1);
+    else if (btn?.classList.contains("next")) show(at + 1);
+    else if (btn?.dataset.az) show(Number(btn.dataset.az));
+    // The dark around the panel closes it, as does the button; clicks inside the panel don't
+    else if (btn?.classList.contains("close") || ev.target === box) close();
   });
+  if (nav) onSwipe(box, ".az-stage", step => show(at + step));
   document.addEventListener("keydown", onKey);
   addEventListener("popstate", close);
-  show(0);
   document.body.append(box);
-  box.querySelector(".close").focus();
+  show(at);
+  $in(".close").focus();
 }
 document.addEventListener("click", e => {
   const img = e.target.closest?.(".mem-art-col > img");
@@ -4045,7 +4107,8 @@ function addCommunity(list) {
       desc: team.desc.trim(), tags: team.tags,
       teamId: item.id, user: typeof item.user === "string" ? item.user : "", likes: Number(item.likes) || 0,
       // updated: the day of its last edit; cost: Black Cards and weapon resonances it takes (the first tags of its row and page)
-      updated, cost: edTeamCost(team) });
+      // active: the moment of its last edit, or else of its post (ms), for "Last updated" on its page
+      updated, active: Number.isFinite(item.updated) ? item.updated : item.created, cost: edTeamCost(team) });
     added++;
   }
   return added;
@@ -4274,7 +4337,9 @@ function dislikeButton(v) {
     ? `<button class="like-btn dislike-btn${on ? " on" : ""}" data-dislike="${v.teamId}" aria-pressed="${on}" aria-label="${t("Dislike")}" title="${t("Dislike")}">${inner}</button>`
     : `<a class="like-btn dislike-btn" href="${esc(signInHref())}" data-signin title="${t("Log in to dislike")}">${inner}</a>`;
 }
-// Report, edit and delete, beside Export image on a community build
+// Anyone, logged in or not, can start a new team from a published one (edLoadCopy in editor.js)
+const copyButton = v => v?.teamId ? `<button class="tool" data-team-copy="${v.teamId}" title="${t("Copy to Team Builder")}">${t("Copy")}</button>` : "";
+// Report, edit and delete, beside Export on a community build
 function teamActions(v) {
   if (!v?.teamId) return "";
   const user = account.user, mine = Boolean(user) && v.user === user.id;
@@ -4318,6 +4383,8 @@ async function deleteTeam(id) {
 $("#main").addEventListener("click", e => {
   const like = e.target.closest("[data-like]"), dislike = e.target.closest("[data-dislike]"), report = e.target.closest("[data-report]"), remove = e.target.closest("[data-team-delete]"), edit = e.target.closest("[data-team-edit]");
   if (edit && confirm(t("Open this team in the Team Builder? It replaces the team saved in your editor."))) location.href = `/editor?edit=${Number(edit.dataset.teamEdit)}`;
+  const copyTeam = e.target.closest("[data-team-copy]");
+  if (copyTeam && confirm(t("Copy this team's setup to the Team Builder? It replaces the team saved in your editor."))) location.href = `/editor?copy=${Number(copyTeam.dataset.teamCopy)}`;
   if (like) toggleLike(like);
   if (dislike) toggleLike(dislike, true);
   if (report) openReport(Number(report.dataset.report));
@@ -5706,43 +5773,76 @@ function frameMemory(frame) {
 // The art box of a construct page, like a wiki's: story sprites, renders, profile icons and coatings, in tabs. What each frame has
 // comes from data/art-data.js; with nothing but its portrait, the box is just the portrait
 const ART_TABS = [["sprite", "Sprite"], ["portrait", "Portrait"], ["coating", "Coatings"], ["render", "Render"]];
+// The art a frame has, by tab; the box and the close-up viewer read the same list
+function artTabs(ch) {
+  const art = typeof ART !== "undefined" && ART[ch.name] || {};
+  return ART_TABS.map(([kind, label]) => ({ kind, label, files: kind === "portrait" ? [ch.portrait, ...art.portrait || []] : Object.values(art[kind] || {}) }))
+    .filter(tab => tab.files.length);
+}
+// What each picture is called in the viewer: the version of a render, the name of a coating
+function artName(kind, file, i, count) {
+  const stem = file.split("/").pop().replace(/\.\w+$/, "");
+  if (kind === "render") {
+    const suffix = stem.replace(/^render-?/, "");
+    return suffix === "basic" ? "Basic" : suffix === "modified" ? "Modified" : suffix ? t("Other form") : "Final";
+  }
+  if (kind === "coating") return stem.replace(/^coating-/, "").split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  return count > 1 ? String(i + 1) : "";
+}
 // The tab and picture each frame shows, kept while browsing
 const artPick = new Map();
 function artBox(ch) {
   const art = typeof ART !== "undefined" && ART[ch.name] || {};
-  const tabs = ART_TABS.map(([kind, label]) => ({ kind, label, files: kind === "portrait" ? [ch.portrait, ...art.portrait || []] : Object.values(art[kind] || {}) }))
-    .filter(tab => tab.files.length);
+  const tabs = artTabs(ch);
   const alt = `alt="${esc(ch.name)}"`;
+  // Renders open on the Modified version, with the Basic to its left and the Final and other forms to its right;
+  // without a Modified one, on the Final ("render")
+  const first = x => x.kind === "render" ? Math.max(0, ...["render-modified", "render"].map(name => x.files.findIndex(f => f.includes(`/${name}.`))).filter(i => i >= 0).slice(0, 1)) : 0;
   const pick = artPick.get(ch.name), tab = tabs.find(x => x.kind === pick?.kind) || tabs[0];
-  const at = tab === tabs.find(x => x.kind === pick?.kind) ? Math.min(pick.i, tab.files.length - 1) : 0;
+  const at = pick && tab.kind === pick.kind ? Math.min(pick.i, tab.files.length - 1) : first(tab);
   const button = (kind, i, on, cls, inside, label = "") => `<button type="button" class="${cls}${on ? " on" : ""}" data-art="${kind}" data-art-i="${i}" aria-pressed="${on}"${label && ` aria-label="${esc(label)}"`}>${inside}</button>`;
   // Sprites and portraits fill a square, renders and coatings an upright frame. Sprites and renders are placed so that every
   // frame shows them with the same zoom and with the character in the middle (art.crop, from make-art)
-  const place = at === 0 && art.crop?.[tab.kind];
+  const place = art.crop?.[tab.kind]?.[at];
+  // Renders have no thumbnails, only arrows on the picture to slide through them (coatings have both)
+  const slides = ["render", "coating"].includes(tab.kind) && tab.files.length > 1;
   const focus = place ? ` style="width:${place[0]}%;left:${place[1]}%;top:${place[2]}%"` : "";
+  const view = `<button type="button" class="slot cx-art-view art-${tab.kind}${place ? " framed" : ""}" data-art-zoom data-kind="${tab.kind}" data-at="${at}" aria-label="${t("Enlarge image")}">${pic(tab.files[at], `${alt}${focus} loading="eager"`)}</button>`;
+  // No arrow past either end: the first picture only goes right, the last one only back
+  const arrow = (cls, i, sign, label) => i >= 0 && i < tab.files.length ? `<button type="button" class="cx-art-arrow ${cls}" data-art="${tab.kind}" data-art-i="${i}" aria-label="${label}">${sign}</button>` : "";
   return `<div class="cx-art" data-art-frame="${esc(ch.name)}">
-    ${tabs.length > 1 ? `<div class="cx-art-tabs">${tabs.map(x => button(x.kind, 0, x === tab, "", t(x.label))).join("")}</div>` : ""}
-    <button type="button" class="slot cx-art-view art-${tab.kind}${place ? " framed" : ""}" data-art-zoom aria-label="${t("Enlarge image")}">${pic(tab.files[at], `${alt}${focus} loading="eager"`)}</button>
-    ${tabs.some(x => x.files.length > 1) ? `<div class="cx-art-picks">${tabs.map(x => `<div class="cx-art-pick${x === tab && x.files.length > 1 ? "" : " off"}">${x.files.map((file, i) => button(x.kind, i, x === tab && i === at, "slot", pic(file), `${t(x.label)} ${i + 1}`)).join("")}</div>`).join("")}</div>` : ""}
+    ${tabs.length > 1 ? `<div class="cx-art-tabs">${tabs.map(x => button(x.kind, first(x), x === tab, "", t(x.label))).join("")}</div>` : ""}
+    ${slides ? `<div class="cx-art-slide">${view}${arrow("cx-art-prev", at - 1, "‹", t("Previous image"))}${arrow("cx-art-next", at + 1, "›", t("Next image"))}</div>` : view}
+    ${tabs.some(x => x.kind !== "render" && x.files.length > 1) ? `<div class="cx-art-picks">${tabs.map(x => `<div class="cx-art-pick${x === tab && x.files.length > 1 ? "" : " off"}">${x.kind === "render" ? "" : x.files.map((file, i) => button(x.kind, i, x === tab && i === at, "slot", pic(file), `${t(x.label)} ${i + 1}`)).join("")}</div>`).join("")}</div>` : ""}
   </div>`;
 }
 $("#main").addEventListener("click", e => {
   const view = e.target.closest("[data-art-zoom]");
   if (view) {
-    // The pictures of the tab on screen
-    const img = $("img", view), name = view.closest("[data-art-frame]").dataset.artFrame;
-    const thumbs = [...view.parentElement.querySelectorAll(".cx-art-pick:not(.off) img")];
-    const files = thumbs.length ? thumbs.map(x => x.dataset.full) : [img.dataset.full];
-    zoomArt(files.map(src => ({ src, alt: name })), files.indexOf(img.dataset.full), t("Art, close up"));
+    // All the art of the frame, opened on the picture on screen
+    const name = view.closest("[data-art-frame]").dataset.artFrame;
+    const tabs = artTabs(constructRoster().find(x => x.name === name));
+    const arts = tabs.flatMap(x => x.files.map((src, i) => ({ src, alt: name, title: name, group: t(x.label), name: artName(x.kind, src, i, x.files.length), kind: x.kind, i })));
+    zoomArt(arts, arts.findIndex(a => a.kind === view.dataset.kind && a.i === Number(view.dataset.at)), t("Art, close up"));
     return;
   }
   const button = e.target.closest("[data-art]"), box = button?.closest("[data-art-frame]");
   if (!box) return;
   const name = box.dataset.artFrame, { art, artI } = button.dataset;
+  // The arrows point somewhere else after each press, so focus goes back to them by class
+  const same = ["cx-art-prev", "cx-art-next"].find(cls => button.classList.contains(cls));
+  const slid = button.classList.contains("cx-art-next") ? "slid" : button.classList.contains("cx-art-prev") ? "slid-back" : "";
   artPick.set(name, { kind: art, i: Number(artI) });
   const ch = constructRoster().find(x => x.name === name);
   box.outerHTML = artBox(ch);
-  $(`.cx-art [data-art="${art}"][data-art-i="${artI}"].on`)?.focus({ preventScroll: true });
+  if (slid) $(".cx-art-view img")?.classList.add(slid);
+  // At either end the arrow just used is gone, and the other one takes the focus
+  $(same ? `.cx-art .${same}, .cx-art .cx-art-arrow` : `.cx-art [data-art="${art}"][data-art-i="${artI}"].on`)?.focus({ preventScroll: true });
+});
+// Swiping the picture of the art box does what its arrows do; tabs without arrows go through their thumbnails
+onSwipe($("#main"), ".cx-art-view", (step, view) => {
+  const box = view.closest("[data-art-frame]"), to = Number(view.dataset.at) + step;
+  (box.querySelector(step > 0 ? ".cx-art-next" : ".cx-art-prev") || box.querySelector(`.cx-art-pick:not(.off) [data-art-i="${to}"]`))?.click();
 });
 function characterPage(ch) {
   skillChar = ch;
@@ -5986,15 +6086,19 @@ function buildsPanel(name) {
   const setNames = i => builds[i].sets.map(([names, pieces]) => `${[].concat(names)[0]} ×${pieces}`).join(", ");
   const tabs = sc => sc.list.map(x => {
     const { goal, rankName, mark } = x;
+    // A build says its rank: the one in its name, or "All ranks" where a source says so (ranks: "all"). With neither, nothing shows
+    const any = !rankName && builds[x.i].ranks === "all" ? t("All ranks") : "";
     const text = goal ? esc(t(goal)) : "";
-    const full = [rankName && mark + rankName, goal && t(goal)].filter(Boolean).join(" · ");
-    const rank = rankName ? `<span class="bd-rank ${rankName.startsWith("SSS") ? "bd-gold" : "bd-red"}">${mark}${rankName.replace("+", "<i>+</i>")}</span>` : "";
+    const full = [rankName ? mark + rankName : any, goal && t(goal)].filter(Boolean).join(" · ");
+    const rank = rankName ? `<span class="bd-rank ${rankName.startsWith("SSS") ? "bd-gold" : "bd-red"}">${mark}${rankName.replace("+", "<i>+</i>")}</span>` : any && `<span class="bd-rank bd-any">${esc(any)}</span>`;
     // Two builds with the same rank, goal and sets (they differ in resonance): the later ones are numbered
-    const same = sc.list.filter(y => y.goal === goal && y.rankName === rankName && y.mark === mark && setNames(y.i) === setNames(x.i)), nth = same.indexOf(x) + 1;
+    const same = sc.list.filter(y => y.goal === goal && y.rankName === rankName && y.mark === mark && builds[y.i].ranks === builds[x.i].ranks && setNames(y.i) === setNames(x.i)), nth = same.indexOf(x) + 1;
     const arts = builds[x.i].sets.map(([names]) => { const memory = [].concat(names)[0]; return MEM_INDEX.get(memory)?.ext ? pic(memFile(memory, BUILD_ART[0]), 'alt=""') : ""; }).join("");
     return `<button class="bd-opt bd-tab${x.i === open ? " on" : ""}" type="button" data-bd-pick="${x.i}" aria-pressed="${x.i === open}"${tipAttr(full || setNames(x.i), setNames(x.i))}><span class="bd-name">${rank}${text}${nth > 1 ? " " + nth : ""}</span><span class="bd-arts">${arts}</span></button>`;
   }).join("");
-  const showScopes = scopes.length > 1, showTabs = scopes.some(sc => sc.list.length > 1);
+  const showScopes = scopes.length > 1;
+  // A frame with a single build keeps its button when there is a rank to show on it
+  const showTabs = scopes.some(sc => sc.list.length > 1 || sc.list.some(x => x.rankName || builds[x.i].ranks === "all"));
   return `<h2 class="grp">${t("Recommended Builds")}</h2>
     ${showScopes || showTabs ? `<div class="bd-bar">${showScopes ? `<div class="bd-scopes">${scopes.map(scopeButton).join("")}</div>` : ""}${showTabs ? `<div class="bd-tabsets">${scopes.map(sc => `<div class="bd-tabs${sc === scope ? "" : " bd-off"}">${tabs(sc)}</div>`).join("")}</div>` : ""}</div>` : ""}
     <div class="bd-stack">${builds.map((b, i) => buildCard(name, b, weapon, i === open, team, notes)).join("")}</div>

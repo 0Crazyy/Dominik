@@ -7,10 +7,13 @@ Object.assign(I18N_PT, {
 - The portrait became an **art box** with tabs: **Sprite** (story art), **Portrait** (profile icons) and **Render** (full body).
 - Every frame but Chaos has a sprite and a render, framed the same way. Click a picture to see it up close.
 - The renders are screenshots of the 3D viewer on [Huaxu](https://huaxu.app), so most of them show no weapon.
+- Frames with another form or transformation have it as a second render. Arrows on the picture slide between them.
+- The close-up view shows every art of the frame, with thumbnails by tab. On phones, swipe to change the picture.
 
 ## Construct pages: recommended builds
 - A new **Builds** tab beside the skills: memory sets, Weapon Harmony, memory resonances and the weapon resonances in order of priority, with their minimum amounts.
 - Each build is named by its goal, its rank or both, and the signature build opens first.
+- Each build button shows its rank, or **All ranks** when a source says it works at every rank.
 - **ATK priority** reorders the memories to show their ATK order.
 
 ## Profiles and notifications
@@ -32,6 +35,9 @@ Object.assign(I18N_PT, {
 - You can now **dislike** a team. The number of dislikes is not shown on the site.
 - **Disruption** moved to Special Effects. Old links still work.
 - On phones, the Team Builder shows each card's notes and rotation right below the cards.
+- **Copy** on a team page opens its setup in the Team Builder as a new team: characters and equipment, without the author's name, notes and rotations.
+- Team pages have a new header: the element icon, the author, the time since the last update with its patch, and the investment, with the buttons at the top.
+- The Team Builder buttons were tidied up: **Link**, **Export** and **Clear all**, next to the drafts and **Publish**.
 
 ## Planner and home
 - The home page has a **patch card**: the current and next patch, the resets, what they pay and the new frames.
@@ -50,14 +56,18 @@ Object.assign(I18N_PT, {
 ## Also
 - The site moved to **[dominiko.app](https://dominiko.app)**. The old address sends you there with the data saved in your browser.
 - Spelling fixes in several skill texts.
-- On touch screens, buttons act on the first tap.`]: `## Páginas dos constructs: artes
+- On touch screens, buttons act on the first tap.
+- Layout fixes on medium and small screens: Team Builder, Meta Timeline, game mode pages and Classes.`]: `## Páginas dos constructs: artes
 - O retrato virou uma **caixa de artes** com abas: **Sprite** (arte da história), **Portrait** (ícones de perfil) e **Render** (corpo inteiro).
 - Todos os frames, menos o Chaos, têm sprite e render, com o mesmo enquadramento. Clique em uma imagem para ver de perto.
 - Os renders são capturas do visualizador 3D do [Huaxu](https://huaxu.app), por isso a maioria aparece sem arma.
+- Frames com outra forma ou transformação têm um segundo render dela. Setas na imagem passam de um para o outro.
+- A visualização ampliada mostra todas as artes do frame, com miniaturas separadas por aba. No celular, deslize o dedo para trocar a imagem.
 
 ## Páginas dos constructs: builds recomendadas
 - Nova aba **Builds** ao lado das habilidades: conjuntos de memória, Weapon Harmony, ressonâncias de memória e as ressonâncias de arma por ordem de prioridade, com as quantidades mínimas.
 - Cada build leva o nome do objetivo, do rank ou dos dois, e a build de assinatura abre primeiro.
+- O botão de cada build mostra o rank, ou **Todos os ranks** quando uma fonte diz que ela serve em qualquer rank.
 - **ATK priority** reordena as memórias para mostrar a ordem de ATK.
 
 ## Perfis e notificações
@@ -79,6 +89,9 @@ Object.assign(I18N_PT, {
 - Agora dá para dar **dislike** em um time. A quantidade de dislikes não aparece no site.
 - **Disruption** passou para Special Effects. Links antigos continuam funcionando.
 - No celular, o Team Builder mostra as notas e a rotação de cada carta logo abaixo das cartas.
+- **Copiar**, na página de um time, abre a montagem dele no Team Builder como um time novo: personagens e equipamentos, sem o nome, as notas e as rotações do autor.
+- As páginas dos times têm um cabeçalho novo: o ícone do elemento, o autor, há quanto tempo foi a última atualização, com o patch, e o investimento, com os botões no topo.
+- Os botões do Team Builder foram organizados: **Link**, **Exportar** e **Limpar tudo**, ao lado dos rascunhos e de **Publicar**.
 
 ## Planner e página inicial
 - A página inicial tem um **card do patch**: o patch atual e o próximo, os resets, o que eles pagam e os frames novos.
@@ -97,7 +110,8 @@ Object.assign(I18N_PT, {
 ## E mais
 - O site mudou para **[dominiko.app](https://dominiko.app)**. O endereço antigo leva você para lá com os dados salvos no navegador.
 - Correções de grafia em vários textos de habilidades.
-- Em telas de toque, os botões agem no primeiro toque.`,
+- Em telas de toque, os botões agem no primeiro toque.
+- Correções de layout em telas médias e pequenas: Team Builder, Meta Timeline, páginas dos modos e Classes.`,
   "Welcome": "Boas-vindas",
   "Welcome to Dominik: what the site is and everything that is already here": "Boas-vindas ao Dominik: o que é o site e tudo o que já tem aqui",
   "The idea behind the site, who made it and how, how it started, and a look at everything added since.": "A ideia por trás do site, quem fez e como, como começou, e um panorama de tudo o que foi adicionado desde então.",

@@ -324,6 +324,23 @@ async function edLoadEdit(id) {
   edMessage = "Editing a team on the site. Save changes when you are done.";
   route();
 }
+// /editor?copy=<id>: a new team with the setup of one on the site. The author's own words (name, tags, guide, notes,
+// rotations) stay behind
+async function edLoadCopy(id) {
+  const list = await fetch("/api/teams").then(r => r.ok ? r.json() : null).catch(() => null);
+  const item = Array.isArray(list) ? list.find(x => x?.id === id) : null;
+  if (!item?.team) return edStatus("That team could not be opened. Your saved team is still here.");
+  const team = edClean(item.team);
+  Object.assign(team, { name: "", sub: "", order: "", tags: [], desc: "" });
+  for (const card of team.cards) Object.assign(card, { desc: "", rotation: "" });
+  edDraft = team;
+  edEditing = 0;
+  edSetDraftId(0);
+  edChoosing = !edDraft.page;
+  edSave();
+  edMessage = "Team setup copied. Name it and make it yours.";
+  route();
+}
 /* ---------- Drafts: teams kept in the account without publishing them (/api/drafts). Private, up to 20, on any device ---------- */
 const ED_DRAFT_KEY = "dominik-editor-draft";
 // The draft the open team came from, so "Save draft" updates it instead of making another
@@ -429,6 +446,14 @@ function edImport() {
     pageUrl = location.href;
     edMessage = "Loading the team...";
     edLoadEdit(editId);
+    return;
+  }
+  const copyId = Number(params.get("copy"));
+  if (/^\d{1,9}$/.test(params.get("copy") || "") && copyId > 0) {
+    history.replaceState(null, "", location.pathname);
+    pageUrl = location.href;
+    edMessage = "Loading the team...";
+    edLoadCopy(copyId);
     return;
   }
   const shared = params.get("s");
@@ -1092,9 +1117,9 @@ function edHead(team) {
         </div>
       </div>
       <div class="ed-head-actions" role="group" aria-label="${t("Share and send")}">
-        <button type="button" class="ed-pill" data-ed="link">${t("Copy link")}</button>
-        <button type="button" class="ed-pill ed-pill-icon" data-export>${pic("assets/icons/export.png")}${t("Export image")}</button>
-        <button type="button" class="ed-pill ed-pill-danger" data-ed="reset">${t("Start over")}</button>
+        <button type="button" class="ed-pill" data-ed="link" title="${t("Copy link")}">${t("Link")}</button>
+        <button type="button" class="ed-pill" data-export>${t("Export")}</button>
+        <button type="button" class="ed-pill ed-pill-danger" data-ed="reset">${t("Clear all")}</button>
         <span class="ed-head-sep" aria-hidden="true"></span>
         ${edEditing
           ? `<button type="button" class="ed-pill" data-ed="stop-edit">${t("Stop editing")}</button>
