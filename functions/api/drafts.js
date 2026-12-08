@@ -48,7 +48,9 @@ export async function onRequestPut({ request, env }) {
   if (!row) return json({ error: "gone" }, 404);
   const team = body.team === undefined ? null : teamOf(body);
   if (body.team !== undefined && !team) return json({ error: "bad" }, 400);
-  const name = body.name === undefined ? row.name : cleanName(body.name, row.name), now = Date.now();
+  // A draft still called after its team follows the team's new name; one renamed by hand keeps its own
+  const follows = team && row.name === cleanName(JSON.parse(row.team).name, "Untitled draft");
+  const name = body.name !== undefined ? cleanName(body.name, row.name) : follows ? cleanName(team.name, "Untitled draft") : row.name, now = Date.now();
   await env.DB.prepare("UPDATE drafts SET name = ?, team = ?, updated = ? WHERE id = ? AND user_id = ?")
     .bind(name, team ? JSON.stringify(team) : row.team, now, id, user.id).run();
   return json({ ok: true, id, name, updated: now });

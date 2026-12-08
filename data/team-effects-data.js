@@ -1191,7 +1191,7 @@ const TEAM_EFFECTS = {
     "Guiyun": [
       { kind: "active", to: "self", text: "After using a Blue Orb skill, gain 10% Physical DMG for 5s; further triggers refresh the duration.", buffs: [{ stat: "Physical DMG", value: 10 }] }
     ],
-    "Kara Type 1 Gunblade": [
+    "Kara Type I Gunblade": [
       { kind: "active", to: "self", text: "After a 3-Ping, gain 5% All DMG for 5s.", buffs: [{ stat: "DMG", value: 5 }] }
     ],
     "Kuji no Sada": [
@@ -1285,7 +1285,7 @@ const TEAM_EFFECTS = {
     "Spindrift Shimmer": [
       { kind: "passive", to: "self", text: "Grants +10% Physical DMG.", buffs: [{ stat: "Physical DMG", value: 10 }] }
     ],
-    "Star Of Bethlehem": [
+    "Star of Bethlehem": [
       { kind: "active", to: "self", text: "3-Pings create an aura that grants 8% ATK and Movement Speed for 15s (30s cooldown).", buffs: [{ stat: "ATK", value: 8 }] }
     ],
     "Stone Heart": [

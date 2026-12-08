@@ -41,15 +41,14 @@ const MATRIX_CLASS = {
 // Vanguard (the uniframes) has three of its own and only three of the common ones, as the game's menu shows for Camu: Crocotta
 // (the wiki lists the common ones as "for all Classes except Vanguard"). Every other class takes the common ones and its own
 const MATRIX_VANGUARD = ["Matrix Outburst", "Overload Signal", "Limit Break", "Shock Saturation", "Nsec Transmission", "Shock Echo"];
+// A 5-star weapon only takes its own resonance: FIVE_STAR_RESONANCE in app.js, same rule as edMatrixOptions in editor.js
+const FIVE_STAR_RESONANCE = "Precision Attack";
 const matrixFor = ch => CATALOG.matrix.filter(name => ch?.class === "Vanguard" ? MATRIX_VANGUARD.includes(name)
   : MATRIX_COMMON.includes(name) || (MATRIX_CLASS[ch?.class] || []).includes(name));
 const CUB_SKILL_ORDER = [0, 1, 2, 3, 4, 5];
 const LEGACY_RESONANCE = { "ALL ATK": "Any ATK", Signature: "Signature Move", Core: "Core Passive", Class: "Class Skill" };
-const weaponGroups = Object.values(CATALOG.sharedWeapons);
-const weaponsFor = name => {
-  const owners = weaponGroups.find(group => group.includes(name)) || [name];
-  return CATALOG.weapons.filter(w => owners.includes(w.owner) && CATALOG.characters.some(c => c.name === w.owner));
-};
+// Every weapon of the type the frame uses
+const weaponsFor = name => CATALOG.weapons.filter(w => w.type === CATALOG.weaponTypes[name]);
 
 // Pages that changed address: teams saved before keep theirs (ED_MOVED_PAGES in editor.js)
 export const MOVED_PAGES = { "effect/disruption": "special/disruption" };
@@ -73,9 +72,10 @@ export function cleanTeam(raw) {
     cards: [0, 1, 2].map(i => {
       const c = cards[i] && typeof cards[i] === "object" ? cards[i] : {};
       const ch = CATALOG.characters.find(x => x.name === c.char);
-      const weapon = ch && weaponsFor(ch.name).some(w => w.owner === c.weapon && w.ranks.some(r => r.rank === c.weaponRank))
-        ? CATALOG.weapons.find(w => w.owner === c.weapon) : null;
-      const weaponRank = weapon?.ranks.find(r => r.rank === c.weaponRank)?.rank || "";
+      // A team saved before named its weapon by a frame and the rank, as edWeaponName of editor.js reads it
+      const named = CATALOG.legacyWeapons[c.weapon]?.[c.weaponRank] || c.weapon;
+      const weapon = ch && weaponsFor(ch.name).find(w => w.name === named);
+      const weaponRank = weapon?.rank || "";
       const oldUpper = LEGACY_RESONANCE[c.res] || c.res;
       const oldBottom = LEGACY_RESONANCE[c.core] || c.core;
       const memRes = Array.from({ length: 6 }, (_, slot) => {
@@ -92,13 +92,15 @@ export function cleanTeam(raw) {
         char: ch ? ch.name : "",
         cub: c.cub === "" ? "" : cubs.has(c.cub) ? c.cub : ch?.construct || "",
         rank: pick(c.rank, CATALOG.ranks, BLANK.rank),
-        weapon: weaponRank ? weapon.owner : "",
+        weapon: weapon?.name || "",
         weaponRank,
         mem: list(c.mem, 6, CATALOG.memories),
         memRes,
         // Only a 6-star weapon takes a Weapon Harmony, as in the game (same rule as edClean in editor.js)
         wh: weaponRank && weaponRank !== "6" ? "" : pick(c.wh, CATALOG.harmony),
-        matrix: list(c.matrix, 3, matrixFor(ch)),
+        matrix: weaponRank === "5"
+          ? [0, 1, 2].map(k => [...CATALOG.matrix, FIVE_STAR_RESONANCE].includes(c.matrix?.[k]) ? FIVE_STAR_RESONANCE : "")
+          : list(c.matrix, 3, matrixFor(ch)),
         cubSkills,
         cubOff: CUB_SKILL_ORDER.map(k => Array.isArray(c.cubOff) && c.cubOff[k] === true),
         res: memRes[0][0],

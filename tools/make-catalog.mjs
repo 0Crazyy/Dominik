@@ -17,7 +17,7 @@ const DATA_END = "const $ = (s, r = document)";
 
 const app = read("app.js"), end = app.indexOf(DATA_END);
 if (end < 0) throw new Error(`não achei a linha "${DATA_END}" no app.js; atualize DATA_END em tools/make-catalog.mjs`);
-const names = "COMPS, PAGES, TEAM_LISTS, MEMORY_TABS, MEM_INDEX, memFile, CONSTRUCTS, RESONANCE_EFFECTS, WEAPON_RES, ALL_ATK, MEMORY_RES, MEMORY_RES_NAMES, WEAPONS, CHARS, classIcon, SIGNATURE_MEMORY, OTHER_WEAPONS, FIVE_STAR_WEAPONS, FIVE_STAR_WEAPON_OWNERS, WEAPON_USERS, EXTRA_CUBS";
+const names = "COMPS, PAGES, TEAM_LISTS, MEMORY_TABS, MEM_INDEX, memFile, CONSTRUCTS, RESONANCE_EFFECTS, WEAPON_RES, ALL_ATK, MEMORY_RES, MEMORY_RES_NAMES, WEAPONS, CHARS, classIcon, SIGNATURE_MEMORY, OTHER_WEAPONS, FIVE_STAR_WEAPONS, FIVE_STAR_WEAPON_OWNERS, EXTRA_CUBS, BETA_PREVIEW, WEAPON_TYPE_EXTRA";
 const d = vm.runInNewContext(`${read("data/assets-data.js")}\n${app.slice(0, end)}\n;({ ${names} })`);
 
 // Frames with a Leap: a Leap date on the Meta Timeline (tools/update-timeline.mjs, LEAPS) or Leap Skills in data/skills-data.js.
@@ -48,28 +48,18 @@ const symbolOf = name => {
   return cls ? d.classIcon(CLASS_FILE[cls] || cls) : "";
 };
 
-const sharedWeapons = {
-  Katana: ["Lucia: Lotus", "Lucia: Dawn", "Lucia: Crimson Abyss", "Lucia: Plume", "Vera: Rozen"],
-  "Levi-Gun": ["Liv: Eclipse", "Liv: Lux", "Liv: Luminance"],
-  "Dual Guns": ["Lee: Palefire", "Lee: Entropy", "Sophia: Silverfang"],
-  Bow: ["Bianca: Veritas", "Alisa: Echo", "Bianca: Zero"],
-  Cannon: ["Karenina: Blast", "Karenina: Ember"],
-  Dagger: ["Watanabe: Astral", "Watanabe: Nightblade"],
-  Greatsword: ["Kamui: Tenebrion", "Kamui: Bastion"],
-  Scythe: ["Chrome: Arclight", "Ayla: Brilliance", "Haicma: Starveil"],
-  Saw: ["Nanami: Storm", "Nanami: Pulse"]
+// Weapons go by type, as in the game: a frame takes every 5-star and 6-star weapon of the type it uses, which is the type its
+// construct page shows (weaponTypeOf in app.js: the type of its own weapon, the 6-star first, else WEAPON_TYPE_EXTRA)
+const rankOf = ([, , , file, , rank]) => Number(rank || String(file).match(/\s\(([456])\)(?=\.[^.]+$)/)?.[1] || 6);
+const ownerOf = ([owner, name]) => owner || d.FIVE_STAR_WEAPON_OWNERS[name] || "";
+const typeOf = frame => {
+  const own = d.WEAPONS.filter(w => ownerOf(w) === frame);
+  return (own.find(w => rankOf(w) === 6) || own[0])?.[2] || d.WEAPON_TYPE_EXTRA[frame] || "";
 };
-const normalizeWeaponFile = file => file.replace(/\s+\([456]\)(?=\.[^.]+$)/, "");
-const weapons = d.WEAPONS.filter(([owner]) => owner).map(([owner, name, type, path]) => {
-  const [dir, file] = path.split("/");
-  const stem = normalizeWeaponFile(file);
-  const ranks = files(`${d.CHARS}/${dir}`).filter(f => /^Arma - /.test(f) && normalizeWeaponFile(f) === stem)
-    .map(art => ({ rank: art.match(/\s\(([456])\)(?=\.[^.]+$)/)?.[1] || "6", art: `${d.CHARS}/${dir}/${art}` }));
-  const found = ranks.length ? ranks : [{ rank: file.match(/\s\(([456])\)(?=\.[^.]+$)/)?.[1] || "6", art: `${d.CHARS}/${path}` }];
-  // Every construct weapon can be 5★ or 6★. Where the game has one icon for both, a rank without its own file reuses the other's
-  const withBoth = ["6", "5"].map(rank => found.find(r => r.rank === rank) || { rank, art: found.find(r => r.rank === "6")?.art || found[0].art });
-  return { owner, name, type, ranks: [...withBoth, ...found.filter(r => !["5", "6"].includes(r.rank))] };
-});
+// owner: the frame the weapon is the signature (6-star) or own (5-star) weapon of, "" when it is nobody's
+const weapons = d.WEAPONS.filter(w => w[3] && [5, 6].includes(rankOf(w))).map(w => ({
+  name: w[1], type: w[2], owner: ownerOf(w), rank: String(rankOf(w)), art: w[0] ? `${d.CHARS}/${w[3]}` : w[3]
+}));
 
 // Characters with a build: their kit as the site already shows it. A card can borrow another character's C.U.B.
 // as a placeholder, so a card whose C.U.B. sits in the character's own folder wins
@@ -97,37 +87,6 @@ for (const name of Object.keys(d.CONSTRUCTS)) {
     construct: whole ? `${dir}/${cub}` : "", skills: whole ? skills.map(s => `${dir}/${s}`) : [] } });
 }
 
-// A frame whose weapon has no art in its own folder still has one in the weapons pages. First by the owner the site lists for each
-// weapon (FIVE_STAR_WEAPON_OWNERS: a weapon keeps its own rank, and a 6-star with no 5-star of the owner's also counts as 5),
-// then by type: the only 6-star of the type it uses
-const LISTED = [...d.FIVE_STAR_WEAPONS, ...d.OTHER_WEAPONS].filter(w => [5, 6].includes(w[5]));
-const hasWeapon = name => weapons.some(w => w.owner === name) || Object.values(sharedWeapons).some(group => group.includes(name));
-for (const name of characters.keys()) {
-  const owned = LISTED.filter(w => d.FIVE_STAR_WEAPON_OWNERS[w[1]] === name);
-  if (!owned.length) continue;
-  // A weapon the site lists for this frame takes its rank over from one that only reused another weapon's icon
-  const taken = new Set(owned.map(w => String(w[5])));
-  for (const w of weapons.filter(w => w.owner === name && !owned.some(o => o[1] === w.name))) w.ranks = w.ranks.filter(r => !taken.has(r.rank));
-  for (let i = weapons.length - 1; i >= 0; i--) if (!weapons[i].ranks.length) weapons.splice(i, 1);
-  for (const [, weapon, type, art, , rank] of owned) {
-    if (!weapons.some(w => w.owner === name && w.name === weapon)) weapons.push({ owner: name, name: weapon, type, ranks: [{ rank: String(rank), art }] });
-  }
-  const mine = weapons.filter(w => w.owner === name);
-  if (!mine.some(w => w.ranks.some(r => r.rank === "5"))) {
-    const six = mine.find(w => w.ranks.some(r => r.rank === "6"));
-    if (six) six.ranks.push({ rank: "5", art: six.ranks.find(r => r.rank === "6").art });
-  }
-}
-const SIX = d.OTHER_WEAPONS.filter(w => w[5] === 6);
-for (const name of characters.keys()) {
-  if (hasWeapon(name)) continue;
-  const types = Object.entries(d.WEAPON_USERS).filter(([, users]) => users.includes(name)).map(([type]) => type);
-  const found = SIX.filter(w => types.includes(w[2]));
-  if (found.length !== 1) continue;
-  const [, weapon, type, art] = found[0];
-  weapons.push({ owner: name, name: weapon, type, ranks: ["6", "5"].map(rank => ({ rank, art })) });
-}
-
 // C.U.B.s: a frame without one in its own folder gets the one the site lists for it (EXTRA_CUBS, by owner). A rank A or S frame the site
 // has none for uses the rank A C.U.B. of its element (shared by every such frame), and skill icons come only when the folder has them
 for (const [name, entry] of characters) {
@@ -147,8 +106,14 @@ const catalog = {
   characters: [...characters.values()].map(({ kit }) => ({ ...kit, signature: d.MEM_INDEX.has(d.SIGNATURE_MEMORY[kit.name]) ? d.SIGNATURE_MEMORY[kit.name] : "", element: d.CONSTRUCTS[kit.name]?.[1] || "", class: d.CONSTRUCTS[kit.name]?.[2] || "", ...LEAP.has(kit.name) ? { leap: true } : {}, skillArt: skillArt(kit.name) }))
     // In order of launch (the wiki's "release" number), so the pickers list the oldest frames first
     .filter(c => Object.keys(c.skillArt).length).sort((a, b) => (d.CONSTRUCTS[a.name]?.[0] ?? 1e9) - (d.CONSTRUCTS[b.name]?.[0] ?? 1e9) || a.name.localeCompare(b.name)),
-  sharedWeapons,
   weapons,
+  weaponTypes: Object.fromEntries([...characters.keys()].map(name => [name, typeOf(name)])),
+  // Teams saved before named a weapon by a frame and a rank: the weapon that pair stands for now. A frame with no weapon of its
+  // own at that rank gets the first of its type (what the old menu showed there was a copy of another weapon, not in the game)
+  legacyWeapons: Object.fromEntries([...characters.keys()].map(name => [name, Object.fromEntries(["6", "5"].map(rank => {
+    const mine = weapons.filter(w => w.type === typeOf(name) && w.rank === rank);
+    return [rank, (mine.find(w => w.owner === name) || mine[0])?.name];
+  }).filter(([, weapon]) => weapon))])),
   // In the game's order: S, S5, SS, SS3, SS6, SSS, SSS3, SSS6, SSS+
   ranks: files("assets/rank").filter(f => /^S+\d?\+?\.png$/.test(f)).map(f => f.slice(0, -4))
     .sort((a, b) => rankStep(a) - rankStep(b)),
@@ -175,11 +140,13 @@ function profileIcons(frames) {
   ];
 }
 const BASE_RANKS = { B: ["B", "A"], A: ["A"], S: [] };
-for (const [name, [, , , base]] of Object.entries(d.CONSTRUCTS)) catalog.frameRanks[name] = [...BASE_RANKS[base], ...catalog.ranks];
+// A frame still in beta can't be owned yet, so it has no ranks and stays out of "Your constructs"
+for (const [name, [, , , base]] of Object.entries(d.CONSTRUCTS)) if (d.BETA_PREVIEW[name]?.groups !== "all") catalog.frameRanks[name] = [...BASE_RANKS[base], ...catalog.ranks];
 
 const missing = [
   ...catalog.characters.flatMap(c => [c.symbol, c.portrait, c.weapon, c.construct, ...c.skills].filter(p => p && !exists(p)).map(p => `${c.name}: ${p}`)),
-  ...catalog.weapons.flatMap(w => w.ranks.filter(r => !exists(r.art)).map(r => `${w.owner}: ${r.art}`))
+  ...catalog.weapons.filter(w => !exists(w.art)).map(w => `${w.name}: ${w.art}`),
+  ...catalog.characters.filter(c => !catalog.weapons.some(w => w.type === catalog.weaponTypes[c.name])).map(c => `${c.name}: sem arma do tipo`)
 ];
 if (missing.length) {
   console.error(`ERRO  ${missing.length} imagem(ns) do catálogo não existem:\n  ${missing.join("\n  ")}`);

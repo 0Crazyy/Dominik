@@ -7,6 +7,10 @@
    ===================================================== */
 const CHARS = "assets/characters", MEM = "assets/memories", RES = "assets/resonances";
 const WEAPON_RES = n => `${RES}/Ressonancia de Arma - ${n} HD.png`;
+// A 5-star weapon has no choice of resonance: its three slots give the same bonus (grayravens.com/wiki/Weapons/Weapon_Resonance,
+// "Precision Attack I" to "III"). Kept out of RESONANCE_EFFECTS, so it never shows among the 6-star ones
+const FIVE_STAR_RESONANCE = "Precision Attack";
+const FIVE_STAR_RESONANCE_EFFECT = "ATK +30, CRIT +30";
 // Read by tools/make-catalog.mjs for the Team Builder
 /* exported ALL_ATK */
 const ALL_ATK = `${RES}/Ressonancia - ALL ATK.png`;
@@ -222,6 +226,7 @@ function iconInfo(src = "") {
   if (memory) return memoryInfo(memory);
   if (active) return swapElement(t(cubSkill(src, 1)?.[1] || ""), active);
   if (skill) return t(cubSkill(src, skill)?.[1] || "");
+  if (iconName(src) === FIVE_STAR_RESONANCE) return t(FIVE_STAR_RESONANCE_EFFECT);
   return t(RESONANCE_EFFECTS[iconName(src)] || MEMORY_RESONANCE_EFFECTS[iconName(src)] || "");
 }
 // Tooltips are plain text: the color marks of the skill and C.U.B. texts come off
@@ -452,7 +457,8 @@ function showNote(tab) {
   box.querySelectorAll("[data-pane]").forEach(pane => { pane.hidden = pane.dataset.pane !== tab.dataset.note; });
 }
 function card(c) {
-  const [, weapon = "", weaponType = "weapon", , weaponEffect = ""] = WEAPONS.find(w => w[0] === c.name) || [];
+  // The weapon on the card (weaponName, from the Team Builder), which can be another frame's; without it, the character's own
+  const [, weapon = "", weaponType = "weapon", , weaponEffect = ""] = WEAPONS.find(w => c.weaponName ? w[1] === c.weaponName : w[0] === c.name) || [];
   const memoryName = piece => piece.startsWith("assets/") ? iconName(piece) : piece;
   const worn = (c.memories || []).filter(Boolean).map(memoryName);
   const memory = (piece, i) => {
@@ -464,7 +470,7 @@ function card(c) {
   const cub = c.construct ? cubHref(iconName(c.construct)) : "";
   // A skill icon leads to the character's skills; "Any ATK" is not a skill of theirs
   const skillSlot = src => slot(src, "", "", undefined, src?.includes("/Skill - ") ? skillHref(c.name) : "");
-  const resonance = src => src ? resonanceHref(iconName(src)) : "";
+  const resonance = src => src && RESONANCE_EFFECTS[iconName(src)] ? resonanceHref(iconName(src)) : "";
   // The memory resonances also say which one they are under the icon, as several skills look alike from a distance
   const resName = src => `<small class="res-name">${src ? esc(t(iconName(src))) : ""}</small>`;
   return `<article class="card c-${c.bar}" tabindex="0" role="button" aria-label="${esc(t("Expand {name}", { name: c.name }))}"><div class="cin">
@@ -1662,9 +1668,17 @@ function constructCards() {
   const tile = c => {
     const [, element, type, rank, effect] = CONSTRUCTS[c.name];
     const [who, ...frame] = c.name.split(": ");
-    const info = [c.name, [type, element, effect].filter(Boolean).map(v => t(v)).join(" · "), c.builds.length ? tn(c.builds.length, "{n} build") : t("No builds yet")].join("\n");
-    return `<a class="ctile" href="${characterHref(c.name)}" style="--c:${TILE_COLOR[element] || "#5a5a62"}" title="${esc(info)}" aria-label="${esc(`${c.name.replace(": ", " ")}, ${t(type)}, ${t(element)}${effect ? `, ${t(effect)}` : ""}, ${t("Rank {n}", { n: rank })}`)}">
-      <div class="slot">${c.portrait ? pic(c.portrait, 'alt=""') : ""}</div>
+    // A frame that deals two kinds of damage gets its bar split in those proportions, its own element first
+    const split = [...(ELEMENT_SPLIT[c.name] || [])].sort((a, b) => (b[0] === element) - (a[0] === element));
+    const shares = split.map(([kind, share]) => `${share}% ${t(kind)}`).join(" · ");
+    const bar = split.length ? `;--bar:linear-gradient(45deg,${TILE_COLOR[split[0][0]]} ${split[0][1]}%,${TILE_COLOR[split[1][0]]} ${split[0][1]}%)` : "";
+    const info = [c.name, [type, element, effect].filter(Boolean).map(v => t(v)).join(" · "), shares, c.builds.length ? tn(c.builds.length, "{n} build") : t("No builds yet")].filter(Boolean).join("\n");
+    // The default portrait, which turns into the awakened one under the pointer. A beta frame has only the awakened art
+    const awakened = BETA_PREVIEW[c.name]?.groups === "all";
+    const art = awakened ? "" : pic(`assets/profile/${charId(c.name)}-default.webp`, 'alt=""');
+    const over = c.portrait ? pic(c.portrait, awakened ? 'alt=""' : 'alt="" class="ct-ult"') : "";
+    return `<a class="ctile" href="${characterHref(c.name)}" style="--c:${TILE_COLOR[element] || "#5a5a62"}${bar}" title="${esc(info)}" aria-label="${esc(`${c.name.replace(": ", " ")}, ${t(type)}, ${t(element)}${effect ? `, ${t(effect)}` : ""}, ${t("Rank {n}", { n: rank })}`)}">
+      <div class="slot">${art}${over}</div>
       <span class="ct-top">${badge("Class", type)}${badge("Element", element)}</span><span class="ct-fx">${badge("Effect", effect)}</span>
       <span class="ct-name"><b>${esc(who)}</b>${frame.length ? ` <small>${esc(frame.join(": "))}</small>` : ""}</span></a>`;
   };
@@ -2002,30 +2016,39 @@ function mdBlocks(src) {
   closeList();
   return html;
 }
-// Each "## Title" becomes a section the reader can collapse. They all start closed
+// Each "## Title" starts a topic, set apart from the one before by a line (.upd-sec in style.css)
 function mdPost(body) {
   const [intro, ...sections] = body.split(/^## /m);
   return mdBlocks(intro) + sections.map(section => {
     const [title, ...rest] = section.split("\n");
-    return `<details class="upd-sec"><summary>${mdInline(title)}</summary><div class="upd-sec-body">${mdBlocks(rest.join("\n"))}</div></details>`;
+    return `<section class="upd-sec"><h2>${mdInline(title)}</h2>${mdBlocks(rest.join("\n"))}</section>`;
   }).join("");
 }
 const updateDate = date => new Date(`${date}T00:00:00Z`).toLocaleDateString(loc("en-US"), { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
-function updatesPage() {
+const updateMeta = post => `<div class="upd-meta"><span class="upd-type" data-type="${esc(post.type)}">${esc(t(post.type))}</span><time datetime="${esc(post.date)}">${updateDate(post.date)}</time></div>`;
+// /news lists the posts; /news/<id> shows one of them
+function updatesPage(id) {
   const head = `<h1>${t("News")}</h1><p class="sub">${t("Changes made to the site.")}</p>`;
   loadUpdates();
   if (updatesState !== "ready") return `${head}<p class="empty">${t(updatesState === "failed" ? "Could not load the news. Reload the page to try again." : "Loading...")}</p>`;
-  const target = decodeURIComponent(location.hash.slice(1));
-  return `${head}<div class="upd-list">${UPDATES.map((post, i) => `<article class="upd" id="${esc(post.id)}">
-    <details class="upd-post"${i === 0 || post.id === target ? " open" : ""}>
-      <summary>
-        <div class="upd-meta"><span class="upd-type">${esc(t(post.type))}</span><time datetime="${esc(post.date)}">${updateDate(post.date)}</time><span class="upd-toggle"><span class="upd-more">${t("Expand")}</span><span class="upd-less">${t("Collapse")}</span></span></div>
-        <h2>${esc(t(post.title))}</h2>
-        <p class="upd-sum">${esc(t(post.summary))}</p>
-      </summary>
-      <div class="upd-body">${mdPost(t(post.body))}</div>
-    </details>
-  </article>`).join("")}</div>`;
+  // Links made when every post was on this one page (/news#the-post) open the post's own page
+  const old = !id && UPDATES.find(post => post.id === location.hash.slice(1));
+  if (old) {
+    history.replaceState(history.state, "", `/news/${old.id}`);
+    pageUrl = location.href;
+    id = old.id;
+  }
+  if (id) {
+    const post = UPDATES.find(p => p.id === id);
+    if (!post) return lostPage();
+    return `${pageTrail([[t("News"), "/news"], [t(post.title)]])}<h1>${esc(t(post.title))}</h1><p class="sub">${esc(t(post.summary))}</p>
+  <article class="upd-page">${updateMeta(post)}<div class="upd-body">${mdPost(t(post.body))}</div></article>`;
+  }
+  return `${head}<div class="upd-list">${UPDATES.map(post => `<a class="upd upd-card" href="/news/${esc(post.id)}">
+    ${updateMeta(post)}
+    <h2>${esc(t(post.title))}</h2>
+    <p class="upd-sum">${esc(t(post.summary))}</p>
+  </a>`).join("")}</div>`;
 }
 
 /* ---------- Update Notes: two tabs, the full update notes of each patch (/update-notes: data/patch-history.js draws it, the notes
@@ -5870,13 +5893,10 @@ function characterPage(ch) {
     // The memory goes last: below the CUB, or below the weapon when the frame has no CUB
     memorySet && `<a class="acard wpn cx-mem" href="${memoryHref(memory.name)}">${thumb(memorySet[2] && memFile(memory.name, "1-4"))}<div><h3>${esc(memory.name)}</h3><p>${t(memory.signature ? "Signature Memory" : "Recommended Memory")}</p></div></a>`
   ].filter(Boolean).join("");
-  // The builds sit above the skills and each comes in its own script: drawn as they arrive, one would push the other down
-  // (layout shift), so the column waits for both
-  const builds = buildsSection(ch);
   loadSkills();
   const beta = BETA_PREVIEW[ch.name]?.groups === "all" ? betaNote(ch) : "";
-  const main = buildsState === "loading" || skillsState === "loading" ? `<p class="empty cx-wait">${t("Loading skills...")}</p>`
-    : `${builds}<h2 class="grp">${t("Skills")}</h2>${comboSection(ch)}${skillsPanel(ch)}${damageSection(ch)}`;
+  const main = skillsState === "loading" ? `<p class="empty cx-wait">${t("Loading skills...")}</p>`
+    : `<h2 class="grp">${t("Skills")}</h2>${comboSection(ch)}${skillsPanel(ch)}${damageSection(ch)}`;
   // Like a wiki's infobox: wide screens keep the name, the portrait and the details on the right while the skills use the rest
   // of the width. The box comes first in the page, so on narrow screens it opens it
   return`${pageTrail([[t("Constructs"), "/constructs"], [ch.name]])}
@@ -5887,246 +5907,6 @@ function characterPage(ch) {
       <div class="cx-main">${beta}${main}</div>
     </div></div>${charPicker(ch)}`;
 }
-
-/* ---------- builds: the recommended builds of a construct ---------- */
-// data/builds-data.js loads on the first construct page, like the damage calculator. The "Recommended Builds" section above the skills
-// only shows for frames with an entry in BUILDS. A failed load just leaves it out, and the next page change tries again
-let buildsState = "";
-addEventListener("pagechange", () => { if (buildsState === "failed") buildsState = ""; });
-function loadBuilds() {
-  if (buildsState) return;
-  buildsState = "loading";
-  const script = document.createElement("script");
-  script.src = "data/builds-data.js";
-  script.onload = () => { buildsState = "ready"; route(); toClass(); };
-  script.onerror = () => { script.remove(); buildsState = "failed"; route(); };
-  document.head.append(script);
-}
-const buildsHas = name => buildsState === "ready" && Boolean(BUILDS[name]);
-// The build each frame shows, kept while browsing
-const buildsPick = new Map();
-// "ATK priority": memories placed by the ATK rule alone, not kept in the slots of the frame's main build. Saved in the browser
-let buildsAtk = localStorage.getItem("dominik-build-atk") === "1";
-// Resonance of the top slot of a memory, with the icon the game gives it; the bottom slot raises the level of a skill
-const BUILD_TOP = { ATK: ["ATK +15", "Ressonancia - ALL ATK.png"], "Yellow Orb": ["Yellow Orb Level +1", "Ressonancia - Yellow Orb.png"],
-  "Red Orb": ["Red Orb Level +1", "Ressonancia - Red Orb.png"], "Blue Orb": ["Blue Orb Level +1", "Ressonancia - Blue Orb.png"] };
-// A skill level shows the icon of the frame's own skill. Either slot takes either kind: the top slot may raise Basic Attack, the bottom
-// slot may be a plain ATK +15
-const BUILD_BOTTOM = { "Class Skill": "Class", "Signature Move": "Signature", "Core Passive": "Core", "QTE Skill": "QTE", "Basic Attack": "Basic Attack" };
-const buildChip = (frame, key) => BUILD_TOP[key]
-  ? `<span class="bd-chip"><span class="bd-ico">${pic(`${RES}/${BUILD_TOP[key][1]}`)}</span>${esc(t(BUILD_TOP[key][0]))}</span>`
-  : `<span class="bd-chip"><span class="bd-ico">${pic(skillIcon(frame, BUILD_BOTTOM[key]))}</span>${esc(t(key))} ${t("Level +1")}</span>`;
-// The six memory slots of a build, as in the game (01-03 above 04-06). What does not fit in six slots comes from Weapon Harmony. Slots 1 and 4
-// share an art, as 2 and 5, 3 and 6. BUILD_SLOT_ORDER is the order for any other mix of sets:
-// the biggest set in slots 01, 02, 03 and 05, the next in 04 and 06
-const BUILD_SLOT_ORDER = [1, 2, 3, 5, 4, 6], BUILD_ART = ["1-4", "2-5", "3-6"];
-// A set with a 6-piece effect (Da Vinci) never takes the six slots of an Omniframe: Weapon Harmony gives its last two pieces.
-// The set that completes the 4-piece one (2 pieces) always goes in slots 2 and 5, the middle column; the 4 pieces in 1, 3, 4 and 6.
-// Three sets of 2 take one column each (1 and 4, 2 and 5, 3 and 6)
-function buildPlacement(sets, ref = null) {
-  const slots = Array(7).fill(null), legend = [];
-  const ordered = [...sets].sort((a, b) => b[1] - a[1]);
-  // Three sets of 2: the column of slots 1 and 4 goes to the memory with the most ATK, the one that counts on the lower row. Where a build lists a
-  // set for Weapon Harmony (4 + 2 + 2), the order of the build stays
-  const atkOf = ([names]) => MEMORY_STATS[[].concat(names)[0]]?.[0] || 0;
-  if (ordered.every(set => set[1] === 2)) ordered.sort((a, b) => atkOf(b) - atkOf(a));
-  const extra = Math.max(0, ordered.reduce((n, [, pieces]) => n + pieces, 0) - 6);
-  const sixSet = extra && ordered[0][1] > 4 && MEMORY_EFFECTS[[].concat(ordered[0][0])[0]]?.length > 2 ? ordered[0] : null;
-  let free = 0;
-  const placed = ordered.map(set => {
-    const [names, pieces] = set, here = Math.min(set === sixSet ? pieces - extra : pieces, 6 - free);
-    free += here;
-    legend.push({ names: [].concat(names), pieces, harmony: pieces - here });
-    return { names: [].concat(names), here };
-  });
-  const sizes = placed.map(p => p.here).filter(Boolean).join();
-  let spots = sizes === "2,2,2" ? [[1, 4], [2, 5], [3, 6]] : null, shared = false;
-  // Slots kept from the reference build: a memory that stays in the same slot in every build is not upgraded again. A layout that keeps
-  // more of them wins; on a tie the ATK rule decides. With no reference (or "ATK order only" on) the ATK rule decides alone
-  const kept = layout => ref ? placed.reduce((n, p, k) => n + (layout[k] || []).filter(slot => (ref.get(p.names[0]) || []).includes(slot)).length, 0) : 0;
-
-  if (sizes === "4,2") {
-    // The 4-piece set puts three memories in one row and the fourth in the middle of the other (slot 2 or 5); the set of 2 takes the two slots
-    // left in that other row. The memory with the most ATK goes to the lower row, where ATK counts: its set is the one with three
-    // there (slots 4, 5, 6 and 2) or, if the set of 2 has more ATK, the set of 2 takes the lower row (4 and 6) and the 4-piece set has 1, 2, 3 and 5.
-    // Equal ATK: the build that is not the main one follows the main build where it can, else the 4-piece set goes below
-    const [a, b] = placed, atkA = atkOf([a.names]), atkB = atkOf([b.names]), below = [[4, 5, 6, 2], [1, 3]], above = [[1, 2, 3, 5], [4, 6]];
-    const byAtk = atkA > atkB ? below : atkA < atkB ? above : kept(above) > kept(below) ? above : below;
-    spots = kept(above) > kept(below) ? above : kept(below) > kept(above) ? below : byAtk;
-  }
-  let fill = 0;
-  if (!spots) { spots = placed.map(p => Array.from({ length: p.here }, () => BUILD_SLOT_ORDER[fill++])); }
-  // Any slots at all may be chosen if that keeps more memories where the reference has them; the layouts above only break ties
-  if (ref && placed.some(p => ref.has(p.names[0]))) {
-    const base = spots, score = layout => 100 * kept(layout) + layout.reduce((n, l, k) => n + l.filter(slot => (base[k] || []).includes(slot)).length, 0);
-    let best = base, top = score(base);
-    const walk = (k, free, layout) => {
-      if (k === placed.length) { const v = score(layout); if (v > top) { top = v; best = layout; } return; }
-      const choose = (from, need, picked) => {
-        if (!need) return walk(k + 1, free.filter(x => !picked.includes(x)), [...layout, picked]);
-        for (let i = from; i <= free.length - need; i++) choose(i + 1, need - 1, [...picked, free[i]]);
-      };
-      choose(0, placed[k].here, []);
-    };
-    walk(0, [1, 2, 3, 4, 5, 6], []);
-    spots = best;
-  }
-  placed.forEach((p, i) => (spots[i] || []).forEach(slot => { slots[slot] = p.names; }));
-  // The note about sharing shows (and the line stays reserved, hidden, in the other builds so the memories never move) when a memory of this build sits where the main build has it
-  if (ref) shared = placed.some(p => p.here && (ref.get(p.names[0]) || []).join() === slots.map((s, k) => s === p.names ? k : 0).filter(Boolean).join());
-  return { slots: slots.slice(1), legend, shared };
-}
-// Where each memory sits is decided once for the whole frame, build by build in the order the page shows them (the Energy builds first):
-// the first build follows the ATK rule, each next one keeps every memory it shares with the builds before in the slots they gave it,
-// so a memory is not upgraded again for each build. With "ATK priority" every build follows the ATK rule alone
-const buildPlans = new Map();
-function buildPlan(frame, build, atk = buildsAtk) {
-  const key = frame + (atk ? "|atk" : "");
-  if (!buildPlans.has(key)) {
-    const plan = new Map(), seen = new Map(), { builds } = BUILDS[frame];
-    for (const sc of buildScopes(frame).scopes) for (const { i } of sc.list) {
-      const placement = buildPlacement(builds[i].sets, atk || !seen.size ? null : seen);
-      plan.set(builds[i], placement);
-      const known = new Set(seen.keys());
-      placement.slots.forEach((names, k) => { if (names && !known.has(names[0])) seen.set(names[0], [...(seen.get(names[0]) || []), k + 1]); });
-    }
-    buildPlans.set(key, plan);
-  }
-  return buildPlans.get(key).get(build);
-}
-// Whether "ATK priority" moves any memory of the build: where it doesn't, the button has nothing to offer
-const buildAtkMoves = (frame, build) => {
-  const slots = atk => buildPlan(frame, build, atk).slots.map(names => names?.[0]).join();
-  return slots(false) !== slots(true);
-};
-function buildGrid({ slots, legend, shared }, moves) {
-  const tile = (names, i) => {
-    const name = names?.[0], art = name && MEM_INDEX.get(name)?.ext && memFile(name, BUILD_ART[i % 3]);
-    return `<${name ? `a href="${memoryHref(name)}"` : "div"} class="bd-tile"${name ? tipAttr(names.join(" / ")) : ""}><i>${i + 1}</i>${art ? pic(art) : ""}</${name ? "a" : "div"}>`;
-  };
-  // One chip per set, like the game's Set Skill tags ("Cottie | 4"); a set that Weapon Harmony helps to fill is red. Only the first of
-  // a set's alternatives is named: the others go in buildAlternatives
-  const chip = ({ names, pieces, harmony }) => `<span class="bd-pill${harmony ? " hm" : ""}"${harmony ? tipAttr(t("Weapon Harmony"), t("{n} pieces come from Weapon Harmony", { n: harmony })) : ""}><a href="${memoryHref(names[0])}">${esc(names[0])}</a><b>${pieces}</b></span>`;
-  const atk = `<button class="bd-opt bd-atk${buildsAtk ? " on" : ""}${moves ? "" : " off"}" type="button" data-bd-atk aria-pressed="${buildsAtk}"${moves ? "" : ' aria-hidden="true"'}${tipAttr(t("ATK priority"), t("Place the memories by the ATK rule alone. Off: they keep the slots of the main build, so a memory is not upgraded again for each build"))}>${t("ATK priority")}</button>`;
-  return `<div class="bd-place"><div class="bd-grid">${slots.map(tile).join("")}</div><p class="bd-legend">${[...legend.filter(l => !l.harmony), ...legend.filter(l => l.harmony)].map(chip).join("")}</p>${atk}<p class="bd-place-note${shared ? "" : " off"}"${shared ? "" : " aria-hidden=\"true\""}>${t("Slots arranged to save upgrade resources.")}</p></div>`;
-}
-// "Guinevere ×2 can also be Einsteina": the other memories a set may use
-const buildAlternatives = sets => sets.filter(([names]) => Array.isArray(names)).map(([names, pieces]) =>
-  t("{name} ×{n} can also be {list}", { name: names[0], n: pieces, list: names.slice(1).join(` ${t("or")} `) })).join(" ");
-// A team line starts with the Energy or Effect it is about ("Plasma Beam team: ..."). An Effect line belongs to the builds of that Effect, an Energy line
-// to the builds with no Effect and to those of its Effects; a line with no such start belongs to every build
-const BUILD_FX_ENERGY = { Ignition: "Fire", Glaciation: "Ice", "Plasma Beam": "Lightning", Darkflow: "Dark", "Ultima Slash": "Physical" };
-function buildTeamNotes(b, team) {
-  return team.filter(line => {
-    const about = (line.match(/^(.{1,30}?) teams?:/) || [])[1];
-    if (!about) return true;
-    if (about === b.fx) return true;
-    return Object.values(BUILD_FX_ENERGY).includes(about) && (b.fx ? BUILD_FX_ENERGY[b.fx] === about : true);
-  });
-}
-function buildCard(frame, b, weapon, on, team = [], frameNotes = []) {
-  const alts = buildAlternatives(b.sets);
-  // The right column: Details is only what belongs to this build (the team lines of the frame show on the builds they are about,
-  // buildTeamNotes); Notes is what holds for the character in every build, its weapon resonances included
-  const details = [...buildTeamNotes(b, team).map(n => t(n)), ...(b.note ? [t(b.note)] : []), ...(alts ? [alts] : [])];
-  const notes = [...frameNotes, ...(weapon?.notes || [])].map(n => t(n));
-  const noteList = (title, list) => list.length ? `<h3 class="bd-h">${title}</h3><ul class="bd-notes">${list.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : "";
-  const side = noteList(t("Details"), details) + noteList(t("Notes"), notes);
-  const top = b.top.map(key => buildChip(frame, key)).join("<i>/</i>");
-  const bottom = b.bottom.map(key => buildChip(frame, key)).join("<i>/</i>");
-  return `<article class="bd-build${on ? "" : " bd-off"}"${on ? "" : " aria-hidden=\"true\""}>${buildGrid(buildPlan(frame, b), buildAtkMoves(frame, b))}<div class="bd-info">
-    ${top || bottom ? `<dl class="bd-res"><div><dt>${t("Top resonance")}</dt><dd>${top}</dd></div><div><dt>${t("Bottom resonance")}</dt><dd>${bottom}</dd></div></dl>` : ""}
-    ${weapon ? buildWeapon(weapon) : ""}</div>${side ? `<aside class="bd-notebox">${side}</aside>` : "<div></div>"}</article>`;
-}
-function buildWeapon({ min, list }) {
-  const row = ([name, , role]) => `<li><a class="slot" href="${resonanceHref(name)}">${pic(WEAPON_RES(name))}</a>
-    <div><h4>${esc(name)}${role ? `<span class="bd-tag bd-role">${esc(t(role))}</span>` : ""}</h4></div></li>`;
-  return `<div class="bd-wcol"><h3 class="bd-h">${t("Weapon Resonance")}</h3><p class="bd-intro">${t("In order of priority. Minimum recommended amount: {n}", { n: min })}</p>
-    <ol class="bd-wr">${list.map(row).join("")}</ol></div>`;
-}
-// Every build is drawn in the same place and only the open one shows, so the box keeps the height of the tallest and nothing below moves.
-// The build buttons of every scope share one place the same way, and wrap into more lines: nothing scrolls sideways.
-// Row 1 is the scope: Energy (builds with no Effect), then one button per Effect or Special Effect the frame has builds for.
-// Row 2 is the builds of that scope, by the rank they ask for: the signature build (main: true) first, then the ones for any
-// rank, then from the lowest rank up (SS and "or lower", SS3, SSS, SSS+), and last the ones for one use only (PPC, Uniframe).
-// Ties keep the order of the data
-const BUILD_RANKS = ["SS", "SS3", "SSS", "SSS+"];
-// What a build button says: the rank the name asks for ("SS3", "SSS0 or higher"), in the color of its icon, and the goal of the build
-function buildTitle(n) {
-  const m = n.match(/\b(SSS\+|SSS|SS3|SS)0?(?![\w+])( or (higher|lower))?/);
-  const goal = n.split(" · ").filter(p => !m || !p.includes(m[0])).join(" · ");
-  if (!m) return { goal, rankName: "", mark: "", rank: -1 };
-  return { goal, rankName: m[1], mark: m[3] === "higher" ? "≥" : m[3] === "lower" ? "≤" : "", rank: BUILD_RANKS.indexOf(m[1]) };
-}
-function buildScopes(name) {
-  const { builds } = BUILDS[name];
-  const info = builds.map((b, i) => ({ i, ...buildTitle(b.n), order: 0 }));
-  // "SS3 or lower" is good from SS on
-  info.forEach(x => { x.order = builds[x.i].main ? -2 : x.rank >= 0 ? (x.mark === "≤" ? 0 : x.rank) : /^(PPC|Uniframe)/.test(x.goal) ? BUILD_RANKS.length : -1; });
-  // One scope per Energy or Effect; the builds of a scope in display order (stable: the data's order breaks ties)
-  const scopes = [];
-  builds.forEach((b, i) => {
-    const fx = b.fx && !ENERGY.includes(b.fx) ? b.fx : "";
-    if (!scopes.some(sc => sc.fx === fx)) scopes.push({ fx, list: [] });
-    scopes.find(sc => sc.fx === fx).list.push(info[i]);
-  });
-  scopes.sort((x, y) => !y.fx - !x.fx);
-  scopes.forEach(sc => sc.list.sort((x, y) => x.order - y.order || x.i - y.i));
-  return { scopes };
-}
-function buildsPanel(name) {
-  const { builds, weapon, notes = [], team = [], updated } = BUILDS[name];
-  const element = CONSTRUCTS[name]?.[1], { scopes } = buildScopes(name);
-  const signature = builds.findIndex(b => b.main);
-  const open = buildsPick.has(name) ? Math.min(buildsPick.get(name), builds.length - 1) : signature >= 0 ? signature : scopes[0].list[0].i;
-  const scope = scopes.find(sc => sc.list.some(x => x.i === open));
-  const scopeButton = sc => {
-    const kind = !sc.fx ? "Energy" : SPECIAL_EFFECT.includes(sc.fx) ? "Special Effect" : "Effect", value = sc.fx || element;
-    const icon = value && `<span class="chip-icon">${filterIcon(!sc.fx ? "Element" : "Effect", value)}</span>`;
-    return `<button class="bd-opt bd-scope${sc === scope ? " on" : ""}" type="button" data-bd-pick="${sc.list[0].i}">${icon || ""}<span class="bd-sc"><small>${esc(t(kind))}</small><b>${esc(t(value || "General"))}</b></span></button>`;
-  };
-  const setNames = i => builds[i].sets.map(([names, pieces]) => `${[].concat(names)[0]} ×${pieces}`).join(", ");
-  const tabs = sc => sc.list.map(x => {
-    const { goal, rankName, mark } = x;
-    // A build says its rank: the one in its name, or "All ranks" where a source says so (ranks: "all"). With neither, nothing shows
-    const any = !rankName && builds[x.i].ranks === "all" ? t("All ranks") : "";
-    const text = goal ? esc(t(goal)) : "";
-    const full = [rankName ? mark + rankName : any, goal && t(goal)].filter(Boolean).join(" · ");
-    const rank = rankName ? `<span class="bd-rank ${rankName.startsWith("SSS") ? "bd-gold" : "bd-red"}">${mark}${rankName.replace("+", "<i>+</i>")}</span>` : any && `<span class="bd-rank bd-any">${esc(any)}</span>`;
-    // Two builds with the same rank, goal and sets (they differ in resonance): the later ones are numbered
-    const same = sc.list.filter(y => y.goal === goal && y.rankName === rankName && y.mark === mark && builds[y.i].ranks === builds[x.i].ranks && setNames(y.i) === setNames(x.i)), nth = same.indexOf(x) + 1;
-    const arts = builds[x.i].sets.map(([names]) => { const memory = [].concat(names)[0]; return MEM_INDEX.get(memory)?.ext ? pic(memFile(memory, BUILD_ART[0]), 'alt=""') : ""; }).join("");
-    return `<button class="bd-opt bd-tab${x.i === open ? " on" : ""}" type="button" data-bd-pick="${x.i}" aria-pressed="${x.i === open}"${tipAttr(full || setNames(x.i), setNames(x.i))}><span class="bd-name">${rank}${text}${nth > 1 ? " " + nth : ""}</span><span class="bd-arts">${arts}</span></button>`;
-  }).join("");
-  const showScopes = scopes.length > 1;
-  // A frame with a single build keeps its button when there is a rank to show on it
-  const showTabs = scopes.some(sc => sc.list.length > 1 || sc.list.some(x => x.rankName || builds[x.i].ranks === "all"));
-  return `<h2 class="grp">${t("Recommended Builds")}</h2>
-    ${showScopes || showTabs ? `<div class="bd-bar">${showScopes ? `<div class="bd-scopes">${scopes.map(scopeButton).join("")}</div>` : ""}${showTabs ? `<div class="bd-tabsets">${scopes.map(sc => `<div class="bd-tabs${sc === scope ? "" : " bd-off"}">${tabs(sc)}</div>`).join("")}</div>` : ""}</div>` : ""}
-    <div class="bd-stack">${builds.map((b, i) => buildCard(name, b, weapon, i === open, team, notes)).join("")}</div>
-    ${updated ? `<p class="bd-updated">${t("Last updated in {patch}", { patch: esc(updated) })}</p>` : ""}`;
-}
-function buildsSection(ch) {
-  loadBuilds();
-  return `<div id="cxBuilds" class="cx-builds" data-bd-char="${esc(ch.name)}">${buildsHas(ch.name) ? buildsPanel(ch.name) : ""}</div>`;
-}
-function buildsFill() {
-  const box = $("#cxBuilds");
-  if (box) box.innerHTML = buildsHas(box.dataset.bdChar) ? buildsPanel(box.dataset.bdChar) : "";
-}
-$("#main").addEventListener("click", e => {
-  const atk = e.target.closest("[data-bd-atk]");
-  if (atk?.closest("#cxBuilds")) {
-    buildsAtk = !buildsAtk;
-    try { localStorage.setItem("dominik-build-atk", buildsAtk ? "1" : "0"); } catch { /* storage blocked: the choice lasts until the page closes */ }
-    buildsFill();
-    return;
-  }
-  const button = e.target.closest("[data-bd-pick]"), box = button?.closest("#cxBuilds");
-  if (!box) return;
-  buildsPick.set(box.dataset.bdChar, +button.dataset.bdPick);
-  buildsFill();
-});
 
 /* ---------- damage: the calculator on a construct page ---------- */
 // The engine (damage-formulas.js) and its data (damage-data.js) load on the first construct page. Only the frames in
@@ -7082,7 +6862,7 @@ function route(patch = false) {
     pageUrl = location.href;
   }
   splashKeep = patch;
-  const html = kind === "assets" ? assetsPage(key, pick) : kind === "constructs" ? (key || part ? (character ? characterPage(character) : `${lostPage()}`) : charactersPage()) : kind === "credits" ? creditsPage() : kind === "account" ? accountPage() : kind === "admin" ? adminPage() : kind === "privacy" ? privacyPage() : kind === "news" ? updatesPage() : kind === "update-notes" ? patchHistoryPage(key) : kind === "calculator" ? calculatorPage() : kind === "timeline" ? timelinePage() : kind === "editor" ? editorPage()
+  const html = kind === "assets" ? assetsPage(key, pick) : kind === "constructs" ? (key || part ? (character ? characterPage(character) : `${lostPage()}`) : charactersPage()) : kind === "credits" ? creditsPage() : kind === "account" ? accountPage() : kind === "admin" ? adminPage() : kind === "privacy" ? privacyPage() : kind === "news" ? (part ? lostPage() : updatesPage(key)) : kind === "update-notes" ? patchHistoryPage(key) : kind === "calculator" ? calculatorPage() : kind === "timeline" ? timelinePage() : kind === "editor" ? editorPage()
     : kind === "teams" ? (key ? `${lostPage()}` : teamsPage()) : kind === "modes" ? modesPage(key, part) : kind === "one-time" ? oneTimePage(key) : kind === "user" ? userPage(key || "") : path ? team(path, pick) : home();
   // One box around the page, centered on wide screens; each kind of page sets its width in style.css (.page[data-page])
   const page = `${siteNotice()}<div class="page" data-page="${esc(TEAM_LISTS[kind] && key ? "team" : kind || "home")}">${html}</div>${siteFooter()}`;
@@ -7192,7 +6972,7 @@ addEventListener("error", e => {
 }, true);
 // Every page opens at the top, except when coming back from a detail page to where you were.
 // A new detail page only needs to be listed here and to use pageTrail
-const DETAIL_PAGE = /\/(assets\/(memory|weapon|skill|resonance|cub)|constructs)\//;
+const DETAIL_PAGE = /\/(assets\/(memory|weapon|skill|resonance|cub)|constructs|news)\//;
 const scrollSaved = new Map();
 history.scrollRestoration = "manual";
 // The address of the page on screen: when the browser goes back, location already shows the next one
@@ -7204,7 +6984,8 @@ function dropOldHash() {
 // Lights the side menu entry of the page in the address bar
 function markNav() {
   const [kind, key] = location.pathname.split("/").filter(Boolean);
-  const path = key ? `${kind}/${key}` : kind || "";
+  // Every news post belongs to the News link of the menu
+  const path = key && kind !== "news" ? `${kind}/${key}` : kind || "";
   const navPath = { "assets/memory": "assets/memories", "assets/weapon": "assets/weapons", "assets/resonance": "assets/resonances", "assets/cub": "assets/cubs", "assets/skill": "constructs", "update-notes/summary": "update-notes" }[path] || path;
   document.querySelectorAll("#side a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "/" + navPath));
   showGroups();

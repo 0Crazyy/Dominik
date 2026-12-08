@@ -48,7 +48,8 @@ const ED_SIGNATURE_MEMORY_SLOTS = [0, 1, 2, 4];
 // Vanguard (the uniframes) has three of its own and only three of the common ones, as the game's menu shows for Camu: Crocotta
 // (the wiki lists the common ones as "for all Classes except Vanguard"). Every other class takes the common ones and its own
 const ED_MATRIX_VANGUARD = ["Matrix Outburst", "Overload Signal", "Limit Break", "Shock Saturation", "Nsec Transmission", "Shock Echo"];
-const edMatrixOptions = ch => CATALOG.matrix.filter(name => ch?.class === "Vanguard" ? ED_MATRIX_VANGUARD.includes(name)
+// A 5-star weapon only takes its own resonance (FIVE_STAR_RESONANCE in app.js). Same rule in matrixFor of server/team.js
+const edMatrixOptions = (ch, weaponRank) => weaponRank === "5" ? [FIVE_STAR_RESONANCE] : CATALOG.matrix.filter(name => ch?.class === "Vanguard" ? ED_MATRIX_VANGUARD.includes(name)
   : ED_MATRIX_COMMON.includes(name) || (ED_MATRIX_CLASS[ch?.class] || []).includes(name));
 // How often each weapon resonance appears in the site's own builds, overall and per class: the most used lead the menu.
 // Counted again each time a menu opens (a pass over the cards already loaded), so teams that arrive later or were just published count too
@@ -85,7 +86,8 @@ function edMatrixCounts() {
   return use;
 }
 // Options for the weapon resonance menu: most used first (class of the character, then overall), the first few up front
-function edMatrixChoices(ch) {
+function edMatrixChoices(ch, weaponRank) {
+  if (weaponRank === "5") return [{ value: FIVE_STAR_RESONANCE, label: FIVE_STAR_RESONANCE, art: WEAPON_RES(FIVE_STAR_RESONANCE), info: t(FIVE_STAR_RESONANCE_EFFECT) }];
   const use = edMatrixCounts(), cls = ch?.class || "";
   return edMatrixOptions(ch).map((name, index) => ({ name, index, own: use.cls.get(`${cls}|${name}`) || 0, all: use.all.get(name) || 0 }))
     .sort((a, b) => b.own - a.own || b.all - a.all || a.index - b.index)
@@ -131,6 +133,10 @@ const edChar = name => CATALOG.characters.find(c => c.name === name);
 // Memories whose set bonus fits a character, read from the bonus name of each set ("Fire Boost", "Plasma Beam Boost", "Support Boost I"):
 // its element first, then its Effect, then its class. Each one maps to { order, label }
 const ED_MEMORY_BOOST = new Map(Object.values(MEMORY_TABS).flat().map(([name, boost]) => [name, ` ${boost} `]));
+// A healing set (its 2 pieces raise healing) is only suggested to the classes that heal. Anyone can still pick it from "Others"
+const ED_HEAL_CLASSES = ["Support", "Amplifier", "Overlinker"];
+const edHealingSet = name => /^(Healing effect|Increase Heal)/.test(MEMORY_EFFECTS[name]?.[0] || "");
+const edNoHeal = (ch, name) => Boolean(ch) && !ED_HEAL_CLASSES.includes(CONSTRUCTS[ch.name]?.[2] || ch.class) && edHealingSet(name);
 function edMemoryFit(ch) {
   const fit = new Map();
   if (!ch) return fit;
@@ -139,18 +145,19 @@ function edMemoryFit(ch) {
   for (const name of CATALOG.memories) {
     // A signature memory belongs to its own frame, so it never fits another one by element or Effect
     if (SIGNATURE_OWNER[name] && SIGNATURE_OWNER[name] !== ch.name) continue;
+    if (edNoHeal(ch, name)) continue;
     const boost = ED_MEMORY_BOOST.get(name) || "", at = traits.findIndex(trait => boost.includes(` ${trait} `));
     if (at >= 0) fit.set(name, { order: at, label: traits[at] });
   }
   return fit;
 }
-const edWeaponGroups = Object.values(CATALOG.sharedWeapons);
-const edWeaponsFor = name => {
-  const owners = edWeaponGroups.find(group => group.includes(name)) || [name];
-  return CATALOG.weapons.filter(w => owners.includes(w.owner) && CATALOG.characters.some(c => c.name === w.owner));
-};
-const edWeaponOptions = name => edWeaponsFor(name).flatMap(w => w.ranks.map(({ rank, art }) =>
-  ({ name: w.owner, rank, label: `${w.name} · ${rank}★`, art, info: `${w.owner} · ${w.type}` })));
+const edWeapon = name => CATALOG.weapons.find(w => w.name === name);
+// Every weapon of the type the frame uses: its own first, then by stars
+const edWeaponOptions = name => CATALOG.weapons.filter(w => w.type === CATALOG.weaponTypes[name])
+  .sort((a, b) => (b.owner === name) - (a.owner === name) || b.rank - a.rank)
+  .map(w => ({ name: w.name, owner: w.owner, rank: w.rank, label: `${w.name} · ${w.rank}★`, art: w.art, info: [w.owner, w.type].filter(Boolean).join(" · ") }));
+// A team saved before named its weapon by a frame and the rank (CATALOG.legacyWeapons). Same in cleanTeam of server/team.js
+const edWeaponName = c => CATALOG.legacyWeapons[c.weapon]?.[c.weaponRank] || c.weapon;
 const edBlankCard = () => ({
   char: "", cub: "", rank: "SS", mem: ["", "", "", "", "", ""],
   memRes: Array.from({ length: 6 }, () => ["Any ATK", "Signature Move"]),
@@ -226,8 +233,11 @@ function edClean(raw) {
       if (ch && usedChars.has(ch.name)) ch = null;
       if (ch) usedChars.add(ch.name);
       const weaponOptions = ch ? edWeaponOptions(ch.name) : [];
-      const weapon = weaponOptions.find(w => w.name === c.weapon && w.rank === c.weaponRank);
-      const matrixOptions = edMatrixOptions(ch);
+      const named = edWeaponName(c), weapon = weaponOptions.find(w => w.name === named);
+      // On a 5-star weapon, whatever resonance a slot had becomes the one that weapon takes
+      const matrix = weapon?.rank === "5"
+        ? [0, 1, 2].map(k => [...CATALOG.matrix, FIVE_STAR_RESONANCE].includes(c.matrix?.[k]) ? FIVE_STAR_RESONANCE : "")
+        : list(c.matrix, 3, edMatrixOptions(ch));
       const legacyUpper = ED_LEGACY_RESONANCE[c.res] || c.res;
       const legacyBottom = ED_LEGACY_RESONANCE[c.core] || c.core;
       const memRes = Array.from({ length: 6 }, (_, slot) => {
@@ -248,7 +258,7 @@ function edClean(raw) {
         memRes,
         // Only a 6-star weapon takes a Weapon Harmony, as in the game
         wh: weapon && weapon.rank !== "6" ? "" : pick(c.wh, CATALOG.harmony),
-        matrix: list(c.matrix, 3, matrixOptions),
+        matrix,
         cubSkills: edSkillOrder(c.cubSkills),
         // Which C.U.B. skills the owner has not unlocked at SSS+, by skill (not by position)
         cubOff: ED_CUB_SKILL_ORDER.map(k => Array.isArray(c.cubOff) && c.cubOff[k] === true),
@@ -499,10 +509,11 @@ function edCardView(c, i, team) {
     : { name: "", symbol: "", portrait: "", weapon: "", construct: "", skills: [] };
   const role = [i === team.captain && "captain", i === team.starter && "starter"].filter(Boolean).join(" ");
   const turns = edTurns(c.rotation);
+  const weapon = ch && edWeapon(c.weapon);
   return {
-    ...kit, construct: cub?.construct || "", skills: cub ? c.cubSkills.map(index => cub.skills[index] || "") : [],
+    ...kit, weaponName: weapon?.name || "", construct: cub?.construct || "", skills: cub ? c.cubSkills.map(index => cub.skills[index] || "") : [],
     skillsOff: cub ? c.cubSkills.map(index => c.cubOff[index]) : [],
-    weapon: ch ? edWeaponOptions(ch.name).find(w => w.name === c.weapon && w.rank === c.weaponRank)?.art || "" : "",
+    weapon: weapon?.art || "",
     weaponRank: c.weaponRank, bar: ED_BARS[i], role, rank: ch ? `assets/rank/${c.rank}.png` : "", leap: Boolean(ch?.leap && c.leap),
     memories: c.mem.map((name, slot) => name ? memSet(name)[slot % 3] : ""),
     wh: c.wh, matrix: c.matrix.map(name => name ? WEAPON_RES(name) : ""),
@@ -606,7 +617,7 @@ function edFrameCost(c) {
   return { name: ch.name, rank: c.rank, bc, rankBc, free: free && !firstFree, freeKit, firstFree, collab: Boolean(info.collab), shards: need, voucher, voucherBc, whole };
 }
 // The whole team: { bc, frames, weapons, cubs, freeWeapons, freeCubs, resonances, cards: [per card], voucher: [frames with a Voucher Shop way] }.
-// freeWeapons and freeCubs: the ones that came free with a frame given away at launch (c.weapon names the weapon's owner)
+// freeWeapons and freeCubs: the ones that came free with a frame given away at launch
 function edTeamCost(team) {
   const cards = team.cards.filter(c => edChar(c.char));
   const frames = cards.map(edFrameCost).filter(Boolean);
@@ -618,7 +629,7 @@ function edTeamCost(team) {
     const cub = EXTRA_CUBS.find(([name, , , , dir, , ext = "png"]) => `${dir}/CUB - ${name}.${ext}` === c.cub);
     return cub?.[2] === "S" && edFreeKit(cub[1]);
   };
-  const freeWeapons = sixStar.filter(c => edFreeKit(c.weapon)).length, freeCubs = withCub.filter(cubFree).length;
+  const freeWeapons = sixStar.filter(c => edFreeKit(edWeapon(c.weapon)?.owner)).length, freeCubs = withCub.filter(cubFree).length;
   const weapons = sixStar.length - freeWeapons, cubs = withCub.length - freeCubs;
   const resonances = cards.reduce((sum, c) => sum + (c.weapon && c.weaponRank === "6" ? c.matrix.filter(Boolean).length : 0), 0);
   const framesBc = frames.reduce((sum, f) => sum + f.bc, 0);
@@ -673,12 +684,13 @@ function teamEffects(team) {
   if (!fx) return [];
   // stack: what two copies of the same buff share. The same buff under one stack is not added twice (two Amplifiers give
   // ATK +20%, not +40%); by default each source is its own stack
-  const add = (entries, slot, source, art, info, swap, stack = source) => {
+  // type: what kind of thing the source is, shown beside its name
+  const add = (type, entries, slot, source, art, info, swap, stack = source) => {
     const counted = new Set();
     for (const e of entries || []) {
       if (e.draft && !FX_DRAFTS) continue;
       const text = swap ? swapElement(e.text, swap) : e.text, key = `${e.kind}|${e.to}|${source}`;
-      const item = found.get(key) || found.set(key, { kind: e.kind, to: e.to, texts: [], buffs: [], source, stack, art, info, owners: [], draft: false }).get(key);
+      const item = found.get(key) || found.set(key, { kind: e.kind, to: e.to, texts: [], buffs: [], source, type, stack, art, info, owners: [], draft: false }).get(key);
       // The same sentence on two rank levels counts twice (Watanabe's "+10%" at SS3 and again at SSS)
       const said = `${e.rank || ""}|${text}`;
       // Each buff keeps its sentence and kind: a reduction on the enemy shows the condition in its tip (teamBuffs)
@@ -698,7 +710,7 @@ function teamEffects(team) {
   team.cards.forEach((c, slot) => {
     const ch = edChar(c.char);
     if (!ch) return;
-    if (slot === team.captain && LEADER_SKILLS[ch.name]) add(fx.leader[ch.name], slot, LEADER_SKILLS[ch.name][0], ch.portrait, LEADER_SKILLS[ch.name][1]);
+    if (slot === team.captain && LEADER_SKILLS[ch.name]) add("Leader", fx.leader[ch.name], slot, LEADER_SKILLS[ch.name][0], ch.portrait, LEADER_SKILLS[ch.name][1]);
     // The class of each frame (its Class skill): one stack per class, so two Amplifiers don't add up
     // "only": counts with exactly one team member of those classes (Overlink Ascension: "only one Support/Amplifier/Overlinker")
     const only = list => team.cards.filter((m, i) => i !== slot && list.includes(classOf(m, i)) || i === slot && list.includes(ch.class)).length === 1;
@@ -706,30 +718,30 @@ function teamEffects(team) {
     const observer = ch.class === "Observer" ? observerMode(team, slot) : null;
     const modes = (fx.class?.[ch.name] || []).filter(e => (!e.only || only(e.only)) && (!e.mode || e.mode.includes(observer?.mode)))
       .map(e => observer && e.mode ? { ...e, buffs: e.buffs.map(b => b.stat === "Element DMG" ? { ...b, stat: `${observer.element} DMG` } : b) } : e);
-    add(modes, slot, `${ch.name} · ${t(ch.class)}`, ch.skillArt?.Class || ch.symbol, "", "", `class:${ch.class}`);
+    add("Class", modes, slot, `${ch.name} · ${t(ch.class)}`, ch.skillArt?.Class || ch.symbol, "", "", `class:${ch.class}`);
     // The other skills: a rank skill's level only from the rank it unlocks at, a Leap skill only with the Leap on the card
     const reached = rank => CATALOG.ranks.indexOf(c.rank) >= CATALOG.ranks.indexOf(rank);
     // solo: only with exactly one Tank or Breaker in the team ("if there is only one Tank/Breaker member")
     const skillFx = (fx.skill?.[ch.name] || []).filter(e => (!e.rank || reached(e.rank)) && (!e.leap || c.leap) && (!e.solo || tankBreakers === 1));
     // One stack per frame: its reductions are one effect, made stronger by its own ranks ("adds")
-    for (const [type, list] of Object.entries(edGroupBy(skillFx, e => e.skill))) add(list, slot, `${ch.name} · ${t(type)}`, ch.skillArt?.[type] || "", "", "", `frame:${slot}`);
+    for (const [type, list] of Object.entries(edGroupBy(skillFx, e => e.skill))) add("Skill", list, slot, `${ch.name} · ${t(type)}`, ch.skillArt?.[type] || "", "", "", `frame:${slot}`);
     // Memory sets: a Weapon Harmony on a memory adds 2 pieces of it (Harmony Absorption), as on the card
     const pieces = new Map();
     for (const name of c.mem) if (name) pieces.set(name, (pieces.get(name) || 0) + 1);
     if (c.wh) pieces.set(c.wh, (pieces.get(c.wh) || 0) + 2);
     for (const [name, count] of pieces) {
       const art = memSet(name)[0], sets = MEMORY_EFFECTS[name] || [];
-      for (const pcs of [2, 4]) if (count >= pcs) add(fx.memory[name]?.[pcs], slot, t("{name} {n}-piece", { name, n: pcs }), art.startsWith("assets/") ? art : "", sets[pcs / 2 - 1]);
+      for (const pcs of [2, 4]) if (count >= pcs) add("Memory", fx.memory[name]?.[pcs], slot, t("{name} {n}-piece", { name, n: pcs }), art.startsWith("assets/") ? art : "", sets[pcs / 2 - 1]);
     }
-    const weapon = CATALOG.weapons.find(w => w.owner === c.weapon && w.ranks.some(r => r.rank === c.weaponRank));
+    const weapon = edWeapon(c.weapon);
     if (weapon) {
       const row = WEAPONS.find(w => w[1] === weapon.name);
-      add(fx.weapon[weapon.name], slot, weapon.name, weapon.ranks.find(r => r.rank === c.weaponRank)?.art || "", row?.[4]);
+      add("Weapon", fx.weapon[weapon.name], slot, weapon.name, weapon.art, row?.[4]);
       // The Harmony skill comes with harmonizing the signature weapon (level 2 of its Harmonization)
       const harmony = c.wh && WEAPON_HARMONY[weapon.name];
-      if (harmony) add(fx.harmony[weapon.name], slot, harmony[0], `${CHARS}/${harmony[2]}`, harmony[1]);
+      if (harmony) add("Harmony", fx.harmony[weapon.name], slot, harmony[0], `${CHARS}/${harmony[2]}`, harmony[1]);
     }
-    for (const name of c.matrix) if (name) add(fx.resonance[name], slot, name, WEAPON_RES(name), RESONANCE_EFFECTS[name]);
+    for (const name of c.matrix) if (name) add("Resonance", fx.resonance[name], slot, name, WEAPON_RES(name), RESONANCE_EFFECTS[name]);
     const cub = c.cub && CATALOG.characters.find(other => other.construct === c.cub);
     if (cub) {
       const folder = c.cub.split("/").at(-2), skills = CUB_SKILLS[folder] || [];
@@ -737,7 +749,7 @@ function teamEffects(team) {
         if (c.cubOff[index]) return;
         // The Active skill takes the element of whoever carries the C.U.B.
         const active = index === 0 && CUB_ACTIVE.includes(folder), element = active ? ch.element : "";
-        add(fx.cub[folder]?.[index], slot, active ? swapElement(name, element) : name, cubActiveFor(cub.skills[index], element) || cub.construct, active ? swapElement(text, element) : text, element);
+        add("C.U.B.", fx.cub[folder]?.[index], slot, active ? swapElement(name, element) : name, cubActiveFor(cub.skills[index], element) || cub.construct, active ? swapElement(text, element) : text, element);
       });
     }
   });
@@ -780,7 +792,7 @@ function teamBuffs(team) {
     // The rank a skill's level unlocks at tells apart two lines of one skill (Watanabe's SSS-Rank at SS3 and at SSS)
     const value = b.value * (b.max || 1);
     // An Active buff keeps its sentence: what sets it off and how long it lasts (Da Vinci's +20% lasts 2s)
-    const entry = { label: `${item.source}${b.rank ? ` (${b.rank})` : ""}`, value, per: b.max ? b.value : 0, max: b.max || 0, kind: item.kind,
+    const entry = { label: `${item.source}${b.rank ? ` (${b.rank})` : ""}`, type: item.type, value, per: b.max ? b.value : 0, max: b.max || 0, kind: item.kind,
       text: item.kind !== "passive" && b.text ? t(b.text) : "", note: elemental ? t("{stat}, made all-elemental by the Annihilator", { stat: t(own) }) : "", counted: true };
     if (value < 0) return reduce(stat, b, item, entry);
     if (FX_NOT_DAMAGE.has(stat)) return;
@@ -873,9 +885,9 @@ function teamEffectsHtml(team) {
   const chip = (kind, text, tip) => `<span class="fx-v fx-${kind}"${tip ? tipAttr(kindName(kind), tip) : ""}>${text}<span class="vh"> ${kindName(kind)}</span></span>`;
   // A source that stacks shows its value per stack and how many stacks: "+3% ×5"
   const amount = (s, flat) => s.max ? `${fxValue(s.per, flat)}<small class="fx-max">×${s.max}</small>` : fxValue(s.value, flat);
-  const tipLine = (s, flat) => `${s.label}: ${fxValue(s.value, flat)}${s.max ? ` (${fxValue(s.per, flat)} × ${s.max})` : ""}${s.text ? ` (${s.text})` : ""}${s.note ? ` (${s.note})` : ""}`;
+  const tipLine = (s, flat) => `${s.label} [${t(s.type)}]: ${fxValue(s.value, flat)}${s.max ? ` (${fxValue(s.per, flat)} × ${s.max})` : ""}${s.text ? ` (${s.text})` : ""}${s.note ? ` (${s.note})` : ""}`;
   const sources = row => `<ul class="fx-src">${row.sources.map(s => `<li${s.counted ? "" : ' class="fx-off"'}>${chip(s.kind, amount(s, row.flat))}
-      <div><b>${esc(s.label)}</b>${s.text ? `<p>${esc(s.text)}</p>` : ""}${s.note ? `<p class="fx-note">${esc(s.note)}</p>` : ""}</div></li>`).join("")}</ul>`;
+      <div><b>${esc(s.label)}</b> <small class="fx-type">${esc(t(s.type))}</small>${s.text ? `<p>${esc(s.text)}</p>` : ""}${s.note ? `<p class="fx-note">${esc(s.note)}</p>` : ""}</div></li>`).join("")}</ul>`;
   const order = row => (i => i < 0 ? FX_STAT_ORDER.length : i)(FX_STAT_ORDER.indexOf(row.stat)) * 2 + (row.flat ? 1 : 0);
   const rows = part => [...part.values()].sort((a, b) => order(a) - order(b)).map(row => `<li class="fx-stat-row${row.draft ? " fx-draft" : ""}">
       <span class="fx-stat">${esc(t(row.stat))}${row.flat ? ` <small>${t("flat")}</small>` : ""}</span>
@@ -1185,6 +1197,14 @@ function edRead(form) {
 }
 
 /* searchable icon choices for each equipment slot */
+// The tint of a memory in the menus, from the bonus name of its set: its element or Effect, else what it helps with
+const ED_BOOST_TINT = [["Support", "#ff8fc7"], ["Survival", "#ff8fc7"], ["Weaken", "#ff9f45"], ["Dodge", "#d9dde6"], ["Basic Attack", "#b98a5e"]];
+function edMemTint(name) {
+  const boost = ED_MEMORY_BOOST.get(name) || "";
+  if (!boost || boost.includes(" Event Set ")) return "";
+  const kind = Object.keys(TILE_COLOR).find(key => boost.includes(` ${key} `));
+  return TILE_COLOR[kind] || ED_BOOST_TINT.find(([word]) => boost.includes(word))?.[1] || "#7d8799";
+}
 const edMemInfo = name => MEMORY_EFFECTS[name] ? memoryInfo(name) : "";
 let edPickerTarget = null;
 let edCubSkillPick = null;
@@ -1214,12 +1234,13 @@ function edPickerOptions(kind, i, side) {
   if (kind === "mem") {
     // This character's signature memory comes first, then the memories the site's builds of this character use most
     const { signatures, worn, fit } = edUpFront();
-    const rank = name => signatures.has(name) ? [0, [...signatures.keys()].indexOf(name)] : worn.has(name) ? [1, -worn.get(name)]
+    const rank = name => signatures.has(name) ? [0, [...signatures.keys()].indexOf(name)] : edNoHeal(ch, name) ? [3, 0] : worn.has(name) ? [1, -worn.get(name)]
       : fit.has(name) ? [2, fit.get(name).order] : [3, 0];
     const list = CATALOG.memories.map((name, index) => ({
       value: name, label: name, art: MEM_INDEX.get(name).ext ? memFile(name, "1-4") : "",
       info: (signatures.has(name) ? `${t("Signature memory of {name}", { name: signatures.get(name) })}\n\n` : "") + edMemInfo(name),
-      badge: signatures.has(name) ? "Signature" : worn.has(name) ? tn(worn.get(name), "In {n} build", "In {n} builds") : "",
+      badge: signatures.has(name) ? "Signature" : worn.has(name) && !edNoHeal(ch, name) ? tn(worn.get(name), "In {n} build", "In {n} builds") : "",
+      tint: edMemTint(name),
       fit: fit.get(name)?.label || "", order: [...rank(name), index]
     })).sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1] || a.order[2] - b.order[2]);
     // Up front: this character's signature, memories already in this team, the few the site's builds of this character use most,
@@ -1228,7 +1249,7 @@ function edPickerOptions(kind, i, side) {
     let shown = 0;
     list.forEach(option => {
       const name = option.value;
-      option.more = !(signatures.has(name) || inDraft.has(name) || fit.has(name) || ((worn.has(name) || !ch) && shown++ < ED_MEMORY_MAIN));
+      option.more = edNoHeal(ch, name) || !(signatures.has(name) || inDraft.has(name) || fit.has(name) || ((worn.has(name) || !ch) && shown++ < ED_MEMORY_MAIN));
     });
     return list;
   }
@@ -1246,7 +1267,7 @@ function edPickerOptions(kind, i, side) {
   if (kind === "weapon") return edWeaponOptions(c.char).map(option => ({
     value: `${option.name}::${option.rank}`, label: option.label, art: option.art, info: option.info, stars: option.rank
   }));
-  if (kind === "mx") return edMatrixChoices(ch);
+  if (kind === "mx") return edMatrixChoices(ch, c.weaponRank);
   if (kind === "memres") {
     const options = side === "bottom" ? ED_BOTTOM_RESONANCES : ED_UPPER_RESONANCES;
     const main = side === "bottom" ? ED_BOTTOM_MAIN : ED_UPPER_MAIN;
@@ -1265,8 +1286,9 @@ function edPickerOptions(kind, i, side) {
     return CATALOG.harmony.map((name, index) => ({
       value: name, label: name, art: memFile(name, "WH", "png"),
       info: (signatures.has(name) ? `${t("Signature memory of {name}", { name: signatures.get(name) })}\n\n` : "") + edMemInfo(name),
-      badge: signatures.has(name) ? "Signature" : worn.has(name) ? tn(worn.get(name), "In {n} build", "In {n} builds") : "",
-      more: !(signatures.has(name) || fit.has(name) || worn.has(name) || inDraft.has(name)),
+      badge: signatures.has(name) ? "Signature" : worn.has(name) && !edNoHeal(ch, name) ? tn(worn.get(name), "In {n} build", "In {n} builds") : "",
+      tint: edMemTint(name),
+      more: edNoHeal(ch, name) || !(signatures.has(name) || fit.has(name) || worn.has(name) || inDraft.has(name)),
       order: [rank(name), -(worn.get(name) || 0), index]
     })).sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1] || a.order[2] - b.order[2]);
   }
@@ -1323,7 +1345,7 @@ function edShowPicker(kind, i, slot, side, anchor) {
     <button type="button" class="ed-picker-close" data-ed-picker-close aria-label="${t("Close")}">×</button>
     <input id="edPickerSearch" type="search" placeholder="${esc(t("Search {name}", { name: t(ED_PICKER_LABELS[kind]) }))}" aria-label="${esc(t("Search {name}", { name: t(ED_PICKER_LABELS[kind]) }))}" autocomplete="off">
     <div id="edPickerOptions" class="ed-picker-options" role="group" aria-label="${esc(t("{name} options", { name: title }))}">
-      ${split.ordered.map((option, at) => `<button type="button" class="ed-picker-option${option.value === current ? " on" : ""}${option.badge ? " hot" : option.fit ? " fit" : ""}${option.more ? " more" : ""}"${option.more && !split.open ? " hidden" : ""}
+      ${split.ordered.map((option, at) => `<button type="button" class="ed-picker-option${option.value === current ? " on" : ""}${option.badge ? " hot" : option.fit ? " fit" : ""}${option.more ? " more" : ""}${option.tint ? " tint" : ""}"${option.tint ? ` style="--tint:${option.tint}"` : ""}${option.more && !split.open ? " hidden" : ""}
         data-ed-picker-value="${esc(option.value)}" data-ed-picker-name="${esc(option.label)}" data-ed-picker-at="${at}" data-ed-picker-search="${esc(plain(`${option.label} ${option.info || ""}`))}"
         aria-pressed="${option.value === current}"${tipAttr(option.label, option.info || "")}>
         ${option.badge || option.fit ? `<em class="ed-badge">${esc(option.badge || option.fit)}</em>` : ""}
@@ -1406,15 +1428,18 @@ function edFilterPicker(query) {
   const empty = $(".ed-picker-empty");
   if (empty) empty.hidden = visible > 0;
 }
-function edResonanceSummary(values) {
-  const counts = new Map();
-  values.forEach(name => counts.set(name, (counts.get(name) || 0) + 1));
-  return [...counts].map(([name, count]) => `${count}× ${t(name)}`).join(" · ");
+// The six resonances of each side of a card, counted, with their icons: shown in the box beside the memories.
+// Each side is a button that opens the resonance menu on it
+function edResTotals(c, i) {
+  const ch = edChar(c.char);
+  return ["top", "bottom"].map((side, at) => {
+    const counts = new Map();
+    c.memRes.forEach(pair => counts.set(pair[at], (counts.get(pair[at]) || 0) + 1));
+    return `<button type="button" class="ed-res-total" data-ed-res-side="${side}" data-ed-res-card="${i}" aria-haspopup="dialog" aria-controls="edPicker"
+      title="${t("Choose {name}", { name: t(at ? "Bottom resonance" : "Upper resonance") })}"><small>${t(at ? "Bottom" : "Upper")} · 6</small>
+      <span class="ed-res-lines">${[...counts].map(([name, count]) => `<span class="ed-res-line">${pic(edMemResArt(ch, name), 'alt="" draggable="false"')}<span>${count}× ${esc(t(name))}</span></span>`).join("")}</span></button>`;
+  }).join("");
 }
-// The six resonances of each side of a card, counted: shown in the box beside the memories
-const edResTotals = c => `<div class="ed-res-total"><small>${t("Upper")} · 6</small><span>${esc(edResonanceSummary(c.memRes.map(pair => pair[0])))}</span></div>
-      <div class="ed-res-total"><small>${t("Bottom")} · 6</small><span>${esc(edResonanceSummary(c.memRes.map(pair => pair[1])))}</span></div>`;
-const edResLabel = c => t("Memory resonances. Upper: {upper}. Bottom: {bottom}.", { upper: edResonanceSummary(c.memRes.map(pair => pair[0])), bottom: edResonanceSummary(c.memRes.map(pair => pair[1])) });
 
 /* stage: the three cards as the site draws them, with every icon slot an editor target */
 function edStageBody() {
@@ -1531,7 +1556,7 @@ function edWire() {
     });
     el.querySelectorAll(".mx .slot").forEach((s, k) => mark(s, "mx", k));
     const res = $(".res", el);
-    res.innerHTML = edResTotals(c);
+    res.innerHTML = edResTotals(c, i);
     const cubSlot = $(".kit > .slot", el);
     mark(cubSlot, "cub");
     const cub = CATALOG.characters.find(candidate => candidate.construct === c.cub);
@@ -1562,7 +1587,6 @@ function edWire() {
     el.insertAdjacentHTML("beforeend", `<div class="ed-move">${[i - 1, i + 1].filter(to => ED_BARS[to]).map(to => `<button type="button"
       class="ed-move-${to < i ? "left" : "right"}" data-ed-move="${i}" data-ed-to="${to}" aria-label="${t("Move to {slot}", { slot: ED_SLOTS[to] })}"
       title="${t("Move to {slot}, with the equipment", { slot: ED_SLOTS[to] })}">${to < i ? "‹" : "›"}</button>`).join("")}</div>`);
-    res.setAttribute("aria-label", edResLabel(c));
   });
 }
 // On phones the cards slide: drawing them again keeps the one on screen, or shows "follow" (where a card just moved)
@@ -1828,14 +1852,16 @@ function edApply(kind, name, i, slot, rank = "", side = "") {
       // The class's weapon resonances
       const matrixNow = ED_MATRIX_DEFAULT[ch?.class] || [];
       for (let slot = 0; slot < 3; slot++) {
-        if (c.matrix[slot] && c.matrix[slot] !== oldMatrix[slot]) continue;
+        if (c.matrix[slot] && c.matrix[slot] !== oldMatrix[slot] && c.matrix[slot] !== FIVE_STAR_RESONANCE) continue;
         const res = matrixNow[slot];
         c.matrix[slot] = res && edMatrixOptions(ch).includes(res) ? res : "";
       }
       // A new character comes with the signature weapon at 6★, unless the weapon already set still fits
       const options = edWeaponOptions(name);
-      if (!options.some(w => w.name === c.weapon && w.rank === c.weaponRank)) {
-        const signature = options.find(w => w.name === name && w.rank === "6") || options.find(w => w.name === name);
+      if (!options.some(w => w.name === c.weapon)) {
+        // Its own weapon; a frame with none gets the 6-star of its type when there is only one
+        const six = options.filter(w => w.rank === "6");
+        const signature = options.find(w => w.owner === name && w.rank === "6") || options.find(w => w.owner === name) || (six.length === 1 ? six[0] : null);
         c.weapon = signature ? signature.name : "";
         c.weaponRank = signature ? signature.rank : "";
       }
@@ -2289,8 +2315,7 @@ addEventListener("click", e => {
     edStatus("");
     const cardEl = $(`#edStage .card[data-ed-card="${card}"]`), c = edDraft.cards[card];
     const res = $(".res", cardEl);
-    res.innerHTML = edResTotals(c);
-    res.setAttribute("aria-label", edResLabel(c));
+    res.innerHTML = edResTotals(c, card);
     return edShowResonanceMenu(card, $(`#edStage [data-ed-memres-menu="${card}"]`), slot, side);
   }
   if (edPickerTarget && picker && !picker.contains(e.target)) {
@@ -2298,6 +2323,14 @@ addEventListener("click", e => {
       $(`#edStage [data-ed-memres-menu="${edPickerTarget.card}"]`)?.setAttribute("aria-expanded", "false");
     edPickerTarget = null;
     picker.hidden = true;
+  }
+  // A side of the resonance box opens the menu on its first slot, ready to change all six when they are alike
+  const resSide = e.target.closest?.("#edStage [data-ed-res-side]");
+  if (resSide) {
+    const card = Number(resSide.dataset.edResCard), side = resSide.dataset.edResSide, at = side === "bottom" ? 1 : 0;
+    const pairs = edDraft.cards[card].memRes;
+    edApplyAll[side] = pairs.every(pair => pair[at] === pairs[0][at]);
+    return edShowResonanceMenu(card, $(`#edStage [data-ed-memres-menu="${card}"]`), 0, side);
   }
   const resonanceMenuButton = e.target.closest?.("[data-ed-memres-menu]");
   if (resonanceMenuButton) {

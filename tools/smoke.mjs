@@ -629,7 +629,7 @@ const FLOWS = {
     await page.click("#edPickerOptions [data-ed-more]");
     await page.locator('.ed-picker-option[data-ed-picker-value="Watanabe: Epitaph"]').click();
     const added = (await state()).cards[2];
-    if (added.weapon !== "Watanabe: Epitaph" || added.weaponRank !== "6")
+    if (added.weapon !== "Dark Falcon" || added.weaponRank !== "6")
       throw new Error("o personagem novo não veio com a arma de assinatura 6★");
     } catch (error) {
       throw new Error(`${step}: ${error.message}`, { cause: error });

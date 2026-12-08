@@ -2517,1799 +2517,1581 @@ const CATALOG = {
    }
   }
  ],
- "sharedWeapons": {
-  "Katana": [
-   "Lucia: Lotus",
-   "Lucia: Dawn",
-   "Lucia: Crimson Abyss",
-   "Lucia: Plume",
-   "Vera: Rozen"
-  ],
-  "Levi-Gun": [
-   "Liv: Eclipse",
-   "Liv: Lux",
-   "Liv: Luminance"
-  ],
-  "Dual Guns": [
-   "Lee: Palefire",
-   "Lee: Entropy",
-   "Sophia: Silverfang"
-  ],
-  "Bow": [
-   "Bianca: Veritas",
-   "Alisa: Echo",
-   "Bianca: Zero"
-  ],
-  "Cannon": [
-   "Karenina: Blast",
-   "Karenina: Ember"
-  ],
-  "Dagger": [
-   "Watanabe: Astral",
-   "Watanabe: Nightblade"
-  ],
-  "Greatsword": [
-   "Kamui: Tenebrion",
-   "Kamui: Bastion"
-  ],
-  "Scythe": [
-   "Chrome: Arclight",
-   "Ayla: Brilliance",
-   "Haicma: Starveil"
-  ],
-  "Saw": [
-   "Nanami: Storm",
-   "Nanami: Pulse"
-  ]
- },
  "weapons": [
   {
-   "owner": "Adelyde: Anabasis",
    "name": "Unforsaken Beacon",
    "type": "Cross Cannon",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/adelyde-anabasis/Arma - Adelyde Anabasis.webp"
-    }
-   ]
+   "owner": "Adelyde: Anabasis",
+   "rank": "6",
+   "art": "assets/characters/adelyde-anabasis/Arma - Adelyde Anabasis.webp"
   },
   {
-   "owner": "Alisa: Echo",
    "name": "Astraea",
    "type": "Bow",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/alisa-echo/Arma - Alisa Echo.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/characters/alisa-echo/Arma - Alisa Echo.png"
-    }
-   ]
+   "owner": "Alisa: Echo",
+   "rank": "6",
+   "art": "assets/characters/alisa-echo/Arma - Alisa Echo.png"
   },
   {
-   "owner": "Ayla: Brilliance",
    "name": "Faded Color",
    "type": "Scythe",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/characters/ayla-brilliance/Arma - Ayla Brilliance (5).png"
-    }
-   ]
+   "owner": "Ayla: Brilliance",
+   "rank": "5",
+   "art": "assets/characters/ayla-brilliance/Arma - Ayla Brilliance (5).png"
   },
   {
-   "owner": "Bianca: Crepuscule",
    "name": "Aurora",
    "type": "Lashblade",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/bianca-crepuscule/Arma - Bianca Crepuscule.png"
-    }
-   ]
+   "owner": "Bianca: Crepuscule",
+   "rank": "6",
+   "art": "assets/characters/bianca-crepuscule/Arma - Bianca Crepuscule.png"
   },
   {
-   "owner": "Bridget: Ardeo",
    "name": "Everburning Ray",
    "type": "Tactical Tonfas",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/characters/bridget-ardeo/Arma - Bridget (5).png"
-    }
-   ]
+   "owner": "Bridget: Ardeo",
+   "rank": "5",
+   "art": "assets/characters/bridget-ardeo/Arma - Bridget (5).png"
   },
   {
-   "owner": "Chaos",
    "name": "Judgment of Atropos",
    "type": "Chrono Spindle",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/chaos/Arma - Chaos.webp"
-    }
-   ]
+   "owner": "Chaos",
+   "rank": "6",
+   "art": "assets/characters/chaos/Arma - Chaos.webp"
   },
   {
-   "owner": "Chrome: Glory",
    "name": "Apollo",
    "type": "Gunblade",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/chrome-glory/Arma - Chrome Glory.png"
-    }
-   ]
+   "owner": "Chrome: Glory",
+   "rank": "6",
+   "art": "assets/characters/chrome-glory/Arma - Chrome Glory.png"
   },
   {
-   "owner": "Dante",
    "name": "Devil Sword Dante",
    "type": "Devil Sword",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/dante/Arma - Dante.png"
-    }
-   ]
+   "owner": "Dante",
+   "rank": "6",
+   "art": "assets/characters/dante/Arma - Dante.png"
   },
   {
-   "owner": "Discord: Secator",
    "name": "Spinebreaker",
    "type": "Scissors",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/characters/discord-secator/Arma - Discord (5).png"
-    }
-   ]
+   "owner": "Discord: Secator",
+   "rank": "5",
+   "art": "assets/characters/discord-secator/Arma - Discord (5).png"
   },
   {
-   "owner": "Hanying: Solacetune",
    "name": "Dream Roamer",
    "type": "Pipa",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/hanying-solacetune/Arma - Hanying Solacetune.png"
-    }
-   ]
+   "owner": "Hanying: Solacetune",
+   "rank": "6",
+   "art": "assets/characters/hanying-solacetune/Arma - Hanying Solacetune.png"
   },
   {
-   "owner": "Hanying: Zitherwoe",
    "name": "Perpetuity",
    "type": "Folding Fan",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/hanying-zitherwoe/Arma - Hanying Zitherwoe.png"
-    }
-   ]
+   "owner": "Hanying: Zitherwoe",
+   "rank": "6",
+   "art": "assets/characters/hanying-zitherwoe/Arma - Hanying Zitherwoe.png"
   },
   {
-   "owner": "Helentine: Lacrimosa",
    "name": "Hear the Bell",
    "type": "Folding Buzzsaw",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/helentine-lacrimosa/Arma - Helentine Lacrimosa.webp"
-    }
-   ]
+   "owner": "Helentine: Lacrimosa",
+   "rank": "6",
+   "art": "assets/characters/helentine-lacrimosa/Arma - Helentine Lacrimosa.webp"
   },
   {
-   "owner": "Ishmael: Parhelion",
    "name": "Alpha-Omega",
    "type": "Keystaff",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/ishmael-parhelion/Arma - Ishmael Parhelion.png"
-    }
-   ]
+   "owner": "Ishmael: Parhelion",
+   "rank": "6",
+   "art": "assets/characters/ishmael-parhelion/Arma - Ishmael Parhelion.png"
   },
   {
-   "owner": "Kamui: Aeternion",
    "name": "Solar Flare",
    "type": "Kinetic Greatsword",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/kamui-aeternion/Arma - Kamui Aeternion.png"
-    }
-   ]
+   "owner": "Kamui: Aeternion",
+   "rank": "6",
+   "art": "assets/characters/kamui-aeternion/Arma - Kamui Aeternion.png"
   },
   {
-   "owner": "Karenina: Effulgence",
    "name": "Star of Niflheim",
    "type": "Drift Anchor",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/karenina-effulgence/Arma - Karenina Effulgence.webp"
-    }
-   ]
+   "owner": "Karenina: Effulgence",
+   "rank": "6",
+   "art": "assets/characters/karenina-effulgence/Arma - Karenina Effulgence.webp"
   },
   {
-   "owner": "Kurumi Tokisaki",
    "name": "Hour & Minute",
    "type": "Zafkiel - Dual Guns",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/kurumi-tokisaki/Arma - Kurumi Tokisaki.webp"
-    }
-   ]
+   "owner": "Kurumi Tokisaki",
+   "rank": "6",
+   "art": "assets/characters/kurumi-tokisaki/Arma - Kurumi Tokisaki.webp"
   },
   {
-   "owner": "Lee: Hyperreal",
    "name": "Key of Tempus Gate - Stokes",
    "type": "Composite Armaments",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/lee-hyperreal/Arma - Lee Hyperreal.png"
-    }
-   ]
+   "owner": "Lee: Hyperreal",
+   "rank": "6",
+   "art": "assets/characters/lee-hyperreal/Arma - Lee Hyperreal.png"
   },
   {
-   "owner": "Lee: Palefire",
    "name": "Gloomlight",
    "type": "Dual Guns",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/characters/lee-palefire/Arma - Lee Palefire (5).png"
-    }
-   ]
+   "owner": "Lee: Palefire",
+   "rank": "5",
+   "art": "assets/characters/lee-palefire/Arma - Lee Palefire (5).png"
   },
   {
-   "owner": "Leia: Fortunaster",
    "name": "Edges of the Twisted Ribbon",
    "type": "Rhythmic Ray",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/leia-fortunaster/Arma - Leia Fortunaster.png"
-    }
-   ]
+   "owner": "Leia: Fortunaster",
+   "rank": "6",
+   "art": "assets/characters/leia-fortunaster/Arma - Leia Fortunaster.png"
   },
   {
-   "owner": "Lilith: Daemonissa",
    "name": "Sorrow of Fata Morgana",
    "type": "Moon Umbrella",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/lilith-daemonissa/Arma - Lilith Daemonissa.png"
-    }
-   ]
+   "owner": "Lilith: Daemonissa",
+   "rank": "6",
+   "art": "assets/characters/lilith-daemonissa/Arma - Lilith Daemonissa.png"
   },
   {
-   "owner": "Liv: Limpidity",
    "name": "Ripples of the Aloft Sea",
    "type": "Lotus Wheel",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/liv-limpidity/Arma - Liv Limpidity.png"
-    }
-   ]
+   "owner": "Liv: Limpidity",
+   "rank": "6",
+   "art": "assets/characters/liv-limpidity/Arma - Liv Limpidity.png"
   },
   {
-   "owner": "Lucia: Inverse Crown",
    "name": "Lightless Dusk",
    "type": "Cylinder Katana",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/lucia-inverse-crown/Arma - Lucia Inverse Crown.webp"
-    }
-   ]
+   "owner": "Lucia: Inverse Crown",
+   "rank": "6",
+   "art": "assets/characters/lucia-inverse-crown/Arma - Lucia Inverse Crown.webp"
   },
   {
-   "owner": "Lucia: Pyroath",
    "name": "Flamewing of Dawn",
    "type": "Pyro Katana",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/lucia-pyroath/Arma - Lucia Pyroath.webp"
-    }
-   ]
+   "owner": "Lucia: Pyroath",
+   "rank": "6",
+   "art": "assets/characters/lucia-pyroath/Arma - Lucia Pyroath.webp"
   },
   {
-   "owner": "Luna: Oblivion",
    "name": "Reconstruction of Law",
    "type": "Chakram",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/luna-oblivion/Arma - Luna Oblivion.png"
-    }
-   ]
+   "owner": "Luna: Oblivion",
+   "rank": "6",
+   "art": "assets/characters/luna-oblivion/Arma - Luna Oblivion.png"
   },
   {
-   "owner": "Nanami: Startrail",
    "name": "Starlight Glare",
    "type": "Shield Axe",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/nanami-startrail/Arma - Nanami Startrail.png"
-    }
-   ]
+   "owner": "Nanami: Startrail",
+   "rank": "6",
+   "art": "assets/characters/nanami-startrail/Arma - Nanami Startrail.png"
   },
   {
-   "owner": "Nirvatia: Dirge",
    "name": "Obituary for Yesterday",
    "type": "Judgment Scythe",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/nirvatia-dirge/Arma - Obituary for Yesterday..webp"
-    }
-   ]
+   "owner": "Nirvatia: Dirge",
+   "rank": "6",
+   "art": "assets/characters/nirvatia-dirge/Arma - Obituary for Yesterday..webp"
   },
   {
-   "owner": "No.21: Feral",
    "name": "Managarm",
    "type": "Claw Blades",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/no21-feral/Arma No.21 Feral.png"
-    }
-   ]
+   "owner": "No.21: Feral",
+   "rank": "6",
+   "art": "assets/characters/no21-feral/Arma No.21 Feral.png"
   },
   {
-   "owner": "Qu: Shukra",
    "name": "Akasha Keyblade",
    "type": "Longsword",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/qu-shukra/Arma - Qu Shukra.png"
-    }
-   ]
+   "owner": "Qu: Shukra",
+   "rank": "6",
+   "art": "assets/characters/qu-shukra/Arma - Qu Shukra.png"
   },
   {
-   "owner": "Rosetta: Arete",
    "name": "Mirage Halberd: Amalga",
    "type": "Radiant Halberd",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/rosetta-arete/Arma - Mirage Alberd.webp"
-    }
-   ]
+   "owner": "Rosetta: Arete",
+   "rank": "6",
+   "art": "assets/characters/rosetta-arete/Arma - Mirage Alberd.webp"
   },
   {
-   "owner": "Selena: Pianissimo",
    "name": "Orpheus' Lullaby",
    "type": "Bowstring Rapier",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/selena-pianissimo/Arma - Selena Pianissimo.png"
-    }
-   ]
+   "owner": "Selena: Pianissimo",
+   "rank": "6",
+   "art": "assets/characters/selena-pianissimo/Arma - Selena Pianissimo.png"
   },
   {
-   "owner": "Teddy: Spectre",
    "name": "Neon Wayfarer",
    "type": "Digital Warboots",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/teddy-spectre/Arma - Teddy Spectre.png"
-    }
-   ]
+   "owner": "Teddy: Spectre",
+   "rank": "6",
+   "art": "assets/characters/teddy-spectre/Arma - Teddy Spectre.png"
   },
   {
-   "owner": "Vera: Geiravor",
    "name": "Deathless Flame",
    "type": "Dual-Bladed Lance",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/vera-geiravor/Arma - Vera Geiravor.png"
-    }
-   ]
+   "owner": "Vera: Geiravor",
+   "rank": "6",
+   "art": "assets/characters/vera-geiravor/Arma - Vera Geiravor.png"
   },
   {
-   "owner": "Vergil",
    "name": "Yamato",
    "type": "Yamato",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/vergil/Arma - Vergil.png"
-    }
-   ]
+   "owner": "Vergil",
+   "rank": "6",
+   "art": "assets/characters/vergil/Arma - Vergil.png"
   },
   {
-   "owner": "Veronica: Aegis",
    "name": "Empyrean Wrath",
    "type": "Lance",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/veronica-aegis/Arma - Veronica Aegis.png"
-    }
-   ]
+   "owner": "Veronica: Aegis",
+   "rank": "6",
+   "art": "assets/characters/veronica-aegis/Arma - Veronica Aegis.png"
   },
   {
-   "owner": "Wanshi: Lucid Dreamer",
    "name": "Renewed Dawn",
    "type": "Revolver",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/wanshi-lucid-dreamer/Arma - Wanshi Lucid Dreamer.png"
-    }
-   ]
+   "owner": "Wanshi: Lucid Dreamer",
+   "rank": "6",
+   "art": "assets/characters/wanshi-lucid-dreamer/Arma - Wanshi Lucid Dreamer.png"
   },
   {
-   "owner": "Watanabe: Epitaph",
    "name": "Dark Falcon",
    "type": "Trailblade",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/characters/watanabe-epitaph/Arma - Watanabe Epitaph.png"
-    }
-   ]
-  },
-  {
-   "owner": "Lucia: Lotus",
-   "name": "Lotus Berserker",
-   "type": "Katana",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3swordmd070011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3swordmd070011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Liv: Eclipse",
-   "name": "Type Zero",
-   "type": "Levi-Gun",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e2floatmd060011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e2floatmd060011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Lee: Palefire",
-   "name": "Wolf Fang",
-   "type": "Dual Guns",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3gunmd070011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Kamui: Bastion",
-   "name": "Big Kamui",
-   "type": "Greatsword",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3claymoremd070011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3claymoremd070011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Nanami: Storm",
-   "name": "Inverse - Chimera",
-   "type": "Saw",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3sawmd070011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3sawmd070011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Bianca: Zero",
-   "name": "Ramiel",
-   "type": "Bow",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3bowmd070011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3bowmd070011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Karenina: Blast",
-   "name": "Berserk Fusion",
-   "type": "Cannon",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3sleevemd070011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3sleevemd070011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Watanabe: Nightblade",
-   "name": "Soul Ripper",
-   "type": "Dagger",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3daggermd070011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3daggermd070011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Liv: Lux",
-   "name": "Benediction",
-   "type": "Levi-Gun",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3floatmd080011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3floatmd080011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Lucia: Dawn",
-   "name": "Inverse - Shadow",
-   "type": "Katana",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3swordmd080011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3swordmd080011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Lee: Entropy",
-   "name": "Zero Scale",
-   "type": "Dual Guns",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3gunmd080011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3gunmd080011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Liv: Luminance",
-   "name": "Dragon Wind",
-   "type": "Levi-Gun",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3floatmd090011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3floatmd090011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Kamui: Tenebrion",
-   "name": "Darkness",
-   "type": "Greatsword",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/Darkness.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/Darkness.png"
-    }
-   ]
-  },
-  {
-   "owner": "Karenina: Ember",
-   "name": "Fusion Dragon",
-   "type": "Cannon",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3sleevemd080011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3sleevemd080011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Nanami: Pulse",
-   "name": "Hydro Heat",
-   "type": "Saw",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3sawmd080011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3sawmd080011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Lucia: Crimson Abyss",
-   "name": "Sakura",
-   "type": "Katana",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3swordmd090011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3swordmd090011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Ayla: Brilliance",
-   "name": "Purple Peony",
-   "type": "Scythe",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3sickmd070011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Watanabe: Astral",
-   "name": "Peacemaker",
-   "type": "Dagger",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3daggermd110011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3daggermd110011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Bianca: Veritas",
-   "name": "Tonitrus",
-   "type": "Bow",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3bowmd080011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3bowmd080011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Sophia: Silverfang",
-   "name": "Scion",
-   "type": "Dual Guns",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3gunmd090011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3gunmd090011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Chrome: Arclight",
-   "name": "St. Elmo",
-   "type": "Scythe",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3sickmd090011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3sickmd090011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Lucia: Plume",
-   "name": "Crimson Birch",
-   "type": "Katana",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3swordmd130111p01.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3swordmd130111p01.png"
-    }
-   ]
-  },
-  {
-   "owner": "Vera: Rozen",
-   "name": "Sariel",
-   "type": "Katana",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3swordmd150111p01.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3swordmd150111p01.png"
-    }
-   ]
-  },
-  {
-   "owner": "Camu: Crocotta",
-   "name": "Glimpse",
-   "type": "Uniframe: Greatsword",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2kamumd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Camu: Crocotta",
-   "name": "Thanatos",
-   "type": "Uniframe: Greatsword",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3kamumd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Rosetta: Rigor",
-   "name": "RL-03C Black Spike",
-   "type": "Spear Shield",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2spearmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Rosetta: Rigor",
-   "name": "Gungnir",
-   "type": "Spear Shield",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3spearmd010011p01.png"
-    }
-   ]
-  },
-  {
-   "owner": "Qu: Pavo",
-   "name": "Guiyun",
-   "type": "Uniframe: Glaive",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2qumd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Qu: Pavo",
-   "name": "Qinghe",
-   "type": "Uniframe: Glaive",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/Qinghe.png"
-    }
-   ]
-  },
-  {
-   "owner": "Changyu: Qilin",
-   "name": "White Qilin",
-   "type": "Gauntlets",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2glovemd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Changyu: Qilin",
-   "name": "Baji",
-   "type": "Gauntlets",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3glovemd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Luna: Laurel",
-   "name": "Solar Ring",
-   "type": "Amplifier",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2ringmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Luna: Laurel",
-   "name": "Ozma",
-   "type": "Amplifier",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3ringmd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "2B",
-   "name": "Virtuous Contract",
-   "type": "Katana & Greatsword",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e22bmd010011.webp"
-    }
-   ]
-  },
-  {
-   "owner": "2B",
-   "name": "Virtuous Contract - Mod",
-   "type": "Katana & Greatsword",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e32bmd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "9S",
-   "name": "Cruel Oath - Mod",
-   "type": "Katana (NieR)",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e39smd010011p02.webp"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e39smd010011p02.webp"
-    }
-   ]
-  },
-  {
-   "owner": "A2",
-   "name": "Type-4O Lance",
-   "type": "Tactical Lance",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e3a2md010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "A2",
-   "name": "Type-4O Lance - Mod",
-   "type": "Tactical Lance",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3a2md010011p02.png"
-    }
-   ]
-  },
-  {
-   "owner": "Wanshi: Hypnos",
-   "name": "FA2D-AP",
-   "type": "Gun Set",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2riflemd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Wanshi: Hypnos",
-   "name": "Scale",
-   "type": "Gun Set",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3riflemd010011p01.png"
-    }
-   ]
-  },
-  {
-   "owner": "Selena: Tempest",
-   "name": "Odette",
-   "type": "Uniframe: Cello Blade",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2cellomd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Selena: Tempest",
-   "name": "Waldmeister",
-   "type": "Uniframe: Cello Blade",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3cellomd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Chrome: Glory",
-   "name": "Kara Type 1 Gunblade",
-   "type": "Gunblade",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2gunblademd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "No.21: XXI",
-   "name": "Animus",
-   "type": "Co-Bot",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2ballrobotmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "No.21: XXI",
-   "name": "Snore",
-   "type": "Co-Bot",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3ballrobotmd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Vera: Garnet",
-   "name": "Glorious Knight",
-   "type": "Banner Spear",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2lancemd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Vera: Garnet",
-   "name": "Phoenix",
-   "type": "Banner Spear",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3lancemd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Roland: Flambeau",
-   "name": "Blooming Rose",
-   "type": "Uniframe: Chain Blade",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2luolanmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Roland: Flambeau",
-   "name": "Durendal",
-   "type": "Uniframe: Chain Blade",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3luolanmd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Liv: Empyrea",
-   "name": "Bipolar Star Rift",
-   "type": "Scepter",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2wandmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Liv: Empyrea",
-   "name": "Hestia",
-   "type": "Scepter",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/Hestia.png"
-    }
-   ]
-  },
-  {
-   "owner": "Selena: Capriccio",
-   "name": "Neapolitan Solo",
-   "type": "Flute Sword",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2fluntmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Selena: Capriccio",
-   "name": "Sarastro",
-   "type": "Flute Sword",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3fluntmd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Pulao: Dragontoll",
-   "name": "Whitefrost Ruler",
-   "type": "Dragon Axe",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2boomerangmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Pulao: Dragontoll",
-   "name": "Infinity",
-   "type": "Uniframe: Dragon Axe",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3boomerangmd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Nanami: Starfarer",
-   "name": "Red Shift",
-   "type": "Mega Saw",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2cuttingmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Nanami: Starfarer",
-   "name": "Implosion",
-   "type": "Mega Saw",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3cuttingmd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Haicma: Starveil",
-   "name": "Galatea",
-   "type": "Scythe",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3sickmd100011.png"
-    },
-    {
-     "rank": "5",
-     "art": "assets/weapons/6stars/e3sickmd100011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Karenina: Scire",
-   "name": "Despair Breaker",
-   "type": "Blast Hammer",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2hammermd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Karenina: Scire",
-   "name": "Illuminare",
-   "type": "Blast Hammer",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e2hammermd030011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Noan: Arca",
-   "name": "Progressive Knife",
-   "type": "Rev Blade",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2nuoanmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Noan: Arca",
-   "name": "Prometheus",
-   "type": "Uniframe: Rev Blade",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3nuoanmd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Bianca: Stigmata",
-   "name": "Polar Night",
-   "type": "Swordstaff",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2bigswordmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Bianca: Stigmata",
-   "name": "Hecate",
-   "type": "Swordstaff",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3bigswordmd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Bambinata: Vitrum",
-   "name": "Comet's Edge",
-   "type": "Mantis Blades",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2bangbinatamd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Bambinata: Vitrum",
-   "name": "Sound of Silence",
-   "type": "Mantis Blades",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3bangbinatamd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Lee: Hyperreal",
-   "name": "Nuclear Meltdown δ",
-   "type": "Composite Armaments",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2superlimd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Ayla: Kaleido",
-   "name": "Dual Rainbows",
-   "type": "Beam Gunlance",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2beamlancemd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Ayla: Kaleido",
-   "name": "Star Voyager",
-   "type": "Beam Gunlance",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3beamlancemd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Lucia: Crimson Weave",
-   "name": "Red Sprite",
-   "type": "Daisho",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2alphamd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Lucia: Crimson Weave",
-   "name": "Nightblaze",
-   "type": "Daisho",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3alphamd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Hanying: Zitherwoe",
-   "name": "Returning Wind",
-   "type": "Folding Fan",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2fanmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "No.21: Feral",
-   "name": "Trio-Claws",
-   "type": "Claw Blades",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2clawmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Noctis: Indomitus",
-   "name": "FPT-II - Mod",
-   "type": "Robotic Arm",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2armmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Noctis: Indomitus",
-   "name": "Crimson Howl",
-   "type": "Robotic Arm",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3armmd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Lamia: Lost Lullaby",
-   "name": "Reversal Node",
-   "type": "Halberd Blade",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2lamiyamd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Lamia: Lost Lullaby",
-   "name": "Metis",
-   "type": "Halberd Blade",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3lamiyamd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "BLACK★ROCK SHOOTER",
-   "name": "Rock Cannon",
-   "type": "Bladed Cannon",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e3rockcannon5md010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "BLACK★ROCK SHOOTER",
-   "name": "★Rock Cannon",
-   "type": "Bladed Cannon",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/Star Rock Cannon.png"
-    }
-   ]
-  },
-  {
    "owner": "Watanabe: Epitaph",
-   "name": "Pale Plume",
-   "type": "Trailblade",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2sabremd020011.png"
-    }
-   ]
+   "rank": "6",
+   "art": "assets/characters/watanabe-epitaph/Arma - Watanabe Epitaph.png"
   },
   {
-   "owner": "Qu: Shukra",
-   "name": "Phoenix Edge",
-   "type": "Longsword",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2jianmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Teddy: Decryptor",
-   "name": "White Night's Noise",
-   "type": "Tactical Headphones",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2headsetmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Teddy: Decryptor",
-   "name": "Hacker's Tune",
-   "type": "Tactical Headphones",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3headsetmd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Luna: Oblivion",
-   "name": "Dark Moon",
-   "type": "Chakram",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2circlemd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Bridget: Ardeo",
-   "name": "Cestus",
-   "type": "Tactical Tonfas",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3tonfamd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Hanying: Solacetune",
-   "name": "Moonside Petal",
-   "type": "Pipa",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2pipamd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Wanshi: Lucid Dreamer",
-   "name": "Eternal Peace",
-   "type": "Revolver",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2revolvermd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Lucia: Pyroath",
-   "name": "Mist Netherlight",
-   "type": "Pyro Katana",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2tachiamd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Yata: Fulgor",
-   "name": "Raijin",
-   "type": "Powered Arms",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2packmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Yata: Fulgor",
-   "name": "Fudo Myo-o",
-   "type": "Powered Arms",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3packmd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Nanami: Startrail",
-   "name": "Sparkle ZL-09 - Mod",
-   "type": "Shield Axe",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2swordaxemd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Ishmael: Parhelion",
-   "name": "Celestial Reflection",
-   "type": "Keystaff",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2keywandmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Lilith: Daemonissa",
-   "name": "Glazed Enigma",
-   "type": "Moon Umbrella",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2brollymd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Selena: Pianissimo",
-   "name": "Crowned Laurel",
-   "type": "Bowstring Rapier",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2lyreswordmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Jetavie: Daybreak",
-   "name": "Lethal Shadow",
-   "type": "Fusion Gunsword",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2pistolmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Jetavie: Daybreak",
-   "name": "Final Arbiter",
-   "type": "Fusion Gunsword",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3pistolmd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Vera: Geiravor",
-   "name": "Fiery Twilight",
-   "type": "Dual-Bladed Lance",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2bladespearmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Vergil",
-   "name": "Yamato - Kageuchi",
-   "type": "Yamato",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2vyamatomd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Dante",
-   "name": "Devil Hunter Sword",
-   "type": "Devil Sword",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e3ddevilsworddantemd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Bianca: Crepuscule",
-   "name": "Night Sunderer",
-   "type": "Lashblade",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2chainswordmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Discord: Secator",
-   "name": "Osseous Guillotine",
-   "type": "Scissors",
-   "ranks": [
-    {
-     "rank": "6",
-     "art": "assets/weapons/6stars/e3shearsmd010011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Veronica: Aegis",
-   "name": "Skyradiance",
-   "type": "Lance",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2dragonlancemd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Liv: Limpidity",
-   "name": "Cyan Blossom",
-   "type": "Lotus Wheel",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2lotusblademd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Teddy: Spectre",
-   "name": "Skybound Beats",
-   "type": "Digital Warboots",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2shoesmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Rosetta: Arete",
-   "name": "Mirage Halberd",
-   "type": "Radiant Halberd",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2halberdmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Nirvatia: Dirge",
-   "name": "Death's Plume",
-   "type": "Judgment Scythe",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2sicklemd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Kamui: Aeternion",
-   "name": "Ray Slasher",
-   "type": "Kinetic Greatsword",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2greatswordmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Lucia: Inverse Crown",
-   "name": "BX-02M Fellfrost",
-   "type": "Cylinder Katana",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2ssalphamd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Helentine: Lacrimosa",
-   "name": "Base Fog",
-   "type": "Folding Buzzsaw",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2chainsawmd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Karenina: Effulgence",
-   "name": "Spindrift Shimmer",
-   "type": "Drift Anchor",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2anchormd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Kurumi Tokisaki",
-   "name": "Clock Hands",
-   "type": "Zafkiel: Dual Guns",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2kurumimd020011.png"
-    }
-   ]
-  },
-  {
-   "owner": "Adelyde: Anabasis",
    "name": "Abyss Forgefire",
    "type": "Cross Cannon",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2heavycrossmd020011.png"
-    }
-   ]
+   "owner": "Adelyde: Anabasis",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2heavycrossmd020011.png"
   },
   {
-   "owner": "Leia: Fortunaster",
+   "name": "Animus",
+   "type": "Co-Bot",
+   "owner": "No.21: XXI",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2ballrobotmd020011.png"
+  },
+  {
+   "name": "Base Fog",
+   "type": "Folding Buzzsaw",
+   "owner": "Helentine: Lacrimosa",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2chainsawmd020011.png"
+  },
+  {
+   "name": "Bipolar Star Rift",
+   "type": "Scepter",
+   "owner": "Liv: Empyrea",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2wandmd020011.png"
+  },
+  {
+   "name": "Blooming Rose",
+   "type": "Uniframe: Chain Blade",
+   "owner": "Roland: Flambeau",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2luolanmd020011.png"
+  },
+  {
+   "name": "BX-02M Fellfrost",
+   "type": "Cylinder Katana",
+   "owner": "Lucia: Inverse Crown",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2ssalphamd020011.png"
+  },
+  {
+   "name": "Celestial Reflection",
+   "type": "Keystaff",
+   "owner": "Ishmael: Parhelion",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2keywandmd020011.png"
+  },
+  {
+   "name": "Clock Hands",
+   "type": "Zafkiel - Dual Guns",
+   "owner": "Kurumi Tokisaki",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2kurumimd020011.png"
+  },
+  {
+   "name": "Comet's Edge",
+   "type": "Mantis Blades",
+   "owner": "Bambinata: Vitrum",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2bangbinatamd020011.png"
+  },
+  {
+   "name": "Crowned Laurel",
+   "type": "Bowstring Rapier",
+   "owner": "Selena: Pianissimo",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2lyreswordmd020011.png"
+  },
+  {
+   "name": "Cruel Oath",
+   "type": "Katana (NieR)",
+   "owner": "",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e39smd010011.webp"
+  },
+  {
+   "name": "Cyan Blossom",
+   "type": "Lotus Wheel",
+   "owner": "Liv: Limpidity",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2lotusblademd020011.png"
+  },
+  {
+   "name": "Dark Moon",
+   "type": "Chakram",
+   "owner": "Luna: Oblivion",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2circlemd020011.png"
+  },
+  {
+   "name": "Death's Plume",
+   "type": "Judgment Scythe",
+   "owner": "Nirvatia: Dirge",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2sicklemd020011.png"
+  },
+  {
+   "name": "Despair Breaker",
+   "type": "Blast Hammer",
+   "owner": "Karenina: Scire",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2hammermd020011.png"
+  },
+  {
+   "name": "Devil Hunter Sword",
+   "type": "Devil Sword",
+   "owner": "Dante",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2ddevilsworddantemd020011.png"
+  },
+  {
+   "name": "Dual Rainbows",
+   "type": "Beam Gunlance",
+   "owner": "Ayla: Kaleido",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2beamlancemd020011.png"
+  },
+  {
+   "name": "Dynamo Greatsword",
+   "type": "Greatsword",
+   "owner": "",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2claymoremd050011.png"
+  },
+  {
+   "name": "Eternal Peace",
+   "type": "Revolver",
+   "owner": "Wanshi: Lucid Dreamer",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2revolvermd020011.png"
+  },
+  {
+   "name": "FA2D-AP",
+   "type": "Gun Set",
+   "owner": "Wanshi: Hypnos",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2riflemd020011.png"
+  },
+  {
+   "name": "Falcon E-3320",
+   "type": "Bow",
+   "owner": "",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2bowmd050011.png"
+  },
+  {
+   "name": "Fiery Twilight",
+   "type": "Dual-Bladed Lance",
+   "owner": "Vera: Geiravor",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2bladespearmd020011.png"
+  },
+  {
+   "name": "Firecrackers",
+   "type": "Cannon",
+   "owner": "",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2sleevemd110011.png"
+  },
+  {
+   "name": "FPT-II - Mod",
+   "type": "Robotic Arm",
+   "owner": "Noctis: Indomitus",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2armmd020011.png"
+  },
+  {
+   "name": "Glazed Enigma",
+   "type": "Moon Umbrella",
+   "owner": "Lilith: Daemonissa",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2brollymd020011.png"
+  },
+  {
+   "name": "Glimpse",
+   "type": "Uniframe: Greatsword",
+   "owner": "Camu: Crocotta",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2kamumd020011.png"
+  },
+  {
+   "name": "Glorious Knight",
+   "type": "Banner Spear",
+   "owner": "Vera: Garnet",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2lancemd020011.png"
+  },
+  {
+   "name": "Guardian Mount",
+   "type": "Levi-Gun",
+   "owner": "",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2floatmd050011.png"
+  },
+  {
+   "name": "Guiyun",
+   "type": "Uniframe: Glaive",
+   "owner": "Qu: Pavo",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2qumd020011.png"
+  },
+  {
+   "name": "Kara Type I Gunblade",
+   "type": "Gunblade",
+   "owner": "Chrome: Glory",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2gunblademd020011.png"
+  },
+  {
+   "name": "Kuji no Sada",
+   "type": "Katana",
+   "owner": "",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2swordmd050011.png"
+  },
+  {
+   "name": "Lethal Shadow",
+   "type": "Fusion Gunsword",
+   "owner": "Jetavie: Daybreak",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2pistolmd020011.png"
+  },
+  {
+   "name": "Lightning Spark",
+   "type": "Saw",
+   "owner": "",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2sawmd050011.png"
+  },
+  {
+   "name": "Magma Pillar",
+   "type": "Cannon",
+   "owner": "",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2sleevemd050011.png"
+  },
+  {
    "name": "Marrow's Glimmer",
    "type": "Rhythmic Ray",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/e2gymnasticmd020011.png"
-    }
-   ]
+   "owner": "Leia: Fortunaster",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2gymnasticmd020011.png"
   },
   {
-   "owner": "Chaos",
+   "name": "Mirage Halberd",
+   "type": "Radiant Halberd",
+   "owner": "Rosetta: Arete",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2halberdmd020011.png"
+  },
+  {
+   "name": "Mist Netherlight",
+   "type": "Pyro Katana",
+   "owner": "Lucia: Pyroath",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2tachiamd020011.png"
+  },
+  {
+   "name": "Moonside Petal",
+   "type": "Pipa",
+   "owner": "Hanying: Solacetune",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2pipamd020011.png"
+  },
+  {
+   "name": "Neapolitan Solo",
+   "type": "Flute Sword",
+   "owner": "Selena: Capriccio",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2fluntmd020011.png"
+  },
+  {
+   "name": "Night Sunderer",
+   "type": "Lashblade",
+   "owner": "Bianca: Crepuscule",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2chainswordmd020011.png"
+  },
+  {
+   "name": "Nuclear Meltdown δ",
+   "type": "Composite Armaments",
+   "owner": "Lee: Hyperreal",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2superlimd020011.png"
+  },
+  {
+   "name": "Odette",
+   "type": "Uniframe: Cello Blade",
+   "owner": "Selena: Tempest",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2cellomd020011.png"
+  },
+  {
+   "name": "Pale Plume",
+   "type": "Trailblade",
+   "owner": "Watanabe: Epitaph",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2sabremd020011.png"
+  },
+  {
+   "name": "Phoenix Edge",
+   "type": "Longsword",
+   "owner": "Qu: Shukra",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2jianmd020011.png"
+  },
+  {
+   "name": "Polar Night",
+   "type": "Swordstaff",
+   "owner": "Bianca: Stigmata",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2bigswordmd020011.png"
+  },
+  {
+   "name": "Progressive Knife",
+   "type": "Uniframe: Rev Blade",
+   "owner": "Noan: Arca",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2nuoanmd020011.png"
+  },
+  {
+   "name": "Raijin",
+   "type": "Powered Arms",
+   "owner": "Yata: Fulgor",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2packmd020011.png"
+  },
+  {
+   "name": "Ray Slasher",
+   "type": "Kinetic Greatsword",
+   "owner": "Kamui: Aeternion",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2greatswordmd020011.png"
+  },
+  {
+   "name": "Red Shift",
+   "type": "Mega Saw",
+   "owner": "Nanami: Starfarer",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2cuttingmd020011.png"
+  },
+  {
+   "name": "Red Sprite",
+   "type": "Daisho",
+   "owner": "Lucia: Crimson Weave",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2alphamd020011.png"
+  },
+  {
+   "name": "Returning Wind",
+   "type": "Folding Fan",
+   "owner": "Hanying: Zitherwoe",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2fanmd020011.png"
+  },
+  {
+   "name": "Reversal Node",
+   "type": "Halberd Blade",
+   "owner": "Lamia: Lost Lullaby",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2lamiyamd020011.png"
+  },
+  {
+   "name": "RL-03C Black Spike",
+   "type": "Spear Shield",
+   "owner": "Rosetta: Rigor",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2spearmd020011.png"
+  },
+  {
+   "name": "Rock Cannon",
+   "type": "Bladed Cannon",
+   "owner": "BLACK★ROCK SHOOTER",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e3rockcannon5md010011.png"
+  },
+  {
    "name": "Scarlet Star",
    "type": "Chrono Spindle",
-   "ranks": [
-    {
-     "rank": "5",
-     "art": "assets/weapons/5stars/Scarlet Star.webp"
-    }
-   ]
+   "owner": "Chaos",
+   "rank": "5",
+   "art": "assets/weapons/5stars/Scarlet Star.webp"
+  },
+  {
+   "name": "Skybound Beats",
+   "type": "Digital Warboots",
+   "owner": "Teddy: Spectre",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2shoesmd020011.png"
+  },
+  {
+   "name": "Skyradiance",
+   "type": "Lance",
+   "owner": "Veronica: Aegis",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2dragonlancemd020011.png"
+  },
+  {
+   "name": "Solar Ring",
+   "type": "Amplifier",
+   "owner": "Luna: Laurel",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2ringmd020011.png"
+  },
+  {
+   "name": "Sparkle ZL-09 - Mod",
+   "type": "Shield Axe",
+   "owner": "Nanami: Startrail",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2swordaxemd020011.png"
+  },
+  {
+   "name": "Spindrift Shimmer",
+   "type": "Drift Anchor",
+   "owner": "Karenina: Effulgence",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2anchormd020011.png"
+  },
+  {
+   "name": "Star of Bethlehem",
+   "type": "Greatsword",
+   "owner": "",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2claymoremd110011.png"
+  },
+  {
+   "name": "Stone Heart",
+   "type": "Dagger",
+   "owner": "",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2daggermd050011.png"
+  },
+  {
+   "name": "Trio-Claws",
+   "type": "Claw Blades",
+   "owner": "No.21: Feral",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2clawmd020011.png"
+  },
+  {
+   "name": "Type-4O Lance",
+   "type": "Tactical Lance",
+   "owner": "A2",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e3a2md010011.png"
+  },
+  {
+   "name": "Virtuous Contract",
+   "type": "Katana & Greatsword",
+   "owner": "2B",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e22bmd010011.webp"
+  },
+  {
+   "name": "White Night's Noise",
+   "type": "Tactical Headphones",
+   "owner": "Teddy: Decryptor",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2headsetmd020011.png"
+  },
+  {
+   "name": "White Qilin",
+   "type": "Gauntlets",
+   "owner": "Changyu: Qilin",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2glovemd020011.png"
+  },
+  {
+   "name": "Whitefrost Ruler",
+   "type": "Uniframe: Dragon Axe",
+   "owner": "Pulao: Dragontoll",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2boomerangmd020011.png"
+  },
+  {
+   "name": "Yamato - Kageuchi",
+   "type": "Yamato",
+   "owner": "Vergil",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2vyamatomd020011.png"
+  },
+  {
+   "name": "Yuan Night",
+   "type": "Dagger",
+   "owner": "",
+   "rank": "5",
+   "art": "assets/weapons/5stars/e2daggermd090011.png"
+  },
+  {
+   "name": "Baji",
+   "type": "Gauntlets",
+   "owner": "Changyu: Qilin",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3glovemd010011.png"
+  },
+  {
+   "name": "Benediction",
+   "type": "Levi-Gun",
+   "owner": "Liv: Lux",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3floatmd080011.png"
+  },
+  {
+   "name": "Berserk Fusion",
+   "type": "Cannon",
+   "owner": "Karenina: Blast",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3sleevemd070011.png"
+  },
+  {
+   "name": "Big Kamui",
+   "type": "Greatsword",
+   "owner": "Kamui: Bastion",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3claymoremd070011.png"
+  },
+  {
+   "name": "Cestus",
+   "type": "Tactical Tonfas",
+   "owner": "Bridget: Ardeo",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3tonfamd010011.png"
+  },
+  {
+   "name": "Crimson Birch",
+   "type": "Katana",
+   "owner": "Lucia: Plume",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3swordmd130111p01.png"
+  },
+  {
+   "name": "Crimson Howl",
+   "type": "Robotic Arm",
+   "owner": "Noctis: Indomitus",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3armmd010011.png"
+  },
+  {
+   "name": "Cruel Oath - Mod",
+   "type": "Katana (NieR)",
+   "owner": "9S",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e39smd010011p02.webp"
+  },
+  {
+   "name": "Darkness",
+   "type": "Greatsword",
+   "owner": "Kamui: Tenebrion",
+   "rank": "6",
+   "art": "assets/weapons/6stars/Darkness.png"
+  },
+  {
+   "name": "Dragon Wind",
+   "type": "Levi-Gun",
+   "owner": "Liv: Luminance",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3floatmd090011.png"
+  },
+  {
+   "name": "Durendal",
+   "type": "Uniframe: Chain Blade",
+   "owner": "Roland: Flambeau",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3luolanmd010011.png"
+  },
+  {
+   "name": "Final Arbiter",
+   "type": "Fusion Gunsword",
+   "owner": "Jetavie: Daybreak",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3pistolmd010011.png"
+  },
+  {
+   "name": "Fudo Myo-o",
+   "type": "Powered Arms",
+   "owner": "Yata: Fulgor",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3packmd010011.png"
+  },
+  {
+   "name": "Fusion Dragon",
+   "type": "Cannon",
+   "owner": "Karenina: Ember",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3sleevemd080011.png"
+  },
+  {
+   "name": "Galatea",
+   "type": "Scythe",
+   "owner": "Haicma: Starveil",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3sickmd100011.png"
+  },
+  {
+   "name": "Gungnir",
+   "type": "Spear Shield",
+   "owner": "Rosetta: Rigor",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3spearmd010011p01.png"
+  },
+  {
+   "name": "Hacker's Tune",
+   "type": "Tactical Headphones",
+   "owner": "Teddy: Decryptor",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3headsetmd010011.png"
+  },
+  {
+   "name": "Hecate",
+   "type": "Swordstaff",
+   "owner": "Bianca: Stigmata",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3bigswordmd010011.png"
+  },
+  {
+   "name": "Hestia",
+   "type": "Scepter",
+   "owner": "Liv: Empyrea",
+   "rank": "6",
+   "art": "assets/weapons/6stars/Hestia.png"
+  },
+  {
+   "name": "Hydro Heat",
+   "type": "Saw",
+   "owner": "Nanami: Pulse",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3sawmd080011.png"
+  },
+  {
+   "name": "Illuminare",
+   "type": "Blast Hammer",
+   "owner": "Karenina: Scire",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e2hammermd030011.png"
+  },
+  {
+   "name": "Implosion",
+   "type": "Mega Saw",
+   "owner": "Nanami: Starfarer",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3cuttingmd010011.png"
+  },
+  {
+   "name": "Infinity",
+   "type": "Uniframe: Dragon Axe",
+   "owner": "Pulao: Dragontoll",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3boomerangmd010011.png"
+  },
+  {
+   "name": "Inverse - Chimera",
+   "type": "Saw",
+   "owner": "Nanami: Storm",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3sawmd070011.png"
+  },
+  {
+   "name": "Inverse - Shadow",
+   "type": "Katana",
+   "owner": "Lucia: Dawn",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3swordmd080011.png"
+  },
+  {
+   "name": "Lotus Berserker",
+   "type": "Katana",
+   "owner": "Lucia: Lotus",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3swordmd070011.png"
+  },
+  {
+   "name": "Metis",
+   "type": "Halberd Blade",
+   "owner": "Lamia: Lost Lullaby",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3lamiyamd010011.png"
+  },
+  {
+   "name": "Nightblaze",
+   "type": "Daisho",
+   "owner": "Lucia: Crimson Weave",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3alphamd010011.png"
+  },
+  {
+   "name": "Osseous Guillotine",
+   "type": "Scissors",
+   "owner": "Discord: Secator",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3shearsmd010011.png"
+  },
+  {
+   "name": "Ozma",
+   "type": "Amplifier",
+   "owner": "Luna: Laurel",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3ringmd010011.png"
+  },
+  {
+   "name": "Peacemaker",
+   "type": "Dagger",
+   "owner": "Watanabe: Astral",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3daggermd110011.png"
+  },
+  {
+   "name": "Phoenix",
+   "type": "Banner Spear",
+   "owner": "Vera: Garnet",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3lancemd010011.png"
+  },
+  {
+   "name": "Prometheus",
+   "type": "Uniframe: Rev Blade",
+   "owner": "Noan: Arca",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3nuoanmd010011.png"
+  },
+  {
+   "name": "Purple Peony",
+   "type": "Scythe",
+   "owner": "Ayla: Brilliance",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3sickmd070011.png"
+  },
+  {
+   "name": "Qinghe",
+   "type": "Uniframe: Glaive",
+   "owner": "Qu: Pavo",
+   "rank": "6",
+   "art": "assets/weapons/6stars/Qinghe.png"
+  },
+  {
+   "name": "Ramiel",
+   "type": "Bow",
+   "owner": "Bianca: Zero",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3bowmd070011.png"
+  },
+  {
+   "name": "★Rock Cannon",
+   "type": "Bladed Cannon",
+   "owner": "BLACK★ROCK SHOOTER",
+   "rank": "6",
+   "art": "assets/weapons/6stars/Star Rock Cannon.png"
+  },
+  {
+   "name": "Sakura",
+   "type": "Katana",
+   "owner": "Lucia: Crimson Abyss",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3swordmd090011.png"
+  },
+  {
+   "name": "Sarastro",
+   "type": "Flute Sword",
+   "owner": "Selena: Capriccio",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3fluntmd010011.png"
+  },
+  {
+   "name": "Sariel",
+   "type": "Katana",
+   "owner": "Vera: Rozen",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3swordmd150111p01.png"
+  },
+  {
+   "name": "Scale",
+   "type": "Gun Set",
+   "owner": "Wanshi: Hypnos",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3riflemd010011p01.png"
+  },
+  {
+   "name": "Scion",
+   "type": "Dual Guns",
+   "owner": "Sophia: Silverfang",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3gunmd090011.png"
+  },
+  {
+   "name": "Sirius",
+   "type": "Katana",
+   "owner": "",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e2swordmd120111.png"
+  },
+  {
+   "name": "Snore",
+   "type": "Co-Bot",
+   "owner": "No.21: XXI",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3ballrobotmd010011.png"
+  },
+  {
+   "name": "Soul Ripper",
+   "type": "Dagger",
+   "owner": "Watanabe: Nightblade",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3daggermd070011.png"
+  },
+  {
+   "name": "Sound of Silence",
+   "type": "Mantis Blades",
+   "owner": "Bambinata: Vitrum",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3bangbinatamd010011.png"
+  },
+  {
+   "name": "St. Elmo",
+   "type": "Scythe",
+   "owner": "Chrome: Arclight",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3sickmd090011.png"
+  },
+  {
+   "name": "Star Voyager",
+   "type": "Beam Gunlance",
+   "owner": "Ayla: Kaleido",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3beamlancemd010011.png"
+  },
+  {
+   "name": "Thanatos",
+   "type": "Uniframe: Greatsword",
+   "owner": "Camu: Crocotta",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3kamumd010011.png"
+  },
+  {
+   "name": "Tonitrus",
+   "type": "Bow",
+   "owner": "Bianca: Veritas",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3bowmd080011.png"
+  },
+  {
+   "name": "Type Zero",
+   "type": "Levi-Gun",
+   "owner": "Liv: Eclipse",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e2floatmd060011.png"
+  },
+  {
+   "name": "Type-4O Lance - Mod",
+   "type": "Tactical Lance",
+   "owner": "A2",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3a2md010011p02.png"
+  },
+  {
+   "name": "Virtuous Contract - Mod",
+   "type": "Katana & Greatsword",
+   "owner": "2B",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e32bmd010011.png"
+  },
+  {
+   "name": "Waldmeister",
+   "type": "Uniframe: Cello Blade",
+   "owner": "Selena: Tempest",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3cellomd010011.png"
+  },
+  {
+   "name": "Wolf Fang",
+   "type": "Dual Guns",
+   "owner": "Lee: Palefire",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3gunmd070011.png"
+  },
+  {
+   "name": "Zero Scale",
+   "type": "Dual Guns",
+   "owner": "Lee: Entropy",
+   "rank": "6",
+   "art": "assets/weapons/6stars/e3gunmd080011.png"
   }
  ],
+ "weaponTypes": {
+  "Lucia: Lotus": "Katana",
+  "Liv: Eclipse": "Levi-Gun",
+  "Lee: Palefire": "Dual Guns",
+  "Kamui: Bastion": "Greatsword",
+  "Nanami: Storm": "Saw",
+  "Bianca: Zero": "Bow",
+  "Karenina: Blast": "Cannon",
+  "Watanabe: Nightblade": "Dagger",
+  "Liv: Lux": "Levi-Gun",
+  "Lucia: Dawn": "Katana",
+  "Lee: Entropy": "Dual Guns",
+  "Liv: Luminance": "Levi-Gun",
+  "Kamui: Tenebrion": "Greatsword",
+  "Karenina: Ember": "Cannon",
+  "Nanami: Pulse": "Saw",
+  "Lucia: Crimson Abyss": "Katana",
+  "Ayla: Brilliance": "Scythe",
+  "Watanabe: Astral": "Dagger",
+  "Bianca: Veritas": "Bow",
+  "Sophia: Silverfang": "Dual Guns",
+  "Chrome: Arclight": "Scythe",
+  "Lucia: Plume": "Katana",
+  "Vera: Rozen": "Katana",
+  "Camu: Crocotta": "Uniframe: Greatsword",
+  "Rosetta: Rigor": "Spear Shield",
+  "Qu: Pavo": "Uniframe: Glaive",
+  "Changyu: Qilin": "Gauntlets",
+  "Luna: Laurel": "Amplifier",
+  "2B": "Katana & Greatsword",
+  "9S": "Katana (NieR)",
+  "A2": "Tactical Lance",
+  "Wanshi: Hypnos": "Gun Set",
+  "Selena: Tempest": "Uniframe: Cello Blade",
+  "Chrome: Glory": "Gunblade",
+  "No.21: XXI": "Co-Bot",
+  "Vera: Garnet": "Banner Spear",
+  "Roland: Flambeau": "Uniframe: Chain Blade",
+  "Liv: Empyrea": "Scepter",
+  "Selena: Capriccio": "Flute Sword",
+  "Pulao: Dragontoll": "Uniframe: Dragon Axe",
+  "Nanami: Starfarer": "Mega Saw",
+  "Haicma: Starveil": "Scythe",
+  "Karenina: Scire": "Blast Hammer",
+  "Noan: Arca": "Uniframe: Rev Blade",
+  "Bianca: Stigmata": "Swordstaff",
+  "Bambinata: Vitrum": "Mantis Blades",
+  "Lee: Hyperreal": "Composite Armaments",
+  "Ayla: Kaleido": "Beam Gunlance",
+  "Lucia: Crimson Weave": "Daisho",
+  "Hanying: Zitherwoe": "Folding Fan",
+  "No.21: Feral": "Claw Blades",
+  "Noctis: Indomitus": "Robotic Arm",
+  "Alisa: Echo": "Bow",
+  "Lamia: Lost Lullaby": "Halberd Blade",
+  "BLACK★ROCK SHOOTER": "Bladed Cannon",
+  "Watanabe: Epitaph": "Trailblade",
+  "Qu: Shukra": "Longsword",
+  "Teddy: Decryptor": "Tactical Headphones",
+  "Luna: Oblivion": "Chakram",
+  "Bridget: Ardeo": "Tactical Tonfas",
+  "Hanying: Solacetune": "Pipa",
+  "Wanshi: Lucid Dreamer": "Revolver",
+  "Lucia: Pyroath": "Pyro Katana",
+  "Yata: Fulgor": "Powered Arms",
+  "Nanami: Startrail": "Shield Axe",
+  "Ishmael: Parhelion": "Keystaff",
+  "Lilith: Daemonissa": "Moon Umbrella",
+  "Selena: Pianissimo": "Bowstring Rapier",
+  "Jetavie: Daybreak": "Fusion Gunsword",
+  "Vera: Geiravor": "Dual-Bladed Lance",
+  "Vergil": "Yamato",
+  "Dante": "Devil Sword",
+  "Bianca: Crepuscule": "Lashblade",
+  "Discord: Secator": "Scissors",
+  "Veronica: Aegis": "Lance",
+  "Liv: Limpidity": "Lotus Wheel",
+  "Teddy: Spectre": "Digital Warboots",
+  "Rosetta: Arete": "Radiant Halberd",
+  "Nirvatia: Dirge": "Judgment Scythe",
+  "Kamui: Aeternion": "Kinetic Greatsword",
+  "Lucia: Inverse Crown": "Cylinder Katana",
+  "Helentine: Lacrimosa": "Folding Buzzsaw",
+  "Karenina: Effulgence": "Drift Anchor",
+  "Kurumi Tokisaki": "Zafkiel - Dual Guns",
+  "Adelyde: Anabasis": "Cross Cannon",
+  "Leia: Fortunaster": "Rhythmic Ray",
+  "Chaos": "Chrono Spindle"
+ },
+ "legacyWeapons": {
+  "Lucia: Lotus": {
+   "5": "Kuji no Sada",
+   "6": "Lotus Berserker"
+  },
+  "Liv: Eclipse": {
+   "5": "Guardian Mount",
+   "6": "Type Zero"
+  },
+  "Lee: Palefire": {
+   "5": "Gloomlight",
+   "6": "Wolf Fang"
+  },
+  "Kamui: Bastion": {
+   "5": "Dynamo Greatsword",
+   "6": "Big Kamui"
+  },
+  "Nanami: Storm": {
+   "5": "Lightning Spark",
+   "6": "Inverse - Chimera"
+  },
+  "Bianca: Zero": {
+   "5": "Falcon E-3320",
+   "6": "Ramiel"
+  },
+  "Karenina: Blast": {
+   "5": "Firecrackers",
+   "6": "Berserk Fusion"
+  },
+  "Watanabe: Nightblade": {
+   "5": "Stone Heart",
+   "6": "Soul Ripper"
+  },
+  "Liv: Lux": {
+   "5": "Guardian Mount",
+   "6": "Benediction"
+  },
+  "Lucia: Dawn": {
+   "5": "Kuji no Sada",
+   "6": "Inverse - Shadow"
+  },
+  "Lee: Entropy": {
+   "5": "Gloomlight",
+   "6": "Zero Scale"
+  },
+  "Liv: Luminance": {
+   "5": "Guardian Mount",
+   "6": "Dragon Wind"
+  },
+  "Kamui: Tenebrion": {
+   "5": "Dynamo Greatsword",
+   "6": "Darkness"
+  },
+  "Karenina: Ember": {
+   "5": "Firecrackers",
+   "6": "Fusion Dragon"
+  },
+  "Nanami: Pulse": {
+   "5": "Lightning Spark",
+   "6": "Hydro Heat"
+  },
+  "Lucia: Crimson Abyss": {
+   "5": "Kuji no Sada",
+   "6": "Sakura"
+  },
+  "Ayla: Brilliance": {
+   "5": "Faded Color",
+   "6": "Purple Peony"
+  },
+  "Watanabe: Astral": {
+   "5": "Stone Heart",
+   "6": "Peacemaker"
+  },
+  "Bianca: Veritas": {
+   "5": "Falcon E-3320",
+   "6": "Tonitrus"
+  },
+  "Sophia: Silverfang": {
+   "5": "Gloomlight",
+   "6": "Scion"
+  },
+  "Chrome: Arclight": {
+   "5": "Faded Color",
+   "6": "St. Elmo"
+  },
+  "Lucia: Plume": {
+   "5": "Kuji no Sada",
+   "6": "Crimson Birch"
+  },
+  "Vera: Rozen": {
+   "5": "Kuji no Sada",
+   "6": "Sariel"
+  },
+  "Camu: Crocotta": {
+   "5": "Glimpse",
+   "6": "Thanatos"
+  },
+  "Rosetta: Rigor": {
+   "5": "RL-03C Black Spike",
+   "6": "Gungnir"
+  },
+  "Qu: Pavo": {
+   "5": "Guiyun",
+   "6": "Qinghe"
+  },
+  "Changyu: Qilin": {
+   "5": "White Qilin",
+   "6": "Baji"
+  },
+  "Luna: Laurel": {
+   "5": "Solar Ring",
+   "6": "Ozma"
+  },
+  "2B": {
+   "5": "Virtuous Contract",
+   "6": "Virtuous Contract - Mod"
+  },
+  "9S": {
+   "5": "Cruel Oath",
+   "6": "Cruel Oath - Mod"
+  },
+  "A2": {
+   "5": "Type-4O Lance",
+   "6": "Type-4O Lance - Mod"
+  },
+  "Wanshi: Hypnos": {
+   "5": "FA2D-AP",
+   "6": "Scale"
+  },
+  "Selena: Tempest": {
+   "5": "Odette",
+   "6": "Waldmeister"
+  },
+  "Chrome: Glory": {
+   "5": "Kara Type I Gunblade",
+   "6": "Apollo"
+  },
+  "No.21: XXI": {
+   "5": "Animus",
+   "6": "Snore"
+  },
+  "Vera: Garnet": {
+   "5": "Glorious Knight",
+   "6": "Phoenix"
+  },
+  "Roland: Flambeau": {
+   "5": "Blooming Rose",
+   "6": "Durendal"
+  },
+  "Liv: Empyrea": {
+   "5": "Bipolar Star Rift",
+   "6": "Hestia"
+  },
+  "Selena: Capriccio": {
+   "5": "Neapolitan Solo",
+   "6": "Sarastro"
+  },
+  "Pulao: Dragontoll": {
+   "5": "Whitefrost Ruler",
+   "6": "Infinity"
+  },
+  "Nanami: Starfarer": {
+   "5": "Red Shift",
+   "6": "Implosion"
+  },
+  "Haicma: Starveil": {
+   "5": "Faded Color",
+   "6": "Galatea"
+  },
+  "Karenina: Scire": {
+   "5": "Despair Breaker",
+   "6": "Illuminare"
+  },
+  "Noan: Arca": {
+   "5": "Progressive Knife",
+   "6": "Prometheus"
+  },
+  "Bianca: Stigmata": {
+   "5": "Polar Night",
+   "6": "Hecate"
+  },
+  "Bambinata: Vitrum": {
+   "5": "Comet's Edge",
+   "6": "Sound of Silence"
+  },
+  "Lee: Hyperreal": {
+   "5": "Nuclear Meltdown δ",
+   "6": "Key of Tempus Gate - Stokes"
+  },
+  "Ayla: Kaleido": {
+   "5": "Dual Rainbows",
+   "6": "Star Voyager"
+  },
+  "Lucia: Crimson Weave": {
+   "5": "Red Sprite",
+   "6": "Nightblaze"
+  },
+  "Hanying: Zitherwoe": {
+   "5": "Returning Wind",
+   "6": "Perpetuity"
+  },
+  "No.21: Feral": {
+   "5": "Trio-Claws",
+   "6": "Managarm"
+  },
+  "Noctis: Indomitus": {
+   "5": "FPT-II - Mod",
+   "6": "Crimson Howl"
+  },
+  "Alisa: Echo": {
+   "5": "Falcon E-3320",
+   "6": "Astraea"
+  },
+  "Lamia: Lost Lullaby": {
+   "5": "Reversal Node",
+   "6": "Metis"
+  },
+  "BLACK★ROCK SHOOTER": {
+   "5": "Rock Cannon",
+   "6": "★Rock Cannon"
+  },
+  "Watanabe: Epitaph": {
+   "5": "Pale Plume",
+   "6": "Dark Falcon"
+  },
+  "Qu: Shukra": {
+   "5": "Phoenix Edge",
+   "6": "Akasha Keyblade"
+  },
+  "Teddy: Decryptor": {
+   "5": "White Night's Noise",
+   "6": "Hacker's Tune"
+  },
+  "Luna: Oblivion": {
+   "5": "Dark Moon",
+   "6": "Reconstruction of Law"
+  },
+  "Bridget: Ardeo": {
+   "5": "Everburning Ray",
+   "6": "Cestus"
+  },
+  "Hanying: Solacetune": {
+   "5": "Moonside Petal",
+   "6": "Dream Roamer"
+  },
+  "Wanshi: Lucid Dreamer": {
+   "5": "Eternal Peace",
+   "6": "Renewed Dawn"
+  },
+  "Lucia: Pyroath": {
+   "5": "Mist Netherlight",
+   "6": "Flamewing of Dawn"
+  },
+  "Yata: Fulgor": {
+   "5": "Raijin",
+   "6": "Fudo Myo-o"
+  },
+  "Nanami: Startrail": {
+   "5": "Sparkle ZL-09 - Mod",
+   "6": "Starlight Glare"
+  },
+  "Ishmael: Parhelion": {
+   "5": "Celestial Reflection",
+   "6": "Alpha-Omega"
+  },
+  "Lilith: Daemonissa": {
+   "5": "Glazed Enigma",
+   "6": "Sorrow of Fata Morgana"
+  },
+  "Selena: Pianissimo": {
+   "5": "Crowned Laurel",
+   "6": "Orpheus' Lullaby"
+  },
+  "Jetavie: Daybreak": {
+   "5": "Lethal Shadow",
+   "6": "Final Arbiter"
+  },
+  "Vera: Geiravor": {
+   "5": "Fiery Twilight",
+   "6": "Deathless Flame"
+  },
+  "Vergil": {
+   "5": "Yamato - Kageuchi",
+   "6": "Yamato"
+  },
+  "Dante": {
+   "5": "Devil Hunter Sword",
+   "6": "Devil Sword Dante"
+  },
+  "Bianca: Crepuscule": {
+   "5": "Night Sunderer",
+   "6": "Aurora"
+  },
+  "Discord: Secator": {
+   "5": "Spinebreaker",
+   "6": "Osseous Guillotine"
+  },
+  "Veronica: Aegis": {
+   "5": "Skyradiance",
+   "6": "Empyrean Wrath"
+  },
+  "Liv: Limpidity": {
+   "5": "Cyan Blossom",
+   "6": "Ripples of the Aloft Sea"
+  },
+  "Teddy: Spectre": {
+   "5": "Skybound Beats",
+   "6": "Neon Wayfarer"
+  },
+  "Rosetta: Arete": {
+   "5": "Mirage Halberd",
+   "6": "Mirage Halberd: Amalga"
+  },
+  "Nirvatia: Dirge": {
+   "5": "Death's Plume",
+   "6": "Obituary for Yesterday"
+  },
+  "Kamui: Aeternion": {
+   "5": "Ray Slasher",
+   "6": "Solar Flare"
+  },
+  "Lucia: Inverse Crown": {
+   "5": "BX-02M Fellfrost",
+   "6": "Lightless Dusk"
+  },
+  "Helentine: Lacrimosa": {
+   "5": "Base Fog",
+   "6": "Hear the Bell"
+  },
+  "Karenina: Effulgence": {
+   "5": "Spindrift Shimmer",
+   "6": "Star of Niflheim"
+  },
+  "Kurumi Tokisaki": {
+   "5": "Clock Hands",
+   "6": "Hour & Minute"
+  },
+  "Adelyde: Anabasis": {
+   "5": "Abyss Forgefire",
+   "6": "Unforsaken Beacon"
+  },
+  "Leia: Fortunaster": {
+   "5": "Marrow's Glimmer",
+   "6": "Edges of the Twisted Ribbon"
+  },
+  "Chaos": {
+   "5": "Scarlet Star",
+   "6": "Judgment of Atropos"
+  }
+ },
  "ranks": [
   "S",
   "S5",
@@ -6922,17 +6704,6 @@ const CATALOG = {
    "SSS+"
   ],
   "Leia: Fortunaster": [
-   "S",
-   "S5",
-   "SS",
-   "SS3",
-   "SS6",
-   "SSS",
-   "SSS3",
-   "SSS6",
-   "SSS+"
-  ],
-  "Chaos": [
    "S",
    "S5",
    "SS",

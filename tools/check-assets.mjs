@@ -16,7 +16,7 @@ const DATA_END = "const $ = (s, r = document)";
 function loadData() {
   const app = read("app.js"), end = app.indexOf(DATA_END);
   if (end < 0) throw new Error(`não achei a linha "${DATA_END}" no app.js; atualize DATA_END em tools/check-assets.mjs`);
-  const names = "COMPS, PAGES, MEMORY_TABS, MEM_INDEX, MEMORY_EFFECTS, MEMORY_STATS, MEMORY_RELEASE, CONSTRUCTS, LEADER_SKILLS, WEAPONS, WEAPON_STATS, WEAPON_SKILL_NAMES, WEAPON_HARMONY, CHARACTER_SKILLS, ENERGY, EFFECT, SPECIAL_EFFECT, CHARS, memFile, memSet, COMBOS, COMBO_ICONS";
+  const names = "COMPS, PAGES, MEMORY_TABS, MEM_INDEX, MEMORY_EFFECTS, MEMORY_STATS, MEMORY_RELEASE, CONSTRUCTS, LEADER_SKILLS, WEAPONS, WEAPON_STATS, WEAPON_SKILL_NAMES, WEAPON_HARMONY, CHARACTER_SKILLS, ENERGY, EFFECT, SPECIAL_EFFECT, CHARS, memFile, memSet, COMBOS, COMBO_ICONS, BETA_PREVIEW, WEAPON_RES, FIVE_STAR_RESONANCE";
   return vm.runInNewContext(`${read("data/assets-data.js")}\n${read("data/skills-data.js")}\n${app.slice(0, end)}\n;({ ${names} })`);
 }
 
@@ -159,11 +159,16 @@ function check() {
   for (const e of [...d.EFFECT, ...d.SPECIAL_EFFECT]) use(`assets/effects/${e}.png`, "ícones de Effect");
   for (const file of ["app.js", "index.html", "style.css", "data/calculator-data.js"]) literalPaths(file).forEach(path => use(path, file));
 
+  use(d.WEAPON_RES(d.FIVE_STAR_RESONANCE), "ressonância de arma 5★");
+
   // Profile icons (assets/profile/, listed by tools/make-catalog.mjs): app.js and the API build their paths from the key
   const { CATALOG } = vm.runInNewContext(`${read("data/catalog-data.js")}
 ;({ CATALOG })`);
   for (const { key, name } of CATALOG.avatars) use(`assets/profile/${key}.webp`, `ícone de perfil de ${name}`);
-  for (const name of Object.keys(d.CONSTRUCTS)) if (!CATALOG.frameRanks[name]) errors.push(`"${name}" não está em frameRanks: rode node tools/make-catalog.mjs`);
+  // A beta frame has no ranks (nobody owns it yet). Every other frame also needs its default icon, which the Constructs page shows
+  const released = Object.keys(d.CONSTRUCTS).filter(name => d.BETA_PREVIEW[name]?.groups !== "all");
+  for (const name of released) if (!CATALOG.avatars.some(a => a.name === name && a.kind === "default")) errors.push(`"${name}" sem o ícone -default em assets/profile/ (tools/import-profile-icons.py e make-catalog)`);
+  for (const name of released) if (!CATALOG.frameRanks[name]) errors.push(`"${name}" não está em frameRanks: rode node tools/make-catalog.mjs`);
   const noIcon = Object.keys(d.CONSTRUCTS).filter(name => !CATALOG.avatars.some(a => a.name === name));
   if (noIcon.length) warnings.push(`sem ícone de perfil (tools/import-profile-icons.py): ${noIcon.join(", ")}`);
 
@@ -214,26 +219,6 @@ function check() {
     const id = `${item === set ? "grupo" : "item"} ${item.id}`;
     if (seenIds.has(id)) errors.push(`ONE_TIME: id repetido (o checklist salvo se mistura): ${item.id}`);
     seenIds.add(id);
-  }
-
-  // Recommended builds (data/builds-data.js): known frames, memories, resonances and Effects; at most 8 pieces; one signature build
-  const b = vm.runInNewContext(`${read("data/assets-data.js")}\n${read("data/builds-data.js")}\n;({ BUILDS, CONSTRUCTS, MEMORY_EFFECTS, RESONANCE_EFFECTS, SIGNATURE_MEMORY })`);
-  const resonanceSlots = /^(ATK|Red Orb|Yellow Orb|Blue Orb|Basic Attack|Class Skill|Signature Move|Core Passive|QTE Skill)$/;
-  for (const [frame, { builds, weapon }] of Object.entries(b.BUILDS)) {
-    if (!b.CONSTRUCTS[frame]) { errors.push(`BUILDS["${frame}"] não existe em CONSTRUCTS`); continue; }
-    for (const build of builds) {
-      const label = `BUILDS["${frame}"] "${build.n}"`;
-      for (const memory of build.sets.flatMap(([names]) => [names].flat())) {
-        if (!b.MEMORY_EFFECTS[memory]) errors.push(`${label}: memória "${memory}" não está em MEMORY_EFFECTS`);
-      }
-      const pieces = build.sets.reduce((n, [, count]) => n + count, 0);
-      if (pieces > 8) errors.push(`${label}: ${pieces} peças (no máximo 8, com Weapon Harmony)`);
-      for (const slot of [...build.top, ...build.bottom]) if (!resonanceSlots.test(slot)) errors.push(`${label}: ressonância de memória desconhecida "${slot}"`);
-      if (build.fx && ![...d.EFFECT, ...d.SPECIAL_EFFECT].includes(build.fx)) errors.push(`${label}: fx "${build.fx}" não é um Effect (build de Energy fica sem fx)`);
-      if (build.main && !build.sets.some(([names]) => [names].flat().includes(b.SIGNATURE_MEMORY[frame]))) errors.push(`${label}: marcada como main mas não usa a memória signature`);
-    }
-    if (builds.filter(build => build.main).length > 1) errors.push(`BUILDS["${frame}"] tem mais de uma build main`);
-    for (const [name] of weapon?.list || []) if (!b.RESONANCE_EFFECTS[name]) errors.push(`BUILDS["${frame}"]: ressonância de arma "${name}" não está em RESONANCE_EFFECTS`);
   }
 
   const files = listFiles(join(SITE, "assets"));

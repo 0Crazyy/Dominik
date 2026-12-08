@@ -12,3 +12,5 @@
 # Cloudflare doesn't follow this file under /energy, /effect and /special, where functions/ answers
 # Chaos's weapon was renamed when the CN beta translation was updated
 /assets/weapon/judgement-of-atropos /assets/weapon/judgment-of-atropos 301
+# Spelled as the game spells it (a Roman numeral, not a digit)
+/assets/weapon/kara-type-1-gunblade /assets/weapon/kara-type-i-gunblade 301

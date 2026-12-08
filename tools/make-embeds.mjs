@@ -72,8 +72,6 @@ const add = (path, title, description, picture = DEFAULT_IMAGE, { canonical = pa
 const SUFFIX = " | Dominik PGR";
 const GAME = "Punishing: Gray Raven";
 const releaseOf = name => CONSTRUCTS[name]?.[0] ?? 0;
-// The frames with a Builds tab, which their search sentence mentions
-const { BUILDS } = vm.runInNewContext(`${read("data/builds-data.js")}\n;({ BUILDS })`);
 const article = word => /^[AEFHILMNORSX](-|$)|^[AEIOU]/.test(word) ? "an" : "a";
 const constructLinks = names => names.map(name => [name, `constructs/${constructId(name)}`]);
 const teamListOf = effect => Object.keys(TEAM_LISTS).find(kind => kind !== "energy" && TEAM_LISTS[kind].items.includes(effect));
@@ -135,7 +133,7 @@ for (const ch of constructRoster) {
   const links = [[`${ch.name} skills`, `assets/skill/${charId(ch.name)}`], weapon && [weapon[1], `assets/weapon/${linkId(weapon[1])}`],
     cub && [`${cub.name} C.U.B.`, `assets/cub/${linkId(cub.name)}`], [`${element} teams`, `energy/${slug(element)}`],
     effect && teamListOf(effect) && [`${effect} teams`, `${teamListOf(effect)}/${slug(effect)}`]].filter(Boolean);
-  const has = ["Skills", weapon && "weapon", BUILDS[ch.name] && "builds"].filter(Boolean);
+  const has = ["Skills", weapon && "weapon"].filter(Boolean);
   const search = `${has.length > 1 ? `${has.slice(0, -1).join(", ")} and ${has.at(-1)}` : has[0]} for ${ch.name}, ${article(rank)} ${rank}-Rank ${[element, type].filter(Boolean).join(" ")} in ${GAME}.`;
   add(home, ch.name, description, portrait(ch), { links, search });
   // Older addresses of the same page
@@ -280,7 +278,11 @@ for (const [key, path, name] of MODE_LIST.filter(([key]) => MODES_LIVE.includes(
 const oneTimeBc = ONE_TIME.flatMap(set => set.items).reduce((sum, item) => sum + (item.bc || 0), 0);
 if (MODES_LIVE.length === MODE_LIST.length) add("one-time", "One-Time Rewards", `Checklist of the ${GAME} rewards paid only once: ${oneTimeBc.toLocaleString("en-US")} Black Cards and more from the story, challenges and starting missions\n▸ ${ONE_TIME.map(set => set.title).join(" · ")}`,
   image("assets/calculator/black-card.png"), { links: [["Game Modes", "modes"]], card: "Checklist of one-time rewards" });
-add("news", "News", "Changes made to Dominik, post by post: new pages, tools, builds and fixes", DEFAULT_IMAGE, { card: "What's new on Dominik", search: "What's new on Dominik, a Punishing: Gray Raven fan site." });
+// One page per post (data/updates-data.js): the card shows its badge and date
+const UPDATES = vm.runInNewContext(`${read("data/updates-data.js")}\n;UPDATES`);
+for (const post of UPDATES) add(`news/${post.id}`, post.title, post.summary, DEFAULT_IMAGE,
+  { card: `${post.type} · ${new Date(`${post.date}T00:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}`, links: [["News", "news"]] });
+add("news", "News", "Changes made to Dominik, post by post: new pages, tools, builds and fixes", DEFAULT_IMAGE, { card: "What's new on Dominik", links: UPDATES.map(post => [post.title, `news/${post.id}`]), search: "What's new on Dominik, a Punishing: Gray Raven fan site." });
 add("update-notes/summary", "Update Notes · Summary", `Every patch of the ${GAME} Global and China servers in short: new characters, Leaps and the changes to game systems and modes`, DEFAULT_IMAGE, { card: "Every patch in short, Global and China" });
 add("update-notes", "Update Notes", `The full update notes of every ${GAME} patch, Global and China`, DEFAULT_IMAGE, { card: "Full patch notes, Global and China" });
 add("privacy", "Privacy", "How Dominik handles your data: what logging in with Discord shares, the cookies, how long things are kept, and your rights under the LGPD and the GDPR", DEFAULT_IMAGE, { card: "How Dominik handles your data" });
