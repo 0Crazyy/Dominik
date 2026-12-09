@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Escreve data/art-data.js com as artes que existem de cada frame: a caixa de artes da página do construct e os
 // coatings da aba Summary mostram o que estiver na lista.
-//   assets/characters/<frame>/art/sprite*.webp     aba "Sprite"
-//   assets/characters/<frame>/art/render*.webp     aba "Render", nesta ordem: render-basic, render-modified (a que abre),
+// Os arquivos levam o nome do frame na frente, para quem baixa a imagem saber de quem é.
+//   assets/characters/<frame>/art/<frame>-sprite*.webp     aba "Sprite"
+//   assets/characters/<frame>/art/<frame>-render*.webp     aba "Render", nesta ordem: render-basic, render-modified (a que abre),
 //                                                  render (Final), render-2 em diante (formas e skins)
-//   assets/characters/<frame>/art/coating-<chave>.webp   no fim da aba "Full-body" (depois das renders) e na Summary
+//   assets/characters/<frame>/art/<frame>-coating-<chave>.webp   no fim da aba "Full-body" (depois das renders) e na Summary
 //   assets/profile/<frame>-*.webp                  aba "Portrait" (sem o -awakened, que é a mesma arte do retrato)
 // A chave de um coating é o nome dele em minúsculas com hífens ("End Messenger" -> end-messenger); sem nome na wiki,
 // é a data do patch no Global e a posição na lista (2026-09-24-1).
@@ -86,8 +87,8 @@ const size = file => {
 };
 // Where the picture goes inside its frame: [width, left, top], in percent of the frame
 const placement = (kind, id, file) => {
-  const suffix = file.match(/-(\w+)\.\w+$/)?.[1];
-  const key = suffix && file.includes(`/${kind}-`) ? `${id}#${suffix}` : id;
+  const suffix = file.split("/").pop().slice(id.length + 1).match(new RegExp(`^${kind}-(\\w+)\\.`))?.[1];
+  const key = suffix ? `${id}#${suffix}` : id;
   if (POINTS[kind][key] === null) return null;
   const point = POINTS[kind][key] || /#(basic|modified)$/.test(key) && POINTS[kind][id] || (kind === "render" && [50, 0, 100]);
   if (!point) {
@@ -99,7 +100,7 @@ const placement = (kind, id, file) => {
 };
 
 const renderOrder = file => {
-  const suffix = file.match(/\/render(?:-(\w+))?\.\w+$/)?.[1];
+  const suffix = file.match(/-render(?:-(\w+))?\.\w+$/)?.[1];
   return suffix === "basic" ? -2 : suffix === "modified" ? -1 : Number(suffix || 1);
 };
 const profile = list("assets/profile");
@@ -108,8 +109,11 @@ for (const name of Object.keys(CONSTRUCTS)) {
   const id = charId(name), dir = `assets/characters/${id}/art`, files = list(dir);
   // By name without the extension, so "render" comes before "render-2"
   const stem = f => f.replace(/\.\w+$/, "");
-  const pick = re => files.filter(f => re.test(f)).sort((a, b) => stem(a).localeCompare(stem(b), "en", { numeric: true })).map(f => `${dir}/${f}`);
-  const coating = Object.fromEntries(files.filter(f => f.startsWith("coating-")).map(f => [f.slice(8).replace(/\.\w+$/, ""), `${dir}/${f}`]));
+  // The part of the name after the frame: "sprite", "render-2", "coating-<key>"
+  const kindOf = f => f.startsWith(`${id}-`) ? f.slice(id.length + 1) : "";
+  files.filter(f => !kindOf(f)).forEach(f => console.log(`AVISO  sem o nome do frame na frente, fica de fora: ${dir}/${f}`));
+  const pick = re => files.filter(f => re.test(kindOf(f))).sort((a, b) => stem(a).localeCompare(stem(b), "en", { numeric: true })).map(f => `${dir}/${f}`);
+  const coating = Object.fromEntries(files.filter(f => kindOf(f).startsWith("coating-")).map(f => [kindOf(f).slice(8).replace(/\.\w+$/, ""), `${dir}/${f}`]));
   const entry = {
     sprite: pick(/^sprite/),
     // Basic, Modified, then the Final ("render") and the other forms by number

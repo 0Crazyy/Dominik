@@ -822,34 +822,27 @@ nav .nav-bar>:not(:first-child),nav .account-ico{justify-content:center;width:44
 .upd-body .upd-sec>h2{font-family:"Quantico";font-size:17px;font-weight:700;line-height:1.35;letter-spacing:.06em;text-transform:uppercase;color:#fff}
 .legal{max-width:70ch;margin-top:14px;font-family:var(--prose);font-size:13px;line-height:1.5;color:var(--mute)}
 .credits-page{display:flex;flex-direction:column;min-height:calc(100vh - 2*var(--pad))}
-.made-with{width:100%;max-width:900px;margin:auto auto 0;padding-top:40px;text-align:center}
-.made-with ul{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:14px 28px;margin:12px 0 0;padding:0;list-style:none}
-.made-with li{display:flex;flex-direction:column;align-items:center;gap:6px;width:60px;font-size:11px;line-height:1.3;color:var(--mute)}
-.made-with img{display:block;width:48px;height:48px;object-fit:contain}
+.made-with{width:100%;max-width:900px;margin:auto auto 0;padding-top:32px;text-align:center}
+.made-with ul{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:10px 18px;margin:8px 0 0;padding:0;list-style:none}
+.made-with .contact-label{font-size:10px}
+.made-with li{display:flex;flex-direction:column;align-items:center;gap:4px;width:52px;font-size:10px;line-height:1.3;color:var(--mute)}
+.made-with img{display:block;width:24px;height:24px;object-fit:contain}
 .contact-label{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
 .contact-name{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
-.contact-name .tool{margin-left:auto}
 .contact-gap{margin-top:20px}
-.contact-name strong.contact-mail{font-size:18px}
-.contact-name strong{font-size:26px;overflow-wrap:anywhere}
+.contact-name strong.contact-mail{font-size:16px}
+.contact-name strong{font-size:20px;overflow-wrap:anywhere}
 .contact-card ul{display:grid;gap:10px;margin-top:14px;padding:0;list-style:none;font-family:var(--prose);font-size:15px;line-height:1.5;color:#dcdaf0}
 .contact-card a{color:#fff;text-decoration:underline}
 .contact-card li{display:flex;align-items:center;gap:12px;min-width:0}
-.credit-art{display:grid;place-items:center;flex:none;width:60px;height:60px;overflow:hidden;background:var(--side-on);border-radius:50%;color:#fff;font-size:22px;font-weight:700}
 .credit-body{flex:1;min-width:0}
-.credit-name{display:flex;align-items:center;gap:10px;min-height:32px}
+.credit-name{display:flex;align-items:center;gap:10px;min-height:26px}
 .credit-desc{display:block;margin-top:2px;text-align:justify}
-.contact-card a.contact-kofi.icon-only.credit-kofi{flex:0 0 32px;width:32px;height:32px;min-height:32px;margin:0 0 0 auto;padding:0;justify-content:center}
-.credit-kofi img{width:18px;height:18px}
-.contact-card a.credit-kofi+a.credit-kofi{margin-left:6px}
-.credit-art img{width:100%;height:100%;object-fit:cover}
-.credit-art.big{width:72px;height:72px}
+.contact-card a.contact-kofi.icon-only.credit-kofi{flex:0 0 26px;width:26px;height:26px;min-height:26px;margin:0 0 0 auto;padding:0;justify-content:center}
+.credit-kofi img{flex-basis:14px;width:14px;height:14px}
+.contact-card a.credit-kofi+a.contact-kofi.icon-only.credit-kofi{margin-left:6px}
 .contact-card a.contact-kofi{display:flex;align-items:center;gap:10px;width:200px;max-width:100%;margin-top:10px;padding:6px 12px;font-size:12px;text-decoration:none}
-.contact-links{display:flex;align-items:center;gap:8px;margin-top:10px}
-.contact-name + .contact-links{margin-top:16px}
-.contact-links a.contact-kofi{margin-top:0;flex:1 1 0;width:auto;min-height:48px;padding:10px 16px;font-size:14px;justify-content:center}
 .contact-card a.contact-kofi.icon-only{flex:0 0 48px;width:48px;padding:10px}
-.contact-links .contact-kofi img{flex:0 0 24px;width:24px;height:24px}
 .contact-kofi img{flex:0 0 18px;width:18px;height:18px;object-fit:contain}
 /* BC calculator */
 #calc{max-width:1640px}
@@ -2140,6 +2133,15 @@ a.ctile:hover{border-color:color-mix(in srgb,var(--c) 60%,#fff0);transform:trans
 .ct-b{display:grid;place-items:center;width:26px;height:26px;background:#000000a6;border:1px solid #ffffff2b;border-radius:50%}
 .ct-b .chip-icon,.ct-b .chip-icon img{width:18px;height:18px}
 .ct-b .chip-icon b{font-size:14px}
+/* Upcoming characters, between the search bar and the roster: smaller tiles, with nothing to click */
+.upcoming{margin:16px 0 20px}
+.upcoming h2{margin:0 0 8px;font-size:15px}
+.up-tiles{display:flex;flex-wrap:wrap;gap:8px}
+.up-tile{position:relative;overflow:hidden;width:76px;border:1px solid var(--line);background:#111}
+.up-tile .slot{aspect-ratio:1;border:0;border-radius:0}
+.up-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.up-tile b{position:absolute;left:0;right:0;bottom:0;padding:10px 3px 4px;background:linear-gradient(#0000,#000000d9 60%);font-size:11px;line-height:1.15;text-align:center;text-shadow:0 1px 3px #000}
+@media(max-width:560px){.up-tiles{gap:6px}.up-tile{width:calc((100% - 24px)/5)}}
 .ct-name{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;justify-content:center;min-height:42px;padding:12px 6px 5px;background:linear-gradient(#0000,#000000d9 60%);text-align:center;text-shadow:0 1px 3px #000}
 .ct-name::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--bar,var(--c));opacity:.75}
 .ct-name b{overflow:hidden;font-size:13px;line-height:1.15;text-overflow:ellipsis;white-space:nowrap}

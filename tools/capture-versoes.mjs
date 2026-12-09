@@ -36,7 +36,7 @@ const VERSIONS = [["basic", "Generic"], ["modified", "Generic - Modified"]];
 // Cada captura: a versão (o botão do visualizador, com o nome do jogo) e onde ela vai parar, drafts/<pasta>/<arquivo>.png
 const versions = Object.entries(SLUGS).flatMap(([frame, slug]) => VERSIONS
   .filter(([key, version]) => (OUTFITS[frameName[frame]] || []).some(o => o[3] && o[0] === version)
-    && !existsSync(join(ROOT, `assets/characters/${frame}/art/render-${key}.webp`)))
+    && !existsSync(join(ROOT, `assets/characters/${frame}/art/${frame}-render-${key}.webp`)))
   .map(([key, version]) => ({ frame, slug, version, folder: `huaxu-${key}`, file: frame })));
 // A Summary vem da wiki: quando ela tem a roupa (os nomes se comparam sem pontuação), o arquivo leva a chave de lá, para a
 // imagem aparecer nas duas páginas
@@ -48,7 +48,7 @@ for (const [date, list] of Object.entries(COATINGS)) list.forEach(([name, coatin
 const coatings = Object.entries(SLUGS).flatMap(([frame, slug]) => (OUTFITS[frameName[frame]] || []).filter(o => !o[3]).map(([version]) => {
   const key = summary.get(`${frameName[frame]}|${fold(version)}`) || linkId(version);
   return { frame, slug, version, key, folder: "huaxu-coatings", file: `${frame}__${key}` };
-})).filter(m => !existsSync(join(ROOT, `assets/characters/${m.frame}/art/coating-${m.key}.webp`)));
+})).filter(m => !existsSync(join(ROOT, `assets/characters/${m.frame}/art/${m.frame}-coating-${m.key}.webp`)));
 const only = ["versoes", "coatings"].find(word => process.argv.includes(word));
 const missing = [...(only === "coatings" ? [] : versions), ...(only === "versoes" ? [] : coatings)]
   .filter(m => !SKIP.includes(m.frame) && !existsSync(join(ROOT, `drafts/${m.folder}/${m.file}.png`)));

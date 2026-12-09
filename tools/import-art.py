@@ -11,7 +11,7 @@ Uso:
 Renders ficam cortados rente ao personagem; sprites inteiros (o enquadramento é do site). Arquivos de comparação
 (<frame>--<animação>.png) são ignorados.
 
-O nome é "sprite", "render" (a versão Final), "render-basic", "render-modified", "render-2" em diante (formas e skins), ou "coating-<chave>" (a chave que o tools/make-art.mjs --chaves lista).
+O arquivo sai como <frame>-<nome>.webp. O nome é "sprite", "render" (a versão Final), "render-basic", "render-modified", "render-2" em diante (formas e skins), ou "coating-<chave>" (a chave que o tools/make-art.mjs --chaves lista).
 Depois, rode: node tools/make-art.mjs  e  node tools/optimize-images.mjs
 """
 import os
@@ -161,7 +161,7 @@ def save(source, frame, name, capture=False, tight=None):
     limit = MAX_CAPTURE if capture else MAX_SIDE
     image.thumbnail((limit, limit), Image.LANCZOS)
     os.makedirs(os.path.join(folder, "art"), exist_ok=True)
-    out = os.path.join(folder, "art", name + ".webp")
+    out = os.path.join(folder, "art", f"{frame}-{name}.webp")
     image.save(out, "WEBP", quality=90, method=6)
     print(f"{os.path.relpath(out, ROOT)}  {image.width}x{image.height}  {os.path.getsize(out) // 1024} KB")
 

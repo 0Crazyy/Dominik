@@ -18,7 +18,6 @@ Object.assign(I18N_PT, {
   "Team Builder": "Editor",
   "News": "Novidades",
   "Credits": "Créditos",
-  "Contact": "Contato",
   "Keep menu open": "Manter menu aberto",
   "Language": "Idioma",
   /* button names of the game (skill types, rotation steps); QTE stays as in the game */
@@ -238,6 +237,7 @@ Object.assign(I18N_PT, {
   "Level 1: Time Lag Calculation triggers only during the first two Dimensional Collapse casts of each entry that consumed 360 Collapse Points (before: during every Dimensional Collapse). Changed again in V2.0.": "Nível 1: o Time Lag Calculation só é ativado durante os dois primeiros usos do Dimensional Collapse de cada entrada que consumiram 360 Collapse Points (antes: durante todo Dimensional Collapse). Mudou de novo na V2.0.",
   "Construct page": "Página do construct",
   "Every playable construct": "Todos os constructs jogáveis",
+  "Upcoming characters": "Próximos personagens",
 
   /* construct page */
   "{name} level": "Nível de {name}",
@@ -255,9 +255,9 @@ Object.assign(I18N_PT, {
   /* credits */
   "Support on Ko-fi": "Apoie no Ko-fi",
   "YouTube channel": "Canal no YouTube",
+  "X profile": "Perfil no X",
   "Questions, suggestions and corrections are welcome. Data and art sources are credited below.":
     "Dúvidas, sugestões e correções são bem-vindas. As fontes dos dados e da arte estão creditadas abaixo.",
-  "Support me on Ko-fi": "Me apoie no Ko-fi",
   "Dominik is an independent, unofficial project and is not affiliated with Kuro Games. Punishing: Gray Raven and its characters and art belong to their respective owners.":
     "Dominik é um projeto de fã não oficial e não tem ligação com a Kuro Games. Punishing: Gray Raven, seus personagens e sua arte pertencem aos respectivos donos.",
   "Made with:": "Feito com:",
@@ -1426,8 +1426,8 @@ Object.assign(I18N_PT, {
     "renovado pelo mais forte",
   "flat":
     "fixo",
-  "Buffs from the classes, rank skills, Leader Skill, memories, weapons, resonances and C.U.B.s, and every reduction on the enemy, for the team's Energy or Effect. Each value is the total, Passive and Active together: the most the team reaches with everything running at once. Reductions only renew: the strongest counts. Bonuses to a single skill are not counted. Use Show sources, or hover or tap a value, to see where it comes from.":
-    "Buffs das classes, skills de rank, Leader Skill, memórias, armas, ressonâncias e C.U.B.s, e toda redução no inimigo, para a Energy ou o Efeito do time. Cada valor é o total, Passive e Active juntos: o máximo que o time alcança com tudo ligado ao mesmo tempo. As reduções só renovam: vale a mais forte. Bônus de uma única skill não são contados. Use Mostrar fontes, ou passe o mouse ou toque em um valor, para ver de onde ele vem.",
+  "Buffs from the classes, rank skills, Leader Skill, memories, weapons, resonances and C.U.B.s, and every reduction on the enemy, for the team's Energy or Effect. Each value is the total, Passive and Active together: the most the team reaches with everything running at once. Reductions from constructs' skills and classes only renew (the strongest counts); memories, weapons and resonances add on top. Bonuses to a single skill are not counted. Use Show sources, or hover or tap a value, to see where it comes from.":
+    "Buffs das classes, skills de rank, Leader Skill, memórias, armas, ressonâncias e C.U.B.s, e toda redução no inimigo, para a Energy ou o Efeito do time. Cada valor é o total, Passive e Active juntos: o máximo que o time alcança com tudo ligado ao mesmo tempo. As reduções de skills e classes dos constructs só renovam (vale a mais forte); memórias, armas e ressonâncias somam por cima. Bônus de uma única skill não são contados. Use Mostrar fontes, ou passe o mouse ou toque em um valor, para ver de onde ele vem.",
   "does not add up with the stronger one":
     "não acumula com o mais forte",
   "Show sources":

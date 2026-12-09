@@ -819,11 +819,14 @@ function teamBuffs(team) {
     }
     row.draft ||= item.draft;
   };
-  /* A reduction on the enemy only renews, whatever applies it and whatever its effect is called: the strongest prevails (a Tank
-     swapping to a Breaker leaves one "Extra DMG Reduction decreases" in the game). Each stack (a frame, a memory, a resonance)
-     has its base, the strongest it applies, and a frame's ranks add to its own ("adds": Watanabe's Scorching Invasion −25%,
-     −10% at SS3 and −10% at SSS, makes −45%). It is one value, shown as Active; each base has its sentence in the tip, so a
-     source that needs a state says so (Breaker's −30% during Hypermatrix Deduction). cuts: stat → { stat, flat, draft, stacks: Map(stack|own stat → { base: entry, adds: [entry] }) } */
+  /* Reductions on the enemy. Those of constructs' skills and classes are shared: they only renew, whatever the effect is
+     called, and the strongest prevails (a Tank swapping to a Breaker leaves one "Extra DMG Reduction decreases" in the game).
+     Each memory set (2 and 4 pieces apart), weapon and resonance is an effect of its own and adds on top, even when its text
+     uses the name of a frame's effect (Unimate's Scorching Invasion). Each stack (a frame, a memory, a resonance) has its
+     base, the strongest it applies, and a frame's ranks add to its own ("adds": Watanabe's Scorching Invasion −25%, −10% at
+     SS3 and −10% at SSS, makes −45%). It is one value, shown as Active; each base has its sentence in the tip, so a source
+     that needs a state says so (Breaker's −30% during Hypermatrix Deduction).
+     cuts: stat → { stat, flat, draft, stacks: Map(stack|own stat → { shared, base: entry, adds: [entry] }) } */
   const cuts = new Map();
   const reduce = (stat, own, b, item, entry) => {
     entry.kind = "active";
@@ -832,7 +835,8 @@ function teamBuffs(team) {
     // own: the stat before an Annihilator turns it into All Elemental. A rank adds only to the reduction of its own element
     // (Nanami: Startrail's Lightning −45% and Fire −45% are two options, not one of −65%)
     const id = `${item.stack}|${own}`;
-    const stack = cut.stacks.get(id) || cut.stacks.set(id, { base: null, adds: [] }).get(id);
+    const shared = item.type === "Skill" || item.type === "Class";
+    const stack = cut.stacks.get(id) || cut.stacks.set(id, { shared, base: null, adds: [] }).get(id);
     if (b.adds) stack.adds.push(entry);
     // A weaker base of the same stack is covered by the stronger one, and not listed
     else if (!stack.base || entry.value < stack.base.value) stack.base = entry;
@@ -870,16 +874,19 @@ function teamBuffs(team) {
     row.kind = row.stacks.active.size ? "active" : "passive";
     row.sources = sorted(stacks.flatMap(s => s.all));
   }
-  // Each reduction: the strongest stack (its base plus its own adds); the others are listed as renewed over
+  // Each reduction: the strongest shared stack (its base plus its own adds) and every stack that is not shared; the other
+  // shared ones are listed as renewed over
   for (const cut of cuts.values()) {
-    const options = [...cut.stacks.values()].filter(s => s.base).map(s => [s.base, ...s.adds]).sort((a, b) => sum(a) - sum(b));
-    if (!options.length) continue;
+    const stacks = [...cut.stacks.values()].filter(s => s.base);
+    if (!stacks.length) continue;
+    const options = stacks.filter(s => s.shared).map(s => [s.base, ...s.adds]).sort((a, b) => sum(a) - sum(b));
+    const counted = [...(options[0] || []), ...stacks.filter(s => !s.shared).flatMap(s => [s.base, ...s.adds])];
     const renewed = options.slice(1).flat();
     for (const entry of renewed) {
       entry.counted = false;
       entry.note = [entry.note, t("renewed over by the stronger one")].filter(Boolean).join("; ");
     }
-    enemy.set(cut.stat, { stat: cut.stat, flat: cut.flat, draft: cut.draft, kind: "active", total: sum(options[0]), sources: [...options[0], ...renewed] });
+    enemy.set(cut.stat, { stat: cut.stat, flat: cut.flat, draft: cut.draft, kind: "active", total: sum(counted), sources: [...counted, ...renewed] });
   }
   return { whole, enemy, chars };
 }
@@ -916,7 +923,7 @@ function teamEffectsHtml(team) {
       <p class="fx-char-name">${pic(ch.portrait)}<b>${esc(ch.name)}</b></p>${list(chars[slot])}</div>`).join("");
   const legend = FX_KINDS.map(([kind, label, hint]) => `<span class="fx-v fx-${kind}"${tipAttr(t(label), t(hint))}>${t(label)}</span>`).join("");
   return `<section class="team-fx${edFxSourcesOpen ? " fx-open" : ""}" aria-labelledby="teamFxTitle" style="--c1:${c1};--c2:${c2};--cp:${cp}">
-    <div class="team-fx-head"><h2 id="teamFxTitle"${tipAttr(t("Team Effects"), t("Buffs from the classes, rank skills, Leader Skill, memories, weapons, resonances and C.U.B.s, and every reduction on the enemy, for the team's Energy or Effect. Each value is the total, Passive and Active together: the most the team reaches with everything running at once. Reductions only renew: the strongest counts. Bonuses to a single skill are not counted. Use Show sources, or hover or tap a value, to see where it comes from."))} tabindex="0">${t("Team Effects")}</h2><p class="fx-legend">${legend}<button type="button" class="fx-toggle" aria-expanded="${edFxSourcesOpen}">${fxToggleLabel()}</button></p></div>
+    <div class="team-fx-head"><h2 id="teamFxTitle"${tipAttr(t("Team Effects"), t("Buffs from the classes, rank skills, Leader Skill, memories, weapons, resonances and C.U.B.s, and every reduction on the enemy, for the team's Energy or Effect. Each value is the total, Passive and Active together: the most the team reaches with everything running at once. Reductions from constructs' skills and classes only renew (the strongest counts); memories, weapons and resonances add on top. Bonuses to a single skill are not counted. Use Show sources, or hover or tap a value, to see where it comes from."))} tabindex="0">${t("Team Effects")}</h2><p class="fx-legend">${legend}<button type="button" class="fx-toggle" aria-expanded="${edFxSourcesOpen}">${fxToggleLabel()}</button></p></div>
     <div class="fx-parts">
       <div class="fx-part fx-whole"><h3>${t("Whole team")}</h3>${list(whole)}</div>
       <div class="fx-part fx-enemy"><h3>${t("Enemy debuffs")}</h3>${list(enemy)}</div>

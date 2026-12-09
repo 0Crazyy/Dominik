@@ -288,7 +288,7 @@ add("update-notes", "Update Notes", `The full update notes of every ${GAME} patc
 add("privacy", "Privacy", "How Dominik handles your data: what logging in with Discord shares, the cookies, how long things are kept, and your rights under the LGPD and the GDPR", DEFAULT_IMAGE, { card: "How Dominik handles your data" });
 add("account", "Account", "Your Dominik account: your teams, and your data to download or erase", DEFAULT_IMAGE, { card: "Your teams and your data" });
 add("admin", "Admin panel", "Moderation of the teams published on Dominik.", DEFAULT_IMAGE);
-add("credits", "Credits", "Questions, suggestions and corrections are welcome on Discord (crazy117)\nData and art sources are credited on this page", image("assets/credits/crazy117.png"), { card: "Contact: crazy117 on Discord", search: `Contact and credits of Dominik, a ${GAME} fan site.` });
+add("credits", "Credits", "Questions, suggestions and corrections are welcome on Discord (crazy117)\nData and art sources are credited on this page", DEFAULT_IMAGE, { card: "Contact: crazy117 on Discord", search: `Contact and credits of Dominik, a ${GAME} fan site.` });
 
 /* ---------- writing ---------- */
 const attr = s => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/\n/g, "&#10;");

@@ -1692,7 +1692,7 @@ function constructCards() {
   };
   return `${count}<div class="ctiles">${list.map(tile).join("")}</div>`;
 }
-const constructsView = () => `${constructFilters()}<div id="constructGrid">${constructCards()}</div>`;
+const constructsView = () => `${constructFilters()}${upcomingSection()}<div id="constructGrid">${constructCards()}</div>`;
 $("#main").addEventListener("input", e => {
   if (e.target.matches("[data-table-search]")) {
     const table = e.target.dataset.tableSearch;
@@ -1926,23 +1926,31 @@ function assetsPage(key, pick = "all") {
 }
 
 /* ---------- character pages ---------- */
+// Characters with a new frame announced and not yet playable, in release order. Only the name is known,
+// so the tile has no link nor badges. Art: assets/upcoming/<name>.webp, cut from the teasers close to the face (5:6 files,
+// shown as squares).
+// Once a frame is in CONSTRUCTS, remove the name here and its art
+const UPCOMING = ["Hanying", "Chrome", "Jetavie", "Luna", "Miriam"];
+const upcomingSection = () => UPCOMING.length ? `<section class="upcoming"><h2>${t("Upcoming characters")}</h2><div class="up-tiles">${UPCOMING.map(who =>
+  `<div class="up-tile"><div class="slot">${pic(`assets/upcoming/${who.toLowerCase()}.webp`, 'alt=""')}</div><b>${esc(who)}</b></div>`).join("")}</div></section>` : "";
 function charactersPage() {
   readFilters();
   return `<h1>${t("Constructs")}</h1><p class="sub">${t("Every playable construct")}</p><div id="constructs">${constructsView()}</div>`;
 }
-// Credits page. No art = the first letter of the name in a circle; art goes in assets/credits
+// Credits page
 const CREDITS = [
-  { name: "sidewayz.", text: "An extremely skilled graphic designer; this site wouldn't be possible without him. Co-designed the layout and look with me, remastered game icons in higher resolution (skills, classes, energies), co-made the Tickets Income spreadsheet behind the Planner, and helps with the site overall.", art: "assets/credits/sidewayz.png", youtube: "https://youtube.com/@sidewayzs" },
-  { name: "blacknovatech", text: "Creator of Huaxu, the foundation this site is built on. Game art and icons, skill text colors, Leap skills, weapon, memory and C.U.B. effects, and War Zone records. Huaxu also inspired some of the site's designs.", href: "https://huaxu.app/na/wiki", art: "assets/credits/blacknovatech.png", support: "https://ko-fi.com/blacknova" },
-  { name: "GRAY RAVENS wiki", text: "Skill texts, weapon and memory stats, resonances, game mode rules and Leap dates.", href: "https://grayravens.com/wiki", art: "assets/credits/grayravens.png" },
-  { name: "Weisstersire", text: "CN Beta translation doc, the source of every CN beta preview on the site.", href: "https://x.com/Weisstersire2", art: "assets/credits/weisstersire.png" }
+  { name: "sidewayz.", text: "An extremely skilled graphic designer; this site wouldn't be possible without him. Co-designed the layout and look with me, remastered game icons in higher resolution (skills, classes, energies), co-made the Tickets Income spreadsheet behind the Planner, and helps with the site overall.", youtube: "https://youtube.com/@sidewayzs" },
+  { name: "blacknovatech", text: "Creator of Huaxu, the foundation this site is built on. Game art and icons, skill text colors, Leap skills, weapon, memory and C.U.B. effects, and War Zone records. Huaxu also inspired some of the site's designs.", huaxu: "https://huaxu.app/na/wiki", x: "https://x.com/BlackNovaTech", support: "https://ko-fi.com/blacknova" },
+  { name: "GRAY RAVENS wiki", text: "Skill texts, weapon and memory stats, resonances, game mode rules and Leap dates.", wiki: "https://grayravens.com/wiki" },
+  { name: "Weisstersire", text: "CN Beta translation doc, the source of every CN beta preview on the site.", x: "https://x.com/Weisstersire2" }
 ];
 const KOFI = "https://ko-fi.com/ofcrazy";
 const DISCORD_INVITE = "https://discord.gg/cMmqgRaKGq";
-// youtube and support (Ko-fi) are icon buttons at the right end of the name line
+// wiki, huaxu, youtube, support (Ko-fi) and x are icon buttons at the right end of the name line. x stays last,
+// so every X button sits in the same column
 const creditButton = (href, label, art) => `<a class="tool contact-kofi icon-only credit-kofi" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="${t(label)}" title="${t(label)}">${pic(art)}</a>`;
-const creditRow = ({ name, text, href, art, support, youtube }) => `<li><span class="credit-art">${art ? pic(art) : esc(name[0].toUpperCase())}</span>
-  <span class="credit-body"><span class="credit-name">${href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>` : `<strong>${esc(name)}</strong>`}${youtube ? creditButton(youtube, "YouTube channel", "assets/credits/youtube.png") : ""}${support ? creditButton(support, "Support on Ko-fi", "assets/credits/kofi.png") : ""}</span>
+const creditRow = ({ name, text, wiki, huaxu, x, support, youtube }) => `<li>
+  <span class="credit-body"><span class="credit-name"><strong>${esc(name)}</strong>${wiki ? creditButton(wiki, "GRAY RAVENS wiki", "assets/credits/grayravens-favicon.png") : ""}${huaxu ? creditButton(huaxu, "Huaxu", "assets/credits/huaxu.png") : ""}${youtube ? creditButton(youtube, "YouTube channel", "assets/credits/youtube.png") : ""}${support ? creditButton(support, "Support on Ko-fi", "assets/credits/kofi.png") : ""}${x ? creditButton(x, "X profile", "assets/credits/x.png") : ""}</span>
   <span class="credit-desc">${esc(t(text))}</span></span></li>`;
 const MADE_WITH = [
   { name: "Claude", info: "AI coding assistant. It wrote code around the designs and organised existing data from the sources above, like skills, stats and the patch history. The layout, the look and the art direction were made by hand.", art: "assets/credits/made-with/claude.png" },
@@ -1954,12 +1962,9 @@ const creditsPage = () => `<div class="credits-page"><h1>${t("Credits")}</h1><p 
   <div class="contact">
     <section class="contact-card">
       <p class="contact-label">Discord</p>
-      <div class="contact-name"><span class="credit-art big">${pic("assets/credits/crazy117.png")}</span><strong>crazy117</strong><button class="tool" data-copy="crazy117">${t("Copy")}</button></div>
+      <div class="contact-name"><strong>crazy117</strong></div>
       <p class="contact-label contact-gap">Email</p>
-      <div class="contact-name"><strong class="contact-mail"><a href="mailto:info@dominiko.app">info@dominiko.app</a></strong><button class="tool" data-copy="info@dominiko.app">${t("Copy")}</button></div>
-      <div class="contact-links">
-        <a class="tool contact-kofi icon-only" href="${KOFI}" target="_blank" rel="noopener noreferrer" aria-label="${t("Support me on Ko-fi")}" title="${t("Support me on Ko-fi")}">${pic("assets/credits/kofi.png")}</a>
-      </div>
+      <div class="contact-name"><strong class="contact-mail"><a href="mailto:info@dominiko.app">info@dominiko.app</a></strong></div>
     </section>
     <section class="contact-card">
       <p class="contact-label">${t("Credits")}</p>
@@ -1975,7 +1980,7 @@ const siteFooter = () => {
   const out = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
   return `<footer class="site-foot">
   <div class="foot-row"><a class="foot-logo" href="/">${pic("assets/logo.webp")}<span>Dominik</span></a>
-    <div class="foot-links">${out(DISCORD_INVITE, "Discord")}${out(KOFI, "Ko-fi")}<a href="/credits">${t("Credits")}</a><a href="mailto:info@dominiko.app">${t("Contact")}</a><a href="/privacy">${t("Privacy")}</a></div></div>
+    <div class="foot-links">${out(DISCORD_INVITE, "Discord")}${out(KOFI, "Ko-fi")}<a href="/credits">${t("Credits")}</a><a href="/privacy">${t("Privacy")}</a></div></div>
   <p class="legal">© ${new Date().getFullYear()} Dominik. ${t("Dominik is an independent, unofficial project and is not affiliated with Kuro Games. Punishing: Gray Raven and its characters and art belong to their respective owners.")}</p></footer>`;
 };
 
@@ -5814,7 +5819,7 @@ function artTabs(ch) {
 // from data/outfits-data.js (the game's own, so not translated): [name, collection, profile icon, 1 for the default ones]
 function artCaption(ch, kind, file) {
   const list = typeof OUTFITS !== "undefined" && OUTFITS[ch.name] || [];
-  const stem = file.split("/").pop().replace(/\.\w+$/, "");
+  const stem = file.split("/").pop().replace(/\.\w+$/, "").replace(`${charId(ch.name)}-`, "");
   const standard = name => (list.find(o => o[3] && o[0] === name) || list.find(o => o[3]) || [name, "Default"]).slice(0, 2);
   if (kind === "render" && stem.startsWith("coating-")) {
     // The file's key comes from the Summary's spelling of the name, so they are compared without punctuation
@@ -5842,7 +5847,7 @@ function artBox(ch) {
   const alt = `alt="${esc(ch.name)}"`;
   // Renders open on the Modified version, with the Basic to its left and the Final and other forms to its right;
   // without a Modified one, on the Final ("render")
-  const first = x => x.kind === "render" ? Math.max(0, ...["render-modified", "render"].map(name => x.files.findIndex(f => f.includes(`/${name}.`))).filter(i => i >= 0).slice(0, 1)) : 0;
+  const first = x => x.kind === "render" ? Math.max(0, ...["render-modified", "render"].map(name => x.files.findIndex(f => f.endsWith(`/${charId(ch.name)}-${name}.webp`))).filter(i => i >= 0).slice(0, 1)) : 0;
   const pick = artPick.get(ch.name), tab = tabs.find(x => x.kind === pick?.kind) || tabs[0];
   const at = pick && tab.kind === pick.kind ? Math.min(pick.i, tab.files.length - 1) : first(tab);
   const button = (kind, i, on, cls, inside, label = "") => `<button type="button" class="${cls}${on ? " on" : ""}" data-art="${kind}" data-art-i="${i}" aria-pressed="${on}"${label && ` aria-label="${esc(label)}"`}>${inside}</button>`;

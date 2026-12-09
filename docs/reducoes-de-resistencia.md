@@ -4,7 +4,7 @@ Orientação para quem escreve ou revisa skills, `data/team-effects-data.js` e o
 
 ## Regra
 
-O efeito que reduz a resistência do inimigo tem **sempre o mesmo nome em todos os frames do mesmo elemento ou do mesmo afixo (Effect)**. O nome identifica a resistência reduzida, então o valor que um frame aplica só renova o de outro (vale a mais forte, ver `pgr-resistance-reduction-renews`).
+O efeito que reduz a resistência do inimigo tem **sempre o mesmo nome em todos os frames do mesmo elemento ou do mesmo afixo (Effect)**. O nome identifica a resistência reduzida, então o valor que um frame aplica só renova o de outro (vale a mais forte). Isso vale para skills de frames, com ou sem nome no texto. Memórias, armas e ressonâncias são efeitos próprios e **somam** por cima, mesmo quando usam o mesmo nome (Unimate e Implosion, "Scorching Invasion").
 
 | Resistência reduzida | Nome do efeito | Onde aparece (conferido nos textos do site) |
 |---|---|---|
@@ -45,4 +45,4 @@ Frames com redução e sem nenhum acréscimo de rank nos dados hoje: Watanabe: N
 ## Onde isso aparece no site
 
 - Caixa "Team Effects" (`teamBuffs` no `editor.js`): na página Energy, só a resistência do elemento (Ice: Ice Resistance); na página Effect, a do Effect e a do elemento (Glaciation: Glaciation e Ice). Ver `DMG_RULES` em `data/assets-data.js`.
-- Redução só renova: o valor mostrado é o da fonte mais forte, com as outras listadas na dica.
+- O valor mostrado é o do frame mais forte (outros frames aparecem apagados) mais cada set de memória, arma e ressonância.

@@ -23,8 +23,8 @@ const DEFAULT_SIZE = "512x512";
 const SIZES = [
   [/^logo\./, "192x192"],
   // The art box of a construct page, where sprites and renders are shown zoomed in (data/art-data.js)
-  [/\/art\/sprite/, "1000x1000"],
-  [/\/art\/render/, "900x1200"],
+  [/\/art\/[^/]*-sprite/, "1000x1000"],
+  [/\/art\/[^/]*-render/, "900x1200"],
   [/^calculator\//, "128x128"],
   [/^timeline\//, "128x128"],
   [/^icons\//, "128x128"],
