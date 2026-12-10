@@ -255,6 +255,13 @@ async function checkHeaders() {
     .map(n => `cabeçalho ${n} difere entre _headers e server/security-headers.js; mude os dois juntos`);
 }
 
+function checkDevLoginConfig() {
+  const errors = [];
+  if (/^\s*["']?DEV_LOGIN["']?\s*=/m.test(read("wrangler.toml"))) errors.push("wrangler.toml define DEV_LOGIN; mantenha essa variável somente em .dev.vars");
+  if (!/^\s*\.dev\.vars(?:\s|$)/m.test(read(".gitignore"))) errors.push(".dev.vars não está no .gitignore; proteja as credenciais locais");
+  return errors;
+}
+
 // Square corners: no border-radius above 6px (pills like 999px), unless the user asked for it and the line says
 // /* round: asked */. 50% is allowed: it draws small circles (avatars, round icons)
 function checkRadius() {
@@ -278,7 +285,7 @@ if (!existsSync(join(SITE, "app.js"))) {
 }
 try {
   const { errors, warnings, total } = check();
-  errors.push(...await checkHeaders(), ...checkRadius());
+  errors.push(...await checkHeaders(), ...checkDevLoginConfig(), ...checkRadius());
   warnings.forEach(w => console.warn(`AVISO  ${w}`));
   errors.forEach(e => console.error(`ERRO   ${e}`));
   console.log(`${total} imagens verificadas: ${errors.length} erro(s), ${warnings.length} aviso(s).`);

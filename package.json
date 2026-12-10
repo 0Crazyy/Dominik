@@ -4,6 +4,7 @@
   "description": "Development tools only: the site itself has no build step and no dependencies.",
   "type": "module",
   "scripts": {
+    "check:api": "node tools/check-api-auth.mjs",
     "smoke": "node tools/smoke.mjs",
     "lint": "eslint ."
   },

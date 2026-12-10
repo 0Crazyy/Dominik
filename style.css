@@ -663,8 +663,9 @@ nav a.sr{justify-content:flex-start;align-items:center;gap:10px;padding:6px 8px;
 .sr-none{padding:6px 8px;font-size:13px;color:var(--mute)}
 #sideNav{display:flex;flex-direction:column;flex:1 0 auto}
 .nav-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--side-line)}
-/* Foot of the menu: the account line, then one line with the language, the pin and the credits */
+/* Foot of the menu: the account line, then one line with the language, the pin, the notifications and the admin panel */
 .nav-bar,.nav-account{display:flex;align-items:center;gap:2px}
+.nav-icons{display:contents}
 .nav-bar{margin-top:2px}
 nav .nav-account>a,nav .nav-bar>*{flex:none;width:auto;min-height:44px}
 nav .nav-account>:first-child,nav .nav-bar>:first-child{flex:1;min-width:0}
@@ -740,8 +741,8 @@ nav .nav-bar>:not(:first-child),nav .account-ico{justify-content:center;width:44
 .ph-patch>summary::after{content:"+";font:700 18px "Quantico";color:var(--mute)}
 /* The title and its tags take the free space, so the version lines up in one column beside the + */
 .ph-title{display:grid;flex:1 1 0;justify-items:start;gap:3px;min-width:0}
-/* Phones: the title starts its own line, leaving room on it for the version and the + */
-@media (max-width:760px){.ph-title{flex-basis:max(100% - 130px,160px)}}
+/* Narrow cards: the title starts its own line, leaving room on it for the version and the + */
+@media (max-width:850px){.ph-title{flex-basis:max(100% - 130px,160px)}}
 .ph-tags{display:flex;flex-wrap:wrap;gap:3px 6px}
 .ph-tags>*{line-height:14px}
 .ph-patch[open]>summary::after{content:"−"}
@@ -958,18 +959,18 @@ nav .nav-bar>:not(:first-child),nav .account-ico{justify-content:center;width:44
 .calc-belt.dragging,.calc-rail{user-select:none;-webkit-user-select:none}
 .calc-track{position:relative;display:flex;gap:10px;width:max-content;padding:14px 4px 16px}
 .calc-track::before{content:"";position:absolute;left:0;right:0;top:calc(50% - 4px);height:10px;background:repeating-linear-gradient(115deg,#26262a 0 8px,#141416 8px 16px);border-block:1px solid var(--line)}
-.calc-stop{position:relative;flex:none;display:grid;align-content:start;gap:3px;width:138px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border:1px solid color-mix(in srgb,#4a4a4f 55%,transparent);border-radius:0;color:var(--txt);font:inherit;text-align:left;cursor:pointer;scroll-snap-align:center;transition:transform .15s,border-color .15s,background .15s}
+.calc-stop{position:relative;flex:none;display:grid;grid-template-rows:35px 14px 26px 14px;align-content:start;gap:3px;width:138px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border:1px solid color-mix(in srgb,#4a4a4f 55%,transparent);border-radius:0;color:var(--txt);font:inherit;text-align:left;cursor:pointer;scroll-snap-align:center;transition:border-color .15s,background .15s}
 .calc-belt.dragging .calc-stop{cursor:grabbing}
 .calc-stop:hover{border-color:color-mix(in srgb,var(--mute) 55%,transparent)}
 .calc-stop.guess{border-style:dashed;border-top-style:solid}
 .calc-stop.collab{border-color:color-mix(in srgb,var(--side-on) 55%,transparent)}
-.calc-stop[aria-selected=true]{background:#1c1c1e;border-color:var(--red);transform:translateY(-4px)}
+.calc-stop[aria-selected=true]{background:#1c1c1e;border-color:var(--red)}
 .calc-stop[aria-selected=true]::after{content:"";position:absolute;left:50%;top:100%;margin:1px 0 0 -8px;border:8px solid #0000;border-bottom:0;border-top-color:var(--red)}
 .calc-stop-top{min-width:0}
 .calc-stop-top b{display:-webkit-box;min-height:2.5em;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:14px;line-height:1.25}
 .calc-stop-top .calc-tag{position:absolute;top:-10px;right:8px;padding:1px 5px;font-size:9px}
-.calc-stop small{font-size:11px;color:var(--mute)}
-.calc-stop-bc{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.calc-stop>small{overflow:hidden;font-size:11px;line-height:14px;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+.calc-stop-bc{display:flex;align-items:center;gap:6px;margin-top:0;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
 .calc-stop-bc .calc-icon{width:26px;height:26px}
 .calc-stop-bc .short{color:#ff6b6b}
 /* The picked patch: its income in a row under the belt, then passes and spending side by side when there is room */
@@ -999,15 +1000,17 @@ nav .nav-bar>:not(:first-child),nav .account-ico{justify-content:center;width:44
 .calc-patch .calc-fold{margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
 .calc-cols.solo{grid-template-columns:minmax(0,1fr)}
 .calc-cols.solo .calc-side{max-width:520px;width:100%;margin:0 auto}
-.calc-incleft>.calc-label:first-child{margin-top:4px}
+.calc-incleft{display:flex;flex-direction:column;min-width:0}
+.calc-incleft>.calc-label:first-child{margin-top:4px;margin-bottom:8px}
+.calc-incleft .calc-left{padding-left:22px;row-gap:3px}
 .calc-incleft .calc-events-open{width:auto;margin-top:6px}
-.calc-incleft .calc-levels{margin-top:14px}
+.calc-incleft .calc-levels{margin-top:auto;padding-top:10px}
 .calc-passes[hidden]{display:none}
 .calc-fold{display:flex;align-items:center;gap:6px;width:100%;padding:0;background:none;border:0;font-family:inherit;text-align:left;cursor:pointer}
 .calc-fold:hover{color:var(--txt)}
 .calc-fold .calc-icon,.calc-label.has-icon .calc-icon{width:20px;height:20px}
 .calc-incleft .calc-label.has-icon .calc-icon{width:26px;height:26px}
-.calc-incleft>.calc-label:first-child,.calc-side>.calc-label:first-child{margin-bottom:12px}
+.calc-side>.calc-label:first-child{margin-bottom:12px}
 .calc-label.has-icon{display:flex;align-items:center;gap:6px}
 .calc-fold small{font-size:inherit;font-weight:600;letter-spacing:.06em;text-transform:none;color:var(--mute)}
 .calc-fold>span[aria-hidden]{margin-left:auto;font-size:13px;transition:transform .15s}
@@ -1047,6 +1050,7 @@ nav .nav-bar>:not(:first-child),nav .account-ico{justify-content:center;width:44
 .calc-fate{grid-row:1/span 2;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);cursor:pointer}
 .calc-fate input{margin:0}
 .calc-has-fate .calc-name,.calc-fname.has-fate .calc-name,.calc-fname.has-fate small{grid-column:2}
+.calc-patch .calc-fname.has-fate small{grid-column:1/-1}
 .calc-step{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;gap:4px}
 .calc-step button{height:34px;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:0;color:var(--txt);font:700 18px "Quantico";cursor:pointer}
 .calc-step button:hover{background:#4a4a4f}
@@ -1066,19 +1070,19 @@ nav .nav-bar>:not(:first-child),nav .account-ico{justify-content:center;width:44
 /* Final balance: one row per patch, the picked one outlined */
 .calc-final{display:flex;flex-direction:column;min-width:0}
 .calc-final h3{margin-bottom:0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);text-align:center}
-.calc-final-list{display:flex;flex-direction:column;gap:6px;max-height:70vh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--red) #0000}
-.calc-final-row{flex:none;min-width:460px;display:grid;gap:6px;width:100%;padding:8px;background:#0f0f10;border:1px solid var(--line);border-radius:0;color:var(--txt);font:inherit;text-align:center;cursor:pointer}
+.calc-final-list{display:flex;flex-direction:column;gap:6px;max-height:70vh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--red) #0000}
+.calc-final-row{flex:none;min-width:0;display:grid;gap:6px;width:100%;padding:8px;background:#0f0f10;border:1px solid var(--line);border-radius:0;color:var(--txt);font:inherit;text-align:center;cursor:pointer}
 .calc-final-row:hover{border-color:var(--mute)}
 .calc-final-row[aria-current=true]{background:#1c1c1e;border-color:var(--red)}
 .calc-final-row>b{font-size:14px}
 .calc-final-coins{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
 /* Dividers between the coins; the first of each line of four has none, and with seven in a line only the first */
-.calc-final-coin{min-height:26px;padding-inline:3px;border-left:1px solid var(--line);display:flex;align-items:center;justify-content:center;min-width:0;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.calc-final-coin{min-height:26px;padding-inline:1px;border-left:1px solid var(--line);display:flex;align-items:center;justify-content:center;min-width:0;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
 .calc-final-coin output[data-left=bc]{color:#fbbc04}.calc-final-coin output[data-left=limited]{color:#ff9900}.calc-final-coin output[data-left=weapon]{color:#ea4335}.calc-final-coin output[data-left=cub]{color:#00deca}.calc-final-coin output[data-left=construct]{color:#4285f4}.calc-final-coin output[data-left=basicWeapon]{color:#4285f4}.calc-final-coin output[data-left=voucher]{color:#fcf7cc}.calc-final-coin output[data-left=shard]{color:#eb5b07}
 .calc-final-coin:first-child{border-left:0}
 .calc-final-coin output{min-width:0;white-space:nowrap}
-.calc-final-icons{flex:none;position:sticky;top:0;z-index:1;min-width:460px;padding:6px 9px;background:var(--panel);border-bottom:1px solid var(--line)}
-.calc-final-icons .calc-icon{width:25px;height:25px}
+.calc-final-icons{flex:none;position:sticky;top:0;z-index:1;min-width:0;padding:6px 9px;background:var(--panel);border-bottom:1px solid var(--line)}
+.calc-final-icons .calc-icon{width:20px;height:20px}
 .calc-final-coin output.short[data-left]{color:#ff6b6b}
 .calc-notes{display:grid;gap:0 24px}
 .calc-more>summary{display:flex;align-items:center;gap:8px;margin:26px 0 12px;font-size:14px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#c4c4ca;cursor:pointer;list-style:none}
@@ -1236,8 +1240,6 @@ a.empty-link:hover{border-color:var(--red);background:#ffffff08;color:var(--txt)
 #langBtn{display:flex;font-size:14px;font-weight:400;color:var(--mute)}
 #langBtn b{font-weight:400}
 #langBtn b.on{font-weight:700;color:var(--txt)}
-/* Credits: rarely used, so quieter than the pages above */
-nav .nav-credits{color:var(--mute)}
 /* A group whose page is open but whose list is shut still shows where you are */
 .nav-group:has(+[hidden] a.on) .nav-head,.sub:has(+[hidden] a.on){background:var(--side-on);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 55%,transparent);color:#fff}
 @media(min-width:761px) and (hover:hover){
@@ -2538,7 +2540,7 @@ html:has(.art-zoom){overflow:hidden}
 .nav-account:empty{display:none}
 .nav-account img{width:24px;height:24px;flex:none;object-fit:contain}
 /* The chosen profile icon, in the place and size of the person silhouette */
-.nav-account .avatar{width:24px;height:24px;border:0;border-radius:0}
+.nav-account .avatar{width:24px;height:24px;border:0;border-radius:50%}
 /* The Sign in page: a list of the ways to log in, each a full-width button */
 .signin-card{max-width:460px}
 .signin-options{display:grid;gap:8px;margin:16px 0}
@@ -2755,6 +2757,8 @@ html:has(.art-zoom){overflow:hidden}
 /* The site-wide bar (#noticeBox): red text on a dark slate, apart from the page background */
 #noticeBox .notice{background:#22242d;border-bottom:2px solid var(--red);color:#ff5a5a}
 .calc-label-hint{margin-left:8px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--mute)}
+.calc-cost-note{display:inline-grid;grid-template-columns:46px 38px;align-items:center;gap:4px;vertical-align:middle;font-variant-numeric:tabular-nums;white-space:nowrap}
+.calc-cost-amount{text-align:right}
 .calc-cost-icons{display:inline-flex;align-items:center;gap:2px;vertical-align:middle}
 .calc-cost-icons .calc-mini{width:14px;height:14px}
 /* Meta timeline: Leaps (◆ on the chart, numbers at the top) */
@@ -3162,7 +3166,7 @@ h2.grp a:hover{color:#fff}
 .nrp-evo td .nrp-price img{width:20px;height:20px}
 .nrp-rank img{display:block;height:22px;width:auto}
 @media(max-width:1100px){.nrp-mine{grid-template-columns:minmax(0,1fr)}.nrp-side{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));align-items:start}}
-@media(max-width:760px){
+@media(max-width:850px){
   .nrp-calc-out th,.nrp-calc-out td{padding:6px 5px}
   .nrp-calc-out th{font-size:9.5px;letter-spacing:.02em;white-space:normal}
   .nrp-nav{position:static}
@@ -3385,7 +3389,7 @@ a.pc-time.pc-due:hover,a.pc-time.pc-due:focus-visible{border-color:#ffc14d}
 .cx-combo-fold summary:hover,.cx-combo-fold[open] summary{color:var(--txt)}
 .cx-combo-fold .cx-combo{margin-top:8px}
 /* Profiles and notifications: the icon of an account, its page, the editing boxes on /account and the bell of the menu */
-.avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;overflow:hidden;background:#26262a;border:1px solid var(--line);border-radius:0}
+.avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;overflow:hidden;background:#26262a;border:1px solid var(--line);border-radius:50%}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .avatar .ico{width:60%;height:60%;color:var(--mute)}
 .avatar.large{width:96px;height:96px}
@@ -3430,9 +3434,17 @@ nav .account-me,nav .account-bell{position:relative}
 #menuBtn.has-news::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;background:var(--red);border-radius:50%}
 #notifications{scroll-margin-top:72px}
 .note-list{display:grid;gap:8px;padding:0;list-style:none}
-.account-card .note a{display:flex;gap:10px;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:0;color:var(--txt);text-decoration:none}
-.account-card .note a:hover{border-color:#8a8a92}
-.account-card .note.unread a{border:1px solid color-mix(in srgb,var(--red) 55%,transparent)}
+:is(.account-card,#notesMenu) .note a{display:flex;gap:10px;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:0;color:var(--txt);text-decoration:none}
+:is(.account-card,#notesMenu) .note a:hover{border-color:#8a8a92}
+:is(.account-card,#notesMenu) .note.unread a{border:1px solid color-mix(in srgb,var(--red) 55%,transparent)}
+/* The bell's drop-down: the latest notifications, placed by notesMenuPlace() beside the bell */
+#notesMenu{position:fixed;z-index:60;display:grid;gap:8px;width:min(360px,calc(100vw - 16px));max-height:min(480px,calc(100vh - 16px));overflow-y:auto;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:0;box-shadow:0 8px 24px #0008}
+#notesMenu[hidden]{display:none}
+#notesMenu .notes-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#notesMenu h2{margin:0;font-size:16px}
+#notesMenu .note-more{display:block;padding:8px;text-align:center;color:var(--txt);font:600 14px "Quantico";border:1px solid var(--line)}
+#notesMenu .note-more:hover{border-color:#8a8a92}
+#notesMenu .sub{margin:0}
 .note-tx{display:grid;min-width:0;gap:2px;overflow-wrap:anywhere}
 .note-new{padding:0 6px;background:var(--red);border-radius:0;color:#fff;font:700 10px "Quantico";letter-spacing:.1em;text-transform:uppercase}
 .note-body{overflow:hidden;color:#c9c9ce;text-overflow:ellipsis;white-space:nowrap}

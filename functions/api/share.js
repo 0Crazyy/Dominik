@@ -2,7 +2,7 @@
 // back for a code. The link is /editor?s=<code>. The team is rebuilt from catalog names, as in submit.js, so a stored team can't carry
 // anything else. There is no verification step (sharing has to be quick), so the limits per address and the size caps are what stop abuse.
 import { cleanTeam, teamLinks } from "../../server/team.js";
-import { DAY, HOUR, forgetOldAddresses, ipHash, sha } from "../../server/session.js";
+import { DAY, HOUR, forgetOldAddresses, ipHash, sameOrigin, sha } from "../../server/session.js";
 
 const MAX_BODY = 40000;          // characters; a full team is far under this
 const MAX_SHARES = 20000;        // rows kept: a flood stops here
@@ -25,8 +25,7 @@ export async function onRequestGet({ request, env }) {
 
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return json({ error: "off" }, 503);
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) return json({ error: "bad" }, 403);
+  if (!sameOrigin(request)) return json({ error: "bad" }, 403);
   const text = await request.text();
   if (text.length > MAX_BODY) return json({ error: "bad" }, 413);
   let body;

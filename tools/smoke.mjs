@@ -269,6 +269,9 @@ const FLOWS = {
     await page.waitForSelector("[data-events-open]");
     await page.evaluate(() => localStorage.removeItem("dominik-calculator"));
     await page.reload();
+    if (await page.locator(".calc-left").getByText("limited events").count()) throw new Error("limited events ainda aparece em Income Left");
+    const iconColumns = await page.locator(".calc-patch:not([hidden]) .calc-cost-icons").evaluateAll(icons => [...new Set(icons.filter(icon => icon.getClientRects().length).map(icon => Math.round(icon.getBoundingClientRect().left)))]);
+    if (iconColumns.length !== 1) throw new Error("os ícones de custo não estão alinhados na mesma coluna");
     const totals = () => page.locator("[data-gain]").allInnerTexts().then(list => list.join("|"));
     const before = await totals();
     // Each patch card has its own Events List button, which opens the list on that patch only and counts its marked events
@@ -283,7 +286,7 @@ const FLOWS = {
     await done.click();
     await page.click("[data-events-close]");
     if (await totals() === before) throw new Error("marcar um evento não mudou o ganho do patch");
-    if (!(await open.locator("[data-events-count]").innerText()).includes("1")) throw new Error("o botão Events List não mostrou a contagem");
+    if (!/\(1\/\d+\)/.test(await open.locator("[data-events-count]").innerText())) throw new Error("o botão Events List não mostrou a contagem simplificada");
     await page.reload();
     await open.click();
     if (await done.getAttribute("aria-pressed") !== "true") throw new Error("o evento marcado não ficou salvo");
@@ -291,6 +294,7 @@ const FLOWS = {
     if (await done.getAttribute("aria-pressed") !== "false" || await skip.getAttribute("aria-pressed") !== "true") throw new Error("Done e Skip deveriam se excluir");
     await page.click("[data-events-close]");
     if (await totals() === before) throw new Error("pular um evento não tirou o ganho");
+    if (!/\(0\/\d+\)/.test(await open.locator("[data-events-count]").innerText())) throw new Error("o botão Events List não atualizou a contagem após pular um evento");
     await page.click("[data-events-open]");
     await skip.click();
     await page.click("[data-events-close]");

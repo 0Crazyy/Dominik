@@ -389,7 +389,7 @@ async function edLoadDrafts() {
   if (now) now.innerHTML = edDraftsBody();
 }
 function edDraftsBody() {
-  if (!account.user) return `<p>${t("Log in with Discord to keep drafts in your account, on any device.")} <a href="${esc(signInHref("/editor"))}">${t("Sign in")}</a></p>`;
+  if (!account.user) return `<p>${t("Log in with Discord to keep drafts in your account, on any device.")} <a href="${esc(signInHref("/editor"))}" rel="nofollow">${t("Sign in")}</a></p>`;
   if (!edDraftsList) return `<p>${t("Loading drafts...")}</p>`;
   if (!edDraftsList.length) return `<p>${t("No drafts yet. Use Save draft to keep a team without publishing it.")}</p>`;
   return `<ul class="ed-draft-list">${edDraftsList.map(d => {

@@ -365,7 +365,8 @@ function setWide(wide, wait) {
   clearTimeout(sideTimer);
   sideTimer = setTimeout(() => {
     if (!isRail() || side.classList.contains("wide") === wide) return;
-    if (!wide && (changingPage || side.matches(":hover") || $(":focus-visible", side))) return;
+    // The bell's drop-down keeps the rail open while it is shown
+    if (!wide && (changingPage || side.matches(":hover") || $(":focus-visible", side) || $("#notesMenu"))) return;
     side.classList.toggle("wide", wide);
     if (!wide) clearSearch();
   }, wait);
@@ -2164,7 +2165,9 @@ const DAILY_PASSES = CALC_PASSES.filter(pass => pass.daily);
 const INTEL_PASSES = CALC_PASSES.filter(pass => pass.intel);
 // "15,000 [BC]/[ticket] each": the cost of a copy and the currencies that pay it, as icons. A frame is paid in Construct Tickets when its rank is A
 const frameTicket = patch => patch.rank === "A" ? "construct" : "limited";
-const eachCost = (n, ticket) => t("{n} each", { n: `${amount(n)} <span class="calc-cost-icons">${coinIcon("bc")}/${coinIcon(ticket)}</span>` });
+const costNote = (n, currencies) => `<span class="calc-cost-note"><span class="calc-cost-amount">${amount(n)}</span><span class="calc-cost-icons">${currencies.join("/")}</span></span>`;
+const eachCost = (n, ticket) => t("{n} each", { n: costNote(n, [coinIcon("bc"), coinIcon(ticket)]) });
+const resourceEachCost = (n, currency) => t("{n} each", { n: costNote(n, [coinIcon(currency)]) });
 const CALC_SPENDING = [
   // A collab has one frame banner, so it shows a single "Frame copies" row
   { key: "themed", name: "Themed Construct", note: patch => patch.collab ? t(patch.rank === "S" ? "{first} BC the first, {n} BC each after. The first 2 pulled bring a bonus copy each"
@@ -2176,8 +2179,8 @@ const CALC_SPENDING = [
   { key: "uniframes", name: "Target Uniframe", note: () => eachCost(2500, "limited") },
   { key: "basicWeapons", name: "Weapon Research", note: () => eachCost(COST.weapon, "basicWeapon") },
   { key: "custom", name: "Other BC spend", note: "Skins, special banners...", step: 1000 },
-  { key: "resonance", name: "6★ Resonance", note: "150 Shards each" },
-  { key: "shards", name: "Frame shards", note: "804 Vouchers each" }
+  { key: "resonance", name: "6★ Resonance", note: () => resourceEachCost(COST.resonance, "shard") },
+  { key: "shards", name: "Frame shards", note: () => resourceEachCost(COST.frameShard, "voucher") }
 ];
 // Codashop prices of the Android packs (BRL from its Brazilian page, USD from its US page): [RC, BRL, USD]. tools/update-prices.mjs rewrites these two lines
 const RC_PRICES_DATE = "8 Dec 2026";
@@ -2559,6 +2562,12 @@ function calcRun() {
 }
 const whole = value => Math.max(0, Math.floor(Number(value)) || 0);
 const amount = n => n.toLocaleString(loc("en-US"));
+const compactAmount = n => {
+  const abs = Math.abs(n), sign = n < 0 ? "-" : "";
+  if (abs < 100000) return amount(n);
+  if (abs < 1000000) return `${sign}${Math.floor(abs / 1000).toLocaleString(loc("en-US"))}k`;
+  return `${sign}${(abs / 1000000).toLocaleString(loc("en-US"), { maximumFractionDigits: 1 })}kk`;
+};
 const shortDate = iso => new Date(`${iso}T00:00`).toLocaleDateString(loc("en-GB"), { day: "numeric", month: "short", year: "numeric" });
 const passCost = plan => CALC_PASSES.reduce((total, { key, rc }) => total + (plan[key] || 0) * rc, 0);
 // The store sells packs, not loose cards, so this is the cheapest mix that reaches the amount
@@ -2637,7 +2646,7 @@ function patchCard(patch, today, picked) {
   // Tactical Assessment level and Daily Log-in day: in the left column of every patch card, under the Events List button when it has one
   const levels = patch.collab ? "" : `<div class="calc-levels"><label class="calc-own level calc-level"><span>${t("Tactical Assessment level")}<small>${t(time ? "Where you are now" : "Where you expect to be when this patch starts")}</small></span>${numberBox(`data-plan="level" max="${INTEL_TOP}"`, plan.level, t("Tactical Assessment level"))}</label>${time ? loginBox(today) : ""}</div>`;
   const span = time || patchAhead(patch), events = patch.events || [];
-  const income = patch.collab ? "" : `<div class="calc-incleft">${span ? `<p class="calc-label has-icon">${calcIcon(`${CALC_ART}/income-left.png`)}${t("Income left")}</p><ul class="calc-hint calc-left"><li>${calcIcon(`${CALC_ART}/mode-daily.png`)}<span class="calc-n">${t("{left} of {total}", { left: span.daysLeft, total: span.days })}</span><span>${t("days of dailies")}</span></li>${WEEKLY_MODES.map(({ name, art }) => `<li>${calcIcon(art)}<span class="calc-n">${t("{left} of {total}", { left: span.weeksLeft, total: span.weeks })}</span><span>${t("{name} resets", { name })}</span></li>`).join("")}${span.cycles.map(cycle => `<li>${calcIcon(cycle.art)}<span class="calc-n">${t("{left} of {total}", { left: cycle.left, total: cycle.total })}</span><span>${t("{name} resets", { name: cycle.name })}</span></li>`).join("")}<li>${calcIcon("assets/icons/events.png")}<span class="calc-n">${t("{left} of {total}", { left: events.filter(event => event.end >= today).length, total: events.length })}</span><span>${t("limited events")}</span></li></ul>${events.length && !patch.forecast ? `<button class="tool calc-events-open" type="button" data-events-open="${esc(calcId(patch))}">${t("Events List")}<span data-events-count></span></button>` : ""}` : ""}${levels}</div>`;
+  const income = patch.collab ? "" : `<div class="calc-incleft">${span ? `<p class="calc-label has-icon">${calcIcon(`${CALC_ART}/income-left.png`)}${t("Income left")}</p><ul class="calc-hint calc-left"><li>${calcIcon(`${CALC_ART}/mode-daily.png`)}<span class="calc-n">${t("{left} of {total}", { left: span.daysLeft, total: span.days })}</span><span>${t("days of dailies")}</span></li>${WEEKLY_MODES.map(({ name, art }) => `<li>${calcIcon(art)}<span class="calc-n">${t("{left} of {total}", { left: span.weeksLeft, total: span.weeks })}</span><span>${t("{name} resets", { name })}</span></li>`).join("")}${span.cycles.map(cycle => `<li>${calcIcon(cycle.art)}<span class="calc-n">${t("{left} of {total}", { left: cycle.left, total: cycle.total })}</span><span>${t("{name} resets", { name: cycle.name })}</span></li>`).join("")}</ul>${events.length && !patch.forecast ? `<button class="tool calc-events-open" type="button" data-events-open="${esc(calcId(patch))}">${t("Events List")}<span data-events-count></span></button>` : ""}` : ""}${levels}</div>`;
   return `<section class="calc-patch${patch.collab ? " collab" : ""}" role="tabpanel" data-id="${esc(calcId(patch))}"${picked ? "" : " hidden"}>
     ${patch.collab ? "" : `<div class="calc-income" role="group" aria-label="${t(time ? "Income left" : "Patch income")}" title="${t("Includes the passes picked in this card")}"><small>${t(time ? "Left" : "Income")}</small>${CURRENCIES.map(c => `<div class="calc-gain" title="${esc(coinTip(c))}">${calcIcon(c.art)}<output data-gain="${c.key}" aria-label="${esc(coinTip(c))}"></output></div>`).join("")}</div>`}
     <div class="calc-head"><div>${head}</div></div>
@@ -2687,7 +2696,8 @@ function showCalc() {
     cards[i].querySelectorAll("[data-researched]").forEach(box => { if (box !== document.activeElement) box.value = before[box.dataset.researched] || ""; });
     for (const { key } of CURRENCIES) {
       const out = $(`[data-left="${key}"]`, rows[i]);
-      out.textContent = amount(left[key]);
+      out.textContent = compactAmount(left[key]);
+      out.title = amount(left[key]);
       out.classList.toggle("short", left[key] < 0);
       const gain = $(`[data-gain="${key}"]`, cards[i]);
       if (gain) gain.textContent = amount(patch.gains[key] + (bonus[key] || 0));
@@ -2788,18 +2798,20 @@ function eventsMenu(patches) {
     </section>`).join("") || `<p class="calc-hint">${t("No events in the coming patches yet.")}</p>`}
   </dialog>`;
 }
-// "X done · Y skipped" for each patch in the menu, and the total on the button
+// Keeps event completion and skip states in sync between patch cards and the event list
 function syncEvents() {
-  const marked = {};
+  const counts = {};
   document.querySelectorAll("#calcEvents [data-ev-patch]").forEach(section => {
     const rows = [...section.querySelectorAll(".calc-ev:not(.ended):not(.carried)")], mark = row => calc.doneEvents[row.querySelector("[data-event]").dataset.event];
     const done = rows.filter(row => mark(row) === true).length, skipped = rows.filter(row => mark(row) === "skip").length;
-    marked[section.dataset.evPatch] = done + skipped;
+    counts[section.dataset.evPatch] = { done, total: rows.length };
     section.querySelectorAll("[data-ev-set][data-event]").forEach(button => button.setAttribute("aria-pressed", calc.doneEvents[button.dataset.event] === (button.dataset.evSet === "skip" ? "skip" : true)));
     section.querySelector("[data-ev-count]").textContent = ` · ${t("{n} of {total} done", { n: done, total: rows.length })}${skipped ? t(", {n} skipped", { n: skipped }) : ""}`;
   });
-  // Each button counts only the events of its own patch
-  document.querySelectorAll("[data-events-count]").forEach(count => { const n = marked[count.closest("[data-events-open]").dataset.eventsOpen]; count.textContent = n ? ` (${n})` : ""; });
+  document.querySelectorAll("[data-events-count]").forEach(count => {
+    const summary = counts[count.closest("[data-events-open]").dataset.eventsOpen];
+    count.textContent = summary ? ` (${summary.done}/${summary.total})` : "";
+  });
 }
 function calculatorPage() {
   const option = (key, name, note, art) => `<label class="calc-check${art ? " has-icon" : ""}"><input type="checkbox" data-option="${key}"${calc[key] ? " checked" : ""}>${art ? calcIcon(art) : ""}<span>${esc(t(name))}<small>${esc(t(note))}</small></span></label>`;
@@ -4342,9 +4354,37 @@ function drawAccount() {
   const person = '<svg class="ico ico-art ico-person" aria-hidden="true"><rect width="100%" height="100%"/></svg>';
   box.innerHTML = user
     ? `<a class="account-me${unread ? " has-news" : ""}" href="/account" title="${esc(user.name)}">${AVATAR_KEY.test(user.avatar || "") ? avatar(user.avatar) : person}<span>${esc(user.name)}</span></a>`
-      + icon("account-bell", "/account#notifications", label, "i-bell", unread ? `<b aria-hidden="true">${unread > 99 ? "99+" : unread}</b>` : "")
+    : `<a class="account-login" href="${esc(signInHref())}" rel="nofollow" data-signin>${person}${t("Sign in")}</a>`;
+  // The bell and the admin panel sit in the bottom bar, beside the language and the pin
+  const icons = $("#accountIcons");
+  if (icons) icons.innerHTML = user
+    ? `<button type="button" class="account-ico account-bell" data-notes-menu aria-haspopup="true" aria-expanded="${!!$("#notesMenu")}" aria-label="${esc(label)}" title="${esc(label)}"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg>${unread ? `<b aria-hidden="true">${unread > 99 ? "99+" : unread}</b>` : ""}</button>`
       + (user.admin || user.no2fa ? icon("account-admin", "/admin", t("Admin panel"), "i-shield") : "")
-    : `<a class="account-login" href="${esc(signInHref())}" data-signin>${person}${t("Sign in")}</a>`;
+    : "";
+  if (!user) closeNotesMenu();
+  else if ($("#notesMenu")) drawNotesMenu();
+}
+// The bell's drop-down: the latest notifications and a link to all of them on /account
+function drawNotesMenu() {
+  const bell = $(".account-bell");
+  if (!bell) return closeNotesMenu();
+  let menu = $("#notesMenu");
+  if (!menu) { menu = document.createElement("div"); menu.id = "notesMenu"; menu.setAttribute("role", "dialog"); menu.setAttribute("aria-label", t("Notifications")); document.body.append(menu); }
+  const list = Array.isArray(account.notes) ? account.notes.filter(n => NOTE_TEXT[n.type]) : null;
+  menu.innerHTML = `<div class="notes-head"><h2>${t("Notifications")}</h2>${list?.some(n => !n.read) ? `<button type="button" class="tool" data-notes-read>${t("Mark all as read")}</button>` : ""}</div>
+    ${!list ? `<p class="sub">${t("Loading...")}</p>` : !list.length ? `<p class="sub">${t("Nothing yet. Comments on your teams and replies to your comments show up here.")}</p>`
+      : `<ul class="note-list">${list.slice(0, 5).map(noteRow).join("")}</ul>`}
+    <a class="note-more" href="/account#notifications">${t("See all notifications")}</a>`;
+  bell.setAttribute("aria-expanded", "true");
+  // To the right of the bell, with its bottom on the bell's, and always inside the window
+  const r = bell.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight;
+  menu.style.left = `${Math.max(8, Math.min(r.right + 8, innerWidth - w - 8))}px`;
+  menu.style.top = `${Math.max(8, Math.min(r.bottom - h, innerHeight - h - 8))}px`;
+}
+function closeNotesMenu() {
+  $("#notesMenu")?.remove();
+  $(".account-bell")?.setAttribute("aria-expanded", "false");
+  setWide(false, 260); // the rail may close now, unless the mouse is on it
 }
 // A login link carries the page the visitor is on, which changes as they browse
 document.addEventListener("click", e => {
@@ -4352,6 +4392,25 @@ document.addEventListener("click", e => {
   if (login) login.href = loginHref(login.dataset.back || location.pathname + location.search);
   if (signIn && location.pathname !== "/account") signIn.href = signInHref();
 }, true);
+// The bell's drop-down lives outside #main, so it has its own click handling: open, close, mark as read
+document.addEventListener("click", async e => {
+  const menu = $("#notesMenu");
+  if (e.target.closest("[data-notes-menu]")) {
+    if (menu) closeNotesMenu();
+    else { if (!account.notes) loadNotes(); drawNotesMenu(); }
+    return;
+  }
+  if (!menu) return;
+  if (!e.target.closest("#notesMenu")) return closeNotesMenu();
+  if (e.target.closest("[data-notes-read]")) return readNotes({ all: true });
+  const notice = e.target.closest("[data-notice]");
+  if (notice) {
+    const id = Number(notice.dataset.notice), found = Array.isArray(account.notes) && account.notes.find(n => n.id === id);
+    if (found) guideTabs.set(found.team, "comments");
+    readNotes({ id });
+  }
+  if (e.target.closest("a")) closeNotesMenu();
+});
 async function logOut() {
   await postJson("/api/auth/logout");
   location.href = "/";
@@ -4363,7 +4422,7 @@ function likeButton(v) {
   const liked = account.liked.has(v.teamId), inner = `${gameIcon("like")}<span>${v.likes}</span>`;
   return account.user
     ? `<button class="like-btn${liked ? " on" : ""}" data-like="${v.teamId}" aria-pressed="${liked}" aria-label="${t("Like")}" title="${t("Like")}">${inner}</button>`
-    : `<a class="like-btn" href="${esc(signInHref())}" data-signin title="${t("Log in to like")}">${inner}</a>`;
+    : `<a class="like-btn" href="${esc(signInHref())}" rel="nofollow" data-signin title="${t("Log in to like")}">${inner}</a>`;
 }
 // The dislike button, beside the like one: the same icon upside down and no count. Dislikes are only collected
 // (admins see them in /admin); they never change the count or the order of the teams. Not on the visitor's own team
@@ -4372,7 +4431,7 @@ function dislikeButton(v) {
   const on = account.disliked.has(v.teamId), inner = gameIcon("like");
   return account.user
     ? `<button class="like-btn dislike-btn${on ? " on" : ""}" data-dislike="${v.teamId}" aria-pressed="${on}" aria-label="${t("Dislike")}" title="${t("Dislike")}">${inner}</button>`
-    : `<a class="like-btn dislike-btn" href="${esc(signInHref())}" data-signin title="${t("Log in to dislike")}">${inner}</a>`;
+    : `<a class="like-btn dislike-btn" href="${esc(signInHref())}" rel="nofollow" data-signin title="${t("Log in to dislike")}">${inner}</a>`;
 }
 // Anyone, logged in or not, can start a new team from a published one (edLoadCopy in editor.js)
 const copyButton = v => v?.teamId ? `<button class="tool" data-team-copy="${v.teamId}" title="${t("Copy to Team Builder")}">${t("Copy")}</button>` : "";
@@ -4479,7 +4538,7 @@ function commentsSection(teamId, load = true) {
   const list = commentsCache.get(teamId);
   if (load) queueMicrotask(() => loadComments(teamId));
   const form = account.user ? commentForm(teamId)
-    : account.ready ? `<p class="cm-login"><a href="${esc(signInHref())}" data-signin>${t("Log in with Discord to comment")}</a></p>` : "";
+    : account.ready ? `<p class="cm-login"><a href="${esc(signInHref())}" rel="nofollow" data-signin>${t("Log in with Discord to comment")}</a></p>` : "";
   return `<section class="comments" id="comments" data-comments="${teamId}"><h2>${gameIcon("chat")}${t("Comments")}${list ? ` (${commentCount(list)})` : ""}</h2>${form}
     ${list ? (list.length ? `<ul class="cm-list">${commentThreads(teamId, list)}</ul>` : `<p class="empty">${t("No comments yet.")}</p>`) : `<p class="empty">${t("Loading...")}</p>`}</section>`;
 }
@@ -6995,6 +7054,8 @@ if (matchMedia("(hover:hover)").matches) {
   sheet.onclick = e => { if (e.target === sheet || e.target.closest(".sheet-close, .sheet-link")) closeSheet(); };
   addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
   addEventListener("pagechange", closeSheet);
+  addEventListener("pagechange", closeNotesMenu);
+  addEventListener("keydown", e => { if (e.key === "Escape" && $("#notesMenu")) { closeNotesMenu(); $(".account-bell")?.focus(); } });
 }
 // A missing thumbnail or light copy falls back to the full art. Handled here because the CSP in _headers blocks inline onerror
 addEventListener("error", e => {
