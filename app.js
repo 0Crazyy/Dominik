@@ -348,25 +348,14 @@ function showGroups() {
   // The team pages have no list in the menu: the Teams entry stays lit for all of them
   $('#side .nav-head[href="/teams"]').classList.toggle("on", !!TEAM_LISTS[kind] || kind === "teams");
 }
-let sideTimer, changingPage = false, pointer = null;
-addEventListener("pointermove", e => { pointer = e; }, { passive: true });
-// The page change animation covers the whole window, so the browser counts the mouse as gone from the menu.
-// The menu ignores that exit, and closes after the animation only if the mouse really is off it
-function holdRail(done) {
-  changingPage = true;
-  done.finally(() => {
-    changingPage = false;
-    const under = pointer && document.elementFromPoint(pointer.clientX, pointer.clientY);
-    if (under && !side.contains(under)) setWide(false, 0);
-  });
-}
+let sideTimer;
 // The waits keep a mouse just passing by from opening it, and a slip off the edge from closing it
 function setWide(wide, wait) {
   clearTimeout(sideTimer);
   sideTimer = setTimeout(() => {
     if (!isRail() || side.classList.contains("wide") === wide) return;
     // The bell's drop-down keeps the rail open while it is shown
-    if (!wide && (changingPage || side.matches(":hover") || $(":focus-visible", side) || $("#notesMenu"))) return;
+    if (!wide && (side.matches(":hover") || $(":focus-visible", side) || $("#notesMenu"))) return;
     side.classList.toggle("wide", wide);
     if (!wide) clearSearch();
   }, wait);
@@ -3979,7 +3968,7 @@ function onSwipe(root, selector, go) {
 }
 // The close-up viewer: title and version on top, the picture in the middle and, with more than one, a strip of thumbnails
 // below. arts: [{ src, alt, title, name, group, lines }]; title, name (of the version), group (of the strip) and lines (what to
-// write under the title, one per line, in place of group and name) are optional
+// write under the title, one per line, in place of group and name) are optional; construct art can include kind and framing
 function zoomArt(arts, at, label) {
   const box = document.createElement("div");
   box.className = "art-zoom";
@@ -3988,21 +3977,45 @@ function zoomArt(arts, at, label) {
   box.setAttribute("aria-label", label);
   const nav = arts.length > 1;
   const groups = [...new Set(arts.map(a => a.group || ""))];
+  const thumbImage = a => {
+    if (!a.kind) return pic(a.src);
+    const placement = a.framing ? ` style="width:${a.framing[0]}%;left:${a.framing[1]}%;top:${a.framing[2]}%"` : "";
+    return `<span class="az-thumb-frame${a.kind === "portrait" ? " square" : ""}${a.framing ? " framed" : ""}">${pic(a.src, `alt=""${placement}`)}</span>`;
+  };
   const strip = nav ? `<div class="az-strip">${groups.map(group => `<div class="az-group">${group ? `<small>${esc(group)}</small>` : ""}<div>${arts.map((a, i) => (a.group || "") === group
-    ? `<button type="button" class="slot az-thumb" data-az="${i}" aria-label="${esc([group, a.name || a.alt].filter(Boolean).join(" · "))}">${pic(a.src)}</button>` : "").join("")}</div></div>`).join("")}</div>` : "";
+    ? `<button type="button" class="slot az-thumb" data-az="${i}" aria-label="${esc([group, a.name || a.alt].filter(Boolean).join(" · "))}">${thumbImage(a)}</button>` : "").join("")}</div></div>`).join("")}</div>` : "";
   box.innerHTML = `<div class="az-panel">
     <header class="az-head"><div><h2></h2><p></p></div><a class="az-full" target="_blank" rel="noopener">${t("Full size")}</a><button type="button" class="close" aria-label="${t("Close")}">×</button></header>
-    <div class="az-stage"><img alt="">${nav ? `<button type="button" class="prev" aria-label="${t("Previous art")}">‹</button><button type="button" class="next" aria-label="${t("Next art")}">›</button>` : ""}</div>
+    <div class="az-stage"><div class="az-frame" hidden><img alt=""></div><img class="az-stage-image" alt="">${nav ? `<button type="button" class="prev" aria-label="${t("Previous art")}">‹</button><button type="button" class="next" aria-label="${t("Next art")}">›</button>` : ""}</div>
     ${nav ? `<footer class="az-foot"><span class="az-count"></span>${strip}</footer>` : ""}
   </div>`;
   const $in = sel => box.querySelector(sel);
   const show = to => {
     at = Math.max(0, Math.min(to, arts.length - 1));
-    const art = arts[at], big = $in(".az-stage img");
-    big.src = art.src;
-    big.alt = art.alt;
+    const art = arts[at], frame = $in(".az-frame"), big = $in(".az-stage-image");
+    if (["render", "sprite"].includes(art.kind) && art.framing) {
+      frame.hidden = false;
+      big.hidden = true;
+      const image = new Image();
+      image.alt = art.alt;
+      image.decoding = "async";
+      image.dataset.full = art.src;
+      [image.style.width, image.style.left, image.style.top] = art.framing.map(value => `${value}%`);
+      image.src = art.src;
+      frame.replaceChildren(image);
+    } else {
+      frame.hidden = true;
+      big.hidden = false;
+      const image = new Image();
+      image.className = "az-stage-image";
+      image.alt = art.alt;
+      image.decoding = "async";
+      image.dataset.full = art.src;
+      image.src = art.src;
+      big.replaceWith(image);
+    }
     $in("h2").textContent = art.title || art.alt;
-    $in(".az-head p").textContent = art.lines ? art.lines.filter(Boolean).join("\n") : [art.group, art.name].filter(Boolean).join(" · ");
+    $in(".az-head p").textContent = art.lines ? art.lines.filter(Boolean).join(" - ") : [art.group, art.name].filter(Boolean).join(" - ");
     $in(".az-full").href = "/" + art.src.replace(/^\//, "");
     if (!nav) return;
     $in(".prev").hidden = at === 0;
@@ -5868,6 +5881,19 @@ function frameMemory(frame) {
 // comes from data/art-data.js; with nothing but its portrait, the box is just the portrait
 // The outfits (coating-*) are in the Full-body list, after the default renders (make-art)
 const ART_TABS = [["sprite", "Sprite"], ["portrait", "Portrait"], ["render", "Full-body"]];
+const ART_FORM_NAMES = {
+  "Nanami: Starfarer": { "2": "Power" },
+  "Alisa: Echo": { "2": "Cecily" },
+  "Lamia: Lost Lullaby": { "2": "Dark Tide Form" },
+  "Hanying: Solacetune": { "2": "Attacker Mode" },
+  "Nanami: Startrail": { "2": "Generic - Modified - Combat Form" },
+  "Ishmael: Parhelion": { "2": "Dominator Form" },
+  "Selena: Pianissimo": { "2": "Flow State" },
+  Vergil: { "2": "Sin Devil Trigger (SDT Form)" },
+  Dante: { "2": "Sin Devil Trigger (SDT Form)" },
+  "Discord: Secator": { "2": "Rampant Disaster" },
+  "Rosetta: Arete": { "2": "Nessos Mimic" }
+};
 // The art a frame has, by tab; the box and the close-up viewer read the same list
 function artTabs(ch) {
   const art = typeof ART !== "undefined" && ART[ch.name] || {};
@@ -5888,7 +5914,7 @@ function artCaption(ch, kind, file) {
   if (kind === "render") {
     const suffix = stem.replace(/^render-?/, "");
     return suffix === "basic" ? standard("Generic") : suffix === "modified" ? standard("Generic - Modified")
-      : suffix ? [t("Other form")] : standard("Generic - Final");
+      : suffix ? [ART_FORM_NAMES[ch.name]?.[suffix] || t("Other form")] : standard("Generic - Final");
   }
   if (kind === "portrait") {
     if (file === ch.portrait) return [t("Awakened"), "Default"];
@@ -5904,8 +5930,7 @@ function artBox(ch) {
   const art = typeof ART !== "undefined" && ART[ch.name] || {};
   const tabs = artTabs(ch);
   const alt = `alt="${esc(ch.name)}"`;
-  // Renders open on the Modified version, with the Basic to its left and the Final and other forms to its right;
-  // without a Modified one, on the Final ("render")
+  // Renders open on Modified, then Final if present, otherwise the first available full-body image.
   const first = x => x.kind === "render" ? Math.max(0, ...["render-modified", "render"].map(name => x.files.findIndex(f => f.endsWith(`/${charId(ch.name)}-${name}.webp`))).filter(i => i >= 0).slice(0, 1)) : 0;
   const pick = artPick.get(ch.name), tab = tabs.find(x => x.kind === pick?.kind) || tabs[0];
   const at = pick && tab.kind === pick.kind ? Math.min(pick.i, tab.files.length - 1) : first(tab);
@@ -5933,9 +5958,13 @@ $("#main").addEventListener("click", e => {
     // All the art of the frame, opened on the picture on screen
     const name = view.closest("[data-art-frame]").dataset.artFrame;
     const ch = constructRoster().find(x => x.name === name);
+    const art = typeof ART !== "undefined" && ART[ch.name] || {};
     const arts = artTabs(ch).flatMap(x => x.files.map((src, i) => {
       const lines = artCaption(ch, x.kind, src);
-      return { src, alt: name, title: name, group: t(x.label), name: lines[0], lines, kind: x.kind, i };
+      let framing = art.crop?.[x.kind]?.[i] || null;
+      if (framing && x.kind === "sprite") framing = [framing[0] * 4 / 3, 50 - (50 - framing[1]) * 4 / 3, framing[2]];
+      return { src, alt: name, title: name, group: t(x.label), name: lines[0], lines, kind: x.kind, i,
+        framing };
     }));
     zoomArt(arts, arts.findIndex(a => a.kind === view.dataset.kind && a.i === Number(view.dataset.at)), t("Art, close up"));
     return;
@@ -6872,12 +6901,6 @@ function theme(id) {
   const m = $("#main"), c = id && COMPS[id];
   m.style.background = c ? `linear-gradient(180deg, ${c.c1}38 0%, ${c.c2}1f 100%), var(--bg)` : "";
 }
-// Page and composition swaps run through the View Transitions API (styled in style.css);
-// browsers without it, or with reduced motion on, just swap instantly.
-function swap(update) {
-  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion:reduce)").matches) holdRail(document.startViewTransition(update).finished);
-  else update();
-}
 // Written here because each address has its own title in the HTML, from tools/make-embeds.mjs
 const SITE_TITLE = "Dominik - Punishing: Gray Raven Builds & Plans";
 // Turns what is on screen into new markup, changing only what differs: images and animations that stay the same keep running.
@@ -7103,8 +7126,7 @@ function pageChanged() {
   else if (!fromDetail || !DETAIL_PAGE.test(pageUrl)) buildReturn = "";
   // Coming back from a detail page, or from a build to its list, returns to the same place on the page
   const fromBuild = /\/(energy|effect|special)\/[^/]+(\/[^/]+|\?team=)/.test(oldUrl);
-  // The click answers at once (menu entry lit, mobile menu closed); the new page is drawn only after that frame is painted,
-  // since the view transition holds the screen until the whole page is ready, and the browser counts that wait against the click (INP)
+  // The click answers at once (menu entry lit, mobile menu closed); draw the new page after that frame is painted
   markNav();
   const ticket = ++pageTicket, url = pageUrl;
   const teamList = href => /^\/(teams|(energy|effect|special)\/[^/]+)\/?$/.test(new URL(href).pathname), switching = teamList(oldUrl) && teamList(url);
@@ -7112,7 +7134,9 @@ function pageChanged() {
     if (ticket !== pageTicket) return;
     // Switching between the team lists (the switcher at the top of each) is instant and stays where it is: no fade, no jump to the top
     if (switching) { route(); return; }
-    swap(() => { route(); scrollTo(0, fromDetail || fromBuild ? scrollSaved.get(url) || 0 : 0); toClass(); });
+    route();
+    scrollTo(0, fromDetail || fromBuild ? scrollSaved.get(url) || 0 : 0);
+    toClass();
   }));
 }
 // A class link (/assets/classes#tank) opens the Classes page at that class

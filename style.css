@@ -404,22 +404,12 @@ h2.grp::after{content:"";flex:1;height:1px;background:var(--line)}
 .mem .slot.named{padding:2px 0 0 3px;font-size:8px;writing-mode:vertical-rl;place-items:end start}
 .mem .slot.named .n{padding-left:3px;background:none;clip-path:none;writing-mode:horizontal-tb}
 /* Cards share the width of the panel. --u is 1px on a card of 360px or more and shrinks with narrower cards, so all of its fixed sizes shrink together */
-.comp{display:flex;align-items:stretch;padding:15px 0;view-transition-name:comp}
+.comp{display:flex;align-items:stretch;padding:15px 0}
 .comp-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-right:24px}
 .comp-tools .tool{text-transform:uppercase;letter-spacing:.06em}
 .tool{padding:8px 14px;background:var(--panel);border:1px solid var(--line);border-radius:0;color:var(--txt);font:600 13px "Quantico";cursor:pointer}
 .tool:hover{background:#4a4a4f}
 .tool:disabled{opacity:.6;cursor:wait}
-::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
-::view-transition-old(comp){animation:comp-out .45s ease both}
-::view-transition-new(comp){animation:comp-in .45s ease both}
-@keyframes comp-out{to{opacity:0;transform:translateY(48px)}}
-@keyframes comp-in{from{opacity:0;transform:translateY(-48px)}}
-/* The menu gets its own layer so the sliding cards pass under it instead of over it. It shows the new state at once, without fading */
-#side{view-transition-name:side}
-::view-transition-group(side){z-index:1;animation:none}
-::view-transition-old(side){display:none}
-::view-transition-new(side){animation:none}
 .card{container-type:inline-size;flex:1 1 0;min-width:0;position:relative;background:var(--cp);border:1px solid #ffffff14}
 .cin{padding:calc(18*var(--u)) calc(14*var(--u)) calc(26*var(--u))}
 /* The bars sit outside the card, touching its border. Each one is two layers, so its edge also follows the ramps: the bar shows through as the edge, and ::before is the fill */
@@ -1892,7 +1882,6 @@ a.empty-link:hover{border-color:var(--red);background:#ffffff08;color:var(--txt)
 .cx-art-pick.off{display:none}
 .cx-art-pick button{width:44px;height:44px;padding:0;cursor:pointer;pointer-events:auto}
 .cx-art-pick button.on{border-color:var(--red)}
-.cx-art-pick img{object-position:top}
 /* The title bar of the infobox */
 .cx-name{margin:0;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--red) 55%,transparent);font-size:22px;line-height:1.2;text-align:center;overflow-wrap:break-word}
 .cx-main{min-width:0;grid-column:1;grid-row:1}
@@ -2371,10 +2360,10 @@ a.ctile:hover{border-color:color-mix(in srgb,var(--c) 60%,#fff0);transform:trans
 /* The page behind stays where it is */
 html:has(.art-zoom){overflow:hidden}
 .az-panel{display:flex;flex-direction:column;width:min(1280px,100%);height:100%;min-width:0;background:var(--panel);border:1px solid var(--line)}
-.az-head{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line)}
-.az-head>div{flex:1;min-width:0}
-.az-head h2{margin:0;font:700 18px "Quantico";color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.az-head p{margin:2px 0 0;color:var(--mute);font:700 12px/1.5 "Quantico";white-space:pre-line}
+.az-head{display:flex;flex:0 0 64px;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.az-head>div{flex:1;min-width:0;overflow:hidden}
+.az-head h2{height:20px;margin:0;font:700 18px/20px "Quantico";color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.az-head p{height:18px;margin:2px 0 0;overflow:hidden;color:var(--mute);font:700 12px/18px "Quantico";text-overflow:ellipsis;white-space:nowrap}
 .art-zoom button,.az-full{background:#0000004b;border:1px solid var(--line);color:#fff;cursor:pointer}
 .art-zoom button:hover,.az-full:hover{border-color:var(--red)}
 .az-full{padding:8px 12px;font:700 12px "Quantico";text-decoration:none;white-space:nowrap}
@@ -2382,21 +2371,27 @@ html:has(.art-zoom){overflow:hidden}
 .az-stage{position:relative;flex:1;min-height:0;background:radial-gradient(ellipse at center,#ffffff14,#00000000 70%),#08080a}
 /* Small pictures (icons) stay their size; large ones fit the stage */
 .az-stage img{-webkit-user-drag:none;user-select:none;position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:scale-down}
+.az-frame{position:absolute;top:50%;left:50%;width:min(calc(100% - 16px),calc((100vh - 232px)*.75));aspect-ratio:3/4;transform:translate(-50%,-50%);overflow:hidden}
+.az-frame[hidden]{display:none}
+.az-frame img{inset:auto;width:auto;height:auto;max-width:none;max-height:none;object-fit:initial}
 .az-stage .prev,.az-stage .next{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;padding:0;font-size:34px;line-height:1;background:#000000a6}
 .az-stage .prev{left:8px}
 .az-stage .next{right:8px}
 .az-stage button[hidden]{display:none}
-.az-foot{display:grid;gap:6px;padding:8px 12px 10px;border-top:1px solid var(--line);min-width:0}
+.az-foot{display:grid;flex:0 0 120px;grid-template-rows:14px minmax(0,1fr);gap:6px;overflow:hidden;padding:8px 12px 10px;border-top:1px solid var(--line);min-width:0}
 .az-count{justify-self:center;color:var(--mute);font:700 12px "Quantico"}
-.az-strip{display:flex;gap:16px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.az-strip{display:flex;align-items:start;gap:16px;min-height:0;overflow-x:auto;overflow-y:hidden;padding-bottom:4px;scrollbar-width:thin}
 .az-group{flex:none}
 .az-group:first-child{margin-left:auto}
 .az-group:last-child{margin-right:auto}
-.az-group small{display:block;margin-bottom:4px;color:var(--mute);font:700 10px "Quantico"}
+.az-group small{display:block;margin-bottom:4px;color:var(--mute);font:700 10px "Quantico";white-space:nowrap}
 .az-group>div{display:flex;gap:4px}
 .art-zoom .az-thumb{width:56px;height:56px;padding:0}
 .art-zoom .az-thumb[aria-current="true"]{border-color:var(--red)}
-.az-thumb img{object-position:top}
+.az-thumb-frame{position:absolute;top:0;left:50%;height:100%;aspect-ratio:3/4;transform:translateX(-50%);overflow:hidden;pointer-events:none}
+.az-thumb-frame.square{aspect-ratio:1/1}
+.az-thumb-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;display:block}
+.az-thumb-frame.framed img{inset:auto;height:auto;max-width:none;max-height:none;object-fit:initial}
 @media(max-width:560px){.art-zoom{padding:0}.az-panel{border:0}.az-head h2{font-size:15px}.az-stage .prev,.az-stage .next{width:34px;height:52px;font-size:26px}.art-zoom .az-thumb{width:48px;height:48px}}
 /* Damage calculator on a construct page. Bars: Energy hits in the site red, Effect hits in blue (validated pair on --panel) */
 .dmg{--dmg-energy:#cf1424;--dmg-effect:#3b8ee8;container-type:inline-size;display:grid;gap:14px;margin:12px 0 24px;padding:16px;background:var(--panel);border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--red) 55%,transparent)}

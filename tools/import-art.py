@@ -26,8 +26,8 @@ MAX_SIDE = 1400
 MAX_CAPTURE = 2400
 # Capturas em que o personagem não está no meio da tela: cortadas rente, e o enquadramento vem de POINTS no make-art
 OFF_CENTRE = {"lucia-pyroath", "luna-oblivion", "nanami-starfarer"}
-# Capturas com uma peça solta do modelo longe, abaixo dos pés: sai tudo o que vem depois do primeiro vão vazio
-LOOSE_BELOW = {"lucia-pyroath"}
+# Capturas com uma peça solta abaixo dos pés: chave pelo frame ou por <frame>-<arte>
+LOOSE_BELOW = {"lucia-pyroath", "luna-laurel-coating-street-rebellion", "luna-laurel-coating-wispthorn"}
 # Formas de outro feitio (asas, mecha, cavalo): cortadas rente e mostradas inteiras, sem entrada em POINTS no make-art
 WIDE_FORMS = {"dante", "vergil", "rosetta-arete", "nanami-starfarer", "alisa-echo"}
 # Frames em que a forma de --formas é a que o site mostra primeiro: ela vira o "render" e a captura normal o "render-2"
@@ -129,11 +129,11 @@ SPRITES = {
 }
 
 
-def tight_box(alpha, frame):
+def tight_box(alpha, frame, name):
     """Rente ao que se vê. Em LOOSE_BELOW, para na primeira linha vazia: o que está abaixo dela é a peça solta"""
     solid = alpha.point(lambda a: 255 if a > 8 else 0)
     box = solid.getbbox()
-    if frame in LOOSE_BELOW:
+    if frame in LOOSE_BELOW or f"{frame}-{name}" in LOOSE_BELOW:
         end = next((y for y in range(box[1], box[3]) if not solid.crop((0, y, solid.width, y + 1)).getbbox()), box[3])
         box = solid.crop((0, 0, solid.width, end)).getbbox()
     return box
@@ -155,8 +155,8 @@ def save(source, frame, name, capture=False, tight=None):
     # Quase invisível conta como vazio: algumas artes têm um véu de alfa 1 ou 2 em volta
     alpha = image.getchannel("A")
     if tight is None:
-        tight = not capture or frame in OFF_CENTRE
-    box = tight_box(alpha, frame) if tight else centred_box(alpha)
+        tight = not capture or frame in OFF_CENTRE or f"{frame}-{name}" in LOOSE_BELOW
+    box = tight_box(alpha, frame, name) if tight else centred_box(alpha)
     image = image.crop(box)
     limit = MAX_CAPTURE if capture else MAX_SIDE
     image.thumbnail((limit, limit), Image.LANCZOS)

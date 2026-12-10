@@ -24,10 +24,10 @@ const app = read("app.js");
 const line = start => app.split("\n").find(l => l.startsWith(start));
 const { charId, coatingKey } = new Function(`${line("const slug = ")}\n${line("const linkId = ")}\n${line("const charId = ")}\n${line("const coatingKey = ")}\nreturn { charId, coatingKey };`)();
 
-// Framing: every sprite and every render is shown with the same zoom and position, from three points read by eye on each
+// Framing: every sprite and every render is shown with the same zoom and position, from three points measured for each
 // picture, in percent of it. A new picture needs its line (the run warns); without one it is only cut to fit.
 //   sprite: [middle of the head from the left, height of the eyes, height of the waist]
-//   render: [middle of the torso from the left, top of the head, soles of the feet]
+//   render: [character centreline from the left, top of the head, soles of the feet]
 // Renders are Huaxu captures (tools/capture-huaxu.mjs), which come in centred and trimmed: [50, 0, 100], no line needed.
 // Only the ones where the character is off the middle of the picture have one (OFF_CENTRE in tools/import-art.py).
 // "<frame>#2" is render-2 ("<frame>#modified" is render-modified); null shows it whole, for forms of another shape (WIDE_FORMS in tools/import-art.py)
@@ -58,9 +58,19 @@ const POINTS = {
   },
   render: {
     "lucia-pyroath": [57, 0, 100], "luna-oblivion": [41, 3, 100], "nanami-starfarer": [47, 0, 100],
+    // Hanying's art is horizontally off-center; Tapestry's detached weapons are excluded from its feet anchor.
+    "hanying-solacetune": [55.4, 0, 100],
+    "hanying-solacetune#2": [48.7, 0, 100],
+    "hanying-solacetune#coating-flying-apsara": [53.3, 0, 100],
+    "hanying-solacetune#coating-river-dancer": [55.6, 0, 100],
+    "hanying-solacetune#coating-tapestry-of-spring": [53, 0, 73],
+    "jetavie-daybreak#coating-sunny-splash": [52.5, 0, 72.8],
+    "lilith-daemonissa#coating-fatal-temptation": [54.8, 0, 79.1],
     "alisa-echo#2": null, "dante#2": null, "nanami-starfarer#2": null, "rosetta-arete#2": null, "vergil#2": null
   }
 };
+// These collab frames have no separate evolved default coating; the generic final is the same appearance as a named coating.
+const HIDDEN_FINAL_RENDERS = new Set(["2b", "9s", "a2"]);
 // The part of the picture each frame shows, in its pixels: { width, height, left, top }
 const FRAMES = {
   // A square with the eyes at 24% and the waist at 74%. Where the picture ends above the bottom of that square, the square
@@ -71,10 +81,11 @@ const FRAMES = {
     const left = x / 100 * w - side / 2;
     return { width: side, height: side, left, top: Math.min(eyes / 100 * h - .24 * side, h - side) };
   },
-  // Upright (3:4), head to feet over 90% of the height; weapons and effects past the sides are cut
+  // Keep the face at 15% of the frame; body height sets zoom, and the face is estimated 12% below the head.
   render: ([x, head, feet], w, h) => {
     const height = (feet - head) / 100 * h / .9, width = height * .75;
-    return { width, height, left: x / 100 * w - width / 2, top: head / 100 * h - .05 * height };
+    const face = (head + (feet - head) * .12) / 100 * h;
+    return { width, height, left: x / 100 * w - width / 2, top: face - .15 * height };
   }
 };
 // Width and height of a webp, from its header
@@ -87,7 +98,8 @@ const size = file => {
 };
 // Where the picture goes inside its frame: [width, left, top], in percent of the frame
 const placement = (kind, id, file) => {
-  const suffix = file.split("/").pop().slice(id.length + 1).match(new RegExp(`^${kind}-(\\w+)\\.`))?.[1];
+  const name = file.split("/").pop().slice(id.length + 1).replace(/\.\w+$/, "");
+  const suffix = name.startsWith(`${kind}-`) ? name.slice(kind.length + 1) : name.startsWith("coating-") ? name : "";
   const key = suffix ? `${id}#${suffix}` : id;
   if (POINTS[kind][key] === null) return null;
   const point = POINTS[kind][key] || /#(basic|modified)$/.test(key) && POINTS[kind][id] || (kind === "render" && [50, 0, 100]);
@@ -110,9 +122,10 @@ for (const name of Object.keys(CONSTRUCTS)) {
   // By name without the extension, so "render" comes before "render-2"
   const stem = f => f.replace(/\.\w+$/, "");
   // The part of the name after the frame: "sprite", "render-2", "coating-<key>"
-  const kindOf = f => f.startsWith(`${id}-`) ? f.slice(id.length + 1) : "";
+  const kindOf = f => f.startsWith(`${id}-`) ? f.slice(id.length + 1).replace(/\.\w+$/, "") : "";
   files.filter(f => !kindOf(f)).forEach(f => console.log(`AVISO  sem o nome do frame na frente, fica de fora: ${dir}/${f}`));
-  const pick = re => files.filter(f => re.test(kindOf(f))).sort((a, b) => stem(a).localeCompare(stem(b), "en", { numeric: true })).map(f => `${dir}/${f}`);
+  const pick = re => files.filter(f => re.test(kindOf(f)) && !(kindOf(f) === "render" && HIDDEN_FINAL_RENDERS.has(id)))
+    .sort((a, b) => stem(a).localeCompare(stem(b), "en", { numeric: true })).map(f => `${dir}/${f}`);
   const coating = Object.fromEntries(files.filter(f => kindOf(f).startsWith("coating-")).map(f => [kindOf(f).slice(8).replace(/\.\w+$/, ""), `${dir}/${f}`]));
   const entry = {
     sprite: pick(/^sprite/),
