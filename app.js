@@ -3986,34 +3986,21 @@ function zoomArt(arts, at, label) {
     ? `<button type="button" class="slot az-thumb" data-az="${i}" aria-label="${esc([group, a.name || a.alt].filter(Boolean).join(" · "))}">${thumbImage(a)}</button>` : "").join("")}</div></div>`).join("")}</div>` : "";
   box.innerHTML = `<div class="az-panel">
     <header class="az-head"><div><h2></h2><p></p></div><a class="az-full" target="_blank" rel="noopener">${t("Full size")}</a><button type="button" class="close" aria-label="${t("Close")}">×</button></header>
-    <div class="az-stage"><div class="az-frame" hidden><img alt=""></div><img class="az-stage-image" alt="">${nav ? `<button type="button" class="prev" aria-label="${t("Previous art")}">‹</button><button type="button" class="next" aria-label="${t("Next art")}">›</button>` : ""}</div>
+    <div class="az-stage"><img class="az-stage-image" alt="">${nav ? `<button type="button" class="prev" aria-label="${t("Previous art")}">‹</button><button type="button" class="next" aria-label="${t("Next art")}">›</button>` : ""}</div>
     ${nav ? `<footer class="az-foot"><span class="az-count"></span>${strip}</footer>` : ""}
   </div>`;
   const $in = sel => box.querySelector(sel);
   const show = to => {
     at = Math.max(0, Math.min(to, arts.length - 1));
-    const art = arts[at], frame = $in(".az-frame"), big = $in(".az-stage-image");
-    if (["render", "sprite"].includes(art.kind) && art.framing) {
-      frame.hidden = false;
-      big.hidden = true;
-      const image = new Image();
-      image.alt = art.alt;
-      image.decoding = "async";
-      image.dataset.full = art.src;
-      [image.style.width, image.style.left, image.style.top] = art.framing.map(value => `${value}%`);
-      image.src = art.src;
-      frame.replaceChildren(image);
-    } else {
-      frame.hidden = true;
-      big.hidden = false;
-      const image = new Image();
-      image.className = "az-stage-image";
-      image.alt = art.alt;
-      image.decoding = "async";
-      image.dataset.full = art.src;
-      image.src = art.src;
-      big.replaceWith(image);
-    }
+    const art = arts[at], big = $in(".az-stage-image");
+    // The whole picture, never the box's crop: the viewer shows it as it is, fitted to the stage
+    const image = new Image();
+    image.className = "az-stage-image";
+    image.alt = art.alt;
+    image.decoding = "async";
+    image.dataset.full = art.src;
+    image.src = art.src;
+    big.replaceWith(image);
     $in("h2").textContent = art.title || art.alt;
     $in(".az-head p").textContent = art.lines ? art.lines.filter(Boolean).join(" - ") : [art.group, art.name].filter(Boolean).join(" - ");
     $in(".az-full").href = "/" + art.src.replace(/^\//, "");

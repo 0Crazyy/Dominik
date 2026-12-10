@@ -2371,9 +2371,6 @@ html:has(.art-zoom){overflow:hidden}
 .az-stage{position:relative;flex:1;min-height:0;background:radial-gradient(ellipse at center,#ffffff14,#00000000 70%),#08080a}
 /* Small pictures (icons) stay their size; large ones fit the stage */
 .az-stage img{-webkit-user-drag:none;user-select:none;position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:scale-down}
-.az-frame{position:absolute;top:50%;left:50%;width:min(calc(100% - 16px),calc((100vh - 232px)*.75));aspect-ratio:3/4;transform:translate(-50%,-50%);overflow:hidden}
-.az-frame[hidden]{display:none}
-.az-frame img{inset:auto;width:auto;height:auto;max-width:none;max-height:none;object-fit:initial}
 .az-stage .prev,.az-stage .next{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;padding:0;font-size:34px;line-height:1;background:#000000a6}
 .az-stage .prev{left:8px}
 .az-stage .next{right:8px}
