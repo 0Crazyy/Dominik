@@ -1,0 +1,403 @@
+/* A community team's guide, below its cards: Guide and Comments tabs over one panel (guideHtml in app.js). Videos are buttons until played */
+/* The site's own look: the red top edge of the Team Builder panels, pill tabs on a dark strip, headings marked by a red bar */
+/* Team Effects: the box under the cards of a team (team pages and Team Builder), teamEffectsHtml() in editor.js */
+.team-fx{margin:0 0 14px;max-width:1100px;padding:8px 12px 10px;background:var(--panel);border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--c1,var(--red)) 55%,transparent)}
+.team-fx-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;margin-bottom:6px}
+.team-fx-head h2{font:700 14px "Quantico";letter-spacing:.06em;text-transform:uppercase;color:#fff;cursor:help}
+.fx-legend{display:flex;flex-wrap:wrap;gap:6px}
+.fx-parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fx-part{min-width:0;max-height:150px;overflow:auto;scrollbar-width:thin;padding:6px 8px 8px;background:var(--bg);border:1px solid var(--line);border-radius:0}
+.fx-part h3{margin-bottom:5px;font:700 11px "Quantico";color:var(--mute);letter-spacing:.1em;text-transform:uppercase}
+.fx-enemy h3{color:#ff8a8a}
+.fx-stats{display:flex;flex-wrap:wrap;gap:4px;padding:0;list-style:none}
+.fx-stat-row{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:2px 6px;border:1px solid var(--line);border-radius:0;background:var(--panel)}
+.fx-stat-row.fx-draft{border-style:dashed}
+.fx-stat{font:600 12px var(--prose);color:var(--txt)}
+.fx-stat small{color:var(--mute);font-size:10px}
+.fx-max{margin-left:3px;font-size:10px;opacity:.8}
+.fx-v{display:inline-block;min-width:36px;padding:1px 6px;border:1px solid;border-radius:0;font:700 11px "Quantico";text-align:center;cursor:default}
+.fx-passive{color:#8fd3ff;border-color:#8fd3ff66;background:#8fd3ff14}
+.fx-active{color:#ffb35a;border-color:#ffb35a66;background:#ffb35a14}
+.fx-toggle{margin-left:8px;padding:2px 10px;background:var(--bg);border:1px solid var(--line);border-radius:0;color:#dcdce0;font:700 11px "Quantico";letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.fx-src{display:none;padding:0;list-style:none}
+.fx-open .fx-part,.fx-open .fx-char{max-height:none}
+.fx-open .fx-stats{flex-direction:column;flex-wrap:nowrap}
+.fx-open .fx-stat-row{display:flex;justify-content:space-between;padding:4px 6px}
+.fx-open .fx-src{display:grid;gap:4px;width:100%;margin-top:2px;padding-top:5px;border-top:1px solid var(--line)}
+.fx-src li{display:flex;align-items:flex-start;gap:8px}
+.fx-src .fx-v{flex:none;min-width:52px}
+.fx-src li>div{min-width:0;overflow-wrap:anywhere}
+.fx-src b{font:600 12px var(--prose);color:var(--txt)}
+.fx-src p{margin:0;font:11px/1.4 var(--prose);color:var(--mute)}
+.fx-src p.fx-note{font-style:italic}
+.fx-src small.fx-type{font:600 10px var(--prose);color:var(--mute);text-transform:uppercase}
+.fx-src li.fx-off{opacity:.5}
+.fx-people{margin-top:8px}
+.fx-people>summary{display:inline-block;padding:3px 10px;background:var(--bg);border:1px solid var(--line);border-radius:0;color:#dcdce0;font:700 11px "Quantico";letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.fx-char-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.fx-char{min-width:0;max-height:200px;overflow:auto;scrollbar-width:thin;padding:6px;border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--slot,#5a5a62) 55%,transparent);border-radius:0;background:var(--bg)}
+.fx-char.ed-blue{--slot:#19c4ff}.fx-char.ed-red{--slot:#ff5a5a}.fx-char.ed-gold{--slot:#ffc400}
+.fx-char-name{display:flex;align-items:center;gap:8px;margin-bottom:6px;font:700 12px "Quantico";color:#fff;overflow-wrap:anywhere}
+.fx-char-name img{width:24px;height:24px;border-radius:50%;object-fit:cover;border:2px solid var(--slot,#5a5a62)}
+@media (max-width:900px){.fx-parts,.fx-char-grid{grid-template-columns:minmax(0,1fr)}}
+/* Team Builder (/editor): one panel for the team, one per slot in the slot's bar color */
+.ed{display:grid;gap:16px}
+.ed fieldset{min-width:0;padding:14px 18px 18px;background:var(--panel);border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--red) 55%,transparent)}
+.ed legend{float:left;width:100%;padding:0;margin-bottom:12px;font-size:15px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.ed .ed-blue{border-color:color-mix(in srgb,#19c4ff 55%,transparent)}
+.ed .ed-red{border-color:color-mix(in srgb,#ff5a5a 55%,transparent)}
+.ed .ed-gold{border-color:color-mix(in srgb,#ffc400 55%,transparent)}
+.ed-grid{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ed .ed-team{border-radius:0;box-shadow:0 10px 24px #0003}
+/* The Team box. On a phone, one column: name, tags, battle positions, rotation. On a wider screen the name and the three
+   battle positions share the first line, each position with its label inside the box; the tags follow, then the rotation */
+.ed-team-layout{clear:both;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+.ed-team-name{display:grid;gap:8px;min-width:0}
+.ed-team-block{display:grid;gap:8px;min-width:0}
+.ed-team-block>.ed-team-heading,.ed-team-name>.ed-team-heading{margin:0}
+/* Leader, Starter and Focus: a row of round buttons, one per position (edRolesBody) */
+.ed-role{background:var(--bg);border:1px solid var(--line);border-radius:0;padding:8px 10px}
+.ed-role-picks{display:flex;align-items:center;gap:8px}
+.ed-role-pick{--slot:#9a9aa0;position:relative;display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:50%;cursor:pointer;opacity:.5;transition:opacity .15s,box-shadow .15s}
+.ed-role-pick.ed-blue{--slot:#19c4ff}.ed-role-pick.ed-red{--slot:#ff5a5a}.ed-role-pick.ed-gold{--slot:#ffc400}
+.ed-role-pick input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.ed-role-pick img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:50%;pointer-events:none}
+.ed-role-pick:hover{opacity:.85}
+.ed-role-pick:has(input:checked){opacity:1;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--slot)}
+.ed-role-pick:has(input:focus-visible){outline:2px solid #fff;outline-offset:4px}
+.ed-role-pick.ed-empty{background:#000;border-radius:50%}
+.ed-role-pick.ed-empty img{object-fit:contain;transform:scale(1.25)}
+.ed-role-pick:has(.ed-role-auto){width:auto;padding:0 9px;border-radius:0;border:1px solid var(--line)}
+.ed-role-auto{font:700 11px "Quantico";color:#e8e8ec;pointer-events:none}
+.ed-team-rotation{grid-column:1/-1;padding-top:16px;border-top:1px solid var(--line)}
+@media(min-width:761px){
+  .ed-team-layout{grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,220px));gap:16px 10px}
+  .ed-team-name{grid-row:1;grid-column:1}
+  .ed-team-name>.ed-team-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .ed .ed-team-roles{display:contents}
+  .ed-team-roles>.ed-team-heading{display:none}
+  .ed .ed-team-roles .ed-role{display:flex;align-items:center;justify-content:space-between;gap:8px;height:52px;padding:0 10px 0 12px}
+  .ed-team-roles .ed-role>span{position:static}
+  .ed-team-roles .ed-role-picks{gap:6px}
+  .ed-team-roles .ed-role-pick{width:32px;height:32px}
+  .ed-team-roles .ed-role-pick:has(.ed-role-auto){width:auto}
+  .ed .ed-team-sub{grid-row:2;grid-column:1/-1;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:14px}
+  .ed .ed-team-sub input{width:100%;max-width:760px}
+  .ed-team-tags{grid-row:3;grid-column:1/-1;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:14px}
+  .ed-team-tags>.ed-team-heading,.ed-team-sub>.ed-team-heading{grid-column:auto}
+  .ed-team-rotation{grid-row:4}}
+@media(min-width:761px) and (max-width:1199px){
+  .ed-team-layout{grid-template-columns:minmax(0,1fr)}
+  .ed .ed-team-roles{display:flex;flex-wrap:wrap;grid-row:2;grid-column:1;gap:10px;padding:0;border:0}
+  .ed .ed-team-sub{grid-row:3}
+  .ed-team-tags{grid-row:4}
+  .ed-team-rotation{grid-row:5}}
+/* The tag field: chips and a typing box inside one input-like box, with the suggestions in a list that floats under it */
+.ed-tag-field{position:relative;min-width:0;max-width:760px}
+.ed-team-tags .ed-tags{min-height:44px;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:0;gap:6px;cursor:text}
+.ed-team-tags .ed-tags:focus-within{border-color:#ffffff73}
+.ed-tag-chip{display:inline-flex;align-items:center;gap:2px;height:30px;padding:0 4px 0 12px;background:#cf142433;border:1px solid var(--red);border-radius:0;color:#fff;font:600 13px "Quantico";cursor:default}
+.ed-tag-chip button{display:grid;place-items:center;width:22px;height:22px;padding:0;background:none;border:0;border-radius:50%;color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.ed-tag-chip button:hover{background:#ffffff26}
+.ed .ed-tags .ed-tag-input{flex:1 1 160px;width:auto;height:30px;padding:0 6px;background:none;border:0}
+.ed .ed-tags .ed-tag-input:focus{outline:none}
+.ed-tag-full{padding:0 6px;color:var(--mute);font-size:12px}
+.ed-tag-list{position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:0;max-height:300px;overflow:auto;margin:0;padding:4px;list-style:none;background:#1c1c1f;border:1px solid var(--line);border-radius:0;box-shadow:0 12px 30px #000b}
+.ed-tag-option{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border-radius:0;color:#dcdce0;font:600 14px "Quantico";cursor:pointer}
+.ed-tag-option small{color:var(--mute);font-size:12px;white-space:nowrap}
+.ed-tag-option b{color:#fff}
+/* "Team guide" below the cards, a panel like the Team box: Write/Preview pills and the formatting buttons over the text */
+.ed-guide{display:grid;gap:8px}
+.ed-guide-head{margin-bottom:12px}
+.ed-guide-title{margin:0;font-size:15px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.ed-guide-head p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.md-editor{border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--red) 55%,transparent);border-radius:0;overflow:hidden;background:var(--bg)}
+.md-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;background:var(--bg);border-bottom:1px solid var(--line)}
+.md-mode{min-height:30px;padding:0 14px;background:transparent;border:1px solid var(--line);border-radius:0;color:#dcdce0;font:600 12px "Quantico";cursor:pointer}
+.md-mode:hover{border-color:#fff;color:#fff}
+.md-tools{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-left:14px}
+.md-sep{width:14px}
+.md-tool{display:grid;place-items:center;width:30px;height:30px;padding:0;background:none;border:0;border-radius:0;color:#dcdce0;cursor:pointer}
+.md-tool:hover,.md-tool:focus-visible{background:#ffffff14}
+.md-tool svg{width:15px;height:15px;fill:currentColor}
+.md-tool .md-yt{width:22px;height:16px;fill:#e62117}
+.md-glyph{font:700 16px Georgia,"Times New Roman",serif}
+.ed .md-editor textarea.md-text{display:block;height:auto;min-height:320px;padding:12px 14px;border:0;border-radius:0;background:#121214;font:15px/1.55 var(--prose)}
+.md-preview{min-height:320px;padding:14px 16px;background:#121214}
+.ed .md-notes-editor textarea.md-text,.md-notes-editor .md-preview{min-height:225px}
+.md-notes-editor .md-preview{font-size:14px;line-height:1.5;color:#dcdaf0}
+.md-notes-editor .md-tools{margin-left:6px}
+.ed-guide>.ed-hint{margin-top:8px}
+.ed-tags,.ed-page-options,.ed-order-adds,.ed-order-line,.ed-order-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ed-order-tool{padding:7px 14px;background:var(--bg);border:1px solid var(--line);border-radius:0;color:#dcdce0;font:600 12px "Quantico";cursor:pointer}
+.ed-order-tool:hover:not(:disabled),.ed-page-option:hover,.ed-order-add:hover:not(:disabled){border-color:#fff;color:#fff}
+.ed-order-tool:disabled,.ed-order-add:disabled{opacity:.4;cursor:default}
+.ed-page-groups{display:flex;flex-wrap:wrap;gap:12px 22px}
+.ed-page-group{display:grid;gap:5px;min-width:0}
+.ed-page-group>small{color:var(--mute);font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.ed-page-option,.ed-order-add{display:grid;justify-items:center;gap:3px;width:68px;padding:6px 4px;background:var(--bg);border:1px solid var(--line);border-radius:0;color:#dcdce0;font:600 10px/1.2 "Quantico";cursor:pointer}
+.ed-page-option img{width:34px;height:34px;object-fit:contain}
+.ed-order-add img{width:44px;height:44px;object-fit:cover;object-position:top;border-radius:50%}
+.ed-order-empty{display:grid;place-items:center;width:44px;height:44px;border:1px dashed var(--line);border-radius:50%;font-size:20px;color:var(--mute)}
+.ed-order-line{min-height:0;padding:0;gap:6px}
+.ed-order-hint{color:var(--mute);font-size:12px}
+.ed-order-arrow{color:var(--mute);font-style:normal}
+.ed-order-chip.ed-blue,.ed-order-add.ed-blue{--slot:#19c4ff}.ed-order-chip.ed-red,.ed-order-add.ed-red{--slot:#ff5a5a}.ed-order-chip.ed-gold,.ed-order-add.ed-gold{--slot:#ffc400}
+.ed-order-chip{position:relative;display:grid;justify-items:center;gap:2px;width:54px;padding:0;background:none;border:0;color:#fff;font:600 10px "Quantico";cursor:pointer}
+.ed-order-chip:hover{color:var(--red)}
+.ed-order-chip img{width:38px;height:38px;object-fit:cover;object-position:top;border-radius:50%;box-shadow:0 0 0 2px var(--slot)}
+.ed-order-chip b{position:absolute;top:-2px;left:2px;z-index:1;font-size:10px;color:#fff;text-shadow:0 0 3px #000}
+.ed-order-chip span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-order-bar{margin-top:4px}
+.ed-order-label{color:var(--mute);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.ed .ed-order-add{display:grid;justify-items:center;gap:2px;width:54px;height:auto;padding:0;background:none;border:0;color:#dcdce0;font:600 10px "Quantico"}
+.ed .ed-order-add:hover:not(:disabled){color:#fff}
+.ed .ed-order-add img,.ed .ed-order-add .ed-order-empty{width:34px;height:34px;font-size:14px;box-shadow:0 0 0 2px var(--slot)}
+.ed .ed-order-add span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-order-adds{gap:8px}
+.ed-order-bar .ed-order-tool:first-of-type{margin-left:10px}
+.ed-team-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ed-team-roles{grid-column:1/-1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;padding-top:16px;border-top:1px solid var(--line)}
+
+.ed-team-heading{grid-column:1/-1;margin:0 0 2px;color:var(--mute);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.ed select{cursor:pointer}
+.ed textarea{height:auto;min-height:225px;padding:8px 10px;resize:vertical;font-weight:400;line-height:1.4}
+.ed ::placeholder{color:#6c6c72}
+.ed-hint{color:var(--mute);font-size:13px}
+/* the cards and their inline equipment pickers */
+.ed-studio{display:block}
+.ed-work{min-width:0;display:grid;gap:14px}
+.ed-work .ed-tools{margin-top:0}
+#edStage{position:relative}
+.ed-picker{position:absolute;z-index:20;display:grid;grid-template-columns:minmax(0,1fr) 30px;grid-template-rows:auto 38px minmax(0,1fr);gap:8px;padding:10px;background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 24px #000b;max-height:min(70vh,500px)}
+.ed-picker-head{display:grid;align-content:center;gap:2px;min-width:0;color:var(--txt)}
+.ed-picker-head strong{font-size:12px}
+.ed-picker-head small{font-size:10px;color:var(--mute)}
+.ed-picker>input{grid-column:1/-1}
+.ed-picker-options{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;min-height:0;max-height:min(52vh,360px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--red) #0000}
+.ed-picker-more{grid-column:1/-1;padding:7px;background:#0000004b;border:1px dashed #ffffff40;color:var(--txt);font:600 11px/1.2 "Quantico";cursor:pointer}
+.ed-picker-more:hover,.ed-picker-more:focus-visible{border-color:#fff;outline:1px solid #ffffff80;outline-offset:-2px}
+.ed-picker-option{position:relative;min-width:0;display:grid;grid-template-rows:44px minmax(24px,auto);align-content:start;justify-items:center;gap:4px;padding:4px;background:#0000004b;border:1px solid var(--line);color:#dcdce0;font:600 9px/1.2 "Quantico";text-align:center;cursor:pointer}
+.ed-picker-option:hover,.ed-picker-option:focus-visible{border-color:#fff;outline:2px solid #ffffff80;outline-offset:-2px;color:#fff}
+.ed-picker-option img{display:block;width:100%;height:44px;object-fit:contain}
+.ed-picker-option>span:last-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.ed-picker-noart{display:grid;place-items:center;width:34px;height:34px;align-self:center;border:1px solid var(--line);border-radius:50%;font:400 24px/1 "Quantico";color:var(--mute)}
+.ed-picker-close{align-self:start;width:30px;height:30px;background:var(--bg);border:1px solid var(--line);color:var(--txt);cursor:pointer}
+.ed-picker-empty{grid-column:1/-1;margin:4px 0;color:var(--mute);font-size:12px}
+.ed-ghost{position:fixed;z-index:1000;margin:0;pointer-events:none;box-shadow:0 10px 26px #000c;outline:2px solid #fff;outline-offset:1px}
+.ed-dragging,.ed-dragging *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important}
+/* Swapping positions: a round button on the edge two cards share; on phones, arrows at the sides of the card's name */
+.ed-swap{position:absolute;top:calc(144*var(--u));right:0;z-index:4;display:grid;place-items:center;width:32px;height:32px;padding:0;background:#0f0f10;border:1px solid #ffffff66;border-radius:50%;color:#fff;font:700 16px/1 "Quantico";cursor:pointer;transform:translate(50%,-50%);transition:background .12s,border-color .12s}
+.ed-swap:hover,.ed-swap:focus-visible{background:var(--red);border-color:#fff}
+.ed-move{display:none}
+.ed-sliding .ed-swap{display:none}
+.ed-sliding .ed-move{display:block}
+.ed-move button{position:absolute;top:calc(42*var(--u) - 17px);z-index:4;display:grid;place-items:center;width:34px;height:34px;padding:0;background:#0f0f10;border:1px solid #ffffff55;border-radius:0;color:#fff;font:700 22px/1 "Quantico";cursor:pointer}
+.ed-move .ed-move-left{left:6px}
+.ed-move .ed-move-right{right:6px}
+.ed-res-menu{grid-template-columns:minmax(0,1fr) 30px;grid-template-rows:auto minmax(0,1fr);max-height:min(88vh,680px)}
+.ed-res-menu.has-options{grid-template-rows:auto minmax(0,1fr) minmax(0,auto)}
+.ed-res-menu-list{grid-column:1/-1;display:grid;align-content:start;gap:3px;min-height:0;max-height:min(56vh,400px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--red) #0000}
+/* Compact rows: the side is named once in the column heads, so all six slots fit without scrolling while the options are open */
+.ed-res-menu.has-options .ed-res-menu-list{max-height:none}
+.ed-res-menu-cols{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:52px repeat(2,minmax(0,1fr));gap:4px;padding:2px 3px 3px;background:var(--panel)}
+.ed-res-menu-cols small{padding-left:8px;font:700 10px/1.2 "Quantico";letter-spacing:.08em}
+.ed-res-menu-cols small:nth-child(2){color:#55b7ff}
+.ed-res-menu-cols small:nth-child(3){color:#ffc400}
+.ed-res-menu-row{display:grid;grid-template-columns:52px repeat(2,minmax(0,1fr));align-items:center;gap:4px;padding:2px;background:#0000004b;border:1px solid var(--line)}
+.ed-res-menu-row>strong{font-size:12px}
+.ed-res-menu-row>button{min-width:0;min-height:40px;display:grid;align-content:center;gap:2px;padding:2px 8px;background:#17171b;border:1px solid #ffffff30;color:var(--txt);font:600 11px/1.2 "Quantico";text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.ed-res-menu-row>button:first-of-type{border:1px solid color-mix(in srgb,#55b7ff 55%,transparent)}
+.ed-res-menu-row>button:last-of-type{border:1px solid color-mix(in srgb,#ffc400 55%,transparent)}
+.ed-res-menu-row>button:hover,.ed-res-menu-row>button:focus-visible{background:#35353d;border-color:#fff;outline:1px solid #ffffff80;outline-offset:-2px}
+.ed-res-menu-row>button small{font-size:9px;color:var(--mute);letter-spacing:.06em}
+.ed-res-menu-options{grid-column:1/-1;display:grid;gap:6px;min-height:0}
+.ed-res-menu-choice-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;font-size:13px}
+.ed-res-menu-options>.ed-picker-options{max-height:min(30vh,220px);grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+.ed-res-menu-options .ed-picker-option{font-size:11px}
+.ed-res-menu-options .ed-picker-option>small{color:var(--mute);font:600 10px/1.2 "Quantico"}
+.ed-picker-option.hot{border-color:#ffc400;background:#ffc40018}
+.ed-badge{position:absolute;top:0;left:0;right:0;z-index:1;padding:1px 2px;background:#ffc400;color:#000;font:700 8px/1.3 "Quantico";font-style:normal;text-transform:uppercase;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ed-picker-option.hot img{margin-top:9px;height:35px}
+.ed-res-menu-all{flex:none;white-space:nowrap;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;background:#17171b;border:1px solid #ffffff40;font:700 13px/1.2 "Quantico";letter-spacing:.02em;color:var(--txt);cursor:pointer;user-select:none;transition:background .15s,border-color .15s}
+.ed-res-menu-all:hover,.ed-res-menu-all:focus-within{background:#25252b;border-color:#fff}
+.ed-res-menu-all:has(input:checked){background:#5a141c;border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+@media(max-width:600px){.ed-res-menu-all{flex:1 1 100%;justify-content:center;min-height:44px}}
+.ed-res-chip.faint{opacity:.55}
+.ed-res-chip{display:flex;align-items:center;gap:8px;min-width:0}
+.ed-res-chip img{flex:none;width:34px;height:34px;object-fit:contain}
+.ed-res-lines{display:grid;gap:2px;min-width:0;max-width:100%}
+.ed-res-line{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;text-align:left}
+.ed-res-line img{flex:none;width:calc(22*var(--u));height:calc(22*var(--u));object-fit:contain}
+#edDetail{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+.ed-detail-fields{clear:both;display:grid;gap:12px}
+@media(min-width:981px){.ed-studio #edStage{--pad:0px}}
+@media(min-width:981px){#edDetail{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ed-tools{flex-wrap:wrap;align-items:center;gap:8px}
+/* Bots fill in every field they find; people never see this one */
+.ed-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media(max-width:760px){.ed-team-layout{grid-template-columns:minmax(0,1fr)}.ed-team-roles{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.ed fieldset{padding:12px 12px 14px}.ed-team-fields,.ed-team-roles{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){#edDetail{display:flex;grid-template-columns:1fr;gap:12px;padding-inline:max(0px,calc((100% - var(--ed-slide-width,84%))/2));overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}#edDetail::-webkit-scrollbar{display:none}.ed-detail{flex:0 0 var(--ed-slide-width,84%);scroll-snap-align:center;scroll-snap-stop:always}.ed-res-menu-row{grid-template-columns:minmax(58px,.55fr) repeat(2,minmax(0,1fr));gap:4px}.ed-res-menu-row>button{min-height:42px;padding:4px;font-size:10px}}
+
+/* Team Builder intro: one tip per line */
+.ed-help-box{margin:-4px 0 18px;padding:12px 18px 14px;background:var(--panel);border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--red) 55%,transparent);border-radius:0}
+.ed-help-box{position:relative}
+.ed-help-close{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:34px;height:34px;padding:0;background:var(--bg);border:1px solid var(--line);border-radius:0;color:#dcdce0;cursor:pointer}
+.ed-help-close:hover{border-color:#fff;color:#fff}
+.ed-help-box .ed-help{padding-right:40px}
+.ed-drafts p{margin:0;color:var(--mute);font-size:14px}
+.ed-drafts a{color:var(--txt);text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px}
+.ed-draft-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.ed-draft-list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ed-draft-list li:last-child{border-bottom:0}
+.ed-draft-name{display:grid;gap:2px;min-width:0}
+.ed-draft-name b{overflow-wrap:anywhere;font-weight:600}
+.ed-draft-name small{color:var(--mute);font-size:12px}
+.ed-draft-actions{display:flex;gap:6px}
+.ed-help{display:grid;gap:8px 28px;margin:0;padding:0 0 0 30px;list-style:none;counter-reset:ed-help;font-family:var(--prose);font-size:15px;line-height:1.5;color:#c4c4ca}
+.ed-help li{position:relative;counter-increment:ed-help}
+.ed-help b{color:#fff;font-weight:700}
+.ed-help li::before{content:counter(ed-help);position:absolute;left:-30px;top:.1em;display:grid;place-items:center;width:20px;height:20px;background:var(--red);border-radius:0;color:#fff;font:700 12px/1 "Quantico"}
+/* two columns read top to bottom: 1 to 4 on the left, 5 to 8 on the right (4 rows for the 8 steps of ED_HELP in editor.js) */
+@media(min-width:1100px){.ed-help{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,auto);grid-auto-flow:column}}
+.ed-page-option{grid-template-rows:34px 2.4em;align-content:start;height:76px}
+.ed-page-option>span{display:grid;align-items:center;overflow:hidden}
+/* Team Builder step 2: title and actions on one line, the chosen page and the how-to under the title.
+   The publish box floats under the header (position:absolute), so the Turnstile widget never moves the page */
+.ed-head{position:relative;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid var(--line)}
+.ed-head-title{display:grid;gap:8px;min-width:0}
+.ed-head h1{margin:0;line-height:1}
+.ed-head-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+.ed-head-page{display:flex;align-items:center;gap:12px;min-width:0}
+.ed-head-page img{width:40px;height:40px;object-fit:contain}
+.ed-head-page>span{display:grid;line-height:1.2}
+.ed-head-page small{color:var(--mute);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.ed-head-page b{font-size:19px}
+.ed-head-page .ed-pill{margin-left:6px;height:42px;padding:0 18px;font-size:14px}
+.ed-link{padding:2px 0;background:none;border:0;color:var(--mute);font:600 13px "Quantico";cursor:pointer;text-decoration:underline;text-decoration-color:#9a9aa055;text-underline-offset:3px;transition:color .15s}
+.ed-link:hover{color:#fff;text-decoration-color:var(--red)}
+/* bottom-aligned with the page row under the title; -2px centers the 46px Publish on that 42px row (Change sets its height) */
+.ed-head-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:-2px}
+.ed-head-sep{width:1px;height:30px;margin:0 6px;background:var(--line)}
+.ed-head-actions .ed-pill{height:42px;padding:0 18px;font-size:14px}
+.ed-head-page .ed-pill,.ed-head-actions .ed-pill,.ed-head-actions .ed-cta{text-transform:uppercase;letter-spacing:.06em}
+.ed-cta{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 34px;background:var(--red);border:1px solid var(--red);border-radius:0;color:#fff;font:700 16px "Quantico";letter-spacing:.02em;cursor:pointer;box-shadow:0 4px 14px #cf142440;transition:background .15s,box-shadow .15s}
+.ed-cta:hover:not(:disabled){background:#e3192b;box-shadow:0 4px 18px #cf142466}
+.ed-cta:disabled{opacity:.45;cursor:default;box-shadow:none}
+.ed-captcha{position:fixed;z-index:61;left:50%;bottom:84px;min-width:300px;max-width:92vw;display:none;gap:10px;justify-items:center;padding:14px 18px;background:#1c1c1f;border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--red) 55%,transparent);border-radius:0;box-shadow:0 14px 36px #000c;transform:translateX(-50%)}
+.ed-captcha p{margin:0;color:var(--txt);font:600 13px "Quantico"}
+@media(max-width:760px){.ed-head{gap:12px}.ed-head-actions{width:100%;margin-bottom:0}.ed-head-actions .ed-cta{margin-left:auto}.ed-head-sep{display:none}}
+/* The actions don't fit in one row: link, export and clear on the first, drafts and Publish on the second */
+@media(min-width:561px) and (max-width:1000px){.ed-head-actions{width:100%;margin-bottom:0}.ed-head-actions .ed-head-sep{display:block;flex-basis:100%;height:0;margin:-5px 0}.ed-head-actions .ed-cta{margin-left:0}}
+@media(max-width:560px){.ed-head h1{font-size:28px}.ed-head-actions .ed-pill{flex:1 1 0;padding:0 8px;font-size:13px}.ed-head-actions .ed-cta{flex:1 1 100%;order:-1;margin:0}}
+.ed-pill{padding:5px 11px;background:none;border:1px solid var(--line);border-radius:0;color:var(--mute);font:600 12px "Quantico";cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+.ed-pill:hover:not(:disabled){border-color:#fff;color:#fff}
+.ed-pill:disabled{opacity:.45;cursor:default}
+.ed-pill-danger:hover:not(:disabled){background:#cf142426;border-color:var(--red)}
+/* header pills sit on the page's element-tinted background: a dark fill and a light border keep them readable on any tint, still below Publish */
+.ed-head .ed-pill{background:#0000006b;border-color:#ffffff40;color:#e8e8ec}
+.ed-head .ed-pill:hover:not(:disabled){background:#000000a0;border-color:#fff;color:#fff}
+.ed-head .ed-pill-danger:hover:not(:disabled){background:#cf142440;border-color:var(--red)}
+/* Team Builder step 1: the element or Effect of the team, with bigger buttons */
+.ed-choose{display:grid;gap:10px;padding:20px 22px 22px;background:var(--panel);border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--red) 55%,transparent)}
+.ed-choose h2{font-size:20px}
+.ed-page-step{gap:18px 30px}
+.ed-page-step .ed-page-option{width:92px;height:100px;grid-template-rows:48px 2.4em;padding:10px 6px;font-size:12px}
+.ed-page-step .ed-page-option img{width:48px;height:48px}
+@media(max-width:560px){.ed-choose{padding:14px}.ed-page-step .ed-page-option{width:72px;height:86px;grid-template-rows:38px 2.4em;font-size:10px}.ed-page-step .ed-page-option img{width:38px;height:38px}}
+.ed-order-chip:not(:has(img)){width:auto;min-width:56px;padding:15px 10px 5px}
+.ed-status{position:fixed;z-index:60;left:50%;bottom:20px;transform:translate(-50%,12px);width:max-content;max-width:min(92vw,560px);padding:12px 18px;background:#1c1c1f;border:1px solid var(--red);border-radius:0;box-shadow:0 8px 28px #000c;color:#fff;font:600 14px/1.4 "Quantico";overflow-wrap:anywhere;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,transform .2s,visibility 0s .2s}
+@media(max-width:560px){.ed-page-option{width:56px;height:64px;grid-template-rows:28px 2.2em;font-size:9px}.ed-page-option img{width:28px;height:28px}.ed-page-groups{gap:8px 14px}.ed-page-options{gap:6px}.ed-status{bottom:12px}}
+/* Rotation builder of a position: tabs, move buttons, turns and steps. The detail cards are narrow, so everything wraps */
+.ed-tabs{clear:both;display:flex;gap:4px;margin:0 0 12px}
+.ed-tabs button{flex:1;min-height:36px;background:var(--bg);border:1px solid var(--line);border-radius:0;color:#dcdce0;font:600 12px "Quantico";cursor:pointer}
+.ed-tabs button:hover{border-color:#fff;color:#fff}
+.ed-rot{display:grid;gap:8px;min-width:0}
+.ed-rot-palette{position:sticky;top:0;z-index:2;display:grid;gap:6px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:0}
+.ed-rot-group{display:grid;gap:4px}
+.ed-rot-group>small{color:var(--mute);font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.ed-rot-group>div{display:flex;flex-wrap:wrap;gap:6px}
+.ed-rot-move{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px 4px 6px;background:var(--bg);border:1px solid var(--line);border-radius:0;color:#dcdce0;font:600 11px "Quantico";cursor:pointer}
+.ed-rot-move:hover{border-color:#fff;color:#fff}
+.ed-rot-move img{flex:none;width:30px;height:30px;object-fit:contain;image-rendering:auto}
+.ed-rot-glyph{display:grid;place-items:center;flex:none;width:30px;height:30px;border:1px dashed var(--line);border-radius:0;color:var(--mute)}
+.ed-rot-ico{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:butt;stroke-linejoin:miter;shape-rendering:geometricPrecision;pointer-events:none}
+.ed-rot-free{display:flex;gap:6px}
+.ed-rot-free input{flex:1;min-width:0}
+.ed-rot-turns{display:grid;gap:6px}
+.ed-rot-turn{display:grid;gap:4px;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:0}
+.ed-rot-turn-head{display:flex;align-items:flex-start;gap:6px}
+.ed-rot-turn-head>span{flex:1;color:var(--mute);font-size:12px}
+.ed-rot-name{flex:1 1 140px;min-width:0;font-weight:700}
+/* a turn name and a written step wrap and grow with their text, instead of cutting it off on one line */
+.ed .ed-rot-turn textarea{min-height:34px;height:auto;padding:6px 8px;resize:none;overflow:hidden;line-height:1.35;field-sizing:content;overflow-wrap:anywhere}
+.ed .ed-rot-turn textarea.ed-rot-text{flex:1 1 160px;font-size:12px;font-weight:600}
+.ed .ed-rot-turn textarea.ed-rot-name{font-size:13px}
+.ed-rot-step:has(textarea) .ed-rot-tools{flex:1 0 100%;justify-content:end}
+.ed-rot-count{margin-left:auto;align-self:center;color:var(--mute);font-size:11px;font-variant-numeric:tabular-nums}
+.ed-rot-turn ol{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.ed-rot-step{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 4px;background:#0000004b;border-radius:0}
+.ed-rot-step>b{width:16px;color:var(--mute);font-size:11px;text-align:right}
+.ed-rot-step>img,.ed-rot-pad{flex:none;width:24px;height:24px;object-fit:contain}
+.ed-rot-text{flex:1;min-width:80px;font-size:12px;color:#fff}
+.ed-rot-tools{display:grid;grid-template-columns:38px repeat(5,28px);gap:3px;margin-left:auto}
+.ed-rot-step{border:1px solid color-mix(in srgb,#ffffff1f 55%,transparent)}
+.ed-rot-btn{display:inline-grid;place-items:center;min-width:28px;min-height:28px;padding:0 6px;background:var(--bg);border:1px solid var(--line);border-radius:0;color:#dcdce0;font:600 11px "Quantico";cursor:pointer}
+.ed-rot-btn:hover:not(:disabled){border-color:#fff;color:#fff}
+.ed-rot-btn:disabled{opacity:.35;cursor:default}
+.ed-rot-actions{display:flex;flex-wrap:wrap;gap:6px}
+.ed-rot-clear:hover{border-color:var(--red);color:#fff}
+.ed-rot-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ed-rot-preview{--u:1px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:0;font-size:13px}
+.ed-rot-preview h3{margin:0 0 4px;color:var(--mute);font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.ed-rot-main{display:grid;gap:12px;min-width:0}
+.ed-rot-text-edit summary{cursor:pointer;color:var(--mute);font-size:12px;text-align:right}
+@media(max-width:600px){.ed-rot-palette{position:static}.ed-rot-group>div{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.ed-rot-move{flex:0 0 auto}.ed-rot-tools{flex:1 0 100%;justify-content:end}}
+@media(min-width:601px){.ed-rot-palette{display:grid;gap:6px;padding:8px}.ed-rot-group{gap:4px}.ed-rot-group>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px}.ed-rot-move{width:100%;min-height:30px;gap:5px;padding:1px 6px 1px 4px;font-size:10px}.ed-rot-move img,.ed-rot-glyph{width:20px;height:20px}}
+/* The box under the cards: the team rotation on top, then Notes and Rotation of one position at a time across the whole width
+   (phones keep the slide belt). The panel has a steady height, so choosing a tab or a position never moves the page: what is longer scrolls inside it */
+.ed-box{display:grid;gap:8px;min-width:0}
+.ed-box-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ed-box-head .ed-team-heading,.ed-box-team>.ed-team-heading{margin:0}
+.ed-box-team{display:grid;gap:10px;min-width:0}
+.ed-box-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.ed-box-tab{min-width:110px;min-height:34px;padding:0 14px;background:#0000004b;border:1px solid var(--slot,var(--line));border-radius:0;color:#dcdce0;font:700 12px "Quantico";letter-spacing:.04em;cursor:pointer}
+.ed-box-tab:hover{background:#ffffff14;color:#fff}
+.ed-box-tab.ed-blue{--slot:#19c4ff}.ed-box-tab.ed-red{--slot:#ff5a5a}.ed-box-tab.ed-gold{--slot:#ffc400}
+.ed-rot-side,.ed-rot-aside{display:contents}
+.ed-detail-fields{container:detail/inline-size;height:clamp(380px,62vh,660px)}
+.ed-rot-main{min-width:0}
+.ed-rot-turns{align-content:start}
+.ed-detail-fields .md-notes-editor{display:flex;flex-direction:column;flex:1;min-height:0}
+.ed .ed-detail-fields .md-notes-editor textarea.md-text{flex:1;height:auto;min-height:140px;resize:none}
+.ed-detail-fields .md-notes-editor .md-preview{flex:1;min-height:140px;overflow:auto}
+@media(min-width:601px){
+  .ed-box{padding:10px 14px 12px;background:var(--panel);border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--red) 55%,transparent);border-radius:0}
+  .ed-box .ed-detail{padding:0;border:0;border:1px solid color-mix(in srgb,var(--slot,var(--red)) 55%,transparent);background:none}
+  .ed-box .ed-detail legend{margin-bottom:6px;font-size:13px}
+  .ed-detail .ed-tabs{display:inline-flex;margin:0 0 8px}
+  .ed-detail .ed-tabs button{flex:none;min-width:96px;min-height:30px;padding:0 16px}
+  .ed-detail-mode{flex:none;min-height:30px;padding:0 12px;background:var(--bg);border:1px solid var(--line);border-radius:0;color:#dcdce0;font:600 11px "Quantico";cursor:pointer}
+  .ed-detail-mode:hover{border-color:#fff;color:#fff}}
+/* On a phone the notes and rotation of each card come right below the cards, and the team guide after them */
+@media(max-width:600px){#edDetail{order:-1}}
+@media(max-width:600px){.ed-detail-mode{display:none}.ed-box>.ed-box-tabs{display:none}.ed-box>.ed-box-head{padding:0 2px}.ed-box-team{padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:0}}
+#edDetail .ed-detail:nth-child(1){--slot:#19c4ff}#edDetail .ed-detail:nth-child(2){--slot:#ff5a5a}#edDetail .ed-detail:nth-child(3){--slot:#ffc400}
+@container detail (min-width:720px){
+  .ed-rot{grid-template-columns:minmax(220px,270px) minmax(0,1fr);align-content:start;align-items:start;gap:10px 14px}
+  .ed-rot-side{display:grid;gap:8px;grid-row:1/span 2;position:sticky;top:0}
+  .ed-rot-side .ed-rot-palette{position:static}
+  .ed-rot-aside{display:grid;gap:10px;min-width:0}
+  .ed-rot-step:has(textarea) .ed-rot-tools{flex:0 0 auto}}
+@container detail (min-width:1000px){
+  .ed-rot{height:100%;grid-template-columns:minmax(220px,260px) minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .ed-rot-side{grid-row:1;position:static;align-content:start;min-height:0;overflow:auto}
+  .ed-rot-main,.ed-rot-aside{grid-row:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--red) #0000}
+  .ed-rot-main{padding-right:4px}
+  .ed-rot-aside{align-content:start;grid-template-rows:auto minmax(0,1fr)}
+  .ed-rot-aside .ed-rot-preview{max-height:clamp(150px,26vh,280px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--red) #0000}
+  .ed-rot-text-edit{display:flex;flex-direction:column;min-height:0}
+  .ed-rot-text-edit summary{text-align:left}
+  .ed .ed-rot-text-edit textarea{flex:1;height:100%;min-height:180px;font-size:12px;line-height:1.5}}
+@media(pointer:coarse){.ed-rot-btn{min-width:36px;min-height:36px}.ed-rot-turn{gap:8px}}

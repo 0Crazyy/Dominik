@@ -1,0 +1,29 @@
+/* The Sign in page: a list of the ways to log in, each a full-width button */
+.signin-card{max-width:460px}
+.signin-options{display:grid;gap:8px;margin:16px 0}
+.signin-option{display:flex;align-items:center;justify-content:center;gap:12px;min-height:46px;padding:8px 16px;background:#5865f2;border:1px solid #7983f5;border-radius:0;color:#fff;font:700 15px "Quantico";text-decoration:none;transition:background .15s}
+.signin-option:hover{background:#4752c4}
+.signin-option img{width:22px;height:22px;object-fit:contain}
+.account-card{max-width:760px;margin-bottom:16px;padding:20px 22px;background:var(--panel);border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--red) 55%,transparent);font-family:var(--prose);font-size:15px;line-height:1.55}
+.account-card h2{margin-bottom:10px;font-size:18px}
+.account-who{display:flex;align-items:center;gap:14px}
+.account-who strong{display:block;font:700 20px "Quantico"}
+.account-who small{color:var(--mute)}
+.account-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.account-teams{display:grid;gap:8px;padding:0;list-style:none}
+.account-teams small{color:var(--mute)}
+.profile-icon{display:flex;align-items:center;gap:14px;margin:12px 0}
+.profile-icon .account-buttons{margin-top:0}
+.profile-text{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.profile-done{padding-top:14px;border-top:1px solid var(--line)}
+.profile-bio textarea{width:100%;padding:8px;background:var(--bg);border:1px solid var(--line);color:var(--txt);font:15px var(--prose);resize:vertical}
+.account-card h3{margin-top:18px;font-size:15px}
+.profile-hide{display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer}
+.profile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));align-content:start;gap:8px;min-height:0;overflow-y:auto}
+.profile-grid:has(.pick-icon){grid-template-columns:repeat(auto-fill,minmax(68px,1fr));grid-auto-rows:max-content;gap:6px} /* max-content: or the rows squeeze to fit the box instead of scrolling */
+.pick-icon{min-width:0;padding:0;overflow:hidden;background:#26262a;border:2px solid var(--line);border-radius:0;cursor:pointer}
+.pick-icon:hover{border-color:#8a8a92}
+.pick-icon img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover}
+.own-frame{display:grid;gap:6px;justify-items:center;align-content:space-between;padding:8px 6px;background:var(--bg);border:1px solid var(--line);border-radius:0}
+.own-frame select{width:100%;height:32px;background:var(--panel);border:1px solid var(--line);border-radius:0;color:var(--txt);font:600 14px "Quantico"}
+@media(max-width:560px){.profile-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}

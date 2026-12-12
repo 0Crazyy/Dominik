@@ -2913,13 +2913,26 @@ $("#main").addEventListener("dragstart", e => { if (e.target.closest?.(".hero-ar
 let editorState = "", editorLoad = null;
 // editor.js and admin-panel.js sit in the browser cache for hours (the zone sets a browser TTL): they borrow the ?v= of this file's own address, which changes every deploy
 const APP_VERSION = new URL(document.currentScript?.src || location.href).search;
-const loadScript = src => new Promise((done, fail) => {
+// The styles only a lazy file needs are in css/<name>.css and arrive with it: loadScript waits for both, so a page never draws
+// without them. The classes in them are used by that file alone (a class shared with the app.js stays in style.css)
+const LAZY_CSS = { "editor.js": "css/editor.css", "js/calculator.js": "css/calculator.css", "js/timeline.js": "css/timeline.css",
+  "js/modes.js": "css/modes.css", "js/news.js": "css/news.css", "js/comments.js": "css/comments.css", "js/account.js": "css/account.css",
+  "js/export-image.js": "css/export-image.css", "js/damage.js": "css/damage.css" };
+const loadStyle = href => new Promise((done, fail) => {
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = href + APP_VERSION;
+  link.onload = done;
+  link.onerror = fail;
+  document.head.append(link);
+});
+const loadScript = src => Promise.all([new Promise((done, fail) => {
   const script = document.createElement("script");
   script.src = src + APP_VERSION;
   script.onload = done;
   script.onerror = fail;
   document.head.append(script);
-});
+}), LAZY_CSS[src] && loadStyle(LAZY_CSS[src])]).then(() => {});
 // Loads once, whoever asks first: the Team Builder page, or the community teams of the other pages
 function loadEditor() {
   if (editorLoad) return editorLoad;
@@ -4014,8 +4027,11 @@ function loadDamage() {
     if (damageLoaded.has(src)) return next();
     const script = document.createElement("script");
     script.src = src;
-    script.onload = () => { damageLoaded.add(src); next(); };
-    script.onerror = () => { script.remove(); damageState = "failed"; dmgFill(); };
+    // js/damage.js brings its styles (LAZY_CSS), and the panel is not drawn until they are there
+    const sheet = LAZY_CSS[src] ? loadStyle(LAZY_CSS[src]) : null;
+    const fail = () => { script.remove(); damageState = "failed"; dmgFill(); };
+    script.onload = () => Promise.resolve(sheet).then(() => { damageLoaded.add(src); next(); }, fail);
+    script.onerror = fail;
     document.head.append(script);
   };
   add("data/damage-formulas.js", () => add("data/damage-data.js", () => add("js/damage.js", () => { damageState = "ready"; dmgFill(); })));

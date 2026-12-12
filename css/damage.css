@@ -1,0 +1,91 @@
+.dmg-note,.dmg-ref{font-size:13px;line-height:1.5;color:var(--mute)}
+.dmg-seg{display:inline-flex;flex-wrap:wrap;gap:0;justify-self:start;border:1px solid var(--line);border-radius:0;overflow:hidden}
+.dmg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.dmg-field{display:grid;gap:4px;min-width:0;font-size:12px;color:var(--mute)}
+.dmg-more{border:1px solid var(--line);border-radius:0;background:rgba(255,255,255,.015)}
+.dmg-more>summary{display:flex;align-items:center;gap:10px;padding:11px 14px;font-size:14px;font-weight:700;cursor:pointer;list-style:none}
+.dmg-more>summary::-webkit-details-marker{display:none}
+.dmg-more>summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);transition:transform .15s}
+.dmg-more>summary:hover{background:rgba(255,255,255,.03)}
+.dmg-more>summary small{margin-left:auto;white-space:nowrap;padding:2px 9px;border-radius:0;background:#ffffff14;font-size:12px;font-weight:600;color:var(--mute)}
+.dmg-tune{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;padding:12px}
+.dmg-box{min-width:0;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:0}
+.dmg-box h4{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--txt)}
+.dmg-box h4 small{margin-left:auto;font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--mute)}
+.dmg-lv{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dmg-box .dmg-lv{margin-bottom:8px}
+.dmg-lv-name{font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap}
+.dmg-step{display:grid;grid-template-columns:28px 44px 28px;gap:4px}
+.dmg-step input::-webkit-inner-spin-button,.dmg-step input::-webkit-outer-spin-button{display:none}
+.dmg-togs{display:grid;gap:6px}
+.dmg-tog{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:0;background:var(--panel);cursor:pointer;transition:border-color .15s,background .15s}
+.dmg-tog:hover{border-color:#4a4a50}
+.dmg-tog input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.dmg-sw{position:relative;width:36px;height:20px;border-radius:0;background:#3a3a3f;transition:background .15s}
+.dmg-sw::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#d8d8dc;transition:transform .15s}
+.dmg-tog input:focus-visible+.dmg-sw{outline:2px solid #fff;outline-offset:2px}
+.dmg-tog-text{min-width:0;display:grid;gap:2px}
+.dmg-tog-text b{font-size:13px;line-height:1.3}
+.dmg-tog-text small{font-size:12px;line-height:1.4;color:var(--mute)}
+.dmg-badge{align-self:start;padding:2px 7px;border:1px solid var(--line);border-radius:0;font:700 11px "Quantico";color:var(--mute);white-space:nowrap}
+.dmg-tune-foot{display:flex;justify-content:flex-end}
+/* Settings and results: one column, two once the panel is wide enough (the settings then stay in view while the list scrolls) */
+.dmg-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.dmg-set,.dmg-out{display:grid;gap:12px;min-width:0;align-content:start}
+.dmg-set .dmg-mode{display:flex;justify-self:stretch}
+@container (min-width:720px){.dmg-layout{grid-template-columns:minmax(0,390px) minmax(0,1fr)}
+  .dmg-set{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-width:thin;scrollbar-gutter:stable}}
+/* The buffs inside "Class, weapon, memories and team": one column of sections split by a line, not boxes inside a box */
+.dmg-set .dmg-tune{grid-template-columns:minmax(0,1fr);gap:0;padding:0 12px}
+.dmg-more .dmg-box{padding:12px 0;background:none;border:0;border-radius:0}
+.dmg-more .dmg-box+.dmg-box{border-top:1px solid var(--line)}
+/* Rank effects: what the chosen rank turns on, and dimmed, what a higher rank adds */
+.dmg-ranks{display:grid;gap:4px;margin:0;padding:0;list-style:none;font-size:12px;line-height:1.4}
+.dmg-ranks li{border-radius:0}
+.dmg-ranks summary,.dmg-rank-plain{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px;list-style:none;cursor:pointer}
+.dmg-rank-plain{grid-template-columns:auto minmax(0,1fr);cursor:default}
+.dmg-ranks summary::-webkit-details-marker{display:none}
+.dmg-ranks summary:hover{background:rgba(255,255,255,.04)}
+.dmg-ranks summary b{font-size:12.5px}
+.dmg-ranks summary::after{content:"";width:7px;height:7px;margin:0 4px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .15s}
+.dmg-ranks summary{grid-template-columns:auto minmax(0,1fr) auto auto}
+.dmg-ranks summary:not(:has(.dmg-in)){grid-template-columns:auto minmax(0,1fr) auto}
+.dmg-ranks summary b small{margin-left:4px;font-weight:600;color:var(--mute)}
+.dmg-in{padding:1px 6px;border-radius:0;background:#ffffff14;font:700 10px "Quantico";letter-spacing:.06em;color:var(--txt)}
+#dmgEmpty{padding:16px}
+/* One box per skill: icon, name and level, the skill's conditions, then its hits */
+.dmg-skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px;align-items:start}
+.dmg-sk .dmg-row>summary{padding:7px 10px;gap:3px 10px}
+.dmg-sk .dmg-name{font-size:13px}
+.dmg-sk .dmg-val{font-size:15px}
+.dmg-sk .dmg-tog-text b{font-size:12.5px}
+.dmg-sk{display:grid;gap:8px;min-width:0;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:0}
+.dmg-sk-head{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px}
+.dmg-sk-head b{font-size:14px;letter-spacing:.04em;text-transform:uppercase}
+.dmg-sk .dmg-tog{padding:7px 10px}
+.dmg-sk .dmg-rows:empty{display:none}
+.dmg-rows:not(.with-icon) .dmg-row>summary{grid-template-columns:minmax(0,1fr) auto}
+.dmg-rows:not(.with-icon) .dmg-bar{grid-column:1/-1}
+.dmg-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;padding-top:4px;border-top:1px solid var(--line)}
+.dmg-stats{display:flex;flex-wrap:wrap;gap:8px 22px;padding-top:10px}
+.dmg-stat{display:grid;gap:2px}
+.dmg-stat small{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.dmg-stat b{font:700 16px "Quantico";font-variant-numeric:tabular-nums}
+.dmg-rows{display:grid;gap:6px}
+.dmg-row{background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:0}
+.dmg-row>summary{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:9px 12px;list-style:none;cursor:pointer}
+.dmg-row>summary::-webkit-details-marker{display:none}
+.dmg-row>summary:hover{background:rgba(255,255,255,.03)}
+.dmg-fx-icon{display:grid;place-items:center;padding:6px}
+.dmg-fx-icon :is(img,svg){width:100%;height:100%;object-fit:contain}
+.dmg-name{min-width:0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.dmg-name small{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--mute)}
+.dmg-val{font:700 16px "Quantico";color:#fff;font-variant-numeric:tabular-nums;text-align:right}
+.dmg-bar{grid-column:2/-1;height:6px;border-radius:0;background:linear-gradient(90deg,var(--dmg-energy) var(--w),transparent var(--w))}
+.dmg-factors{display:grid;gap:5px;margin:0 12px;padding:10px 0 12px 52px;border-top:1px solid var(--line);font-size:13px;list-style:none}
+.dmg-factors li{display:flex;justify-content:space-between;gap:12px;color:var(--mute)}
+.dmg-factors b{color:var(--txt);font-weight:600;font-variant-numeric:tabular-nums}
+.dmg-factors .dmg-total{margin-top:3px;padding-top:6px;border-top:1px dashed var(--line);color:var(--txt);font-weight:600}
+.dmg-assumed{padding-left:18px;font-size:12px;line-height:1.5;color:var(--mute)}
+@media(max-width:560px){.dmg-factors{padding-left:0}.dmg-mode{justify-self:stretch}}
+@media(max-width:560px){.dmg-tune{padding:8px;gap:8px}.dmg-box{padding:10px}.dmg-sk{padding:8px}.dmg-tog{grid-template-columns:36px minmax(0,1fr)}.dmg-tog .dmg-badge{grid-column:2;justify-self:start}}

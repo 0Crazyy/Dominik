@@ -29,6 +29,8 @@ https://:version.dominiko.pages.dev/*
   Cache-Control: no-cache
 /style.css
   Cache-Control: no-cache
+/css/*
+  Cache-Control: no-cache
 
 # Browsers keep images for 7 days, so art replaced under the same name stays old for them. Not /assets/*: that also matches pages like /assets/memories
 /assets-web/*

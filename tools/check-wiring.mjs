@@ -33,8 +33,8 @@ for (const [, src] of read("app.js").matchAll(/["'](data\/[\w./-]+\.js)["']/g)) 
 }
 
 // 3. Every .js of data/ and js/ must be published or be a known draft
-const draft = [...deploy.matchAll(/join\(ROOT, "(data|js)", "([^"]+)"\)/g)].map(m => m[1] + "/" + m[2]);
-for (const dir of ["data", "js"]) for (const file of readdirSync(join(ROOT, dir)).filter(f => f.endsWith(".js"))) {
+const draft = [...deploy.matchAll(/join\(ROOT, "(data|js|css)", "([^"]+)"\)/g)].map(m => m[1] + "/" + m[2]);
+for (const dir of ["data", "js", "css"]) for (const file of readdirSync(join(ROOT, dir)).filter(f => f.endsWith(dir === "css" ? ".css" : ".js"))) {
   if (!published(`${dir}/${file}`) && !draft.includes(`${dir}/${file}`)) errors.push(`${dir}/${file} fora de SITE_FILES e de DRAFT_PATHS`);
 }
 
@@ -66,6 +66,19 @@ if (!read("server/page-meta.js").includes("${title}" + suffix)) errors.push("ser
       if (declared[user].has(name) || name.length < 4) continue;
       if (new RegExp("(?<![\\w$.])" + esc(name) + "(?![\\w$])").test(text[user])) errors.push(`js/${user} usa "${name}", declarado em js/${owner}; mova para o app.js`);
     }
+  }
+}
+
+// 8. LAZY_CSS of app.js: each pair points to existing files, and every css/*.css is loaded by some file
+{
+  const map = [...(/const LAZY_CSS = \{([^}]*)\}/.exec(app)?.[1] || "").matchAll(/"([^"]+)":\s*"([^"]+)"/g)].map(m => [m[1], m[2]]);
+  if (!map.length) errors.push("app.js sem LAZY_CSS");
+  for (const [script, sheet] of map) {
+    if (!existsSync(join(ROOT, script))) errors.push(`LAZY_CSS: ${script} não existe`);
+    if (!existsSync(join(ROOT, sheet))) errors.push(`LAZY_CSS: ${sheet} não existe`);
+  }
+  for (const file of readdirSync(join(ROOT, "css")).filter(f => f.endsWith(".css"))) {
+    if (!map.some(([, sheet]) => sheet === `css/${file}`)) errors.push(`css/${file} não está em LAZY_CSS do app.js (nenhum arquivo o carrega)`);
   }
 }
 

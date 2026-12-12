@@ -36,8 +36,8 @@ const POINTS = {
     "2b": [52, 22, 69], "9s": [50, 21, 69], "a2": [51, 21, 75], "adelyde-anabasis": [70, 21, 72],
     "alisa-echo": [40, 29, 76], "ayla-brilliance": [48, 26, 78], "ayla-kaleido": [50, 33, 80], "bambinata-vitrum": [48, 28, 82],
     "bianca-crepuscule": [56, 30, 77], "bianca-stigmata": [53, 24, 76], "bianca-veritas": [46, 24, 71], "bianca-zero": [46, 30, 76],
-    "blackrock-shooter": [43, 28, 82], "bridget-ardeo": [59, 25, 75], "camu-crocotta": [43, 22, 71], "changyu-qilin": [60, 25, 75],
-    "chrome-arclight": [49, 24, 77], "chrome-glory": [50, 23, 76], "dante": [56, 20, 71], "discord-secator": [61, 28, 76],
+    "blackrock-shooter": [43, 28, 82], "bridget-ardeo": [59, 25, 75], "camu-crocotta": [48, 22, 70], "changyu-qilin": [60, 25, 75],
+    "chrome-arclight": [49, 24, 77], "chrome-glory": [48, 22, 76], "dante": [56, 20, 71], "discord-secator": [61, 28, 76],
     "haicma-starveil": [44, 30, 75], "hanying-solacetune": [40, 21, 75], "hanying-zitherwoe": [41, 26, 77], "helentine-lacrimosa": [56, 24, 77],
     "ishmael-parhelion": [51, 31, 75], "jetavie-daybreak": [55, 27, 75], "kamui-aeternion": [48, 25, 75], "kamui-bastion": [52, 22, 75],
     "kamui-tenebrion": [47, 22, 77], "karenina-blast": [51, 31, 77], "karenina-effulgence": [60, 31, 80], "karenina-ember": [52, 23, 72],
@@ -46,11 +46,11 @@ const POINTS = {
     "liv-eclipse": [58, 33, 78], "liv-empyrea": [61, 31, 80], "liv-limpidity": [42, 36, 82], "liv-luminance": [38, 35, 78],
     "liv-lux": [48, 35, 77], "lucia-crimson-abyss": [51, 30, 80], "lucia-crimson-weave": [51, 32, 79], "lucia-dawn": [48, 32, 74],
     "lucia-inverse-crown": [34, 33, 80], "lucia-lotus": [61, 22, 76], "lucia-plume": [49, 25, 75], "lucia-pyroath": [50, 32, 82],
-    "luna-laurel": [50, 36, 82], "luna-oblivion": [44, 30, 80], "nanami-pulse": [37, 21, 72], "nanami-starfarer": [48, 26, 77],
-    "nanami-startrail": [51, 30, 77], "nanami-storm": [47, 21, 75], "nirvatia-dirge": [47, 23, 76], "no21-feral": [46, 32, 78],
+    "luna-laurel": [50, 26, 79], "luna-oblivion": [44, 30, 80], "nanami-pulse": [37, 21, 72], "nanami-starfarer": [48, 26, 77],
+    "nanami-startrail": [51, 30, 77], "nanami-storm": [47, 21, 75], "nirvatia-dirge": [44, 23, 76], "no21-feral": [46, 32, 78],
     "no21-xxi": [48, 28, 75], "noan-arca": [51, 25, 73], "noctis-indomitus": [47, 22, 78], "pulao-dragontoll": [65, 29, 75],
     "qu-pavo": [55, 31, 78], "qu-shukra": [54, 20, 70], "roland-flambeau": [43, 21, 77], "rosetta-arete": [58, 28, 74],
-    "rosetta-rigor": [31, 29, 75], "selena-capriccio": [49, 25, 73], "selena-pianissimo": [60, 24, 75], "selena-tempest": [42, 24, 73],
+    "rosetta-rigor": [31, 29, 75], "selena-capriccio": [49, 25, 73], "selena-pianissimo": [59, 26, 81], "selena-tempest": [42, 24, 73],
     "sophia-silverfang": [43, 34, 75], "teddy-decryptor": [49, 24, 74], "teddy-spectre": [58, 24, 74], "vera-garnet": [42, 22, 75],
     "vera-geiravor": [64, 29, 81], "vera-rozen": [49, 25, 77], "vergil": [53, 21, 71], "veronica-aegis": [44, 31, 70],
     "wanshi-hypnos": [49, 22, 73], "wanshi-lucid-dreamer": [51, 22, 73], "watanabe-astral": [55, 22, 73], "watanabe-epitaph": [44, 20, 73],
@@ -74,7 +74,7 @@ const HIDDEN_FINAL_RENDERS = new Set(["2b", "9s", "a2"]);
 // The part of the picture each frame shows, in its pixels: { width, height, left, top }
 const FRAMES = {
   // A square with the eyes at 24% and the waist at 74%. Where the picture ends above the bottom of that square, the square
-  // moves up (same zoom), so no cut edge floats in the box
+  // moves up (same zoom), so no cut edge floats in the box.
   sprite: ([x, eyes, waist], w, h) => {
     const side = (waist - eyes) / 100 * h / .5;
     // Sideways: the head goes in the middle, even where that leaves one side of the square emptier than the other

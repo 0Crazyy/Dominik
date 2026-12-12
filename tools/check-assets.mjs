@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), "..");
+// style.css and the styles of the lazy files (css/*.css)
+const cssFiles = () => readdirSync(join(SITE, "css")).filter(f => f.endsWith(".css")).map(f => `css/${f}`);
 const read = file => readFileSync(join(SITE, file), "utf8");
 // app.js touches the page right after its data, so only the part before this line can run outside a browser
 const DATA_END = "const $ = (s, r = document)";
@@ -157,7 +159,7 @@ function check() {
   }
   for (const e of d.ENERGY) use(`assets/energy-type/${e}.png`, "ícones de Energy Type");
   for (const e of [...d.EFFECT, ...d.SPECIAL_EFFECT]) use(`assets/effects/${e}.png`, "ícones de Effect");
-  for (const file of ["app.js", "js/export-image.js", "js/damage.js", "js/news.js", "js/modes.js", "js/comments.js", "js/account.js", "js/timeline.js", "js/calculator.js", "index.html", "style.css", "data/calculator-data.js"]) literalPaths(file).forEach(path => use(path, file));
+  for (const file of ["app.js", "js/export-image.js", "js/damage.js", "js/news.js", "js/modes.js", "js/comments.js", "js/account.js", "js/timeline.js", "js/calculator.js", "index.html", "style.css", ...cssFiles(), "data/calculator-data.js"]) literalPaths(file).forEach(path => use(path, file));
 
   use(d.WEAPON_RES(d.FIVE_STAR_RESONANCE), "ressonância de arma 5★");
 
@@ -266,7 +268,7 @@ function checkDevLoginConfig() {
 // /* round: asked */. 50% is allowed: it draws small circles (avatars, round icons)
 function checkRadius() {
   const out = [];
-  for (const file of ["style.css", "app.js", "js/export-image.js", "js/damage.js", "js/news.js", "js/modes.js", "js/comments.js", "js/account.js", "js/timeline.js", "js/calculator.js", "editor.js", "admin-panel.js"]) {
+  for (const file of ["style.css", ...cssFiles(), "app.js", "js/export-image.js", "js/damage.js", "js/news.js", "js/modes.js", "js/comments.js", "js/account.js", "js/timeline.js", "js/calculator.js", "editor.js", "admin-panel.js", ...cssFiles()]) {
     if (!existsSync(join(SITE, file))) continue;
     read(file).split(/\r?\n/).forEach((line, i) => {
       if (line.includes("round: asked")) return;

@@ -1,0 +1,382 @@
+.mode-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.mode-tile{display:flex;gap:16px;align-items:flex-start;padding:18px;background:var(--panel);border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--red) 55%,transparent);transition:border-color .15s,background-color .15s}
+.mode-tile:hover,.mode-tile:focus-visible{border-color:var(--red);background:#1c1516}
+.mode-tile-art{flex:none;display:grid;place-items:center;width:56px;height:56px}
+.mode-tile-art img{max-width:100%;max-height:100%;object-fit:contain}
+.mode-tile-tx{display:grid;gap:6px;min-width:0}
+.mode-tile-tx b{font-size:18px;font-weight:800}
+.mode-tile-tx small{font-family:var(--prose);font-size:15px;line-height:1.45;color:#c9c8d4}
+.mode-tile-round{font-size:12px;letter-spacing:.04em;color:var(--mute)}
+.mode-head{position:relative;display:flex;align-items:center;gap:20px;min-height:150px;padding:24px;overflow:hidden;background:linear-gradient(100deg,#2a0d10,var(--panel) 70%);border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--red) 55%,transparent)}
+.mode-banner{position:absolute;inset:0;pointer-events:none}
+.mode-banner img{width:100%;height:100%;object-fit:cover;opacity:.32;-webkit-mask:linear-gradient(90deg,#0000 15%,#000 70%);mask:linear-gradient(90deg,#0000 15%,#000 70%)}
+.mode-head-art{position:relative;flex:none;display:grid;place-items:center;width:84px;height:84px}
+.mode-head-art img{max-width:100%;max-height:100%;object-fit:contain}
+.mode-head-tx{position:relative;display:grid;gap:6px;min-width:0}
+.mode-head-tx p{max-width:70ch;font-family:var(--prose);font-size:16px;line-height:1.5;color:#dcdaf0}
+.mode-back{justify-self:start;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.mode-back::before{content:"‹ "}
+.mode-back:hover{color:#fff}
+.mode-facts{display:flex;flex-wrap:wrap;gap:1px;margin:12px 0 0;background:var(--line);border:1px solid var(--line)}
+.mode-facts>div{flex:1 1 240px;min-width:0;padding:12px 16px;background:var(--panel)}
+.mode-facts dt{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.mode-facts dd{margin:4px 0 0;font-family:var(--prose);font-size:15px;line-height:1.45}
+.mode-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:12px;align-items:start}
+.mode-card{padding:18px 20px;background:var(--panel);border:1px solid var(--line);font-family:var(--prose);font-size:15px;line-height:1.6;color:#dcdaf0}
+.mode-card h2{margin-bottom:6px;font-family:"Quantico";font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff}
+.mode-card p{margin:8px 0}
+.mode-card b{color:#fff}
+.mode-card ul{margin:8px 0;padding-left:20px;list-style:none}
+.mode-card li{position:relative;margin:5px 0;overflow-wrap:anywhere}
+.mode-card li::before{content:"";position:absolute;left:-15px;top:.68em;width:5px;height:5px;background:var(--red);transform:rotate(45deg)}
+.mode-card h4{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line);font:700 12.5px "Quantico";letter-spacing:.08em;text-transform:uppercase;color:var(--red)}
+.mode-card h2+h4{margin-top:6px;padding-top:0;border-top:0}
+.mode-card ul ul{margin:3px 0 2px;padding-left:18px}
+.mode-card ul ul li{margin:2px 0;color:#c9c8d4}
+.mode-card ul ul li::before{left:-13px;top:.72em;width:4px;height:4px;background:var(--mute)}
+.mode-card a,.mode-src a{color:#fff;text-decoration:underline}
+.mode-src{margin-top:14px;font-size:12.5px;color:var(--mute)}
+.mode-note{margin-bottom:12px;font-family:var(--prose);font-size:15px;line-height:1.5;color:#c9c8d4}
+.wz-filter{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
+.wz-filter img{width:18px;height:18px;object-fit:contain}
+.wz-h{margin:4px 0 8px;font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.wz-h~.wz-h{margin-top:20px}
+.wz-waves{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px;margin-top:8px}
+.wz-wave{padding:9px 11px;background:var(--panel);border:1px solid var(--line)}
+.wz-wave b{font-size:14px;font-weight:800}
+.wz-wave small{font-size:11.5px;color:var(--mute)}
+.wz-wave p{margin-top:3px;font-family:var(--prose);font-size:13px;line-height:1.4;color:#dcdaf0}
+.wz-zones{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px}
+.wz-zone{display:grid;align-content:start;gap:4px;padding:9px 11px;background:var(--panel);border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--c) 55%,transparent)}
+.wz-zone-top{display:flex;align-items:center;gap:7px;min-width:0}
+.wz-zone-top img{flex:none;width:18px;height:18px;object-fit:contain}
+.wz-zone-top b{font-size:14px;font-weight:800}
+.wz-zone-top small{margin-left:auto;padding:1px 6px;border:1px solid var(--line);border-radius:0;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.wz-zone p{font-family:var(--prose);font-size:13px;line-height:1.4;color:#dcdaf0}
+.wz-since{font-size:11.5px;color:var(--mute)}
+.wz-since a,.wz-meta a,.mode-note a{color:inherit;text-decoration:underline;text-decoration-color:var(--line)}
+.wz-since a:hover,.wz-meta a:hover{color:#fff}
+.wz-zones+.mode-note{margin-top:8px}
+.wz-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px}
+.wz-sup{display:flex;gap:10px;padding:9px 10px;background:var(--panel);border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--c) 55%,transparent)}
+.wz-face{flex:none;width:44px;height:44px;overflow:hidden;background:#0d0d0f;border:1px solid var(--line)}
+.wz-face img{width:100%;height:100%;object-fit:cover}
+.wz-tx{display:grid;align-content:start;gap:2px;min-width:0}
+.wz-sup-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.wz-sup-top b{font-size:14px;font-weight:800}
+.wz-meta{font-size:12px;color:var(--mute)}
+.wz-tx p{margin-top:2px;font-family:var(--prose);font-size:13px;line-height:1.4;color:#dcdaf0}
+.wz-total{flex:none;display:grid;gap:2px;justify-items:start}
+.wz-total span{display:inline-flex;align-items:center;gap:5px;padding:1px 7px 1px 3px;background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:0;font-size:11px;font-weight:700;white-space:nowrap}
+.wz-total img{width:14px;height:14px;object-fit:contain}
+.wz-old{margin-top:10px}
+.wz-old summary{cursor:pointer;padding:6px 0;font-size:13px;font-weight:700;color:var(--mute)}
+.wz-old summary:hover{color:#fff}
+.ppc-h{margin:16px 0 8px;font:700 12.5px "Quantico";letter-spacing:.1em;text-transform:uppercase;color:#c4c4ca}
+.ppc-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px}
+.ppc-card{display:flex;gap:12px;padding:8px;background:var(--panel);border:1px solid var(--line)}
+.ppc-card-art{flex:none;width:84px;height:140px;overflow:hidden;background:#0d0d0f}
+.ppc-card-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.ppc-card-tx{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;flex:1;padding-top:2px}
+.ppc-card-side{flex:none;display:flex;flex-direction:column;gap:6px;width:84px}
+.ppc-card-side .ppc-weak{justify-content:center;padding:2px 4px;font-size:11px;text-align:center}
+.ppc-card-name{max-width:100%;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Same frame on every card: the Trait takes at least six lines and the effect two, and the stats sit at the bottom with five rows of room, so the cards of a row line up */
+.ppc-trait{width:100%;min-height:calc(13px * 1.45 * 6);font-family:var(--prose);font-size:13px;line-height:1.45;color:#c9c8d4}
+.ppc-effect{width:100%;min-height:calc(13px * 1.4 * 2);font-family:var(--prose);font-size:13px;line-height:1.4;color:#fff}
+.ppc-ix-week{display:flex;gap:12px;align-items:flex-start;margin-bottom:16px}
+.ppc-ix-affixes{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
+/* subgrid: name, text, "Modules" and the module list line up across the three cards */
+.ppc-ix-affix{display:grid;grid-row:span var(--rows);grid-template-rows:subgrid;row-gap:8px;align-content:start;padding:10px;background:var(--panel);border:1px solid var(--line)}
+.ppc-ix-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ppc-ix-head>img,.ppc-ix-head>picture{flex:none;width:34px;height:34px;padding:3px;background:#0d0d0f;border:1px solid var(--line)}
+.ppc-ix-head>picture img{width:100%;height:100%}
+.ppc-ix-head>b{flex:1;min-width:0;font:700 14px "Quantico";color:#fff}
+.ppc-ix-affix p{margin:0;font-family:var(--prose);font-size:13px;line-height:1.45;color:#c9c8d4}
+.ppc-ix-affix h4{margin:2px 0 0;font:700 11.5px "Quantico";letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.ppc-ix-affix h4 small{margin-left:4px;font:700 12px var(--prose);letter-spacing:0;text-transform:none;color:#7fc4ff}
+.ppc-ix-affix ul{display:contents}
+.ppc-ix-affix li{display:flex;align-items:center;gap:8px;font-family:var(--prose);font-size:12.5px;line-height:1.35;color:#c9c8d4}
+.ppc-ix-affix li>img,.ppc-ix-affix li>picture{flex:none;width:26px;height:26px}
+.ppc-ix-affix li>picture img{width:100%;height:100%}
+.ppc-ix-affix li span{flex:1}
+.ppc-ix-affix li b{flex:none;font:700 12px "Quantico";color:#7fc4ff}
+.ppc-ix-pool{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.ppc-ix-boss{display:flex;flex-direction:column;align-items:center;gap:6px;width:96px;margin:0;padding:6px;background:var(--panel);border:1px solid var(--line)}
+.ppc-ix-boss figcaption{font:700 12px "Quantico";line-height:1.25;text-align:center;color:#fff}
+.ppc-ix-boss figcaption small{display:block;font:600 10.5px var(--prose);color:var(--mute)}
+@media (max-width:600px){.ppc-ix-week{flex-direction:column}.ppc-ix-boss{width:84px}}
+.ppc-note{width:100%;font-family:var(--prose);font-size:12px;font-style:italic;line-height:1.4;color:#e6bd52}
+.ppc-stats{display:grid;grid-template-columns:48px 1fr;grid-auto-rows:18px;align-content:start;gap:0 10px;width:100%;min-height:calc(18px * 5 + 7px);margin-top:auto;padding-top:6px;border-top:1px solid var(--line);font-size:12px;line-height:18px}
+.ppc-stats div{display:contents}
+.ppc-stats dt{font:700 10.5px/18px "Quantico";letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.ppc-stats dd{font-variant-numeric:tabular-nums;color:#dcdaf0;white-space:nowrap}
+.ppc-rewards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:6px}
+.ppc-rewards.ach{grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}
+.ppc-ms{display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--panel);border:1px solid var(--line)}
+.ppc-ms>b{flex:none;width:92px;font:700 14px "Quantico";font-variant-numeric:tabular-nums;color:#fff}
+.ppc-rewards.ach .ppc-ms>b{width:auto;min-width:0;flex:1}
+.ppc-rewards.ach .nrp-items{flex-wrap:nowrap}
+.ppc-ms>b small{display:block;font:600 10.5px var(--prose);color:var(--mute)}
+.ppc-ms .nrp-items{gap:4px}
+.ppc-ms .nrp-item{width:40px}
+.ppc-ms .nrp-item .nrp-ico{width:38px;height:38px}
+.ppc-ms .nrp-item b{font-size:11px}
+.ppc-ms .nrp-ico.tx{font-size:8px}
+@media (max-width:600px){.ppc-ms{gap:6px;padding:6px 8px}.ppc-ms>b{width:68px;font-size:12.5px}.ppc-ms .nrp-items{gap:3px}.ppc-ms .nrp-item{width:36px}.ppc-ms .nrp-item .nrp-ico{width:34px;height:34px}.ppc-ms .nrp-item b{font-size:10px}}
+@media (max-width:600px){.ppc-rewards tbody th{width:80px;padding:10px 4px 10px 10px;font-size:13px}.ppc-rewards td{padding:8px 6px 8px 2px}.ppc-rewards .nrp-items{gap:4px}.ppc-rewards .nrp-item{width:44px}.ppc-rewards .nrp-item .nrp-ico{width:42px;height:42px}}
+.ppc-times{display:flex;flex-wrap:wrap;gap:10px 18px}
+.ppc-result small{display:block;margin-top:4px;font-size:14px;color:#c9c8d4}
+.ppc-result small b{font-size:15px}
+.ppc-shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
+.ppc-shop-card{display:flex;flex-direction:column;padding:14px 16px;background:var(--panel);border:1px solid var(--line);font-family:var(--prose);font-size:14px;line-height:1.5;color:#dcdaf0}
+.ppc-shop-top{display:flex;align-items:flex-start;gap:10px;min-height:64px;margin-bottom:4px}
+.ppc-shop-top .nrp-ico{width:44px;height:44px;background:#0d0d0f;border:1px solid var(--line)}
+/* The rank art shares one canvas, but the letters differ: S fills 223px of its 235px height, shifted left; A only 188px, near the top.
+   These even them out in the 32px box */
+.ppc-shop-top .r-S img{transform:translateX(1.6px)}
+.ppc-shop-top .r-A img{transform:translateY(2.3px) scale(1.19)}
+.ppc-shop-top b{display:block;font:700 14px "Quantico";letter-spacing:.06em;text-transform:uppercase;color:#fff}
+.ppc-shop-top small{font-size:12.5px;color:var(--mute)}
+.ppc-shop-card ul{margin:0;padding-left:0;list-style:none}
+.ppc-shop-card li{display:grid;grid-template-columns:96px auto;align-items:center;min-height:26px;margin:2px 0}
+.ppc-shop-card li>span:last-child{display:flex;align-items:center;gap:5px}
+.ppc-shop-card p{margin-top:6px}
+.ppc-shop-card li.ppc-shop-total{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+/* The notes sit at the bottom of every card, on the same line across the row */
+.ppc-shop-foot{margin-top:auto;padding-top:10px}
+.ppc-shop-note{font-size:12.5px;color:var(--mute)}
+.ppc-price{display:inline-flex;align-items:center;gap:3px;font:700 14px/1 "Quantico";color:#fff}
+.ppc-price img{width:20px;height:20px;object-fit:contain}
+.ppc-affix{font-family:"Quantico";font-size:12px;font-weight:700;color:#fff}
+.ppc-weak{--c:#7c7c84;display:inline-flex;align-items:center;gap:5px;padding:2px 8px 2px 4px;background:color-mix(in srgb,var(--c) 18%,transparent);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:0;font-size:12px;font-weight:700;color:#fff}
+.ppc-weak img{width:18px;height:18px;object-fit:contain}
+.ppc-tabs{flex-wrap:wrap;margin-bottom:12px}
+.ppc-tabs small{font-size:10.5px;font-weight:600;opacity:.75}
+.ppc-time{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:14px}
+.ppc-time input{width:110px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:0;color:var(--txt);font:600 15px "Quantico"}
+.ppc-time input:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.ppc-result{min-height:1.5em;margin:10px 0 12px;font-family:var(--prose);font-size:16px;color:#dcdaf0}
+.ppc-result b{color:#fff;font-size:18px}
+.ppc-table{max-width:520px;max-height:420px;overflow:auto;background:var(--panel);border:1px solid var(--line);overscroll-behavior:contain}
+.ppc-table table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.ppc-table th{position:sticky;top:0;padding:8px 12px;background:#1f1f21;font-size:11px;font-weight:800;letter-spacing:.1em;text-align:right;text-transform:uppercase;color:var(--mute)}
+.ppc-table td{padding:5px 12px;text-align:right;border-top:1px solid #222225}
+.ppc-table :is(th,td):first-child{text-align:left}
+.ppc-table td:last-child{color:var(--mute)}
+/* Norman Revival Plan */
+.nrp-nav{position:sticky;top:0;z-index:6;display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding:7px 0;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(6px);scrollbar-width:none}
+.nrp-nav button{flex:none;padding:5px 11px;background:var(--panel);border:1px solid var(--line);color:#c9c8d4;font:700 11.5px "Quantico";letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.nrp-nav button:hover{color:#fff;border-color:#5a5a62}
+.nrp-sec{margin-top:22px;scroll-margin-top:52px}
+/* Rule cards side by side end at the same line */
+#nrp-rules .mode-cards{align-items:stretch}
+.nrp-card{min-width:0;padding:11px 13px;background:var(--panel);border:1px solid var(--line)}
+.nrp-h{margin-bottom:8px;font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.nrp-h-ico{display:flex;align-items:center;gap:6px}
+.nrp-h-ico img{width:18px;height:18px;object-fit:contain}
+.nrp-fine{margin-top:8px;font-family:var(--prose);font-size:13px;line-height:1.4;color:#a9a8b4}
+.nrp-fine b{color:#fff}
+.nrp-ico{position:relative;display:block;flex:none;width:40px;height:40px;overflow:hidden}
+.nrp-ico img{display:block;width:100%;height:100%;object-fit:contain}
+.nrp-ico.tx{display:grid;place-items:center;padding:2px;font-size:9px;font-weight:700;line-height:1.1;text-align:center;color:#c9c8d4}
+.nrp-items{display:flex;flex-wrap:wrap;gap:6px}
+.nrp-item{display:grid;justify-items:center;gap:2px;width:52px}
+.nrp-item .nrp-ico{width:48px;height:48px;background:#0d0d0f;border:1px solid var(--line)}
+.nrp-item b{font:700 12px "Quantico";font-variant-numeric:tabular-nums;color:#fff}
+.nrp-pips{display:inline-flex;gap:4px;padding:0 2px}
+.nrp-pips i{width:7px;height:7px;background:#d8d8dc;transform:rotate(45deg)}
+.nrp-tag{padding:1px 7px;border:1px solid var(--line);font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+/* Overview */
+.nrp-over{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px}
+.nrp-battle{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.nrp-battle button{display:grid;gap:1px;padding:7px 10px;background:#0d0d0f;border:1px solid var(--line);color:var(--mute);font:inherit;text-align:left;cursor:pointer}
+.nrp-battle button:hover{border-color:#5a5a62}
+.nrp-battle b{font:700 13.5px "Quantico";color:var(--txt)}
+.nrp-battle small{font-size:11.5px}
+.nrp-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.nrp-stat{display:flex;align-items:center;gap:9px;min-width:0;padding:6px 9px;background:#0d0d0f;border:1px solid var(--line)}
+.nrp-stat b{display:block;font:700 17px "Quantico";font-variant-numeric:tabular-nums;color:#fff}
+.nrp-stat span{display:block;font-size:11.5px;line-height:1.25;color:var(--mute)}
+.nrp-steps{display:grid;gap:8px;padding:0;list-style:none;counter-reset:nrp}
+.nrp-steps li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;font-family:var(--prose);font-size:14px;line-height:1.4;color:#c9c8d4;counter-increment:nrp}
+.nrp-steps li::before{content:counter(nrp,decimal-leading-zero);padding-top:1px;font:700 12.5px "Quantico";color:var(--red)}
+.nrp-steps b{color:#fff}
+/* Mines */
+.nrp-route{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;margin-bottom:10px}
+.nrp-stop{display:grid;gap:2px;justify-items:start;min-width:0;padding:7px 10px;background:var(--panel);border:1px solid var(--line);border:1px solid color-mix(in srgb,#3a3a3f 55%,transparent);color:var(--mute);font:inherit;text-align:left;cursor:pointer}
+.nrp-stop:hover{border-color:#5a5a62;border-color:color-mix(in srgb,#8a8a92 55%,transparent)}
+.nrp-stop-n{font:700 10.5px "Quantico";color:var(--red)}
+.nrp-stop b{font:700 14px "Quantico";color:#fff}
+.nrp-stop-meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:11.5px}
+.nrp-stop-meta small{white-space:nowrap}
+.nrp-mine{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,1fr);gap:10px}
+/* Both columns end at the same line: Perfect Tactics grows down to the bottom of the Electricity box, or the box down to it */
+.nrp-mine-main{display:flex;flex-direction:column}
+.nrp-mine-main>.nrp-pt{flex:1;align-content:start}
+.nrp-mine-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.nrp-mine-top h3{font:700 17px "Quantico";color:#fff}
+.nrp-map{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:center}
+.nrp-links{display:grid;gap:8px}
+.nrp-arrow{position:relative;align-self:stretch}
+.nrp-arrow::before{content:"";position:absolute;left:0;right:50%;top:25%;bottom:25%;border:1px solid #5a5a62;border-left:0}
+.nrp-arrow::after{content:"";position:absolute;left:50%;right:1px;top:50%;border-top:1px solid #5a5a62}
+.nrp-node{min-width:0;padding:9px 11px;background:var(--panel);border:1px solid var(--line)}
+.nrp-node-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nrp-kind{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.nrp-node h4{margin:2px 0 4px;font:700 14.5px "Quantico";color:#fff}
+.nrp-affix{display:flex;align-items:flex-start;gap:8px;font-family:var(--prose);font-size:13px;line-height:1.4;color:#c9c8d4}
+.nrp-affix>img,.nrp-affix>picture{flex:none;width:34px;height:34px;padding:3px;background:#0d0d0f;border:1px solid var(--line)}
+.nrp-affix>picture img{width:100%;height:100%}
+.nrp-affix p{margin:0}
+.nrp-affix+.nrp-affix{margin-top:5px}
+.nrp-affix b{display:inline-block;margin-right:6px;padding:0 6px;background:#ffffff14;font:700 11.5px "Quantico";color:#fff}
+.nrp-carry{margin-top:6px;font-size:11px;color:var(--mute)}
+.nrp-side{display:grid;gap:10px}
+.nrp-gauge{position:relative;height:9px;margin:4px 0 4px;background:#0d0d0f;border:1px solid var(--line)}
+.nrp-gauge-fill{position:absolute;left:0;top:0;bottom:0;width:var(--w);background:linear-gradient(90deg,#2f8f4a,#8fd85a)}
+.nrp-gauge i{position:absolute;top:-4px;bottom:-4px;left:var(--at);width:2px;margin-left:-1px;background:#fff}
+.nrp-gauge-scale{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;font-size:11.5px;color:var(--mute)}
+.nrp-rows{display:grid;gap:8px}
+.nrp-row{display:grid;gap:5px;padding-top:8px;border-top:1px solid #26262a}
+.nrp-row-h{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#dcdaf0}
+.nrp-row-h img{width:16px;height:16px;object-fit:contain}
+.nrp-bp{font:700 22px "Quantico";color:#fff}
+.nrp-bp small{font-size:12px;color:var(--mute)}
+.nrp-pt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;align-items:center;margin-top:10px}
+.nrp-pt .nrp-fine{margin:0}
+.nrp-pt .nrp-h{margin-bottom:2px}
+.nrp-pt-tx{grid-column:1/-1;padding:7px 9px;background:#0d0d0f;border:1px solid color-mix(in srgb,var(--red) 55%,transparent);font-family:var(--prose);font-size:13px;line-height:1.45;color:#dcdaf0}
+/* Rewards */
+.nrp-table{overflow-x:auto;background:var(--panel);border:1px solid var(--line)}
+.nrp-table table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.nrp-table th{padding:6px 8px;background:#1f1f21;font-size:11px;font-weight:800;letter-spacing:.08em;text-align:right;text-transform:uppercase;color:var(--mute);vertical-align:middle}
+.nrp-table th .nrp-ico{width:34px;height:34px;margin:0 auto}
+/* Rewards: every item column is centred, the icon over its numbers */
+.nrp-table:not(.nrp-evo) :is(th,td):not(:first-child){text-align:center}
+/* ...and all of equal width, whatever the numbers (Tantalum Ore has the longest); it scrolls sideways when narrow */
+.nrp-table:not(.nrp-evo) table{table-layout:fixed;min-width:860px}
+.nrp-table:not(.nrp-evo) :is(th,td):first-child{width:210px}
+.nrp-table th .nrp-ico.tx{width:auto;max-width:72px;height:auto;font-size:10px}
+.nrp-table td{padding:6px 8px;text-align:right;white-space:nowrap;border-top:1px solid #222225}
+.nrp-table :is(th,td):first-child{position:sticky;left:0;text-align:left;background:inherit}
+.nrp-table td:first-child{background:var(--panel);font-weight:700}
+.nrp-table tfoot td{background:#1c1516;border-top:1px solid #5a5a62;font-weight:800;color:#fff}
+/* Site Bonus */
+.nrp-sites{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.nrp-site{display:flex;align-items:center;gap:11px;min-width:0;padding:10px 12px;background:var(--panel);border:1px solid var(--line)}
+.nrp-site>img,.nrp-site>picture{flex:none;width:44px;height:44px;padding:5px;object-fit:contain;background:#0d0d0f;border:1px solid var(--line)}
+.nrp-site>picture img{width:100%;height:100%;object-fit:contain}
+.nrp-site>div{display:grid;min-width:0}
+.nrp-site h3{font:700 11px "Quantico";letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.nrp-site b{font:700 20px "Quantico";line-height:1.15;color:#fff}
+.nrp-site small{font-size:12px;color:#c9c8d4}
+@media(max-width:1100px){.nrp-sites{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.nrp-sites{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Energy Fields */
+.nrp-fields{display:grid;grid-template-columns:200px minmax(0,1fr);gap:10px}
+/* The six buttons share the height of the Field box, so the list ends where the box ends */
+.nrp-flist{display:grid;grid-auto-rows:1fr;gap:4px}
+.nrp-fbtn{display:flex;align-items:center;gap:9px;min-width:0;padding:6px 9px;background:var(--panel);border:1px solid var(--line);color:#c9c8d4;font:700 13px "Quantico";text-align:left;cursor:pointer}
+.nrp-fbtn:hover{color:#fff;border-color:#5a5a62}
+.nrp-fbtn img{flex:none;width:26px;height:26px;object-fit:contain}
+.nrp-fdetail{min-width:0;padding:12px 14px;background:var(--panel);border:1px solid var(--line)}
+/* Every Field is a layer of the stack; the layers share rows (subgrid), so the head, the title and the Modules sit at the
+   same height whichever Field is picked */
+.nrp-fdetail>.nrp-stack{grid-template-rows:repeat(3,auto)}
+.nrp-fdetail>.nrp-stack>.nrp-layer{grid-row:1/-1;display:grid;grid-template-rows:subgrid}
+.nrp-fhead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.nrp-fhead img{flex:none;width:52px;height:52px;object-fit:contain}
+.nrp-fhead h3{font:700 17px "Quantico";color:#fff}
+.nrp-fhead p{margin-top:2px;font-family:var(--prose);font-size:14px;line-height:1.4;color:#dcdaf0}
+.nrp-mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nrp-mod{min-width:0;padding:8px 10px;background:#0d0d0f;border:1px solid var(--line)}
+.nrp-mod-top{display:flex;flex-direction:column;align-items:center;gap:5px;margin-bottom:8px;text-align:center}
+.nrp-mod-top img{flex:none;width:44px;height:44px;object-fit:contain}
+.nrp-mod-top b{font:700 13px "Quantico";color:#fff}
+.nrp-mod p{overflow-wrap:anywhere;font-family:var(--prose);font-size:13px;line-height:1.4;color:#c9c8d4}
+/* Ore Shop */
+.nrp-shop{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,3fr);gap:10px}
+.nrp-price{display:inline-flex;align-items:center;gap:5px;font:700 15px "Quantico";font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap}
+.nrp-price img{width:24px;height:24px;object-fit:contain}
+.nrp-full{margin-left:6px;font-weight:700;letter-spacing:0;text-transform:none}
+.nrp-ladder{display:grid;gap:6px}
+.nrp-ladder{max-width:560px}
+.nrp-step{display:grid;grid-template-columns:96px minmax(40px,1fr) 64px 100px;align-items:center;gap:10px;font-size:13px}
+.nrp-step-n{font-weight:700;color:#dcdaf0;font-variant-numeric:tabular-nums}
+.nrp-step-bar{position:relative;height:8px;background:#0d0d0f;border:1px solid var(--line)}
+.nrp-step-bar i{position:absolute;left:0;top:0;bottom:0;width:var(--w);background:#3b7bd6}
+.nrp-off{white-space:nowrap;justify-self:start;padding:1px 6px;background:color-mix(in srgb,var(--red) 28%,transparent);font:700 11.5px "Quantico";color:#fff}
+.nrp-step .nrp-price{justify-self:end}
+.nrp-evo-h{margin-top:0}
+/* Every version of a box in one grid cell: the box keeps the size of the largest, only the chosen one shows */
+.nrp-stack{display:grid}
+.nrp-stack>.nrp-layer{grid-area:1/1;min-width:0}
+.nrp-stop:disabled{opacity:.35;cursor:not-allowed}
+.nrp-stop:disabled:hover{border-color:var(--line);border-color:color-mix(in srgb,#3a3a3f 55%,transparent)}
+.nrp-evo-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,440px);gap:10px;margin-top:14px}
+/* The evolve table grows down to the bottom of the Calculator (its rows share the extra height) */
+.nrp-evo-grid>div:first-child{display:flex;flex-direction:column}
+.nrp-evo-grid>div:first-child>.nrp-stack{flex:1}
+.nrp-evo-grid .nrp-layer{display:flex;flex-direction:column}
+.nrp-evo-grid .nrp-evo{flex:1}
+.nrp-evo-grid .nrp-evo table{height:100%}
+.nrp-calc{display:grid;gap:9px}
+.nrp-calc-in{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute)}
+.nrp-calc-in span{flex:1}
+.nrp-calc-in input{width:150px;padding:6px 9px;background:#0d0d0f;border:1px solid var(--line);color:#fff;font:700 15px "Quantico";font-variant-numeric:tabular-nums;text-align:right}
+.nrp-calc-in input:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.nrp-calc-out{overflow-x:auto;border:1px solid var(--line)}
+.nrp-calc-out table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.nrp-calc-out th{padding:6px 8px;background:#0d0d0f;border-bottom:1px solid var(--line);font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);text-align:right;white-space:nowrap}
+.nrp-calc-out td{padding:6px 8px;border-top:1px solid var(--line);font:700 13.5px "Quantico";color:#fff;text-align:right;white-space:nowrap}
+.nrp-calc-out th:first-child,.nrp-calc-out td:first-child{text-align:left}
+.nrp-calc-out .nrp-price img{width:16px;height:16px}
+.nrp-evo td .nrp-price{font-size:13.5px}
+.nrp-evo td .nrp-price img{width:20px;height:20px}
+.nrp-rank img{display:block;height:22px;width:auto}
+@media(max-width:1100px){.nrp-mine{grid-template-columns:minmax(0,1fr)}.nrp-side{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));align-items:start}}
+@media(max-width:850px){
+  .nrp-calc-out th,.nrp-calc-out td{padding:6px 5px}
+  .nrp-calc-out th{font-size:9.5px;letter-spacing:.02em;white-space:normal}
+  .nrp-nav{position:static}
+  .nrp-over,.nrp-shop,.nrp-fields,.nrp-evo-grid{grid-template-columns:minmax(0,1fr)}
+  .nrp-route{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .nrp-map{grid-template-columns:minmax(0,1fr)}
+  .nrp-arrow{height:18px}
+  .nrp-arrow::before{display:none}
+  .nrp-arrow::after{left:50%;right:auto;top:0;bottom:0;border-top:0;border-left:1px solid #5a5a62}
+  .nrp-flist{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .nrp-fbtn{flex-direction:column;gap:3px;padding:6px 4px;font-size:11.5px;text-align:center}
+  .nrp-fdetail>.nrp-stack{grid-template-rows:repeat(5,auto)}
+  .nrp-mods{grid-template-columns:minmax(0,1fr);grid-row:span 3;grid-template-rows:subgrid}
+  .nrp-step{grid-template-columns:auto minmax(30px,1fr) auto auto;gap:7px}
+  .nrp-pt{grid-template-columns:minmax(0,1fr)}}
+.ot-totals{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:6px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--red) 55%,transparent)}
+.ot-label{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+#otTotals{display:flex;flex-wrap:wrap;gap:8px 18px}
+#otTotals .ot-coin{font-size:17px}
+.ot-coin{display:inline-flex;align-items:center;gap:5px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ot-coin img{width:22px;height:22px;object-fit:contain}
+.ot-coin small{font-weight:500;color:var(--mute)}
+.ot-none{font-size:12px;color:var(--mute)}
+.ot-sets{display:grid;gap:8px}
+.ot-set{background:var(--panel);border:1px solid var(--line)}
+.ot-set>summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:12px 16px;cursor:pointer;list-style:none}
+.ot-set>summary::-webkit-details-marker{display:none}
+.ot-title{font-size:16px;font-weight:800}
+.ot-title::before{content:"▸";margin-right:8px;color:var(--red)}
+.ot-prog{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-left:auto;font-size:13px}
+.ot-count{padding:1px 8px;background:#ffffff12;border-radius:0;font-size:12px;font-weight:700;color:#c4c4ca}
+.ot-body{padding:0 16px 14px}
+.ot-mark{margin-bottom:8px}
+.ot-items{display:grid;padding:0;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:4px 16px;list-style:none}
+.ot-item{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 8px;border-radius:0;cursor:pointer}
+.ot-item:hover{background:#ffffff08}
+.ot-item input{flex:none;width:18px;height:18px;accent-color:var(--red)}
+.ot-name{display:grid;flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}
+.ot-name small{font-size:12px;color:var(--mute)}
+.ot-gain{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 10px;font-size:13px}
+.ot-item:has(input:checked) .ot-name{color:var(--mute);text-decoration:line-through}
+.ot-item:has(input:checked) .ot-gain{opacity:.45}
+@media(max-width:760px){.mode-head{flex-direction:column;align-items:flex-start;gap:12px;padding:18px}.mode-head-art{width:60px;height:60px}.mode-head h1{font-size:28px}.ot-prog{flex-basis:100%;margin-left:0}.ot-totals{position:static}.ppc-table{max-width:none;max-height:360px}}

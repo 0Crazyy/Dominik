@@ -13,7 +13,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const STAGE = join(ROOT, ".deploy");
 const FUNCTION_STAGE = join(ROOT, ".deploy-functions");
 const DEV_ROUTE = join(ROOT, "functions", "api", "auth", "dev.js");
-const SITE_FILES = ["_headers", "_redirects", "404.html", "robots.txt", "favicon.ico", "sitemap.xml", "google634861644d6eea1e.html", "BingSiteAuth.xml", "bea319c537daaed1f3742f0f0812552f.txt", "index.html", "move.js", "style.css", "app.js", "i18n.js", "editor.js", "admin-panel.js", "js", "data", "assets", "assets-web"];
+const SITE_FILES = ["_headers", "_redirects", "404.html", "robots.txt", ".well-known", "favicon.ico", "sitemap.xml", "google634861644d6eea1e.html", "BingSiteAuth.xml", "bea319c537daaed1f3742f0f0812552f.txt", "index.html", "move.js", "style.css", "css", "app.js", "i18n.js", "editor.js", "admin-panel.js", "js", "data", "assets", "assets-web"];
 
 const run = (command, args, cwd = ROOT) => {
   const { status } = spawnSync(command, args, { cwd, stdio: "inherit", shell: true });
@@ -60,7 +60,7 @@ if (spawnSync("python", ["tools/whatsapp-icons.py"], { cwd: ROOT, stdio: "inheri
 rmSync(STAGE, { recursive: true, force: true });
 rmSync(FUNCTION_STAGE, { recursive: true, force: true });
 // The damage calculator is not ready: its two data files and js/damage.js stay out and the published app.js has it switched off
-const DRAFT_PATHS = [join(ROOT, "data", "damage-formulas.js"), join(ROOT, "data", "damage-data.js"), join(ROOT, "js", "damage.js"),
+const DRAFT_PATHS = [join(ROOT, "data", "damage-formulas.js"), join(ROOT, "data", "damage-data.js"), join(ROOT, "js", "damage.js"), join(ROOT, "css", "damage.css"),
   // The skills are published as one file per frame (data/skills/, data/pt/skills/); these two are their source
   join(ROOT, "data", "skills-data.js"), join(ROOT, "data", "pt", "skills.js")];
 for (const file of SITE_FILES) cpSync(join(ROOT, file), join(STAGE, file), { recursive: true, filter: src => !DRAFT_PATHS.some(path => src === path || src.startsWith(path + sep)) });
