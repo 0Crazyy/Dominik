@@ -2,7 +2,7 @@
 // Publishes the site. The repository root also holds tools/ and .claude/, so only the files below go up:
 // they are copied to .deploy/ and that folder is what Cloudflare Pages receives.
 // The API is staged separately in .deploy-functions/ without auth/dev.js; Wrangler builds Functions from that directory.
-// Run it with: node tools/deploy.mjs     (--stage-only copies the files and stops before publishing)
+// Run it with: node tools/deploy.mjs     (--stage-only copies the files and stops before publishing; --sem-smoke publishes without the browser smoke)
 // Once per computer: npx wrangler login. Once ever: npx wrangler pages project create dominiko --production-branch main
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -47,6 +47,12 @@ if (!stageOnly) ["tools/update-prices.mjs", "tools/update-calculator.mjs", "tool
 run("node", ["tools/make-catalog.mjs"]);
 run("node", ["tools/make-art.mjs"]);
 run("node", ["tools/check-assets.mjs"]);
+// The same checks as npm run verify, so an error that only shows when a page runs doesn't go up. The smoke (about a minute)
+// runs only when publishing, and --sem-smoke skips it. --stage-only skips it too: it only prepares the folder
+run("node", ["tools/check-wiring.mjs"]);
+run("node", ["tools/check-api-auth.mjs"]);
+run("npx", ["eslint", "."]);
+if (!stageOnly && !process.argv.includes("--sem-smoke")) run("node", ["tools/smoke.mjs"]);
 // Black copies of the white preview icons for WhatsApp, which paints transparency white (assets/whatsapp/, committed).
 // Before the copy, so new ones go up now. Without Python, the copies already there are used
 if (spawnSync("python", ["tools/whatsapp-icons.py"], { cwd: ROOT, stdio: "inherit" }).status) console.warn("AVISO  tools/whatsapp-icons.py falhou: ícones brancos novos aparecem como um quadrado branco no WhatsApp.");

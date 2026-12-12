@@ -29,3 +29,7 @@ O smoke não julga aparência. Para mudanças visuais, abra com `Read` os prints
 - **Marcas de cor (`[r]`, `[b]`) nos textos de skills e CUBs:** só o `app.js` as transforma em cor. Qualquer outro uso desses textos (dica, prévia do Discord, comparação) precisa tirá-las: `unmark()` no `app.js`, e o mesmo `replace(/\[\/?[rb]\]/g, "")` em `tipAttr`, `check-assets` e `fetch-skills --comparar`.
 - **`SITE_FILES` em `tools/deploy.mjs`:** um arquivo novo do site só é publicado se estiver nessa lista.
 - **`EXTRA_CUBS`:** lista todos os C.U.B.s do site (antes, metade vinha das builds). O sexto campo é a ordem das skills (`true`, ou uma lista como `[3, 2, 1, 4, 5, 6]`), e o sétimo é o tipo do arquivo (`"webp"`); os times salvos dependem dessa ordem.
+
+## Deploy
+
+`node tools/deploy.mjs` roda, depois de atualizar os dados e antes de copiar o site: `check-assets`, `check-wiring`, `check:api` e o lint, e, ao publicar, o smoke no Edge (cerca de 1 min). Qualquer falha cancela o deploy. `--sem-smoke` publica sem o smoke; `--stage-only` só monta `.deploy/` e não roda o smoke.
