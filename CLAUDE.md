@@ -26,6 +26,7 @@ Na primeira sessão em um computador, confira estes itens antes de qualquer tare
 ## Economizar contexto
 
 - Não leia `app.js` nem `data/skills-data.js` inteiros. Busque com `Grep` e leia só o trecho. Para achar a parte da interface, busque `^/\* -{5,}` no `app.js`.
+- `data/skills-data.js` é a fonte das skills; o site publica os arquivos gerados `data/skills/` e `data/pt/skills/` (`node tools/make-skills.mjs`, o deploy roda). Mudou a fonte ou `data/pt/skills.js`? Rode o gerador.
 - `data/skills-data.js` e `data/assets-data.js` têm linhas muito longas: limite o resultado (`head_limit`, ou `cut -c1-200` no shell).
 
 ## Verificar (resumo)

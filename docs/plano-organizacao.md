@@ -90,6 +90,8 @@ Oitava separação feita (2026-12-11): a interface do BC Planner (`/calculator`)
 
 **Lição para as próximas:** antes de mover, procure o uso dos nomes também em `data/*.js` (o mapa agora tem a coluna "Usado fora do app.js", mas é um indicador ruidoso), senão o erro só aparece no smoke.
 
+Skills por personagem feitas (2026-12-11): `data/skills-data.js` (800 KB) e `data/pt/skills.js` (1,5 MB) continuam como **fonte**, mas não são mais publicados nem carregados. `tools/make-skills.mjs` (o deploy roda) gera `data/skills/<id>.js` e `data/pt/skills/<id>.js`, um por frame (~11 e ~20 KB), e o `app.js` baixa só os frames da página (`loadSkills(...frames)`, `skillsState(frame)`; a página de classes baixa os 10 frames de mecânica, a de construct só o seu). O `check-wiring` para se os arquivos gerados estiverem velhos ou se `charId` do `app.js` diferir do gerador. O ESLint ignora a fonte e os gerados. Medido: a página de um construct baixa ~11 KB de skills em vez de 800 KB (e ~20 KB em pt em vez de 1,5 MB).
+
 **Estado ao fim das separações (2026-12-11):** o que sobra no `app.js` é o núcleo (dados, cartões, sidebar, busca, roteador, home, páginas Assets e construct, Team Builder central, contas e sync, modelo do Planner). Não há mais bloco grande e independente; as próximas reduções seriam separar a página do construct (skills, combo, caixa de artes) e as páginas Assets, que dependem de `describe`/`unmark`/`betaItem` usados por várias páginas, então exigem um passo de reorganização do texto de skills antes.
 
 **Objetivo:** cada seção em um arquivo, carregado só quando a página precisa, sem mudar a ordem de execução.

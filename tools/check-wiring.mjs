@@ -4,6 +4,7 @@
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = file => readFileSync(join(ROOT, file), "utf8");
@@ -66,6 +67,16 @@ if (!read("server/page-meta.js").includes("${title}" + suffix)) errors.push("ser
       if (new RegExp("(?<![\\w$.])" + esc(name) + "(?![\\w$])").test(text[user])) errors.push(`js/${user} usa "${name}", declarado em js/${owner}; mova para o app.js`);
     }
   }
+}
+
+// 7. The skill files per frame (data/skills, data/pt/skills) come from data/skills-data.js and data/pt/skills.js
+//    (tools/make-skills.mjs), and use the same ids as charId() in app.js
+for (const line of ['const slug = s => s.toLowerCase().replace(/\\s+/g, "-");', 'const linkId = s => slug(s).replace(/^★/, "star-").replace(/[^a-z0-9-]/g, "");', 'const charId = name => linkId(name.replace(":", ""));']) {
+  if (!app.includes(line) || !read("tools/make-skills.mjs").includes(line.replace(/^const (\w+) = /, "const $1 = ").replace("const charId", "export const charId"))) errors.push(`${line.split(" =")[0]} do app.js diferente do tools/make-skills.mjs`);
+}
+{
+  const r = spawnSync(process.execPath, ["tools/make-skills.mjs", "--check"], { cwd: ROOT, encoding: "utf8" });
+  if (r.status !== 0) errors.push((r.stderr || r.stdout || "tools/make-skills.mjs --check falhou").trim());
 }
 
 if (errors.length) { for (const e of errors) console.error("ERRO   " + e); process.exit(1); }

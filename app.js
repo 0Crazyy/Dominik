@@ -1785,11 +1785,11 @@ function resonancePage([name, effect]) {
 const classHref = name => `/assets/classes#${slug(name)}`;
 function classesPage() {
   const roster = constructRoster();
-  // The mechanic is a frame's Class skill text, from skills-data.js, which loads with the page
-  if (skillsState !== "ready") loadSkills();
+  // The mechanic is a frame's Class skill text, from data/skills/, which loads with the page
+  loadSkills(...Object.values(CLASS_INFO).map(info => info.mechanic));
   const mechanic = (frame, name) => {
-    const skill = skillsState === "ready" && CHARACTER_SKILLS[frame]?.find(s => s[0] === "Class");
-    if (!skill) return skillsState === "failed" || skillsState === "ready" ? "" : `<p class="empty">${t("Loading skills...")}</p>`;
+    const state = skillsState(frame), skill = state === "ready" && CHARACTER_SKILLS[frame]?.find(s => s[0] === "Class");
+    if (!skill) return state === "failed" || state === "ready" ? "" : `<p class="empty">${t("Loading skills...")}</p>`;
     const text = t(skill[2]), kind = hasMarks(skill[2]) ? "" : "plain";
     if (name !== "Observer") return `<div class="cls-mech"><h3>${t("Mechanic")}</h3>${describe(text, kind)}</div>`;
     // Observer: one block per role, with that role's class icon(s). Lines that name no role follow the role above them
@@ -1835,18 +1835,22 @@ function cubPage(cub) {
       `<div class="cub-skill">${icon(i) ? thumb(icon(i)) : ""}<div><h2>${esc(name)}</h2>${describe(t(effect))}</div></div>`).join("") || `<p>${t("No skill text yet.")}</p>`}</div></div>
     ${cub.owner ? usedBy([cub.owner]) : usedIn(c => c.construct === cub.art)}`;
 }
-// skills-data.js is long, so it only loads when a skill page opens
-let skillsState = "";
-function loadSkills() {
-  if (skillsState) return;
-  skillsState = "loading";
-  const script = document.createElement("script");
-  script.src = "data/skills-data.js";
-  // The Portuguese texts are one more script, only for a Portuguese visit; if it fails the skills stay in English
-  const pt = LANG === "pt" ? loadScript("data/pt/skills.js").catch(() => {}) : null;
-  script.onload = () => Promise.resolve(pt).then(() => { skillsState = "ready"; route(); toClass(); });
-  script.onerror = () => { skillsState = "failed"; route(); };
-  document.head.append(script);
+// The skills are one file per frame (data/skills/<id>.js, made by tools/make-skills.mjs from data/skills-data.js), so a page
+// loads only the frames it shows. skillsState(frame) is "", "loading", "ready" or "failed"
+const CHARACTER_SKILLS = {};
+const skillsLoad = new Map();
+const skillsState = frame => skillsLoad.get(frame) || "";
+// The Portuguese texts of the frame are one more script, only for a Portuguese visit; if it fails the skills stay in English.
+// When the frames are all drawn, the page draws again; a failed frame stays failed until the page is reloaded
+function loadSkills(...frames) {
+  const todo = frames.filter(frame => !skillsLoad.has(frame));
+  if (!todo.length) return;
+  Promise.all(todo.map(frame => {
+    skillsLoad.set(frame, "loading");
+    const id = charId(frame);
+    const pt = LANG === "pt" ? loadScript(`data/pt/skills/${id}.js`).catch(() => {}) : null;
+    return loadScript(`data/skills/${id}.js`).then(() => pt).then(() => skillsLoad.set(frame, "ready"), () => skillsLoad.set(frame, "failed"));
+  })).then(() => { route(); toClass(); });
 }
 // Each skill's icon is named after its type, in the character's skills folder. A frame has several Leap or Uniframe
 // skills, so those are named after the skill, and the three Enhanced Uniframe skills share one icon across every Uniframe
@@ -1855,9 +1859,9 @@ const skillIcon = (name, type, skill) => UNIFRAME_SHARED.has(skill) ? `assets/ic
   : `${CHARS}/${charId(name)}/skills/${type === "Leap Skill" || type === "Uniframe Skill" ? skill : type}.png`;
 // The skills of a character with their icons and texts, for the Skills page and for the character page
 function skillList(ch) {
-  if (skillsState !== "ready") {
-    loadSkills();
-    return `<p class="empty">${t(skillsState === "failed" ? "Could not load the skills. Reload the page to try again." : "Loading skills...")}</p>`;
+  if (skillsState(ch.name) !== "ready") {
+    loadSkills(ch.name);
+    return `<p class="empty">${t(skillsState(ch.name) === "failed" ? "Could not load the skills. Reload the page to try again." : "Loading skills...")}</p>`;
   }
   const skills = CHARACTER_SKILLS[ch.name];
   if (!skills) return `<p class="empty">${t("No skill text for this character yet.")}</p>`;
@@ -3523,6 +3527,8 @@ const skillRefCache = new Map();
 const SKILL_REF_CHARS = 700;
 function skillRefs(frame) {
   if (skillRefCache.has(frame)) return skillRefCache.get(frame);
+  // Until the frame's skills have loaded there is nothing to link, and the empty answer is not kept
+  if (skillsState(frame) !== "ready") return new Map();
   const refs = new Map(), skills = CHARACTER_SKILLS[frame] || [];
   const clip = s => s.length > SKILL_REF_CHARS ? `${s.slice(0, SKILL_REF_CHARS).replace(/\s+\S*$/, "")} …` : s;
   const add = (key, ref) => { if (!refs.has(esc(key))) refs.set(esc(key), { ...ref, text: clip(ref.text) }); };
@@ -3711,7 +3717,7 @@ function markSkillRail() {
 }
 addEventListener("scroll", () => { if (!railFrame) railFrame = requestAnimationFrame(markSkillRail); }, { passive: true });
 function skillsPanel(ch) {
-  if (skillsState !== "ready") return skillList(ch);
+  if (skillsState(ch.name) !== "ready") return skillList(ch);
   const groups = skillGroups(ch);
   if (!groups.length) return `<p class="empty">${t("No skill text for this character yet.")}</p>`;
   const calc = dmgHasKit(ch.name);
@@ -3976,9 +3982,9 @@ function characterPage(ch) {
     // The memory goes last: below the CUB, or below the weapon when the frame has no CUB
     memorySet && `<a class="acard wpn cx-mem" href="${memoryHref(memory.name)}">${thumb(memorySet[2] && memFile(memory.name, "1-4"))}<div><h3>${esc(memory.name)}</h3><p>${t(memory.signature ? "Signature Memory" : "Recommended Memory")}</p></div></a>`
   ].filter(Boolean).join("");
-  loadSkills();
+  loadSkills(ch.name);
   const beta = BETA_PREVIEW[ch.name]?.groups === "all" ? betaNote(ch) : "";
-  const main = skillsState === "loading" ? `<p class="empty cx-wait">${t("Loading skills...")}</p>`
+  const main = skillsState(ch.name) === "loading" ? `<p class="empty cx-wait">${t("Loading skills...")}</p>`
     : `<h2 class="grp">${t("Skills")}</h2>${comboSection(ch)}${skillsPanel(ch)}${damageSection(ch)}`;
   // Like a wiki's infobox: wide screens keep the name, the portrait and the details on the right while the skills use the rest
   // of the width. The box comes first in the page, so on narrow screens it opens it

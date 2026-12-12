@@ -81,7 +81,7 @@ function watch(page, size, where, base) {
   page.on("requestfailed", r => { if (ours(r.url()) && r.failure()?.errorText !== "net::ERR_ABORTED") report(size, where, `falhou ${decodeURI(r.url().slice(base.length))}`); });
 }
 
-// Waits for the images and for skills-data.js, which loads late. A page that never goes quiet is still checked
+// Waits for the images and for the skill files (data/skills/), which load late. A page that never goes quiet is still checked
 const settle = page => page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
 
 async function checkPage(context, size, path, base, shot) {
@@ -201,7 +201,7 @@ const FLOWS = {
       await page.waitForSelector("#main h1");
     }
   },
-  // Skill pages are not in sitemap.xml, and they are the only ones that load skills-data.js
+  // Skill pages are not in sitemap.xml, and they load the skills of their frame
   "página de skills": async page => {
     await page.goto("/assets/skill/leia-fortunaster");
     await page.waitForFunction(() => /Skills|Passive/i.test(document.querySelector("#main")?.textContent) && !/Loading|Could not load/.test(document.querySelector("#main").textContent));

@@ -46,6 +46,7 @@ const stageOnly = process.argv.includes("--stage-only");
 if (!stageOnly) ["tools/update-prices.mjs", "tools/update-calculator.mjs", "tools/update-timeline.mjs", "tools/make-sitemap.mjs"].forEach(refresh);
 run("node", ["tools/make-catalog.mjs"]);
 run("node", ["tools/make-art.mjs"]);
+run("node", ["tools/make-skills.mjs"]);
 run("node", ["tools/check-assets.mjs"]);
 // The same checks as npm run verify, so an error that only shows when a page runs doesn't go up. The smoke (about a minute)
 // runs only when publishing, and --sem-smoke skips it. --stage-only skips it too: it only prepares the folder
@@ -59,7 +60,9 @@ if (spawnSync("python", ["tools/whatsapp-icons.py"], { cwd: ROOT, stdio: "inheri
 rmSync(STAGE, { recursive: true, force: true });
 rmSync(FUNCTION_STAGE, { recursive: true, force: true });
 // The damage calculator is not ready: its two data files and js/damage.js stay out and the published app.js has it switched off
-const DRAFT_PATHS = [join(ROOT, "data", "damage-formulas.js"), join(ROOT, "data", "damage-data.js"), join(ROOT, "js", "damage.js")];
+const DRAFT_PATHS = [join(ROOT, "data", "damage-formulas.js"), join(ROOT, "data", "damage-data.js"), join(ROOT, "js", "damage.js"),
+  // The skills are published as one file per frame (data/skills/, data/pt/skills/); these two are their source
+  join(ROOT, "data", "skills-data.js"), join(ROOT, "data", "pt", "skills.js")];
 for (const file of SITE_FILES) cpSync(join(ROOT, file), join(STAGE, file), { recursive: true, filter: src => !DRAFT_PATHS.some(path => src === path || src.startsWith(path + sep)) });
 // Wrangler resolves Functions from its working directory, separate from the static asset directory.
 cpSync(join(ROOT, "functions"), join(FUNCTION_STAGE, "functions"), { recursive: true, filter: src => src !== DEV_ROUTE });
