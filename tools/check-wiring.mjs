@@ -55,7 +55,8 @@ if (!read("server/page-meta.js").includes("${title}" + suffix)) errors.push("ser
 // since all scripts share their names). Shared helpers belong in app.js.
 {
   const files = readdirSync(join(ROOT, "js")).filter(f => f.endsWith(".js"));
-  const text = Object.fromEntries(files.map(f => [f, read(`js/${f}`).replace(/\/\/[^\n]*/g, "")]));
+  // Comments and plain quoted strings (the texts the visitor reads) are left out, so a word like "whole" in a sentence isn't a use
+  const text = Object.fromEntries(files.map(f => [f, read(`js/${f}`).replace(/\/\/[^\n]*/g, "").replace(/"(?:[^"\\\n]|\\.)*"/g, '""')]));
   const declared = Object.fromEntries(files.map(f => [f, new Set([...text[f].matchAll(/^(?:async\s+)?(?:function\s+|const\s+|let\s+)([\w$]+)/gm)].map(m => m[1]))]));
   const esc = name => name.replace(/[.*+?^${}()|[\]\\$]/g, "\\$&");
   for (const user of files) for (const owner of files) {
