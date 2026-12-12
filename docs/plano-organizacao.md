@@ -1,6 +1,6 @@
 # Plano de organização do projeto (2026-12-10)
 
-**Prioridade: máxima.** Ainda não implementado. Nenhuma das etapas abaixo muda o comportamento do site; cada uma tem que passar nas verificações antes da próxima.
+**Prioridade: máxima.** Etapas 1, 2 e 5 (em parte) feitas em 2026-12-11; 3 pulada; 4 em andamento.
 
 Diagnóstico de origem: a estrutura está coerente, mas três pontos pesam: o `app.js` (7.318 linhas, 560 KB, um arquivo só), o `CLAUDE.md` (42 KB, manual e índice ao mesmo tempo) e a quantidade de documentação e de regras que precisam ser mantidas iguais em dois lugares.
 
@@ -12,6 +12,8 @@ Diagnóstico de origem: a estrutura está coerente, mas três pontos pesam: o `a
 4. **Comparar o site gerado.** Rodar `node tools/deploy.mjs --stage-only` antes e depois e comparar `.deploy/` (exceto os hashes e o `sitemap.xml`). Se só mudar a ordem de arquivos concatenados, isso já é um sinal.
 
 ## Etapa 1: documentação do agente (CLAUDE.md)
+
+**Feito em 2026-12-11** (CLAUDE.md de 42 KB para 6 KB; tabela, verificação e pendências em `docs/`).
 
 **Objetivo:** o `CLAUDE.md` vira um índice curto com as regras; o detalhe vai para documentos próprios.
 
@@ -29,6 +31,8 @@ Diagnóstico de origem: a estrutura está coerente, mas três pontos pesam: o `a
 
 ## Etapa 2: documentação fora do CLAUDE.md
 
+**Feito em 2026-12-11:** revisões em `docs/revisoes/` (com a data no nome), suspeitas abertas em `docs/pendencias.md`, índice em `docs/README.md`. Não criei issues no GitHub; a fonte única de pendências é `pendencias.md`.
+
 **Objetivo:** cada documento de `docs/` com um papel só, e revisões antigas fechadas.
 
 - Classificar os 14 arquivos de `docs/` em três grupos:
@@ -45,6 +49,8 @@ Diagnóstico de origem: a estrutura está coerente, mas três pontos pesam: o `a
 
 ## Etapa 3: raiz do projeto
 
+**Pulada por decisão do usuário (2026-12-11).** Quase tudo na raiz é lido pelo Cloudflare, Google/Bing ou pelo deploy, e o ganho é pequeno.
+
 **Objetivo:** tirar da raiz o que não precisa estar lá, sem quebrar o deploy.
 
 - Mover para `tools/` ou `config/` o que é configuração e script, sem mudar o que o `SITE_FILES` publica.
@@ -57,6 +63,32 @@ Diagnóstico de origem: a estrutura está coerente, mas três pontos pesam: o `a
 **Risco:** médio. Um caminho errado aqui só aparece depois do deploy; por isso a comparação de `.deploy/` é obrigatória.
 
 ## Etapa 4: dividir o `app.js`
+
+**Em andamento (2026-12-11).** Passo 1 feito: `node tools/map-app-js.mjs` gera [mapa-app-js.md](mapa-app-js.md) (blocos, o que cada um declara, código solto que executa ao carregar, de quem depende e quem o usa). Piloto feito: o texto da página Privacy saiu para `data/privacy-data.js` (carrega em `loadPrivacy()`, no estilo de `loadModes()`; é dado, então fica em `data/`, não em `js/`). Conferido: `npm run verify`, smoke em pt, e a comparação de `.deploy/` (só `app.js` e o arquivo novo mudaram; os HTML mudam só no `?v=` do `app.js`).
+
+Método de comparação usado em cada separação: `node tools/deploy.mjs --stage-only`, `sha1sum` de tudo em `.deploy/` menos `assets/` e `assets-web/` antes e depois; esperado: só o `app.js`, os arquivos novos e o `?v=` dos HTML.
+
+Segunda separação feita (2026-12-11): as duas exportações de imagem (cartas do Team Builder e BC Planner) foram para `js/export-image.js`, 487 linhas, carregado por `loadExportImage()`/`runExport()` quando o botão é clicado (`js` entrou em `SITE_FILES`; o arquivo entra no `check-assets` e no `eslint.config.mjs`). O `app.js` caiu para 6.789 linhas. Observação: a seção "export the planner as an image" do `app.js` na verdade se estendia até o fim do arquivo e continha o roteador (`route`, `morph`, `theme`, `pageChanged`...); só a parte da exportação saiu, e o roteador fica no núcleo. Teste feito: abrir `/calculator`, clicar em Export image e ver o arquivo ser pedido e a prévia aparecer (sem erros de JS). O botão de exportar uma carta não foi clicado (precisa de time da comunidade, que depende da API), mas usa o mesmo caminho.
+
+Terceira separação feita (2026-12-11): o painel da calculadora de dano foi para `js/damage.js` (341 linhas); `loadDamage()` o carrega depois de `damage-formulas.js` e `damage-data.js`. Ficou no `app.js` o que a página do construct precisa antes do carregamento (`DMG_TAB`, `dmgHasKit`, `dmgTabButton`, `damageSection`, `dmgFill` e o carregador). A calculadora **continua fora do deploy**: `js/damage.js` entrou em `DRAFT_PATHS` junto com os dois arquivos de dados, e o `check-wiring` agora exige que todo arquivo de `js/` esteja em `SITE_FILES` ou em `DRAFT_PATHS`. Testado: no site local, `/constructs/vera-geiravor` carrega os três arquivos, a aba DMG Calculator abre e o painel calcula (sem erros de JS); no `--stage-only`, `.deploy/` não tem `js/damage.js` e o `app.js` publicado tem `DAMAGE_ENABLED = false`. O `app.js` caiu para 6.455 linhas.
+
+Quarta separação feita (2026-12-11): a página News (lista e post, `newsPage`, `mdPost`, `updateMeta`) foi para `js/news.js` (33 linhas), carregado por `loadUpdates()` junto com `data/updates-data.js`. Ganho pequeno, mas confirmou a regra do mapa: helper usado por outra página **fica no `app.js`**. `mdInline` e `mdBlocks` (também usados pelos modos) e `updateDate` (usado por `roadmap-data.js` e `patch-history.js`, o que só apareceu no smoke) ficaram. `updateDate` ganhou `/* exported */` porque o lint não vê uso de arquivo de dados. Testado: `/news`, abrir um post, o link antigo `/news#id` e o smoke em pt (sem erros). O `app.js` caiu para 6.430 linhas.
+
+Quinta separação feita (2026-12-11): as páginas dos modos e o checklist One-Time foram para `js/modes.js` (599 linhas), carregado por `loadModes()` com `data/modes-data.js`. Ficaram no `app.js`, por serem usados antes do carregamento ou por outras páginas: `MODE_PAGES`/`modeHref`, `MODES_DRAFT`/`MODES_PUBLISHED`/`modeLive` (menu, home, busca e a troca que o deploy faz), `modeRound`, `resetHour`/`resetHourText` (Planner e card do patch), `modesHead`/`modesWait`, os dois stubs `modesPage` e `oneTimePage`, e o armazenamento do One-Time (`ONE_TIME_KEY`, `readOneTime`, `oneTimeDone`), que o sync da conta usa. `mdBlocks` ganhou `/* exported */`. Os listeners de `#main` dos modos agora são registrados quando o arquivo carrega, o que só acontece depois de a página abrir. Testado no navegador, no site local e no `.deploy/` (publicado: Clash Reflection e /one-time dão "Page not found", como antes): `/modes`, Warzone, PPC (botão de dificuldade), NRP, Clash, One-Time (marcar um item grava no `localStorage` e atualiza os totais), sem erros de JS; smoke normal e em pt passam. O `app.js` caiu para 5.838 linhas.
+
+Sexta separação feita (2026-12-11): comentários e conta.
+- `js/comments.js` (176 linhas): os comentários de um time (`commentsHtml`, enviar, apagar, responder) e o formulário de denúncia (`reportBox`, com `REPORT_REASONS`/`COMMENT_REASONS`; `functions/api/report.js` aponta para lá). No `app.js` ficaram `commentsCache`, `commentCount`, `anchoredAt` (a página do time e o roteador usam antes do carregamento) e dois stubs: `commentsSection` (devolve o título com "Loading..." e carrega o arquivo) e `openReport`.
+- `js/account.js` (262 linhas): a página `/account` (`accountView`), a edição do perfil, a lista de notificações, trocar o nome, baixar e apagar os dados, e os botões do admin da página `/user`. No `app.js` ficou o que toda página usa: o estado `account`, login, sync, curtir, o menu do sino, `avatar`, `loadNotes`, `readNotes`, `editingProfile` e o stub `accountPage`. `userPage` também carrega o arquivo (por causa do botão de remover descrição).
+- Testado no navegador com a API simulada (o smoke não tem API): comentários (aparece "Loading...", depois os 2 comentários, formulário logado, prévia de denúncia com 5 motivos), `/account` logada (7 cartões, notificação, Edit e Done do perfil) e deslogada (tela de login), sem erros de JS; smoke normal e em pt passam. **Não testado com a API real** (`wrangler pages dev`): vale rodar uma vez antes do deploy (item 6 de `docs/verificacao.md`).
+- Cuidado que valeu aqui: um carregador que tenta de novo ao falhar e chama `route()` entra em laço; os carregadores novos guardam o estado "failed" até recarregar.
+
+Sétima separação feita (2026-12-11): a página Meta Timeline (`/timeline`) foi para `js/timeline.js` (396 linhas), carregado por um stub `timelinePage` (título "Meta Timeline" e "Loading..." até chegar). Ficaram no `app.js` o que outros usam: `TL_FREE` (Team Builder, `rankArt`, `roadmap-data.js`), `reignHref` (`roadmap-data.js`) e `longDate` (também usado por `js/export-image.js`). A seção "Meta timeline" do `app.js`, como a do planner, escondia outro assunto: depois da timeline vêm as skills, o combo, a caixa de artes e a página do construct, que continuam no `app.js` (`describe`, `unmark` e `betaItem` são usados por muitas páginas). Testado no navegador: `/timeline` (abas Element/Effect, CN/Global, zoom, collabs) e `/update-notes/summary` (cartões e tags Free), sem erros; smoke normal e em pt passam. O `app.js` caiu para 5053 linhas.
+
+**Novo no `check-wiring`:** os arquivos de `js/` carregam cada um por conta própria, então um nome declarado em um e usado em outro quebra só em tempo de execução (o lint não vê, porque todos compartilham o escopo). A checagem pega isso. Foi o que aconteceu com `longDate`: o smoke achou, e agora o `check-wiring` também.
+
+**Lição para as próximas:** antes de mover, procure o uso dos nomes também em `data/*.js` (o mapa agora tem a coluna "Usado fora do app.js", mas é um indicador ruidoso), senão o erro só aparece no smoke.
+
+Próximas, em ordem de menor risco (pouco código solto, poucos blocos dependem delas): *export the planner* (491), *BC calculator* (1.020). O que o `app.js` precisa chamar no carregamento (as seções com código solto: sidebar, search, hero belt) fica nele.
 
 **Objetivo:** cada seção em um arquivo, carregado só quando a página precisa, sem mudar a ordem de execução.
 
@@ -93,6 +125,8 @@ Verificação por etapa, além da bateria completa:
 **Critério de conclusão:** `app.js` com menos de ~2.000 linhas (núcleo: roteamento, cartões, páginas de construct), e as seções restantes em arquivos de até ~1.000 linhas cada, todas as verificações passando e nenhum diff de saída em `.deploy/` fora dos arquivos mudados.
 
 ## Etapa 5: verificação contínua
+
+**Feito em 2026-12-11, em parte:** `npm run verify` (`tools/verify.mjs`) e `tools/check-wiring.mjs` (loadScript, linhas trocadas pelo deploy, sufixo dos títulos; também no pre-commit). Falta: `edClean` ↔ `cleanTeam`.
 
 **Objetivo:** pegar na hora o que hoje depende de lembrar.
 

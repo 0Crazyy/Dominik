@@ -1,6 +1,6 @@
 # Plano: segurança da API (needUser/needAdmin e auth/dev.js)
 
-Para quem for executar (Copilot): este arquivo é autossuficiente. Leia também o `CLAUDE.md` da raiz (convenções do projeto). Regras do projeto que valem aqui: textos do site e comentários do código em inglês; mensagens das ferramentas em `tools/` em português; **não faça commit, push nem deploy**; não edite migrações já aplicadas; JS puro, sem dependências novas em produção (só ferramentas de desenvolvimento em `package.json`).
+**Feito (2026-12-09).** Para quem for executar (Copilot): este arquivo é autossuficiente. Leia também o `CLAUDE.md` da raiz (convenções do projeto). Regras do projeto que valem aqui: textos do site e comentários do código em inglês; mensagens das ferramentas em `tools/` em português; **não faça commit, push nem deploy**; não edite migrações já aplicadas; JS puro, sem dependências novas em produção (só ferramentas de desenvolvimento em `package.json`).
 
 ## Contexto
 
@@ -36,7 +36,7 @@ Objetivo: uma rota esquecida deve falhar numa verificação automática, não de
    - Basta análise de texto (regex); não precisa de AST.
 3. **Ligar a verificação:** acrescentar `"check:api": "node tools/check-api-auth.mjs"` em `package.json`, chamá-la em `tools/githooks/pre-commit` (junto do `check-assets`) e documentar a linha em "Verificar" do `CLAUDE.md` (item novo, uma linha).
 4. **Rodar uma vez** e corrigir o que aparecer. Em especial, ler `functions/api/share.js` e decidir: se o POST não confere `Origin`, adicionar `sameOrigin(request)`; se não há limite por IP (veja como `submit.js` usa `ipHash` e as tabelas de limite), registrar a pendência no relatório final em vez de inventar tabela nova sem pedir.
-5. **Convenção no `CLAUDE.md`**, na linha "Contas" de "Armadilhas": acrescentar que rota nova da API entra em `server/public-routes.js` só se for pública de propósito, e que o `check:api` roda no pre-commit.
+5. **Convenção no `CLAUDE.md`**, na linha "Contas" de "Regras obrigatórias": acrescentar que rota nova da API entra em `server/public-routes.js` só se for pública de propósito, e que o `check:api` roda no pre-commit.
 6. **Teste do próprio script:** criar um arquivo temporário em `functions/api/` sem `needUser`, ver o script falhar, apagar o arquivo. Não deixar arquivo de teste no repositório.
 
 Critério de pronto: `npm run check:api` passa no estado atual (depois das correções), falha ao adicionar uma rota sem `needUser`, e o pre-commit o executa.

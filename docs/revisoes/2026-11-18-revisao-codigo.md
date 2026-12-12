@@ -39,7 +39,7 @@
 | 7 | `server/schema.sql` (`teams_hash` único) + `submit.js` | Um time rejeitado ou removido continua com o mesmo `hash`; enviar o mesmo time de novo dá sempre `duplicate` ("This exact team was already sent"), mesmo depois de corrigido só o autor. Se a ideia é permitir reenviar depois de rejeição, o `hash` teria de ser liberado ao rejeitar. |
 | 8 | [app.js:2760](../app.js#L2760) `loadCommunity()` | Basta haver 1 time aprovado para **toda visita a qualquer página** baixar `catalog-data.js` (4400 linhas) e `editor.js` só para rodar `edClean`. Custo de rede em todo acesso. Alternativa: o servidor já entrega times limpos (o `admin.js` só publica o que passou por `cleanTeam`), então um conversor leve no `app.js` bastaria, ou carregar só quando a página atual lista builds. |
 | 9 | `edClean` × `cleanTeam` | Iguais no essencial. Diferenças: o cliente descarta personagem repetido no card (o servidor recusa o time inteiro via `teamProblem`); o servidor faz `trim()` nos textos e o cliente não. Não quebra nada hoje, mas o `share.js` aceita times com personagem repetido. |
-| 10 | `functions/api/share.js` | Não aparece na tabela "Onde está cada coisa" do `CLAUDE.md` (lá só há `submit`, `teams`, `hidden`, `admin`). |
+| 10 | `functions/api/share.js` | Não aparece na tabela de `docs/tabela-arquivos.md` (lá só há `submit`, `teams`, `hidden`, `admin`). |
 | 11 | [app.js:1252](../app.js#L1252) `nextSplash()` | Com `HOME_SPLASHES` vazio, `phrase` é `undefined` e `splashMarkup` quebra a home. Só acontece se a lista for esvaziada. |
 | 12 | `tools/deploy.mjs` | O deploy roda `check-assets`, mas não `lint` nem `smoke`. Um erro de JS só aparece depois de publicado se o usuário esquecer o smoke. |
 
