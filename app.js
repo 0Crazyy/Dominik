@@ -2965,6 +2965,15 @@ function addCommunity(list) {
 }
 // Turns true once the community teams arrived (or failed to): a user's page says "Loading..." until then
 let communityReady = false;
+// The teams, and the Team Builder code that reads them (catalog, Team Effects, editor.js: about 400 KB), load only where a page
+// shows teams: the home, Teams, a team list, Constructs and a user's page, and the search once it is used. Other pages never ask
+const COMMUNITY_KINDS = new Set(["", "teams", "constructs", "user", ...Object.keys(TEAM_LISTS)]);
+let communityStarted = false;
+function ensureCommunity() {
+  if (communityStarted) return;
+  communityStarted = true;
+  loadCommunity();
+}
 function loadCommunity() {
   const get = url => fetch(url).then(r => r.ok ? r.json() : []).catch(() => []);
   get(`/api/teams${freshQuery()}`).then(async list => {
@@ -2982,6 +2991,8 @@ async function addCommunityList(list) {
   characterList = null;
   searchItems = null;
   redrawCommunity(before);
+  // A search already on screen shows the teams too
+  if (searchBox.value && !searchResults.hidden) showSearch();
 }
 // What each page lists, to tell which pages the community teams changed
 const pageSignatures = () => Object.fromEntries(Object.entries(PAGES).map(([path, ids]) =>
@@ -4090,6 +4101,7 @@ function route(patch = false) {
   const decode = s => { try { return decodeURIComponent(s); } catch { return "\u0000"; } };
   const [kind, key, part] = location.pathname.split("/").filter(Boolean).map(decode);
   const pick = (key && TEAM_LISTS[kind] ? teamPick(kind, part) : part) || undefined;
+  if (COMMUNITY_KINDS.has(kind || "")) ensureCommunity();
   const path = key ? `${kind}/${key}` : kind;
   const ids = (key && PAGES[path]) || [];
   const owner = ids.find(id => (COMPS[id].variants || []).some(v => v.id === pick));
@@ -4427,6 +4439,7 @@ function searchFor(query) {
 }
 const searchBox = $("#searchBox"), searchResults = $("#searchResults");
 function showSearch() {
+  ensureCommunity();
   const query = searchBox.value.trim();
   searchResults.hidden = !query;
   if (!query) return;
@@ -4465,5 +4478,4 @@ dropOldHash();
 pageUrl = location.href;
 route();
 toClass();
-loadCommunity();
 loadAccount();
