@@ -13,3 +13,7 @@ node "$(git rev-parse --show-toplevel)/tools/check-api-auth.mjs" || {
   echo "Commit bloqueado. Corrija os erros acima, ou use: git commit --no-verify" >&2
   exit 1
 }
+node "$(git rev-parse --show-toplevel)/tools/check-wiring.mjs" || {
+  echo "Commit bloqueado. Corrija os erros acima, ou use: git commit --no-verify" >&2
+  exit 1
+}

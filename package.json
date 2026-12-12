@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "check:api": "node tools/check-api-auth.mjs",
+    "check:wiring": "node tools/check-wiring.mjs",
+    "verify": "node tools/verify.mjs",
     "smoke": "node tools/smoke.mjs",
     "lint": "eslint ."
   },

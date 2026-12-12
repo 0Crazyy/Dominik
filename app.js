@@ -260,7 +260,9 @@ const STAR_BARS = {
   5: "assets/overlay/UI-Supply-5Star.png",
   6: "assets/overlay/UI-Supply-6Star.png"
 };
-const STARS_BAR = STAR_BARS[6], WH_BAR = "assets/overlay/UI-Weapon-Harmony.png", WH_STARS_BAR = "assets/overlay/UI-Weapon-Harmony-Stars.png", BAR_RATIO = 230 / 2048;
+const STARS_BAR = STAR_BARS[6];
+const WH_BAR = "assets/overlay/UI-Weapon-Harmony.png";
+const WH_STARS_BAR = "assets/overlay/UI-Weapon-Harmony-Stars.png";
 const starOverlay = rank => pic(STAR_BARS[rank] || STARS_BAR, `class="stars" alt="${t("{n} stars", { n: rank || 6 })}"`);
 const STARS = starOverlay(6);
 // With a Weapon Harmony chosen, the weapon icon wears a red 6-star bar instead of the plain one
@@ -270,7 +272,7 @@ const CUB_RANK_A = new Set(EXTRA_CUBS.filter(c => c[2] === "A").map(([name, , , 
 const cubStars = art => CUB_RANK_A.has(art) ? starOverlay(5) : STARS;
 // The weapon icon gets one blue arrow (the game's own icon) per weapon resonance filled in (0-3), stacked in its top right corner; the exported image draws the same
 // The art has empty space below the arrow: like in the game, each arrow starts about half its width below the one above (style.css: .wh-arrows)
-const RESONANCE_ARROW = "assets/icons/weapon-resonance.png", RESONANCE_ARROW_RATIO = 26 / 33, RESONANCE_ARROW_STEP = .49;
+const RESONANCE_ARROW = "assets/icons/weapon-resonance.png";
 const harmonyArrows = count => count > 0 ? `<span class="wh-arrows" aria-hidden="true">${pic(RESONANCE_ARROW).repeat(count)}</span>` : "";
 const resonanceCount = c => (c.matrix || []).filter(Boolean).length;
 const numbered = (src, i, href = "", off = false) => `<div class="cell${off ? " off" : ""}">${slot(src, "", "", undefined, href)}<span>${i}</span></div>`;
@@ -574,7 +576,7 @@ function openFocus(src) {
     if (e.target.closest(".prev")) return go(-1);
     if (e.target.closest(".next")) return go(1);
     const save = e.target.closest("[data-export-active]");
-    if (save) return exportBuild(save, [shownTeam.cards[view.active]]);
+    if (save) return runExport(save, () => exportBuild(save, [shownTeam.cards[view.active]]));
     const c = e.target.closest(".fcard");
     if (!c) return closeFocus();
     if (c.classList.contains("side")) { e.preventDefault(); view.active = clones.indexOf(c); layout(); }
@@ -612,7 +614,7 @@ $("#main").addEventListener("click", e => {
   const step = e.target.closest("[data-slide],[data-slide-step]");
   if (step) return slideTo(step.dataset.slide ? Number(step.dataset.slide) : activeSlide() + Number(step.dataset.slideStep));
   const save = e.target.closest("[data-export]");
-  if (save) return exportBuild(save, shownTeam.cards);
+  if (save) return runExport(save, () => exportBuild(save, shownTeam.cards));
   const note = e.target.closest("[data-note]");
   if (note) return showNote(note);
   // Team Builder cards are for editing: clicks there place and clear pieces instead of enlarging the card
@@ -1224,6 +1226,7 @@ function loadProfile(id) {
 const ownedFrames = frames => `<ul class="frames">${Object.keys(CONSTRUCTS).filter(name => frames[name]).map(name =>
   `<li><a href="${characterHref(name)}" title="${esc(`${name} · ${frames[name]}`)}"><span class="frame-art">${pic(constructPortrait(name))}</span><span class="frame-name">${esc(name)}</span>${pic(`assets/rank/${frames[name]}.png`, `class="frame-rank" alt="${esc(frames[name])}"`)}</a></li>`).join("")}</ul>`;
 function userPage(id) {
+  loadAccountCode();
   if (!profiles.has(id)) loadProfile(id);
   const builds = Object.keys(PAGES).flatMap(path => pageBuilds(path)).filter(b => b.user && b.user === id).sort((a, b) => b.teamId - a.teamId);
   const trail = [[t("Teams"), "/teams"], [t("Builders")]];
@@ -1981,7 +1984,7 @@ function loadUpdates() {
   updatesState = "loading";
   // In Portuguese the translated posts come along; if they fail, the posts still show in English
   const pt = LANG === "pt" ? loadScript("data/pt/updates.js").catch(() => {}) : null;
-  Promise.all([loadScript("data/updates-data.js"), pt]).then(() => { updatesState = "ready"; }, () => { updatesState = "failed"; }).then(() => route());
+  Promise.all([loadScript("data/updates-data.js"), loadScript("js/news.js"), pt]).then(() => { updatesState = "ready"; }, () => { updatesState = "failed"; }).then(() => route());
 }
 // The text is escaped first, so a post can never add HTML. Only https links and links inside the site are kept
 const mdInline = s => esc(s)
@@ -1991,6 +1994,7 @@ const mdInline = s => esc(s)
   .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+|\/(?!\/)[^\s)]*)\)/g, (_, text, url) =>
     `<a href="${url}"${url[0] === "/" ? "" : ' target="_blank" rel="noopener noreferrer"'}>${text}</a>`);
 // Blocks: ### subtitles, "- " lists (two spaces of indent make a sub-item), --- and paragraphs
+/* exported mdBlocks */ // also used by js/modes.js and js/news.js
 function mdBlocks(src) {
   let html = "", para = [], ul = false, sub = false, li = false;
   const closeList = () => { html += (sub ? "</ul>" : "") + (li ? "</li>" : "") + (ul ? "</ul>" : ""); ul = sub = li = false; };
@@ -2019,39 +2023,14 @@ function mdBlocks(src) {
   closeList();
   return html;
 }
-// Each "## Title" starts a topic, set apart from the one before by a line (.upd-sec in style.css)
-function mdPost(body) {
-  const [intro, ...sections] = body.split(/^## /m);
-  return mdBlocks(intro) + sections.map(section => {
-    const [title, ...rest] = section.split("\n");
-    return `<section class="upd-sec"><h2>${mdInline(title)}</h2>${mdBlocks(rest.join("\n"))}</section>`;
-  }).join("");
-}
+// Also used by data/roadmap-data.js and data/patch-history.js
+/* exported updateDate */
 const updateDate = date => new Date(`${date}T00:00:00Z`).toLocaleDateString(loc("en-US"), { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
-const updateMeta = post => `<div class="upd-meta"><span class="upd-type" data-type="${esc(post.type)}">${esc(t(post.type))}</span><time datetime="${esc(post.date)}">${updateDate(post.date)}</time></div>`;
-// /news lists the posts; /news/<id> shows one of them
 function updatesPage(id) {
   const head = `<h1>${t("News")}</h1><p class="sub">${t("Changes made to the site.")}</p>`;
   loadUpdates();
   if (updatesState !== "ready") return `${head}<p class="empty">${t(updatesState === "failed" ? "Could not load the news. Reload the page to try again." : "Loading...")}</p>`;
-  // Links made when every post was on this one page (/news#the-post) open the post's own page
-  const old = !id && UPDATES.find(post => post.id === location.hash.slice(1));
-  if (old) {
-    history.replaceState(history.state, "", `/news/${old.id}`);
-    pageUrl = location.href;
-    id = old.id;
-  }
-  if (id) {
-    const post = UPDATES.find(p => p.id === id);
-    if (!post) return lostPage();
-    return `${pageTrail([[t("News"), "/news"], [t(post.title)]])}<h1>${esc(t(post.title))}</h1><p class="sub">${esc(t(post.summary))}</p>
-  <article class="upd-page">${updateMeta(post)}<div class="upd-body">${mdPost(t(post.body))}</div></article>`;
-  }
-  return `${head}<div class="upd-list">${UPDATES.map(post => `<a class="upd upd-card" href="/news/${esc(post.id)}">
-    ${updateMeta(post)}
-    <h2>${esc(t(post.title))}</h2>
-    <p class="upd-sum">${esc(t(post.summary))}</p>
-  </a>`).join("")}</div>`;
+  return newsPage(id, head);
 }
 
 /* ---------- Update Notes: two tabs, the full update notes of each patch (/update-notes: data/patch-history.js draws it, the notes
@@ -3066,7 +3045,7 @@ $("#main").addEventListener("click", e => {
     if (calc.tab === "plan") { centerStop(false); syncRail(); }
   }
   const exportButton = e.target.closest("[data-calc-export]");
-  if (exportButton) exportCalc(exportButton);
+  if (exportButton) runExport(exportButton, () => exportCalc(exportButton));
   if (!e.target.closest("[data-calc-clear]")) return;
   // Folded passes are a way of viewing the page, not part of the plan, so they stay as they were
   calc = { ...newCalc(), hidePasses: calc.hidePasses };
@@ -3308,21 +3287,14 @@ const modeHref = key => `/modes/${MODE_PAGES.find(([k]) => k === key)[1]}`;
 const MODES_DRAFT = true;
 const MODES_PUBLISHED = ["warzone", "ppc", "nrp"];
 const modeLive = key => MODES_DRAFT || MODES_PUBLISHED.includes(key);
-// Wide art behind the title of a mode page, from the game files (assets.huaxu.app). Phantom Pain Cage's is Warzone's globe
-// recolored red and black (by luminance: dark background to black, lit lines to red)
-const MODE_BANNERS = { warzone: "assets/modes/warzone/Banner.png", ppc: "assets/modes/phantom-pain-cage/Banner.png", clash: "assets/modes/clash-reflection/Banner.png", nrp: "assets/modes/norman-revival-plan/Banner.png" };
 let modesState = "";
 function loadModes() {
   if (modesState) return;
   modesState = "loading";
   // In Portuguese the translated texts of these pages come along; if they fail, the pages still show in English
   const pt = LANG === "pt" ? loadScript("data/pt/modes.js").catch(() => {}) : null;
-  Promise.all([loadScript("data/modes-data.js"), pt]).then(() => { modesState = "ready"; }, () => { modesState = "failed"; }).then(() => route());
+  Promise.all([loadScript("data/modes-data.js"), loadScript("js/modes.js"), pt]).then(() => { modesState = "ready"; }, () => { modesState = "failed"; }).then(() => route());
 }
-// Filters and fields of these pages live here, so they outlive the redraws of route()
-let wzElement = "", ppcDiff = "Hell", ppcCodex = "pool";
-const ppcTimes = { Knight: "", Chaos: "", Hell: "" };
-const modeDate = day => new Date(day * 864e5).toLocaleDateString(loc("en-US"), { month: "short", day: "numeric", timeZone: "UTC" });
 // The round running today and the next reset, by the same count of days as the Planner (roundDay)
 function modeRound(key) {
   const mode = ROUND_MODES.find(m => m.key === key), today = dayNumber(calcToday()), start = roundDay(key, today), next = start + (mode.weekly ? 7 : 14);
@@ -3333,15 +3305,6 @@ function modeRound(key) {
 const RESET_HOUR_OVERRIDES = { clash: { "2026-12-03": 8 } };
 const resetHour = (key, iso) => RESET_HOUR_OVERRIDES[key]?.[iso] ?? 5;
 const resetHourText = (key, iso) => t("resets at {hour}:00 UTC", { hour: String(resetHour(key, iso)).padStart(2, "0") });
-const modeRoundText = key => {
-  const round = modeRound(key);
-  // The next reset at 05:00 UTC (or the announced hour), shown at the visitor's own date and hour
-  const resetDay = (round.end + 1) * 864e5;
-  const hour = resetHour(key, new Date(resetDay).toISOString().slice(0, 10));
-  const reset = new Date(resetDay + hour * 36e5);
-  const when = `<time datetime="${reset.toISOString()}">${esc(reset.toLocaleString(loc("en-US"), { weekday: "short", month: "short", day: "numeric", ...CLOCK }))}</time>`;
-  return t("{from} to {to} · next reset {date} (in {n})", { from: modeDate(round.start), to: modeDate(round.end), date: when, n: tn(round.left, "{n} day") });
-};
 const modesHead = (title, sub) => `<h1>${t(title)}</h1><p class="sub">${strong(sub)}</p>`;
 // While data/modes-data.js loads (or if it fails), the page shows only its title and a line saying so
 function modesWait(title) {
@@ -3356,509 +3319,6 @@ function modesPage(slugPart, part) {
   if (waiting) return waiting;
   return key ? modePage(key) : modesIndex();
 }
-function modesIndex() {
-  const card = key => {
-    const mode = ROUND_MODES.find(m => m.key === key), info = MODES_INFO[key];
-    return `<a class="mode-tile" href="${modeHref(key)}">
-      <span class="mode-tile-art">${pic(mode.art)}</span>
-      <span class="mode-tile-tx"><b>${t(mode.name)}</b><small>${esc(t(info.summary))}</small>
-      <span class="mode-tile-round">${t(mode.weekly ? "Weekly" : "Every 14 days")} · ${modeRoundText(key)}</span></span></a>`;
-  };
-  // Published with the modes already live; the others and One-Time Rewards show only on the local site (MODES_DRAFT)
-  const oneTime = MODES_DRAFT ? `<a class="mode-tile" href="/one-time"><span class="mode-tile-art">${pic("assets/icons/one-time.png")}</span>
-      <span class="mode-tile-tx"><b>${t("One-Time Rewards")}</b><small>${t("Black Cards and tickets from the story and challenges, each paid only once, with a checklist of what you already claimed.")}</small></span></a>` : "";
-  return `${modesHead("Game Modes", MODES_DRAFT ? t("Rules, effects and rewards of the modes that come back every week or two, and a checklist of the rewards you only get once.") : t("Rules, effects and rewards of the modes that come back every week or two."))}
-    <div class="mode-tiles">${MODE_PAGES.filter(([key]) => modeLive(key)).map(([key]) => card(key)).join("")}${oneTime}</div>`;
-}
-// The source line at the end of a mode page. A page read in the game says so, and names only what came from the wiki
-const modeSource = info => {
-  const wiki = `<a href="${esc(info.source)}" target="_blank" rel="noopener noreferrer">${t("GRAY RAVENS wiki")}</a>`;
-  if (!info.game) return `${t("Source")}: ${wiki}`;
-  // One short line per source: the game, then only what the wiki filled in
-  const lines = [t("Sources, checked {date}:", { date: esc(info.game.date) }),
-    `· ${t("Game (Global): everything not listed below.")}`,
-    `· ${wiki}: ${esc(t(info.game.wiki))}.`];
-  // The PPC also takes the bosses' numbers and the points by second from a spreadsheet
-  if (info === MODES_INFO.ppc) lines.push(`· <a href="${esc(PPC_BOSSES.source)}" target="_blank" rel="noopener noreferrer">${t("Ultimate PPC spreadsheet")}</a> ${t("(patch {patch}): boss weaknesses, stats and points by second.", { patch: esc(PPC_BOSSES.patch) })}`);
-  return lines.join("<br>");
-};
-function modePage(key) {
-  const mode = ROUND_MODES.find(m => m.key === key), info = MODES_INFO[key], banner = MODE_BANNERS[key];
-  const fact = (label, value) => `<div><dt>${t(label)}</dt><dd>${value}</dd></div>`;
-  const head = `<header class="mode-head">${banner ? `<span class="mode-banner" aria-hidden="true">${pic(banner)}</span>` : ""}
-    <span class="mode-head-art">${pic(mode.art)}</span>
-    <div class="mode-head-tx"><a class="mode-back" href="/modes">${t("Game Modes")}</a><h1>${t(mode.name)}</h1><p>${esc(t(info.summary))}</p></div></header>
-    <dl class="mode-facts">${fact("Unlock", esc(t(info.unlock)))}${fact("Schedule", localTimes(esc(t(info.schedule))))}${fact("This round", modeRoundText(key))}</dl>`;
-  const extra = key === "warzone" ? `<section class="mode-block"><h2 class="grp">${t("Waves, zones and Full-Realm Support")}</h2><div id="wzSupports">${wzSupports()}</div></section>`
-    : key === "ppc" ? `<section class="mode-block"><h2 class="grp" id="ppcCodexTitle">${ppcCodexTitle()}</h2><div id="ppcCodex">${ppcBosses()}</div></section>
-      <div class="ppc-ult"${ppcCodex === "intensive" ? " hidden" : ""}><section class="mode-block"><h2 class="grp">${t("Weekly rewards")}</h2>${ppcWeekly()}</section>
-      <section class="mode-block"><h2 class="grp">${t("Progress calculator")}</h2>${ppcScore()}</section>
-      <section class="mode-block"><h2 class="grp">${t("Achievements")}</h2>${ppcAchievements()}</section>
-      <section class="mode-block"><h2 class="grp">${t("Phantom Pain Shop")}</h2>${ppcShop()}</section></div>`
-    : "";
-  const sections = info.sections.map(s => `<section class="mode-card"><h2>${esc(t(s.title))}</h2>${mdBlocks(t(s.body))}</section>`).join("");
-  if (key === "nrp") return `${head}${nrpNav()}<div id="nrpPage">${nrpPage()}</div>
-    <section class="nrp-sec" id="nrp-rules"><h2 class="grp">${t("Rules and rewards")}</h2><div class="mode-cards">${sections}</div></section>${nrpSource()}`;
-  // On the PPC, the Intensive Battle tab hides everything that is about the Ultimate Zone and the mode in general
-  const rules = `<h2 class="grp">${t("Rules and rewards")}</h2><div class="mode-cards">${sections}</div>`;
-  return `${head}${extra}${key === "ppc" ? `<div class="ppc-ult"${ppcCodex === "intensive" ? " hidden" : ""}>${rules}</div>` : rules}
-    <p class="mode-src">${modeSource(info)}</p>`;
-}
-// The most a support adds, one line per buff ("60% Fire", "40% Ignition"), each with its element or effect icon. CRIT uses the
-// game's CRIT stat icon (characterlvupicon3 of atlas/uicharacter on Huaxu); anything else takes the support's element
-function wzTotal(s) {
-  if (!s.total) return "";
-  const line = part => {
-    const [, pct, name] = part.match(/^(\d+%)\s+(.+?)(?:\s+DMG)?$/) || [null, "", part];
-    const icon = ENERGY.includes(name) ? menuIcon("energy-type", name) : EFFECT.includes(name) || SPECIAL_EFFECT.includes(name) ? menuIcon("effects", name)
-      : name === "CRIT" ? pic("assets/icons/CRIT.png", 'alt=""') : menuIcon("energy-type", s.element);
-    return `<span>${icon}${esc(`${pct} ${t(name)}`.trim())}</span>`;
-  };
-  return `<span class="wz-total">${s.total.split(/,\s*/).map(line).join("")}</span>`;
-}
-// The kinds of enemy waves, then zones and Full-Realm Supports in two compact grids; the element filter is the supports'. In
-// Entropic Distortion the two supports of a week don't follow its areas, so a support there is only said to come in Entropic
-// Distortion. Supports not seen for a year fold away under the list
-function wzSupports() {
-  const { list } = WARZONE_SUPPORTS, zones = WARZONE_ZONES.list, ent = WARZONE_ZONES.entropic;
-  const elements = ENERGY.filter(e => list.some(s => s.element === e));
-  const chip = (value, label, icon = "") => `<button class="tool chip${wzElement === value ? " on" : ""}" type="button" data-wz-el="${esc(value)}" aria-pressed="${wzElement === value}"${value ? ` style="--c:${TILE_COLOR[value]}"` : ""}>${icon}${t(label)}</button>`;
-  const filters = `<div class="wz-filter" role="group" aria-label="${t("Energy")}">${chip("", "All")}${elements.map(e => chip(e, e, menuIcon("energy-type", e))).join("")}</div>`;
-  const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
-  const rotation = (id, text) => link(`https://huaxu.app/na/warzone/${id}/16`, text);
-  const week = day => new Date(`${day}T00:00:00Z`).toLocaleDateString(loc("en-US"), { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
-  const zone = z => `<article class="wz-zone" style="--c:${TILE_COLOR[z.element]}">
-      <div class="wz-zone-top">${menuIcon("energy-type", z.element)}<b>${esc(z.area)}</b>${z.entropicOnly ? `<small>${t("Entropic only")}</small>` : ""}</div>
-      <p>${esc(t(z.effect))}</p>
-      ${z.patch ? `<span class="wz-since">${z.note ? link(`https://pgr.kurogame.net/news/${z.note}`, esc(z.patch)) : esc(z.patch)} · ${rotation(z.rotation, t("first week {date}", { date: week(z.week) }))}</span>` : ""}</article>`;
-  const support = s => {
-    const art = s.frame ? constructRoster().find(c => c.name === s.frame)?.portrait || constructPortrait(s.frame) : `assets/modes/warzone/support/${s.art}.webp`;
-    const face = pic(art, `alt="${esc(s.frame || s.name)}"`);
-    const where = [...s.areas, ...s.entropic ? [t("Entropic Distortion")] : []].map(esc).join(", ");
-    const first = s.first > WARZONE_SUPPORTS.records ? rotation(s.rotation, t("since {date}", { date: week(s.first) })) : "";
-    return `<article class="wz-sup" style="--c:${TILE_COLOR[s.element]}">
-      ${s.frame ? `<a class="wz-face" href="${characterHref(s.frame)}" title="${esc(s.frame)}">${face}</a>` : `<span class="wz-face">${face}</span>`}
-      <div class="wz-tx"><div class="wz-sup-top"><b>${esc(s.name)}</b>${wzTotal(s)}</div>
-      <span class="wz-meta">${s.frame ? `<a href="${characterHref(s.frame)}">${esc(s.frame)}</a> · ` : ""}${where}${first ? ` · ${first}` : ""}</span>
-      <p>${esc(t(s.effect))}</p></div></article>`;
-  };
-  // By element, in the order of the filter, newest first
-  const shownSups = list.filter(s => !wzElement || s.element === wzElement)
-    .sort((x, y) => elements.indexOf(x.element) - elements.indexOf(y.element) || y.first.localeCompare(x.first));
-  const latest = list.reduce((max, s) => s.last > max ? s.last : max, "");
-  const yearAgo = new Date(Date.parse(`${latest}T00:00:00Z`) - 365 * 864e5).toISOString().slice(0, 10);
-  const recent = shownSups.filter(s => s.last >= yearAgo), old = shownSups.filter(s => s.last < yearAgo);
-  const note = t("Entropic Distortion, the third zone for the Hero and Legend grades, began in {patch} (first week {date}) and joins two areas each week. Huaxu's records start on {start}, when the five first areas were already in the game.", {
-    patch: link(`https://pgr.kurogame.net/news/${ent.note}`, esc(ent.patch)), date: rotation(ent.rotation, week(ent.week)), start: week(WARZONE_ZONES.records) });
-  const waves = WARZONE_WAVES.map(w => `<div class="wz-wave"><b>${esc(w.name)}</b>${w.also ? ` <small>${t("also called {name}", { name: esc(w.also) })}</small>` : ""}<p>${esc(t(w.effect))}</p></div>`).join("");
-  return `<h3 class="wz-h">${t("Enemy waves")}</h3><p class="mode-note">${t("Each zone of the week has one of these, in any pairing: two zones can even share one.")}</p><div class="wz-waves">${waves}</div>
-    <h3 class="wz-h">${t("Zones")}</h3><div class="wz-zones">${zones.map(zone).join("")}</div><p class="mode-note">${note}</p>
-    <h3 class="wz-h" id="wzSupportsHead">${t("Full-Realm Support")}</h3>${filters}<div class="wz-list">${recent.map(support).join("")}</div>
-    ${old.length ? `<details class="wz-old"><summary>${tn(old.length, "{n} support not seen in the past year", "{n} supports not seen in the past year")}</summary><div class="wz-list">${old.map(support).join("")}</div></details>` : ""}
-    <p class="mode-src">${t("Last checked {date} (patch {patch})", { date: esc(WARZONE_SUPPORTS.checked), patch: esc(WARZONE_SUPPORTS.patch) })} · ${t("Sources")}: ${link(WARZONE_SUPPORTS.source, "Huaxu")}, ${link(WARZONE_SUPPORTS.sheet, t("PGR INFO spreadsheet"))}</p>`;
-}
-// A weakness drawn with its element or effect icon; a mechanic (3-Ping) or no weakness stays text
-function ppcWeakness(weakness) {
-  if (!weakness) return `<span class="ppc-weak none">${t("No weakness")}</span>`;
-  const dir = ENERGY.includes(weakness) ? "energy-type" : EFFECT.includes(weakness) || SPECIAL_EFFECT.includes(weakness) ? "effects" : "";
-  return `<span class="ppc-weak"${TILE_COLOR[weakness] ? ` style="--c:${TILE_COLOR[weakness]}"` : ""}>${dir ? menuIcon(dir, weakness) : ""}${esc(t(weakness))}</span>`;
-}
-const PPC_ART = "assets/modes/phantom-pain-cage";
-const ppcNum = n => n.toLocaleString(loc("en-US"));
-// A boss's stats from the spreadsheet: one value, or one per difficulty (Knight · Chaos · Hell). HP in millions or thousands
-const ppcShort = n => n >= 1e6 ? `${(n / 1e6).toLocaleString(loc("en-US"), { maximumFractionDigits: 1 })}M` : `${Math.round(n / 1e3).toLocaleString(loc("en-US"))}K`;
-// A value no source confirms is null: "?"
-const ppcStat = (v, fmt = ppcNum) => (Array.isArray(v) ? v : [v]).map(n => n == null ? "?" : fmt(n)).join(" · ");
-function ppcStats(st) {
-  if (!st) return "";
-  const row = (label, value, tip) => `<div title="${esc(t(tip))}"><dt>${t(label)}</dt><dd>${value}</dd></div>`;
-  const per = "Knight · Chaos · Hell";
-  // hpEstimate: a difficulty no source gives, worked out from the share of the Hell HP the other bosses keep
-  const hp = st.hpEstimate ? st.hp.map((n, i) => n == null ? "?" : `${st.hpEstimate[i] ? "~" : ""}${ppcShort(n)}`).join(" · ") : ppcStat(st.hp, ppcShort);
-  const hpTip = st.hpEstimate ? `${t(per)}. ${t("~: an estimate from the share of the Hell HP the recent bosses keep; no source gives it yet.")}` : per;
-  return `<dl class="ppc-stats">${row("HP", hp, hpTip)}${row("DEF", ppcStat(st.def), "Flat DEF")}${row("Res", ppcStat(st.res, n => `${ppcNum(n)}%`), "Elemental Resistance")}
-    ${st.sa ? row("Armor", ppcStat(st.sa, ppcShort), `${t("Super Armor")}: ${ppcStat(st.sa)}`) : ""}${st.edr ? row("EDR", ppcStat(st.edr), "Extra DMG Reduction") : ""}${row("Start", st.start == null ? "?" : `${ppcNum(st.start)}s`, "The spreadsheet's Start Time")}</dl>`;
-}
-// A Boss Codex card: the game's portrait, then name, weakness, the Trait (its name and text), what it does in numbers, and the stats
-function ppcCard(b) {
-  return `<article class="ppc-card">
-    <div class="ppc-card-side"><span class="ppc-card-art">${pic(`${PPC_ART}/bosses/${b.art}.png`, `alt="${esc(b.name)}"`)}</span>${ppcWeakness(b.weakness)}</div>
-    <div class="ppc-card-tx"><b class="ppc-card-name" title="${esc(b.name)}">${esc(b.name)}</b>
-    <p class="ppc-trait">${b.affix ? `<span class="ppc-affix">${esc(b.affix)}</span> ${esc(t(b.trait || ""))}` : ""}</p>
-    <p class="ppc-effect">${b.effect ? esc(t(b.effect)) : ""}</p>${ppcStats(b.stats)}${b.note ? `<p class="ppc-note">${esc(t(b.note))}</p>` : ""}</div></article>`;
-}
-// Intensive Battle: the week's boss and its three affixes (each one a stage, with its optional modules), the boss pool and
-// the ranking rewards. Boss and affixes change every week, so the note says which week they are from
-function ppcIntensive() {
-  const I = PPC_INTENSIVE, all = [...PPC_BOSSES.list, ...PPC_BOSSES.archive];
-  const art = name => I.art[name] || all.find(b => b.name === name)?.art || name;
-  const portrait = name => pic(`${PPC_ART}/bosses/${art(name)}.png`, `alt="${esc(name)}"`);
-  const icon = name => pic(`${PPC_ART}/intensive/${name}.png`, 'alt=""');
-  const weekStart = new Date(modeRound("ppc").start * 864e5).toISOString().slice(0, 10);
-  const weekDate = modeDate(Date.parse(`${I.week}T00:00:00Z`) / 864e5);
-  const weekNote = weekStart === I.week
-    ? t("**The boss and the affixes change every week.** These are the ones of the current week, which started on {date}.", { date: weekDate })
-    : t("**The boss and the affixes change every week.** These are the ones of the week that started on {date}; the current week may have others.", { date: weekDate });
-  const module = ([ico, text, bonus]) => `<li>${icon(ico)}<span>${esc(t(text))}</span><b>+${ppcNum(bonus)}%</b></li>`;
-  // Each card spans one subgrid row per part (name, text, "Modules", then one per module), so the parts line up across cards
-  const rows = 3 + Math.max(...I.affixes.map(a => a.modules.length));
-  const affix = a => `<article class="ppc-ix-affix" style="--rows:${rows}">
-    <div class="ppc-ix-head">${icon(a.icon)}<b>${esc(a.name)}</b>${ppcWeakness(a.weakness)}</div>
-    <p>${esc(t(a.text))}</p>
-    <h4>${t("Modules")} <small>+${ppcNum(a.modules.reduce((n, m) => n + m[2], 0))}% ${t("Progress")}</small></h4><ul>${a.modules.map(module).join("")}</ul></article>`;
-  const poolBoss = name => `<figure class="ppc-ix-boss${name === I.boss ? " on" : ""}"><span class="ppc-card-art">${portrait(name)}</span><figcaption>${esc(name)}${name === I.boss ? `<small>${t("This week")}</small>` : ""}</figcaption></figure>`;
-  const rank = ([bracket, items]) => `<div class="ppc-ms"><b>${esc(bracket)}<small>${t("Ranked No.")}</small></b>${modeItems(items)}</div>`;
-  return `<p class="mode-note">${t("Opens after {n} Progress in an Ultimate week. One boss, three stages: each stage has its own affix, which boosts one element or effect. Attempts are unlimited, and the week's Total Progress counts the two best stages. Modules make a stage harder for more Progress.", { n: ppcNum(PPC_REWARDS.intensive) })}</p>
-    <p class="mode-note">${strong(weekNote)}</p>
-    <div class="ppc-ix-week"><figure class="ppc-ix-boss on big"><span class="ppc-card-art">${portrait(I.boss)}</span><figcaption>${esc(I.boss)}</figcaption></figure>
-    <div class="ppc-ix-affixes">${I.affixes.map(affix).join("")}</div></div>
-    <h3 class="grp">${t("Boss Overview")}</h3><div class="ppc-ix-pool">${I.pool.map(poolBoss).join("")}</div>
-    <h3 class="grp">${t("Weekly ranking rewards")}</h3><p class="mode-note">${t("Rewards by ranking bracket of the week's Total Progress, sent when the week resets.")}</p>
-    <div class="ppc-rewards">${I.ranking.map(rank).join("")}</div>`;
-}
-const ppcCodexTitle = () => t(ppcCodex === "intensive" ? "Intensive Battle" : "Boss Codex");
-// The pool, the retired bosses and Intensive Battle, as tabs (the first two are the game's Boss Codex)
-function ppcBosses() {
-  const tab = (key, label, n) => `<button class="tool${ppcCodex === key ? " on" : ""}" type="button" data-ppc-codex="${key}" aria-pressed="${ppcCodex === key}">${t(label)}${n ? `<small> · ${n}</small>` : ""}</button>`;
-  const tabs = `<div class="calc-tabs ppc-tabs" role="group" aria-label="${t("Boss Codex")}">${tab("pool", "Current", PPC_BOSSES.list.length)}${tab("archive", "Outlier", PPC_BOSSES.archive.length)}${tab("intensive", "Intensive Battle", 0)}</div>`;
-  const stats = t("Stats with three values are Knight · Chaos · Hell.");
-  if (ppcCodex === "intensive") return `${tabs}${ppcIntensive()}`;
-  if (ppcCodex === "archive") return `${tabs}<p class="mode-note">${t("Bosses taken out of the weekly rotation. They can be fought at any time in the Ultimate Zone, with no AP cost, so their achievements stay open.")} ${stats}</p>
-    <div class="ppc-cards">${PPC_BOSSES.archive.map(ppcCard).join("")}</div>`;
-  return `${tabs}<p class="mode-note">${t("The bosses that can come in Ultimate. Each week draws three of them at random, never the same boss twice.")} ${stats}</p>
-    <div class="ppc-cards">${PPC_BOSSES.list.map(ppcCard).join("")}</div>`;
-}
-const ppcSum = (lists, key) => lists.flat().reduce((n, [k, v]) => k === key ? n + v : n, 0);
-// The ten milestones of the week's cumulative Progress in Ultimate, and what they add up to
-function ppcWeekly() {
-  const lists = PPC_REWARDS.weekly.map(([, items]) => items);
-  const row = ([at, items]) => `<div class="ppc-ms${at === PPC_REWARDS.intensive ? " on" : ""}"><b>${ppcNum(at)}${at === PPC_REWARDS.intensive ? `<small>${t("Opens Intensive Battle")}</small>` : ""}</b>${modeItems(items)}</div>`;
-  return `<p class="mode-note">${t("Ultimate pays these for the Progress of the whole week (the three bosses added up). In all: {scars} Phantom Pain Scars and {bc} Black Cards.", { scars: `<b>${ppcNum(ppcSum(lists, "scar"))}</b>`, bc: `<b>${ppcNum(ppcSum(lists, "bc"))}</b>` })}</p>
-    <div class="ppc-rewards">${PPC_REWARDS.weekly.map(row).join("")}</div>`;
-}
-// The five achievements every boss has, by its own best Ultimate Progress
-function ppcAchievements() {
-  const lists = PPC_REWARDS.achievements.map(([, , items]) => items);
-  const row = ([tier, at, items]) => `<div class="ppc-ms"><b>${t("Challenge {n}", { n: tier })}<small>${ppcNum(at)}</small></b>${modeItems(items)}</div>`;
-  return `<p class="mode-note">${t("Each boss has the same five, paid once, for its best Progress in Ultimate (its three difficulties added up). One boss gives {cogs} Cogs and {scars} Phantom Pain Scars in all.", { cogs: `<b>${ppcNum(ppcSum(lists, "cogs"))}</b>`, scars: `<b>${ppcNum(ppcSum(lists, "scar"))}</b>` })}</p>
-    <div class="ppc-rewards ach">${PPC_REWARDS.achievements.map(row).join("")}</div>`;
-}
-// The Phantom Pain Shop: what each price tier costs, and the whole of it when it has a limit
-function ppcShop() {
-  const scar = n => `<span class="ppc-price">${pic(MODE_ITEMS.scar.art, `alt="${esc(MODE_ITEMS.scar.name)}"`)}${ppcNum(n)}</span>`;
-  // Every price line is a label and a price, in two columns of the same width on every card
-  const line = (label, price, each = true) => `<li><span>${label}</span><span>${scar(price)}${each ? ` ${t("each")}` : ""}</span></li>`;
-  const tier = ([n, price], i) => n === null ? line(t(i ? "After that" : "No limit"), price) : line(t(i ? "Next {n}" : "First {n}", { n }), price);
-  const card = c => {
-    const limited = c.tiers.every(([n]) => n !== null);
-    const total = limited ? c.tiers.reduce((sum, [n, price]) => sum + n * price, 0) : 0;
-    return `<article class="ppc-shop-card"><div class="ppc-shop-top">${c.art ? modeIcon(c.art) : `<span class="nrp-ico rank r-${c.rank}">${pic(`assets/rank/${c.rank}.png`, `alt="${esc(c.rank)}"`)}</span>`}<div><b>${t(c.name)}</b><small>${esc(t(c.item))}</small></div></div>
-      <ul>${c.tiers.map(tier).join("")}${limited ? line(t("All {n}", { n: c.tiers.reduce((sum, [n]) => sum + n, 0) }), total, false).replace("<li>", '<li class="ppc-shop-total">') : ""}</ul>
-      <div class="ppc-shop-foot">${c.full ? `<p class="ppc-shop-note">${t("The game shows these prices as discounts off {n}.", { n: c.full })}</p>` : ""}
-      ${c.note ? `<p class="ppc-shop-note">${esc(t(c.note))}</p>` : ""}</div></article>`;
-  };
-  return `<p class="mode-note">${t("Phantom Pain Scars buy Inver-Shards of Constructs you already own (not Uniframes) and Harmony Accelerators.")}</p>
-    <div class="ppc-shop">${PPC_REWARDS.shop.map(card).join("")}</div>`;
-}
-// The difficulties a boss adds up, and the score of a kill at the typed second on each: 0 when the field is empty, null
-// when it is outside the table
-const PPC_DIFFS = ["Knight", "Chaos", "Hell"];
-const ppcDiffIndex = (name = ppcDiff) => Math.max(0, PPC_SCORE.diffs.findIndex(d => d.name === name));
-function ppcLookup(diff) {
-  const value = ppcTimes[diff], second = Number(value);
-  if (value === "") return 0;
-  if (!Number.isInteger(second) || second < 0 || second >= PPC_SCORE.perSecond.length) return null;
-  return PPC_SCORE.perSecond[second][ppcDiffIndex(diff)];
-}
-// The boss's Progress from its three clear times, the week at that pace (three bosses) and the reward it reaches
-const ppcResult = () => {
-  if (PPC_DIFFS.every(d => ppcTimes[d] === "")) return strong(t("**Type a clear time** on one or more difficulties to see the boss's Progress."));
-  const scores = PPC_DIFFS.map(ppcLookup);
-  if (scores.includes(null)) return t("The table covers 0 to {n} seconds.", { n: PPC_SCORE.perSecond.length - 1 });
-  const boss = scores.reduce((a, b) => a + b, 0), week = boss * 3;
-  const max = PPC_DIFFS.reduce((n, d) => n + PPC_SCORE.diffs[ppcDiffIndex(d)].max, 0);
-  const reached = PPC_REWARDS.weekly.filter(([at]) => at <= week).pop();
-  const gap = PPC_REWARDS.intensive - week;
-  const reward = reached ? t("up to the {n} reward", { n: ppcNum(reached[0]) }) : t("below the first reward ({n})", { n: ppcNum(PPC_REWARDS.weekly[0][0]) });
-  return `${t("Boss Progress: {n} of {max}", { n: `<b>${ppcNum(boss)}</b>`, max: ppcNum(max) })}
-    <small>${t("Three bosses like this: {week} for the week, {reward}.", { week: `<b>${ppcNum(week)}</b>`, reward })} ${gap > 0 ? t("{n} short of Intensive Battle.", { n: ppcNum(gap) }) : t("Intensive Battle opens.")}</small>`;
-};
-// Points by second on one difficulty, with the row of its typed time lit
-function ppcTable() {
-  const at = ppcDiffIndex(), diff = PPC_SCORE.diffs[at], first = PPC_SCORE.perSecond[0][at], time = ppcTimes[diff.name] ?? "";
-  const tab = d => `<button class="tool${d.name === diff.name ? " on" : ""}" type="button" data-ppc-diff="${esc(d.name)}" aria-pressed="${d.name === diff.name}">${t(d.name)}${d.removed ? `<small> · ${t("removed")}</small>` : ""}</button>`;
-  const rows = PPC_SCORE.perSecond.map((row, s) => `<tr data-ppc-row="${s}"${String(s) === time ? ' class="on"' : ""}><td>${s}s</td><td>${ppcNum(row[at])}</td><td>${s ? `−${ppcNum(first - row[at])}` : "—"}</td></tr>`).join("");
-  return `<p class="mode-note">${t("Points for killing the boss at each second of an Ultimate fight, as the community spreadsheet works them out. Max score on {diff}: {max}.", { diff: t(diff.name), max: ppcNum(diff.max) })}${diff.removed ? ` ${t("This difficulty was removed in Stars Ensnared.")}` : ""}</p>
-    <div class="calc-tabs ppc-tabs" role="group" aria-label="${t("Difficulty")}">${PPC_SCORE.diffs.map(tab).join("")}</div>
-    <div class="ppc-table"><table><thead><tr><th>${t("Kill at")}</th><th>${t("Score")}</th><th>${t("Lost since 0s")}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-}
-function ppcScore() {
-  const field = d => `<label class="ppc-time"><span>${t(d)}</span><input type="number" inputmode="numeric" min="0" max="${PPC_SCORE.perSecond.length - 1}" step="1" value="${esc(ppcTimes[d])}" placeholder="${t("seconds")}" data-ppc-time="${d}"></label>`;
-  return `<p class="mode-note">${t("Type the second the boss fell on each difficulty you cleared. A boss's Progress adds up its three difficulties, and the week adds up its three bosses.")}</p>
-    <div class="ppc-times">${PPC_DIFFS.map(field).join("")}</div>
-    <p class="ppc-result" id="ppcResult" aria-live="polite">${ppcResult()}</p>
-    <h3 class="ppc-h">${t("Points by second")}</h3><div id="ppcTable">${ppcTable()}</div>`;
-}
-// Norman Revival Plan has a page of its own: what a full cycle pays and how it goes, the Mines as a route with one Mine open
-// (stage map, Electricity, Perfect Tactics, rewards), every Mine's rewards in one table, the Energy Fields listed as in the
-// game, and the Ore Shop. From NRP_DATA; every total is added up by the site
-let nrpBattle = "pioneer", nrpMineAt = 0, nrpFieldAt = 0;
-const NRP_ART = "assets/modes/norman-revival-plan";
-const nrpSlug = name => name.toLowerCase().replace(/α/g, "alpha").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const nrpNum = n => n.toLocaleString(loc("en-US"));
-const NRP_BATTLES = ["pioneer", "regular"];
-const nrpShown = (battle = nrpBattle) => NRP_DATA.mines.filter(m => battle === "pioneer" || !m.pioneerOnly);
-const nrpRewards = (m, battle = nrpBattle) => [...m.elimination[battle], ...(m.challenges?.[battle] || []).flatMap(c => c.items)];
-const nrpSum = (list, key) => list.reduce((n, [k, v]) => k === key ? n + v : n, 0);
-const nrpTotal = (key, battle) => nrpShown(battle).reduce((n, m) => n + nrpSum(nrpRewards(m, battle), key), 0);
-const nrpBattleName = battle => t(battle === "pioneer" ? "Pioneer Battle" : "Regular Battle");
-// Every version a button can show is drawn in the same grid cell, and only the chosen one is visible: the box keeps the size
-// of its largest version, so switching Mine, Field or Battle never moves the page
-const nrpStack = (layers, at) => `<div class="nrp-stack">${layers.map((html, i) => `<div class="nrp-layer"${i === at ? "" : ' aria-hidden="true"'}>${html}</div>`).join("")}</div>`;
-const nrpByBattle = draw => nrpStack(NRP_BATTLES.map(draw), NRP_BATTLES.indexOf(nrpBattle));
-// An item's icon, with the site's star bar when it has a rank; an item without art shows its name in the same box
-function modeIcon(key) {
-  const item = MODE_ITEMS[key];
-  return item.art ? `<span class="nrp-ico">${pic(item.art, `alt="${esc(item.name)}"`)}${item.rank ? starOverlay(item.rank) : ""}</span>`
-    : `<span class="nrp-ico tx">${esc(item.name)}</span>`;
-}
-const modeItem = ([key, n]) => `<span class="nrp-item" title="${esc(MODE_ITEMS[key].name)}">${modeIcon(key)}<b>${nrpNum(n)}</b></span>`;
-const modeItems = items => `<div class="nrp-items">${items.map(modeItem).join("")}</div>`;
-const nrpTeams = n => `<span class="nrp-pips" role="img" aria-label="${tn(n, "{n} team")}" title="${tn(n, "{n} team")}">${"<i></i>".repeat(n)}</span>`;
-const nrpMost = m => Math.max(...m.stages.map(s => s.teams));
-function nrpOverview() {
-  const stat = (b, key, label) => `<div class="nrp-stat">${modeIcon(key)}<div><b>${nrpNum(nrpTotal(key, b))}</b><span>${t(label)}</span></div></div>`;
-  const battle = (key, label, note) => `<button class="${nrpBattle === key ? "on" : ""}" type="button" data-nrp-battle="${key}" aria-pressed="${nrpBattle === key}"><b>${t(label)}</b><small>${note}</small></button>`;
-  const mines = NRP_DATA.mines, regular = mines.filter(m => !m.pioneerOnly).length;
-  return `<div class="nrp-over">
-    <div class="nrp-card"><div class="nrp-battle" role="group" aria-label="${t("Battle")}">
-      ${battle("pioneer", "Pioneer Battle", t("Level 85 and above · {n} Mines", { n: mines.length }))}${battle("regular", "Regular Battle", t("Below level 85 · {n} Mines", { n: regular }))}</div>
-      <h3 class="nrp-h">${t("A full cycle pays")}</h3>
-      ${nrpByBattle(b => `<div class="nrp-stats">${stat(b, "ore", "Tantalum Ore")}${stat(b, "bc", "Black Cards")}${stat(b, "cub", "C.U.B. R&D Tickets")}${stat(b, "shard", "6★ Weapon Resonance Shards")}</div>
-        ${b === "regular" ? `<p class="nrp-fine">${t("The rewards of Regular Battle come from the wiki.")}</p>` : ""}`)}</div>
-    <div class="nrp-card"><h3 class="nrp-h">${t("How a cycle goes")}</h3><ol class="nrp-steps">
-      <li><span>${strong(t("**Build the teams.** A stage takes one to four of them, and each picks one of the six **Energy Fields** and one of its three Modules."))}</span></li>
-      <li><span>${strong(t("**Clear the two Link Stages.** Each one puts its affix on itself and on the Deep Hive until it is cleared."))}</span></li>
-      <li><span>${strong(t("**Clear the Deep Hive** with as little Electricity as you can: the Challenge Missions pay only under their limit."))}</span></li>
-      <li><span>${strong(t("**Spend the Tantalum Ore** on C.U.B. parts in the **Ore Shop**."))}</span></li></ol></div></div>`;
-}
-// The route always shows every Mine; in Regular Battle the Pioneer-only ones are off, so the route keeps its size
-function nrpMines() {
-  const shown = nrpShown();
-  // Clamped only here: back in Pioneer Battle, the Pioneer-only Mine picked before is still the one shown
-  const mineAt = Math.min(nrpMineAt, shown.length - 1);
-  const stop = (m, i) => {
-    const off = !shown.includes(m);
-    return `<button class="nrp-stop${i === mineAt ? " on" : ""}" type="button" data-nrp-mine="${i}" aria-pressed="${i === mineAt}"${off ? ` disabled title="${t("Pioneer only")}"` : ""}>
-    <span class="nrp-stop-n">${String(i + 1).padStart(2, "0")}</span><b>${esc(m.name.replace(/ Mine$/, ""))}</b>
-    <span class="nrp-stop-meta">${nrpTeams(nrpMost(m))}<small>${nrpNum(m.bp)} BP</small></span></button>`;
-  };
-  const layers = NRP_BATTLES.flatMap(b => nrpShown(b).map(m => nrpMine(m, b)));
-  const at = (nrpBattle === "pioneer" ? 0 : nrpShown("pioneer").length) + mineAt;
-  return `<div class="nrp-route">${NRP_DATA.mines.map(stop).join("")}</div>${nrpStack(layers, at)}`;
-}
-function nrpMine(mine, battle) {
-  const pioneer = battle === "pioneer", [recommended, limit] = mine.battery;
-  // Icon: assets/modes/norman-revival-plan/affixes/<name in lower case, words joined by "-", α as "alpha">.png
-  const affix = ([name, text]) => `<div class="nrp-affix">${pic(`${NRP_ART}/affixes/${nrpSlug(name)}.png`, 'alt=""')}<p><b>${esc(name)}</b>${esc(t(text))}</p></div>`;
-  const node = (s, deep) => `<div class="nrp-node${deep ? " deep" : ""}">
-    <div class="nrp-node-top"><span class="nrp-kind">${t(deep ? "Deep Hive" : "Link Stage")}</span>${nrpTeams(s.teams)}</div>
-    <h4>${esc(s.name)}</h4>${s.affixes.map(affix).join("")}
-    ${deep ? "" : `<p class="nrp-carry">${t("Also on the Deep Hive until this stage is cleared")}</p>`}</div>`;
-  // The affixes change every cycle: say which cycle they are from, and warn once a newer cycle has started
-  const cycleStart = new Date(modeRound("nrp").start * 864e5).toISOString().slice(0, 10);
-  const cycleDate = modeDate(Date.parse(`${NRP_DATA.affixCycle}T00:00:00Z`) / 864e5);
-  const affixNote = cycleStart === NRP_DATA.affixCycle
-    ? t("**Affixes change every cycle.** These are the ones of the current cycle, which started on {date}.", { date: cycleDate })
-    : t("**Affixes change every cycle.** These are the ones of the cycle that started on {date}; the current cycle may have others.", { date: cycleDate });
-  const challenges = mine.challenges?.[battle] || [];
-  const elec = pic(`${NRP_ART}/Electricity.png`, 'alt=""');
-  // Battery Limit and Recommended Battery were read in Pioneer Battle; Regular shows only the Challenge Missions
-  const gauge = pioneer ? `<div class="nrp-gauge" role="img" aria-label="${t("Battery Limit {n}", { n: nrpNum(limit) })}">
-      ${recommended === null ? "" : `<span class="nrp-gauge-fill" style="--w:${recommended / limit * 100}%"></span>`}${challenges.map(c => `<i style="--at:${Math.min(100, c.max / limit * 100)}%"></i>`).join("")}</div>
-    <div class="nrp-gauge-scale"><span>${recommended === null ? "" : t("Recommended {n}", { n: nrpNum(recommended) })}</span><span>${t("Battery Limit {n}", { n: nrpNum(limit) })}</span></div>` : "";
-  const row = (label, items) => `<div class="nrp-row"><div class="nrp-row-h">${label}</div>${modeItems(items)}</div>`;
-  const pt = NRP_DATA.perfectTactics[mine.pt];
-  return `<div class="nrp-mine">
-      <div class="nrp-mine-main"><div class="nrp-mine-top"><h3>${esc(mine.name)}</h3>${mine.pioneerOnly ? `<span class="nrp-tag">${t("Pioneer only")}</span>` : ""}</div>
-        <div class="nrp-map"><div class="nrp-links">${node(mine.stages[0])}${node(mine.stages[1])}</div><span class="nrp-arrow" aria-hidden="true"></span>${node(mine.stages[2], true)}</div>
-        <p class="nrp-fine">${strong(affixNote)}</p>
-        <div class="nrp-card nrp-pt"><div><h3 class="nrp-h">${t("Perfect Tactics")}</h3><b class="nrp-bp">${nrpNum(mine.bp)} <small>BP</small></b></div>
-          <p class="nrp-fine">${t("Mean Battle Power of the members on the battlefield, with every team deployed full.")}</p>
-          <p class="nrp-pt-tx">${esc(t(pt)).replace(/\n/g, "<br>")}</p></div>
-</div>
-      <div class="nrp-side">
-        <div class="nrp-card"><h3 class="nrp-h nrp-h-ico">${elec}${t("Electricity and Challenge Missions")}</h3>${gauge}
-          <div class="nrp-rows">${challenges.map(c => row(`${elec}${t("Deep Hive with at most {n} Electricity", { n: nrpNum(c.max) })}`, c.items)).join("")}
-          ${row(t("Clear the Deep Hive (Elimination)"), mine.elimination[battle])}</div></div>
-      </div></div>`;
-}
-function nrpTable(battle) {
-  const shown = nrpShown(battle), rewards = m => nrpRewards(m, battle);
-  const keys = Object.keys(MODE_ITEMS).filter(k => shown.some(m => nrpSum(rewards(m), k)));
-  const head = keys.map(k => `<th title="${esc(MODE_ITEMS[k].name)}">${modeIcon(k)}</th>`).join("");
-  const cells = sums => keys.map((k, i) => `<td${sums[i] ? "" : ' class="zero"'}>${sums[i] ? nrpNum(sums[i]) : "—"}</td>`).join("");
-  const rows = shown.map((m, i) => `<tr><td>${String(i + 1).padStart(2, "0")} · ${esc(m.name)}</td>${cells(keys.map(k => nrpSum(rewards(m), k)))}</tr>`).join("");
-  const totals = keys.map(k => nrpTotal(k, battle));
-  return `<p class="mode-note">${t("Everything a Mine pays in {battle}: clearing the Deep Hive and every Challenge Mission.", { battle: nrpBattleName(battle) })}</p>
-    <div class="nrp-table"><table><thead><tr><th>${t("Mine")}</th>${head}</tr></thead><tbody>${rows}</tbody>
-    <tfoot><tr><td>${t("Full cycle")}</td>${cells(totals)}</tr></tfoot></table></div>`;
-}
-// Site Bonus: one card per Site, with the element it boosts
-function nrpSites() {
-  // One box per element: +30% in the slot of its Site; Nihil, with no Site, +20% in every slot
-  const box = (element, bonus, where, tip = "") => `<div class="nrp-site"${tip ? ` title="${esc(t(tip))}"` : ""}>${pic(`assets/energy-type/${element}.png`, 'alt=""')}
-    <div><h3>${esc(t(element))}</h3><b>+${bonus}%</b><small>${where}</small></div></div>`;
-  const sites = NRP_DATA.sites.map(s => box(s.element, s.bonus, s.name ? esc(t(s.name)) : t("Name unknown"), s.effect || ""));
-  const every = NRP_DATA.everySite.map(([element, bonus]) => box(element, bonus, t("Every Site")));
-  return `<p class="mode-note">${strong(t("Each team slot is a **Site** that gives **+30%** to one element. The elements without a Site in that cycle, and Nihil, get **+20%** in every slot. **The Sites change every cycle.**"))}</p>
-    <div class="nrp-sites">${[...sites, ...every].join("")}</div>`;
-}
-function nrpFields() {
-  const { fields, modules } = NRP_DATA;
-  const btn = (x, i) => `<button class="nrp-fbtn${i === nrpFieldAt ? " on" : ""}" type="button" data-nrp-field="${i}" aria-pressed="${i === nrpFieldAt}">${pic(`${NRP_ART}/fields/${x.name}.png`, 'alt=""')}<span>${esc(x.name)}</span></button>`;
-  const mod = (text, i) => `<div class="nrp-mod"><div class="nrp-mod-top">${pic(`${NRP_ART}/fields/${modules[i]}.png`, 'alt=""')}<b>${esc(modules[i])}</b></div><p>${esc(t(text))}</p></div>`;
-  const detail = f => `<div class="nrp-fhead">${pic(`${NRP_ART}/fields/${f.name}.png`, 'alt=""')}<div><h3>${esc(f.name)}</h3><p>${esc(t(f.effect))}</p></div></div>
-      <h4 class="nrp-h">${t("Energy Modules")}</h4><div class="nrp-mods">${f.modules.map(mod).join("")}</div>`;
-  return `<p class="mode-note">${t("Each team picks one Field and one of its three Modules.")}</p>
-    <div class="nrp-fields"><div class="nrp-flist" role="group" aria-label="${t("Energy Fields")}">${fields.map(btn).join("")}</div>
-    <div class="nrp-fdetail">${nrpStack(fields.map(detail), nrpFieldAt)}</div></div>`;
-}
-// Tantalum Ore for a number of S-rank parts of one C.U.B., bought cheapest first; null once a price or a part count is not known
-function nrpOreFor(parts) {
-  if (parts === null) return null;
-  let left = parts, sum = 0;
-  for (const [count, cost] of NRP_DATA.shop.s.tiers) {
-    if (!left) break;
-    if (cost === null) return null;
-    const n = count === null ? left : Math.min(left, count);
-    sum += n * cost;
-    left -= n;
-  }
-  return left ? null : sum;
-}
-// Parts from S up to each Evolution rank, added up: [rank, parts or null]
-const nrpEvolve = () => {
-  let parts = 0;
-  return NRP_DATA.shop.evolve.map(([rank, step]) => [rank, parts = parts === null || step === null ? null : parts + step]);
-};
-const nrpOrePrice = n => n === null ? `<span class="nrp-price">?</span>`
-  : `<span class="nrp-price">${pic(MODE_ITEMS.ore.art, `alt="${esc(MODE_ITEMS.ore.name)}"`)}${nrpNum(n)}</span>`;
-// Ore Shop calculator: the ore typed in stays while the page redraws. One row per rank: how many C.U.B.s the ore already
-// takes from S to that rank (each C.U.B. has its own discount ladder, so N of them cost N times one), and the ore, cycles and
-// days still missing for the next one
-let nrpHave = "";
-function nrpCalcResult(battle = nrpBattle) {
-  const have = Math.max(0, Number(nrpHave.replace(/\D/g, "")) || 0), perCycle = nrpTotal("ore", battle);
-  const q = '<span class="zero">?</span>';
-  const rows = nrpEvolve().map(([rank, parts]) => {
-    const need = nrpOreFor(parts);
-    const count = need ? Math.floor(have / need) : null, missing = need ? need - have % need : null;
-    const cycles = missing === null ? null : Math.ceil(missing / perCycle);
-    return `<tr${count ? ' class="ok"' : ""}><td><span class="nrp-rank">${pic(`assets/rank/${rank}.png`, `alt="${rank}"`)}</span></td>
-      <td class="nrp-calc-n">${count === null ? q : `<b>${nrpNum(count)}</b>`}</td><td>${missing === null ? q : nrpOrePrice(missing)}</td>
-      <td>${cycles === null ? q : nrpNum(cycles)}</td><td>${cycles === null ? q : nrpNum(cycles * 14)}</td></tr>`;
-  }).join("");
-  return `<table><thead><tr><th>${t("Rank")}</th><th>${t("C.U.B.s")}</th><th>${t("Missing for the next")}</th><th>${t("Cycles")}</th><th>${t("Days")}</th></tr></thead><tbody>${rows}</tbody></table>`;
-}
-function nrpShop() {
-  const { shop } = NRP_DATA;
-  let from = 1;
-  const step = ([count, cost, off]) => {
-    const range = count === null ? t("{n} and after", { n: from }) : `${from}–${from + count - 1}`;
-    if (count !== null) from += count;
-    return `<div class="nrp-step"><span class="nrp-step-n">${range}</span>
-      <span class="nrp-step-bar">${cost === null ? "" : `<i style="--w:${cost / shop.s.full * 100}%"></i>`}</span>
-      ${off === null ? `<span class="nrp-off unknown">${t("not known")}</span>` : `<span class="nrp-off${off ? "" : " none"}">${off ? "−" : ""}${off}%</span>`}${nrpOrePrice(cost)}</div>`;
-  };
-  const evolve = nrpEvolve(), q = '<span class="zero">?</span>';
-  const table = battle => {
-    const perCycle = nrpTotal("ore", battle);
-    const rows = evolve.map(([rank, parts]) => {
-      const ore = nrpOreFor(parts), cycles = ore === null ? null : Math.ceil(ore / perCycle);
-      return `<tr><td><span class="nrp-rank">${pic(`assets/rank/${rank}.png`, `alt="${rank}"`)}</span></td><td>${parts === null ? q : nrpNum(parts)}</td>
-        <td>${ore === null ? q : nrpOrePrice(ore)}</td><td>${cycles === null ? q : nrpNum(cycles)}</td></tr>`;
-    }).join("");
-    return `<p class="mode-note">${strong(t("The site's math: parts bought cheapest first, paid with the **{ore}** Tantalum Ore of each full {battle} cycle. A cycle comes every 14 days.", { ore: nrpNum(perCycle), battle: nrpBattleName(battle) }))}</p>
-      <div class="nrp-table nrp-evo"><table><thead><tr><th>${t("From S to")}</th><th>${t("Parts")}</th><th>${t("Tantalum Ore")}</th><th>${t("NRP cycles")}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-  };
-  return `<p class="mode-note">${t("Shop › Daily › Ore Shop sells a Booster Structural Part of every C.U.B. for Tantalum Ore.")}</p>
-    <div class="nrp-shop">
-      <div class="nrp-card"><h3 class="nrp-h">${t("A-rank part")}</h3>${nrpOrePrice(shop.a)}<p class="nrp-fine">${t("Each, with no discount.")}</p></div>
-      <div class="nrp-card"><h3 class="nrp-h">${t("S-rank part")} <span class="nrp-full">${t("full price {n}", { n: nrpNum(shop.s.full) })}</span></h3>
-        <div class="nrp-ladder">${shop.s.tiers.map(step).join("")}</div>
-      </div></div>
-    <div class="nrp-evo-grid">
-      <div><h3 class="nrp-h nrp-evo-h">${t("Time to evolve one S-rank C.U.B.")}</h3>${nrpByBattle(table)}
-        ${evolve.some(([, n]) => n === null) ? `<p class="nrp-fine">${t("The parts for SSS and SSS+ are not confirmed yet.")}</p>` : ""}</div>
-      <div class="nrp-card nrp-calc"><h3 class="nrp-h">${t("Calculator")}</h3>
-        <label class="nrp-calc-in"><span>${t("Tantalum Ore you have")}</span><input type="text" inputmode="numeric" autocomplete="off" data-nrp-have value="${esc(nrpHave)}" placeholder="0"></label>
-        <div class="nrp-calc-out" id="nrpCalc" aria-live="polite">${nrpCalcResult()}</div>
-        <p class="nrp-fine">${t("C.U.B.s: how many your ore takes from S to that rank. The rest is what one more still needs, paid with full cycles of the Battle picked at the top.")}</p></div>
-    </div>`;
-}
-const NRP_SECTIONS = [["nrp-mines", "Mines"], ["nrp-rewards", "Rewards"], ["nrp-sites", "Site Bonus"], ["nrp-fields", "Energy Fields"], ["nrp-shop", "Ore Shop"], ["nrp-rules", "Rules"]];
-function nrpPage() {
-  const part = (id, title, body) => `<section class="nrp-sec" id="${id}"><h2 class="grp">${t(title)}</h2>${body}</section>`;
-  return `${nrpOverview()}${part("nrp-mines", "Mines", nrpMines())}${part("nrp-rewards", "Rewards", nrpByBattle(nrpTable))}
-    ${part("nrp-sites", "Site Bonus", nrpSites())}${part("nrp-fields", "Energy Fields", nrpFields())}${part("nrp-shop", "Ore Shop", nrpShop())}`;
-}
-const nrpNav = () => `<div class="nrp-nav" role="navigation" aria-label="${t("On this page")}">${NRP_SECTIONS.map(([id, label]) => `<button type="button" data-nrp-jump="${id}">${t(label)}</button>`).join("")}</div>`;
-const nrpSource = () => `<p class="mode-src">${t("Last checked {date} (patch {patch}) in game", { date: esc(NRP_DATA.checked), patch: esc(NRP_DATA.patch) })} · ${t("Source")}: ${t("the game's own data")} · ${t("Regular Battle")}: <a href="${esc(NRP_DATA.source)}" target="_blank" rel="noopener noreferrer">${t("GRAY RAVENS wiki")}</a></p>`;
-$("#main").addEventListener("click", e => {
-  const battle = e.target.closest("[data-nrp-battle]"), mine = e.target.closest("[data-nrp-mine]"), field = e.target.closest("[data-nrp-field]");
-  const jump = e.target.closest("[data-nrp-jump]");
-  if (jump) document.getElementById(jump.dataset.nrpJump)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  if (!battle && !mine && !field) return;
-  if (battle) nrpBattle = battle.dataset.nrpBattle;
-  if (mine) nrpMineAt = Number(mine.dataset.nrpMine);
-  if (field) nrpFieldAt = Number(field.dataset.nrpField);
-  $("#nrpPage").innerHTML = nrpPage();
-});
-// The calculator redraws only its result, so the field keeps the focus while typing
-$("#main").addEventListener("input", e => {
-  if (!e.target.matches("[data-nrp-have]")) return;
-  nrpHave = e.target.value;
-  $("#nrpCalc").innerHTML = nrpCalcResult();
-});
-// On leaving the field, the number gets its thousands separators
-$("#main").addEventListener("change", e => {
-  if (!e.target.matches("[data-nrp-have]")) return;
-  const n = Number(e.target.value.replace(/\D/g, ""));
-  e.target.value = nrpHave = n ? nrpNum(n) : "";
-});
-$("#main").addEventListener("click", e => {
-  const el = e.target.closest("[data-wz-el]"), diff = e.target.closest("[data-ppc-diff]"), codex = e.target.closest("[data-ppc-codex]");
-  if (el) {
-    wzElement = el.dataset.wzEl;
-    $("#wzSupports").innerHTML = wzSupports();
-  }
-  if (diff) {
-    ppcDiff = diff.dataset.ppcDiff;
-    const scroll = $("#ppcTable .ppc-table")?.scrollTop || 0;
-    $("#ppcTable").innerHTML = ppcTable();
-    $("#ppcTable .ppc-table").scrollTop = scroll;
-  }
-  if (codex) {
-    ppcCodex = codex.dataset.ppcCodex;
-    $("#ppcCodex").innerHTML = ppcBosses();
-    $("#ppcCodexTitle").textContent = ppcCodexTitle();
-    document.querySelectorAll(".ppc-ult").forEach(el => { el.hidden = ppcCodex === "intensive"; });
-  }
-});
-$("#main").addEventListener("input", e => {
-  const field = e.target.closest("[data-ppc-time]");
-  if (!field) return;
-  const diff = field.dataset.ppcTime, time = ppcTimes[diff] = field.value.trim();
-  $("#ppcResult").innerHTML = ppcResult();
-  // The table follows the difficulty being typed
-  if (diff !== ppcDiff) { ppcDiff = diff; $("#ppcTable").innerHTML = ppcTable(); }
-  document.querySelectorAll("[data-ppc-row]").forEach(row => row.classList.toggle("on", row.dataset.ppcRow === time));
-  const row = $(`[data-ppc-row="${CSS.escape(time)}"]`);
-  // Scrolls only the table box, never the page
-  if (row) { const box = row.closest(".ppc-table"); box.scrollTop = row.offsetTop - box.clientHeight / 2; }
-});
-
 // One-Time Rewards: the ids of the items already claimed, saved in this browser. An id the data no longer has is kept and ignored
 const ONE_TIME_KEY = "dominik-one-time";
 function readOneTime() {
@@ -3868,86 +3328,12 @@ function readOneTime() {
   } catch { return new Set(); }
 }
 let oneTimeDone = null;
-const oneTimeOpen = new Set();
-function saveOneTime() {
-  try { localStorage.setItem(ONE_TIME_KEY, JSON.stringify([...oneTimeDone])); }
-  catch { /* Private windows can refuse storage: the checklist still works until the page closes */ }
-  syncChanged("one-time");
-}
-// The rewards the checklist counts, with the art and names of the Planner (CURRENCIES)
-const ONE_TIME_COINS = [["bc", "Black Cards"], ["limited", "Event Construct R&D Tickets"], ["cub", "C.U.B. R&D Tickets"], ["voucher", "Trade Vouchers"]]
-  .map(([key, tip]) => ({ ...CURRENCIES.find(c => c.key === key), tip }));
-// Sum of one reward over some items: { n, unknown } (unknown: some item has it as null, shown as "?")
-const otSum = (items, key) => items.reduce((sum, item) => item[key] === null ? { ...sum, unknown: true } : { ...sum, n: sum.n + (item[key] || 0) }, { n: 0, unknown: false });
-const otAmount = ({ n, unknown }) => `${n.toLocaleString(loc("en-US"))}${unknown ? " + ?" : ""}`;
-const otHas = (items, key) => items.some(item => item[key] === null || item[key] > 0);
-const otCoin = (coin, text) => `<span class="ot-coin" title="${esc(coinTip(coin))}">${pic(coin.art, `alt="${esc(coinTip(coin))}"`)}${text}</span>`;
-function otGain(item) {
-  const coins = ONE_TIME_COINS.filter(c => item[c.key] === null || item[c.key] > 0);
-  return coins.length ? coins.map(c => otCoin(c, item[c.key] === null ? "?" : item[c.key].toLocaleString(loc("en-US")))).join("") : `<span class="ot-none">${t("No Black Cards")}</span>`;
-}
-// What is still to claim of each reward, out of the total, for some items
-function otTotals(items) {
-  const left = items.filter(item => !oneTimeDone.has(item.id));
-  return ONE_TIME_COINS.filter(c => otHas(items, c.key)).map(c => otCoin(c, `${otAmount(otSum(left, c.key))}<small> / ${otAmount(otSum(items, c.key))}</small>`)).join("");
-}
-const otProgress = set => {
-  const done = set.items.filter(item => oneTimeDone.has(item.id)).length;
-  return `<span class="ot-count">${done}/${set.items.length}</span>${otTotals(set.items)}`;
-};
-const otMarkLabel = set => t(set.items.every(item => oneTimeDone.has(item.id)) ? "Unmark all" : "Mark all");
 function oneTimePage(part) {
   if (part || !MODES_DRAFT) return `${lostPage()}`;
   const waiting = modesWait("One-Time Rewards");
   if (waiting) return waiting;
-  oneTimeDone ||= readOneTime();
-  const all = ONE_TIME.flatMap(set => set.items);
-  const item = it => `<li><label class="ot-item"><input type="checkbox" data-ot-item="${esc(it.id)}"${oneTimeDone.has(it.id) ? " checked" : ""}>
-    <span class="ot-name">${esc(t(it.name))}${it.sub ? `<small>${esc(t(it.sub))}</small>` : ""}</span><span class="ot-gain">${otGain(it)}</span></label></li>`;
-  const set = s => `<details class="ot-set" data-ot-set="${esc(s.id)}"${oneTimeOpen.has(s.id) ? " open" : ""}>
-    <summary><span class="ot-title">${esc(t(s.title))}</span><span class="ot-prog" data-ot-prog="${esc(s.id)}">${otProgress(s)}</span></summary>
-    <div class="ot-body">${s.note ? `<p class="mode-note">${esc(t(s.note))}</p>` : ""}
-      <button class="tool ot-mark" type="button" data-ot-mark="${esc(s.id)}">${otMarkLabel(s)}</button>
-      <ul class="ot-items">${s.items.map(item).join("")}</ul></div></details>`;
-  const groups = [...new Set(ONE_TIME.map(s => s.group))];
-  return `${modesHead("One-Time Rewards", t("Black Cards and tickets that the story, the challenges and the starting missions pay only once. **Tick what you already claimed** to see what is left; the list stays in this browser."))}
-    <div class="ot-totals"><span class="ot-label">${t("Still to claim")}</span><span id="otTotals">${otTotals(all)}</span></div>
-    ${groups.map(g => `<h2 class="grp">${t(g)}</h2><div class="ot-sets">${ONE_TIME.filter(s => s.group === g).map(set).join("")}</div>`).join("")}
-    <p class="mode-src">${t("Sources")}: <a href="https://docs.google.com/spreadsheets/d/1bJnnC_xOSPB132GX17VS2KeKWhZz3cVBj36yY39OJ94" target="_blank" rel="noopener noreferrer">${t("PGR INFO spreadsheet")}</a>, <a href="https://grayravens.com/wiki/Guides/Beginner%27s_Guide" target="_blank" rel="noopener noreferrer">${t("Beginner's Guide (GRAY RAVENS wiki)")}</a>. ${t("Totals are added up by the site.")}</p>`;
+  return oneTimeBody();
 }
-// After a change, only the counts are redrawn: the boxes keep their focus
-function otRefresh(sets) {
-  $("#otTotals").innerHTML = otTotals(ONE_TIME.flatMap(s => s.items));
-  for (const s of sets) {
-    $(`[data-ot-prog="${CSS.escape(s.id)}"]`).innerHTML = otProgress(s);
-    $(`[data-ot-mark="${CSS.escape(s.id)}"]`).textContent = otMarkLabel(s);
-  }
-}
-$("#main").addEventListener("change", e => {
-  const box = e.target.closest("[data-ot-item]");
-  if (!box) return;
-  oneTimeDone[box.checked ? "add" : "delete"](box.dataset.otItem);
-  saveOneTime();
-  otRefresh(ONE_TIME.filter(s => s.items.some(item => item.id === box.dataset.otItem)));
-});
-$("#main").addEventListener("click", e => {
-  const mark = e.target.closest("[data-ot-mark]");
-  if (!mark) return;
-  const set = ONE_TIME.find(s => s.id === mark.dataset.otMark), on = !set.items.every(item => oneTimeDone.has(item.id));
-  for (const item of set.items) {
-    oneTimeDone[on ? "add" : "delete"](item.id);
-    const box = $(`[data-ot-item="${CSS.escape(item.id)}"]`);
-    if (box) box.checked = on;
-  }
-  saveOneTime();
-  otRefresh([set]);
-});
-// Which lists are open survives the redraws ("toggle" does not bubble, so it is caught on the way down)
-$("#main").addEventListener("toggle", e => {
-  const id = e.target.dataset?.otSet;
-  if (id) oneTimeOpen[e.target.open ? "add" : "delete"](id);
-}, true);
-
 /* ---------- Art close up: memory art, and the pictures of a construct's art box ---------- */
 // arts: [{ src, alt }]; with more than one, arrows (and the arrow keys) go through them
 // A finger swipe sideways on "selector" inside "root": go(1) for the next picture, go(-1) for the one before. Two fingers
@@ -4213,11 +3599,6 @@ const account = { user: null, liked: new Set(), disliked: new Set(), ready: fals
 const loginHref = (back = location.pathname + location.search) => `/api/auth/login?back=${encodeURIComponent(back)}`;
 // The Sign in page (/account while logged out) lists the ways to log in; it remembers the page to come back to
 const signInHref = (back = location.pathname + location.search) => `/account?back=${encodeURIComponent(back)}`;
-// Only a path of this site, never another site (//example.com) or the Sign in page itself
-const backPath = () => {
-  const back = new URLSearchParams(location.search).get("back") || "";
-  return /^\/(?![/\\])/.test(back) && !/^\/account(?:[/?#]|$)/.test(back) ? back : "/account";
-};
 // After a change of their own (publish, like, delete), the visitor's next pages skip the 30 s cache of /api/teams for a minute
 const FRESH_KEY = "dominik-fresh";
 function markFresh() { try { sessionStorage.setItem(FRESH_KEY, String(Date.now())); } catch { /* storage blocked: the change shows within 30 s */ } }
@@ -4226,10 +3607,6 @@ function freshQuery() {
 }
 const postJson = (url, body, method = "POST") => fetch(url, { method, headers: { "content-type": "application/json" }, body: body && JSON.stringify(body) })
   .then(async r => ({ status: r.status, ...(await r.json().catch(() => ({}))) })).catch(() => ({ error: "network" }));
-// Keep in step with REASONS in functions/api/report.js
-const REPORT_REASONS = ["Offensive or hateful", "Spam or advertising", "Wrong or misleading build", "Copied from someone else", "Other"];
-// Keep in step with COMMENT_REASONS in functions/api/report.js
-const COMMENT_REASONS = ["Offensive or hateful", "Spam or advertising", "Other"];
 // The pages that change with the account, drawn again once it is known: a build page, a user's page, /account and /admin
 const accountPages = () => ["account", "admin", "user"].includes(location.pathname.split("/")[1]) || Boolean(shown);
 
@@ -4411,10 +3788,6 @@ document.addEventListener("click", async e => {
   }
   if (e.target.closest("a")) closeNotesMenu();
 });
-async function logOut() {
-  await postJson("/api/auth/logout");
-  location.href = "/";
-}
 
 // The like button of a community build, at the right of its title: the game's thumbs-up icon and the count
 function likeButton(v) {
@@ -4487,182 +3860,27 @@ $("#main").addEventListener("click", e => {
   if (remove) deleteTeam(Number(remove.dataset.teamDelete));
 });
 /* ---------- comments under a community team, with one level of replies: /api/comments ---------- */
-const COMMENT_MAX = 500;
 const commentsCache = new Map(); // team id -> its comments, so a redraw of the page doesn't blink
-const replyingTo = new Map(); // team id -> the comment whose reply box is open
 // A deleted comment keeps its place while it has replies, and doesn't count
 const commentCount = list => list.filter(c => !c.deleted).length;
-const COMMENT_ERRORS = {
-  links: "Links are not allowed in comments.",
-  long: "That comment is too long.",
-  limit: "You are commenting too fast. Wait a little and try again.",
-  duplicate: "You already wrote that.",
-  gone: "This team is no longer on the site.",
-  nocomment: "The comment you were answering is gone.",
-  login: "Log in with Discord to comment.",
-  network: "The comment could not be sent. Check your connection and try again."
-};
-function commentRow(c, list) {
-  const target = location.hash === `#comment-${c.id}` ? " cm-target" : "";
-  if (c.deleted) return `<div class="cm cm-deleted${target}" id="comment-${c.id}"><p>${t("Comment deleted")}</p></div>`;
-  const mine = account.user?.id === c.user, canDelete = mine || account.user?.admin;
-  const del = canDelete ? `<button type="button" class="cm-del" data-comment-delete="${c.id}">${mine ? t("Delete") : t("Remove (admin)")}</button>` : "";
-  // The name and the icon open the person's page; a deleted account has none
-  const known = /^[\w-]{1,32}$/.test(c.user || "") && c.author !== "Deleted account";
-  const face = known ? `<a class="cm-face" href="${esc(userHref(c.user, c.author))}" tabindex="-1" aria-hidden="true">${avatar(c.avatar)}</a>` : `<span class="cm-face">${avatar("")}</span>`;
-  const name = known ? `<a href="${esc(userHref(c.user, c.author))}">${esc(c.author)}</a>` : esc(c.author);
-  // Under the top comment of its group, who is being answered goes without saying
-  const answered = c.replyTo && c.replyTo !== c.parent && list.find(o => o.id === c.replyTo && !o.deleted);
-  const to = answered ? `<small class="cm-to">${t("Replying to {name}", { name: esc(answered.author) })}</small>` : "";
-  const actions = account.user ? `<div class="cm-actions"><button type="button" data-comment-reply="${c.id}">${t("Reply")}</button>${mine ? "" : `<button type="button" data-comment-report="${c.id}">${t("Report")}</button>`}</div>` : "";
-  return `<div class="cm${target}" id="comment-${c.id}">${face}<div class="cm-main"><div class="cm-head"><b>${name}</b><time datetime="${new Date(c.created).toISOString()}">${esc(localDateTime(c.created))}</time>${del}</div>${to}<p>${esc(c.body)}</p>${actions}</div></div>`;
-}
-// The form for a new comment, or, with the comment answered, for a reply
-function commentForm(teamId, answered) {
-  const label = answered ? t("Write a reply...") : t("Write a comment...");
-  const cancel = answered ? `<button type="button" class="tool" data-reply-cancel>${t("Cancel")}</button>` : "";
-  return `<form class="cm-form" data-comment-form="${teamId}"${answered ? ` data-reply-to="${answered.id}"` : ""}><textarea name="body" rows="${answered ? 2 : 3}" maxlength="${COMMENT_MAX}" required placeholder="${label}" aria-label="${label}"></textarea>
-    <div class="cm-bar"><span class="cm-status" role="status" aria-live="polite"></span>${cancel}<button class="tool ed-primary">${answered ? t("Post reply") : t("Post comment")}</button></div></form>`;
-}
-// Each top comment with its replies under it, and the open reply box at the end of its group
-function commentThreads(teamId, list) {
-  const open = account.user && list.find(c => c.id === replyingTo.get(teamId) && !c.deleted);
-  return list.filter(c => !c.parent).map(top => {
-    const replies = list.filter(c => c.parent === top.id).map(c => `<li>${commentRow(c, list)}</li>`).join("");
-    const form = open && (open.parent || open.id) === top.id ? commentForm(teamId, open) : "";
-    return `<li>${commentRow(top, list)}${replies || form ? `<div class="cm-replies">${replies ? `<ul>${replies}</ul>` : ""}${form}</div>` : ""}</li>`;
-  }).join("");
-}
+/* exported anchoredAt */
+let anchoredAt = "";  // a link to one comment scrolls to it once, when the comments arrive (js/comments.js)
+let commentsReady = null;
+const loadCommentsCode = () => commentsReady ||= loadScript("js/comments.js").catch(error => { commentsReady = null; throw error; });
+// Until js/comments.js arrives the section shows its title and a "Loading..." line; then it loads the comments and draws them
 function commentsSection(teamId, load = true) {
   if (!teamId) return "";
-  const list = commentsCache.get(teamId);
-  if (load) queueMicrotask(() => loadComments(teamId));
-  const form = account.user ? commentForm(teamId)
-    : account.ready ? `<p class="cm-login"><a href="${esc(signInHref())}" rel="nofollow" data-signin>${t("Log in with Discord to comment")}</a></p>` : "";
-  return `<section class="comments" id="comments" data-comments="${teamId}"><h2>${gameIcon("chat")}${t("Comments")}${list ? ` (${commentCount(list)})` : ""}</h2>${form}
-    ${list ? (list.length ? `<ul class="cm-list">${commentThreads(teamId, list)}</ul>` : `<p class="empty">${t("No comments yet.")}</p>`) : `<p class="empty">${t("Loading...")}</p>`}</section>`;
-}
-async function loadComments(teamId) {
-  const result = await fetch(`/api/comments?team=${teamId}`).then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!result?.comments) return;
-  commentsCache.set(teamId, result.comments);
-  paintComments(teamId);
-  toComment();
-}
-// A link to one comment scrolls to it once, when the comments arrive
-let anchoredAt = "";
-function toComment() {
-  const row = /^#comment-\d+$/.test(location.hash) && anchoredAt !== location.href && $(location.hash);
-  if (!row || row.closest("[hidden]")) return;
-  anchoredAt = location.href;
-  row.scrollIntoView({ block: "center" });
-}
-// Draws the section again keeping what is typed in the comment box and in the reply box, and where the cursor was
-function paintComments(teamId) {
-  const count = $(`[data-guide-count="${teamId}"]`);
-  if (count) count.textContent = commentsLabel(teamId);
-  const box = $(`[data-comments="${teamId}"]`);
-  if (!box) return;
-  const find = reply => $(reply ? "[data-reply-to] textarea" : "[data-comment-form]:not([data-reply-to]) textarea", box);
-  const typed = [false, true].map(reply => {
-    const area = find(reply);
-    return area && { reply, text: area.value, at: area === document.activeElement ? [area.selectionStart, area.selectionEnd] : null };
-  }).filter(Boolean);
-  const next = document.createElement("template");
-  next.innerHTML = commentsSection(teamId, false);
-  box.innerHTML = $("section", next.content).innerHTML;
-  for (const { reply, text, at } of typed) {
-    const area = find(reply);
-    if (!area) continue;
-    area.value = text;
-    if (at) { area.focus({ preventScroll: true }); area.setSelectionRange(...at); }
+  if (typeof commentsHtml !== "function") {
+    loadCommentsCode().then(() => loadComments(teamId), () => {});
+    return `<section class="comments" id="comments" data-comments="${teamId}"><h2>${gameIcon("chat")}${t("Comments")}</h2><p class="empty">${t("Loading...")}</p></section>`;
   }
+  return commentsHtml(teamId, load);
 }
-async function postComment(form) {
-  const teamId = Number(form.dataset.commentForm), replyTo = Number(form.dataset.replyTo) || null;
-  const area = form.elements.body, status = $(".cm-status", form), button = $("button:not([type=button])", form);
-  const text = area.value.trim();
-  if (!text) return;
-  button.disabled = true;
-  status.textContent = "";
-  const result = await postJson("/api/comments", { team: teamId, body: text, replyTo });
-  button.disabled = false;
-  if (result.error === "login") { location.href = signInHref(); return; }
-  if (!result.ok) { status.textContent = t(COMMENT_ERRORS[result.error] || COMMENT_ERRORS.network); return; }
-  area.value = "";
-  if (replyTo) replyingTo.delete(teamId);
-  commentsCache.set(teamId, [...(commentsCache.get(teamId) || []), result.comment]);
-  paintComments(teamId);
-}
-async function deleteComment(button) {
-  const id = Number(button.dataset.commentDelete), box = button.closest("[data-comments]"), teamId = Number(box.dataset.comments);
-  const mine = commentsCache.get(teamId)?.find(c => c.id === id)?.user === account.user?.id;
-  if (!confirm(mine ? t("Delete this comment for good?") : t("Hide this comment? It stays in the database, out of sight."))) return;
-  const result = await postJson("/api/comments", { id }, "DELETE");
-  if (!result.ok) { alert(t("The comment could not be deleted. Reload the page and try again.")); return; }
-  // Read again: with replies the comment stays as "deleted", and an empty one may have gone with its last reply
-  loadComments(teamId);
-}
-// Opens the reply box under a comment's group, or closes it (id null)
-function replyBox(teamId, id) {
-  const open = $(`[data-comments="${teamId}"] [data-reply-to] textarea`);
-  // A reply box open under another comment is closed first, so its text isn't carried to someone else
-  if (open) open.value = "";
-  if (id) replyingTo.set(teamId, id);
-  else replyingTo.delete(teamId);
-  paintComments(teamId);
-  if (id) $(`[data-comments="${teamId}"] [data-reply-to] textarea`)?.focus();
-}
-addEventListener("submit", e => {
-  if (!e.target.matches?.("[data-comment-form]")) return;
-  e.preventDefault();
-  postComment(e.target);
-});
-addEventListener("click", e => {
-  const box = e.target.closest?.("[data-comments]");
-  if (!box) return;
-  const teamId = Number(box.dataset.comments);
-  const del = e.target.closest("[data-comment-delete]"), reply = e.target.closest("[data-comment-reply]"), report = e.target.closest("[data-comment-report]");
-  if (del) deleteComment(del);
-  if (reply) replyBox(teamId, Number(reply.dataset.commentReply));
-  if (e.target.closest("[data-reply-cancel]")) replyBox(teamId, null);
-  if (report) openReport(Number(report.dataset.commentReport), true);
-});
-// The report form: a reason from the list and an optional note
-function openReport(id, onComment = false) {
-  const box = document.createElement("dialog");
-  box.className = "report-box";
-  box.innerHTML = `<h2>${onComment ? t("Report this comment") : t("Report this team")}</h2><p class="sub">${t("Tell the admins what is wrong with it. They review every report.")}</p>
-    <div class="report-reasons">${(onComment ? COMMENT_REASONS : REPORT_REASONS).map((r, i) => `<label><input type="radio" name="reportReason" value="${esc(r)}"${i ? "" : " checked"}> ${t(r)}</label>`).join("")}</div>
-    <label class="ed-field"><span>${t("Details · optional")}</span><textarea maxlength="300" rows="3"></textarea></label>
-    <p class="report-status" role="status"></p>
-    <div class="report-buttons"><button class="tool" data-report-cancel>${t("Cancel")}</button><button class="tool ed-primary" data-report-send>${t("Send report")}</button></div>`;
-  document.body.append(box);
-  box.addEventListener("close", () => box.remove());
-  box.addEventListener("click", async e => {
-    if (e.target === box || e.target.closest("[data-report-cancel]")) return box.close();
-    const send = e.target.closest("[data-report-send]");
-    if (!send) return;
-    send.disabled = true;
-    const result = await postJson("/api/report", { [onComment ? "comment" : "id"]: id, reason: $("input[name=reportReason]:checked", box).value, note: $("textarea", box).value });
-    const status = $(".report-status", box);
-    if (result.ok) {
-      const again = onComment ? t("You already reported this comment.") : t("You already reported this team.");
-      status.textContent = result.already ? again : t("Thanks. The admins will take a look.");
-      send.hidden = true;
-      $("[data-report-cancel]", box).textContent = t("Close");
-      return;
-    }
-    send.disabled = false;
-    status.textContent = { limit: t("You sent many reports today. Try again tomorrow."), login: t("Log in with Discord to report.") }[result.error]
-      || t("The report could not be sent. Try again.");
-  });
-  box.showModal();
-}
+// The report form of a team or a comment (js/comments.js)
+const openReport = (id, onComment = false) => loadCommentsCode().then(() => reportBox(id, onComment), () => alert(t("The report could not be sent. Try again.")));
 
 /* ---------- profiles and notifications: the icon, description and constructs a person shows (/api/profile), and what
    happened on their teams (/api/notifications). The editing is on /account; the page others see is userPage ---------- */
-const BIO_MAX = 300; // keep in step with server/profile.js
 const AVATAR_KEY = /^[a-z0-9-]{1,60}-(default|awakened|coating-\d+)$/;
 // The icon of an account, wherever a person is shown: one of the game's profile icons (assets/profile/), or else a silhouette.
 // extra: " large" for the head of a page
@@ -4686,12 +3904,6 @@ function noteRow(n) {
     <span>${t(NOTE_TEXT[n.type], { name: `<b>${esc(n.actorName)}</b>`, team: `<b>${esc(n.name)}</b>` })}${n.read ? "" : ` <i class="note-new">${t("New")}</i>`}</span>
     <span class="note-body">${esc(n.excerpt)}</span><small><time datetime="${new Date(n.created).toISOString()}">${esc(localDateTime(n.created))}</time></small></span></a></li>`;
 }
-function notesSection() {
-  const list = Array.isArray(account.notes) ? account.notes.filter(n => NOTE_TEXT[n.type]) : null;
-  return `<section class="account-card" id="notifications"><h2>${t("Notifications")}</h2>
-    ${!list ? `<p class="sub">${t("Loading...")}</p>` : !list.length ? `<p class="sub">${t("Nothing yet. Comments on your teams and replies to your comments show up here.")}</p>`
-      : `<ul class="note-list">${list.map(noteRow).join("")}</ul>${list.some(n => !n.read) ? `<div class="account-buttons"><button type="button" class="tool" data-notes-read>${t("Mark all as read")}</button></div>` : ""}`}</section>`;
-}
 async function readNotes(body) {
   for (const n of Array.isArray(account.notes) ? account.notes : []) if (body.all || n.id === body.id) n.read = true;
   const result = await postJson("/api/notifications", body);
@@ -4699,250 +3911,22 @@ async function readNotes(body) {
   account.unread = result.unread;
   drawAccount();
 }
-// The Profile card of /account shows what is saved; the fields come out with Edit, and close again on the next visit
-let editingProfile = false;
-function profileSection() {
-  const own = account.profile, head = `<section class="account-card" id="profile"><h2>${t("Profile")}</h2>`;
-  if (!own || own.then) return `${head}<p class="sub">${t("Loading...")}</p></section>`;
-  const count = Object.keys(own.frames).length;
-  const intro = `<p class="sub">${t("Anyone can see it on your profile page. Your icon also shows beside your comments.")}</p>`;
-  if (!editingProfile) return `${head}${intro}
-    <div class="profile-icon">${avatar(own.avatar, " large")}<p class="profile-text${own.bio ? "" : " sub"}">${own.bio ? esc(own.bio) : t("No description yet.")}</p></div>
-    <p class="sub">${count ? tn(count, "{n} construct marked.", "{n} constructs marked.") : t("No constructs marked.")}${own.hideFrames ? ` ${t("Hidden from your profile.")}` : ""}</p>
-    <div class="account-buttons"><button type="button" class="tool" data-profile-edit>${t("Edit")}</button></div></section>`;
-  return `${head}${intro}
-    <div class="profile-icon">${avatar(own.avatar, " large")}<div class="account-buttons"><button type="button" class="tool" data-pick-avatar>${t("Choose icon")}</button>${own.avatar ? `<button type="button" class="tool" data-avatar-none>${t("Remove icon")}</button>` : ""}</div></div>
-    <form class="profile-bio" data-bio><label class="ed-field"><span>${t("Description · optional")}</span><textarea name="bio" rows="3" maxlength="${BIO_MAX}">${esc(own.bio)}</textarea></label>
-      <div class="cm-bar"><span class="cm-status" role="status" aria-live="polite"></span><button class="tool">${t("Save description")}</button></div></form>
-    <h3>${t("Your constructs")}</h3>
-    <p class="sub">${count ? tn(count, "{n} construct marked.", "{n} constructs marked.") : t("Mark the constructs you own and their ranks.")}</p>
-    <div class="account-buttons"><button type="button" class="tool" data-edit-frames>${t("Edit constructs")}</button></div>
-    <label class="profile-hide"><input type="checkbox" data-hide-frames${own.hideFrames ? " checked" : ""}> ${t("Hide my constructs from my profile")}</label>
-    <div class="account-buttons profile-done"><button type="button" class="tool" data-profile-done>${t("Done")}</button></div></section>`;
+/* exported editingProfile */
+let editingProfile = false;  // the Profile card of /account is open for editing (js/account.js); the router closes it on the next visit
+// /account: the page itself is in js/account.js, which loads the first time it opens (or when a /user page needs its buttons)
+let accountCode = null, accountCodeState = "";
+function loadAccountCode() {
+  if (accountCode) return accountCode;
+  accountCodeState = "loading";
+  return accountCode = loadScript("js/account.js").then(() => { accountCodeState = "ready"; }, () => { accountCodeState = "failed"; });
 }
-// The card is replaced whole, not patched (route(true)): patching would turn the button just clicked into another one
-// while its click is still being handled
-function openProfile(editing) {
-  editingProfile = editing;
-  $("#profile").outerHTML = profileSection();
-}
-const PROFILE_ERRORS = {
-  links: "Links are not allowed in the description.",
-  long: "That description is too long.",
-  wait: "Wait a minute before writing the description again.",
-  daily: "You wrote too many descriptions today. Try again tomorrow.",
-  saves: "Too many profile changes in the last hour. Try again later."
-};
-// Sends only what changed. Returns the answer, with ok when it was saved
-async function saveProfile(change) {
-  const result = await postJson("/api/profile", change, "PUT");
-  if (result.error === "login") location.href = signInHref();
-  if (result.ok) {
-    account.profile = result.profile;
-    account.user.avatar = result.profile.avatar;
-    profiles.delete(account.user.id);
-    commentsCache.clear();
-  }
-  return result;
-}
-const profileError = result => t(PROFILE_ERRORS[result.error] || "That didn't work. Reload the page and try again.");
-const profileFailed = (result = {}) => alert(profileError(result));
-// A box over the page with a search that hides the entries ([data-name]) that don't match. The text typed has to start
-// a word of the name: "liv" finds Liv, not Oblivion
-function profileBox(title, body, buttons = "") {
-  const box = document.createElement("dialog");
-  box.className = "report-box profile-box";
-  box.innerHTML = `<h2>${title}</h2><input type="search" placeholder="${t("Search a construct")}" aria-label="${t("Search a construct")}">
-    <div class="profile-grid">${body}</div><p class="report-status" role="status"></p>
-    <div class="report-buttons"><button type="button" class="tool" data-box-close>${t("Cancel")}</button>${buttons}</div>`;
-  document.body.append(box);
-  box.addEventListener("close", () => box.remove());
-  box.addEventListener("click", e => { if (e.target === box || e.target.closest("[data-box-close]")) box.close(); });
-  $("input[type=search]", box).addEventListener("input", e => {
-    const typed = e.target.value, items = [...box.querySelectorAll("[data-name]")];
-    const found = searchQueries(typed).length ? searchRank(items, typed, item => item.dataset.name) : null;
-    items.forEach(item => { item.hidden = Boolean(found && !found.has(item)); });
-  });
-  box.showModal();
-  return box;
-}
-// The icons and the ranks come from the catalog, which loads with the Team Builder's code
-async function pickAvatar() {
-  try { await loadEditor(); } catch { return profileFailed(); }
-  // One grid of icons, with no captions: the name is in the hover hint and is what the search looks at
-  const kinds = { default: t("Default"), awakened: "Awakening", coating: "Coating" };
-  const box = profileBox(t("Choose icon"), CATALOG.avatars.map(a => {
-    const label = esc(`${a.name} · ${kinds[a.kind]}`);
-    return `<button type="button" class="pick-icon${a.key === account.profile?.avatar ? " on" : ""}" data-avatar="${a.key}" data-name="${esc(a.name.toLowerCase())}" title="${label}" aria-label="${label}">${pic(`assets/profile/${a.key}.webp`)}</button>`;
-  }).join(""));
-  box.addEventListener("click", async e => {
-    const choice = e.target.closest("[data-avatar]");
-    if (!choice) return;
-    const result = await saveProfile({ avatar: choice.dataset.avatar });
-    if (!result.ok) return profileFailed(result);
-    box.close();
-    drawAccount();
-    route(true);
-  });
-}
-async function editFrames() {
-  try { await loadEditor(); } catch { return profileFailed(); }
-  const own = account.profile?.frames || {};
-  const box = profileBox(t("Your constructs"), Object.keys(CONSTRUCTS).filter(name => CATALOG.frameRanks[name]).map(name =>
-    `<label class="own-frame${own[name] ? " on" : ""}" data-name="${esc(name.toLowerCase())}"><span class="frame-art">${pic(constructPortrait(name))}</span><span class="frame-name">${esc(name)}</span>
-      <select data-frame="${esc(name)}" aria-label="${esc(t("Rank of {name}", { name }))}"><option value="">—</option>${CATALOG.frameRanks[name].map(rank => `<option${own[name] === rank ? " selected" : ""}>${rank}</option>`).join("")}</select></label>`).join(""),
-    `<button type="button" class="tool ed-primary" data-frames-save>${t("Save")}</button>`);
-  box.addEventListener("change", e => e.target.closest(".own-frame")?.classList.toggle("on", Boolean(e.target.value)));
-  box.addEventListener("click", async e => {
-    const save = e.target.closest("[data-frames-save]");
-    if (!save) return;
-    save.disabled = true;
-    const frames = Object.fromEntries([...box.querySelectorAll("[data-frame]")].filter(s => s.value).map(s => [s.dataset.frame, s.value]));
-    const result = await saveProfile({ frames });
-    save.disabled = false;
-    if (!result.ok) { $(".report-status", box).textContent = profileError(result); return; }
-    box.close();
-    route(true);
-  });
-}
-$("#main").addEventListener("submit", async e => {
-  const form = e.target.closest("[data-bio]");
-  if (!form) return;
-  e.preventDefault();
-  const status = $(".cm-status", form), button = $("button", form);
-  button.disabled = true;
-  const result = await saveProfile({ bio: form.elements.bio.value });
-  button.disabled = false;
-  if (result.ok) form.elements.bio.value = result.profile.bio;
-  status.textContent = result.ok ? t("Saved.") : profileError(result);
-});
-$("#main").addEventListener("change", async e => {
-  const hide = e.target.closest("[data-hide-frames]");
-  if (!hide) return;
-  const result = await saveProfile({ hideFrames: hide.checked });
-  if (!result.ok) { hide.checked = !hide.checked; profileFailed(result); }
-});
-$("#main").addEventListener("click", async e => {
-  if (e.target.closest("[data-profile-edit]")) return openProfile(true);
-  if (e.target.closest("[data-profile-done]")) {
-    const typed = $("[data-bio] textarea")?.value.trim();
-    if (typed !== undefined && typed !== account.profile.bio && !confirm(t("Discard the description you have not saved?"))) return;
-    return openProfile(false);
-  }
-  if (e.target.closest("[data-pick-avatar]")) pickAvatar();
-  if (e.target.closest("[data-edit-frames]")) editFrames();
-  if (e.target.closest("[data-avatar-none]")) {
-    const result = await saveProfile({ avatar: "" });
-    if (!result.ok) return profileFailed(result);
-    drawAccount();
-    route(true);
-  }
-  if (e.target.closest("[data-notes-read]")) { await readNotes({ all: true }); route(true); }
-  // data-notice, not data-note: the cards' Notes tabs use that one
-  const notice = e.target.closest("[data-notice]");
-  if (notice) {
-    const id = Number(notice.dataset.notice), found = Array.isArray(account.notes) && account.notes.find(n => n.id === id);
-    if (found) guideTabs.set(found.team, "comments");
-    readNotes({ id });
-  }
-  const remove = e.target.closest("[data-bio-remove]");
-  if (remove && confirm(t("Erase this person's description? This can't be undone."))) {
-    const id = remove.dataset.bioRemove, result = await postJson("/api/profile", { id }, "DELETE");
-    if (!result.ok) return profileFailed();
-    profiles.delete(id);
-    route(true);
-  }
-});
-
-// /account: the visitor's account, their teams, and their data (download or erase)
-const LOGIN_NOTES = {
-  expired: "The login took too long. Try again.",
-  failed: "Discord did not confirm the login. Try again.",
-  banned: "This account is banned from the site."
-};
 function accountPage() {
-  const head = `<h1>${t("Account")}</h1>`, note = LOGIN_NOTES[new URLSearchParams(location.search).get("login")];
-  const notice = note ? `<p class="notice" role="alert">${t(note)}</p>` : "";
-  if (!account.ready) return `${head}${notice}<p class="empty">${t("Loading...")}</p>`;
-  const user = account.user;
-  // Sent here to sign in while already logged in (a page that still thought otherwise): straight back to that page
-  if (user && !note && backPath() !== "/account") {
-    location.replace(backPath());
-    return `${head}<p class="empty">${t("Loading...")}</p>`;
+  if (accountCodeState !== "ready") {
+    loadAccountCode().then(() => route());
+    return `<h1>${t("Account")}</h1><p class="empty">${t(accountCodeState === "failed" ? "Could not load this page. Reload the page to try again." : "Loading...")}</p>`;
   }
-  // Logged out, this is the Sign in page: one button per way to log in (only Discord for now)
-  if (!user) return `<h1>${t("Sign in")}</h1>${notice}<section class="account-card signin-card">
-    <p>${t("Sign in to publish teams from the Team Builder, like teams and report the ones that break the rules.")}</p>
-    <div class="signin-options"><a class="signin-option" href="${esc(loginHref(backPath()))}">${pic("assets/credits/discord.png")}<span>${t("Continue with Discord")}</span></a></div>
-    <p class="sub">${t("The site only reads your Discord id and name.")} <a href="/privacy">${t("How the site handles your data")}</a></p></section>`;
-  if (!account.teams) {
-    account.teams = fetch("/api/me?teams=1").then(r => r.json()).then(me => me.teams || []).catch(() => []);
-    account.teams.then(list => { account.teams = list; if (location.pathname === "/account") route(true); });
-  }
-  if (!account.drafts) {
-    account.drafts = fetch("/api/drafts").then(r => r.json()).then(out => out.drafts || []).catch(() => []);
-    account.drafts.then(list => { account.drafts = list; if (location.pathname === "/account") route(true); });
-  }
-  const drafts = Array.isArray(account.drafts) ? account.drafts : null;
-  const teams = Array.isArray(account.teams) ? account.teams : null;
-  const row = team => `<li><a href="${esc(buildHref(team.page, `c-${team.id}`, team.name))}">${esc(team.name)}</a> <small>${esc(team.page)} · ${postedOn(localDay(team.created))} · ${gameIcon("like")}${team.likes}${team.status === "approved" ? "" : ` · ${t("taken down by an admin")}`}</small></li>`;
-  if (!account.profile) {
-    account.profile = fetch("/api/me?profile=1").then(r => r.json()).then(me => me.profile || null).catch(() => null);
-    account.profile.then(own => { account.profile = own; if (location.pathname === "/account") route(true); });
-  }
-  if (!account.notes) loadNotes();
-  return `${head}${notice}<section class="account-card">
-      <div class="account-who">${avatar(user.avatar, " large")}<div><strong>${esc(user.name)}</strong>
-        <small>Discord ${esc(user.id)}</small></div></div>
-      <div class="account-buttons"><a class="tool" href="${esc(userHref(user.id, user.name))}">${t("My profile")}</a>${user.admin || user.no2fa ? `<a class="tool" href="/admin">${t("Admin panel")}</a>` : ""}<button class="tool" data-logout>${t("Log out")}</button></div>
-    </section>
-    ${notesSection()}
-    ${profileSection()}
-    <section class="account-card"><h2>${t("Username")}</h2>
-      <p class="sub">${t("The name shown as the author of your teams and comments. You can change it once an hour.")}</p>
-      <form class="account-buttons" data-rename><input type="text" name="name" maxlength="32" minlength="2" required value="${esc(user.name)}" aria-label="${t("Username")}" autocomplete="off">
-        <button class="tool" type="submit">${t("Save name")}</button></form>
-      <p class="sub" data-rename-note role="status">${user.nameNext > Date.now() ? t("You can change it again in {n} min.", { n: Math.ceil((user.nameNext - Date.now()) / 60e3) }) : ""}</p>
-    </section>
-    <section class="account-card"><h2>${t("Your teams")}</h2>
-      ${!teams ? `<p class="sub">${t("Loading...")}</p>` : teams.length ? `<ul class="account-teams">${teams.map(row).join("")}</ul>` : `<p class="sub">${t("You have not published a team yet. Make one in the {link}.", { link: `<a href="/editor">${t("Team Builder")}</a>` })}</p>`}</section>
-    <section class="account-card"><h2>${t("Your drafts")}</h2>
-      <p class="sub">${t("Teams saved from the Team Builder without publishing. Only you can see them, on any device.")}</p>
-      ${!drafts ? `<p class="sub">${t("Loading...")}</p>` : drafts.length ? `<ul class="account-teams">${drafts.map(d => `<li><a href="/editor?draft=${d.id}">${esc(d.name)}</a> <small>${esc([d.page, d.char].filter(Boolean).join(" · "))} · ${postedOn(localDay(d.updated))}</small></li>`).join("")}</ul>` : `<p class="sub">${t("No drafts yet. Use Save draft in the {link}.", { link: `<a href="/editor">${t("Team Builder")}</a>` })}</p>`}</section>
-    <section class="account-card"><h2>${t("Your data")}</h2>
-      <p class="sub">${t("Download everything the site keeps about your account, or erase the account with your profile, teams, drafts, likes, dislikes, comments and reports. Erasing can't be undone.")} <a href="/privacy">${t("Privacy")}</a></p>
-      <div class="account-buttons"><a class="tool" href="/api/me/export" download>${gameIcon("download")}${t("Download my data")}</a>${user.owner ? "" : `<button class="tool ed-danger" data-erase>${t("Delete my account")}</button>`}</div>
-    </section>`;
+  return accountView();
 }
-async function eraseAccount() {
-  if (!confirm(t("Delete your account? Your profile, teams, likes, dislikes, comments and reports are erased too, and this can't be undone."))) return;
-  const result = await postJson("/api/me", null, "DELETE");
-  if (!result.ok) { alert(t("The account could not be deleted. Try again.")); return; }
-  markFresh();
-  location.href = "/";
-}
-$("#main").addEventListener("submit", async e => {
-  const form = e.target.closest("[data-rename]");
-  if (!form) return;
-  e.preventDefault();
-  const note = $("[data-rename-note]", form.parentNode), result = await postJson("/api/me/name", { name: form.elements.name.value });
-  if (result.ok) {
-    account.user.name = result.name; account.user.nameNext = result.next;
-    markFresh(); drawAccount(); route(true);
-    return;
-  }
-  if (result.error === "cooldown") { account.user.nameNext = result.next; note.textContent = t("You can change it again in {n} min.", { n: Math.ceil((result.next - Date.now()) / 60e3) }); }
-  else note.textContent = {
-    name: t("Pick a name with 2 to 32 characters."),
-    links: t("The name cannot contain a link."),
-    taken: t("Another account already uses this name.")
-  }[result.error] || t("The name could not be changed. Try again.");
-});
-$("#main").addEventListener("click", e => {
-  if (e.target.closest("[data-logout]")) logOut();
-  if (e.target.closest("[data-erase]")) eraseAccount();
-});
-
 // /admin: the panel itself (admin-panel.js) loads only for admins, on this page. It reuses the Team Builder's code to draw teams
 let adminState = "";
 // The error page for any address that leads nowhere, and for /admin to everyone who is not an admin (the page looks like any missing one)
@@ -4966,70 +3950,15 @@ function adminPage() {
 }
 
 /* ---------- Privacy: how the site handles personal data (LGPD, GDPR, CCPA) ---------- */
-// Written for visitors. Change PRIVACY_UPDATED whenever the text changes, and keep it true to what functions/api/ does
-const PRIVACY_UPDATED = "2026-12-07";
-const PRIVACY = [
-  ["Who is responsible", [
-    "Dominik is an independent site run by one person, known on Discord as crazy117, who decides how its data is used (the \"controller\" under Brazil's LGPD and the EU's GDPR). Questions and requests go to crazy117 on Discord or to {mail}; the contact is on the {credits} page.",
-    "The site is not affiliated with Kuro Games."
-  ]],
-  ["What the site collects, and why", [
-    "Browsing needs no account, and the site itself keeps no record of who visits it.",
-    "When you log in with Discord, the site receives your Discord user id and display name, and nothing else: no email, no password, no avatar, no list of servers. The id tells your account apart; the name is shown as the author of your teams.",
-    "What you do with an account is kept with it: the teams you publish, the teams you like or dislike, the comments you write, and the reports you send.",
-    "Every account has a public profile page with its name, the day it first logged in, its teams and their likes. If you choose to, it also shows an icon from the game, a short description and the constructs you own with their ranks; you can hide the constructs. Your icon also shows beside your comments. To limit abuse, the site counts how many profile changes you made in the last hour and how many descriptions you wrote in the last day.",
-    "When someone comments on one of your teams or replies to one of your comments, the site keeps a notification for you, so you can see it when you come back.",
-    "When you are logged in, the site also keeps your Planner and One-Time checklist entries, the team open in the Team Builder, and the drafts you save there, so they follow you to other devices. Only you can see them, and they are never published.",
-    "When you publish a team or create a short link in the Team Builder, the site keeps your internet address in hashed form (scrambled with a secret, so it can't be turned back into the address) to limit how many each address can send. It is erased after 2 days.",
-    "Publishing a team runs Cloudflare Turnstile, a check that tells people from bots without puzzles. Cloudflare Web Analytics counts page views without cookies and without identifying anyone.",
-    "A team can show a YouTube video. Nothing loads from YouTube until you press play; then the player comes from youtube-nocookie.com, and YouTube (Google) receives your visit under its own privacy policy.",
-    "A team's guide can also show images its author keeps on an image site (Imgur, ImgBB, Postimages, Catbox or Lightshot). Those load from that site when you open the team, so it receives your internet address under its own privacy policy, but not the page you came from."
-  ]],
-  ["Legal basis", [
-    "Your account and what you publish: providing the service you asked for (LGPD art. 7, V; GDPR art. 6(1)(b)).",
-    "Hashed addresses, bot checks and moderation records: the site's legitimate interest in keeping spam and abuse out (LGPD art. 7, IX; GDPR art. 6(1)(f)).",
-    "The site has no advertising and sells no data."
-  ]],
-  ["Cookies", [
-    "The site sets two cookies, both strictly necessary: one that keeps you logged in (for 30 days, or until you log out), and one that lasts 10 minutes during the Discord login to make sure the login came from you. Neither is used for tracking or advertising.",
-    "Strictly necessary cookies don't need consent under the LGPD or the EU ePrivacy rules, so the site shows no cookie banner. The site also keeps a few settings in your browser's own storage (like the open menu or the Team Builder draft); they never leave your device."
-  ]],
-  ["Who else handles the data", [
-    "Cloudflare hosts the site and its database, and runs Turnstile and Web Analytics, as a processor that acts on the site's instructions.",
-    "Discord confirms your login. What Discord itself does with your data is covered by Discord's own privacy policy.",
-    "Nothing is sold or shared with anyone else."
-  ]],
-  ["Data stored outside your country", [
-    "Cloudflare's servers are spread around the world, so your data may be handled outside Brazil or the European Union. Cloudflare covers these transfers with the standard contractual clauses and its data processing terms (LGPD art. 33; GDPR chapter V)."
-  ]],
-  ["How long data is kept", [
-    "Your account, profile, teams, drafts, saved Planner data, likes, dislikes, comments and reports: until you delete them or your account. If a comment you delete has replies, its place stays, with no name or text, until the replies are gone.",
-    "Notifications: about 90 days. Login sessions: 30 days. Hashed addresses: 2 days. The record of admin actions: 1 year.",
-    "A team taken down by an admin stays stored, off the site, so the decision can be reviewed or undone."
-  ]],
-  ["Your rights", [
-    "Under the LGPD (art. 18) you can confirm what is kept, see it, correct it, take a copy, have it erased, and be told who it is shared with. The GDPR (arts. 15 to 21) gives the same rights, plus objecting to processing based on legitimate interest. The UK GDPR gives UK residents the same rights. The United States has no single federal privacy law, but state laws such as California's CCPA/CPRA and those of Virginia, Colorado and other states give similar rights (to know, correct and delete your data, and to opt out of its sale or sharing); the site does not sell or share personal information.",
-    "On your {account} page you can download everything the site keeps about you, or erase your account with your profile, teams, likes, dislikes, comments and reports. For anything else, message crazy117 on Discord or write to {mail}.",
-    "You can also complain to a data protection authority: the ANPD in Brazil, the authority of your country, or your state attorney general in the US."
-  ]],
-  ["Age", [
-    "Accounts need a Discord account, and Discord requires its users to be at least 13 (or older where local law sets a higher age, like 16 in parts of the EU). Children under 13 should not log in, and the site does not knowingly collect data from them (US COPPA). If you think a child's data is here, write to crazy117 and it will be erased."
-  ]],
-  ["Security", [
-    "The site is served only over HTTPS. Login tokens are stored only in hashed form, and the login cookie can't be read by scripts. Every change needs a request from the site itself, admin rights are checked by the server on every action, and admin actions are recorded."
-  ]],
-  ["Disclaimer", [
-    "Dominik is a fan-made, unofficial project. It is not affiliated with, endorsed by or sponsored by Kuro Games or Discord. Punishing: Gray Raven, its characters, names, art and music belong to Kuro Games and their respective owners, and are shown here only to describe the game.",
-    "The game data, numbers, skill texts and release dates are collected with care from the game and public sources, but the game changes often. They may be wrong or out of date, so check them in the game before spending resources. Nothing here is official or guaranteed.",
-    "Teams, notes and comments come from the community, not from the site. Each author is responsible for what they publish, and the site does not review or endorse it. Tools such as the Planner and the damage calculator are estimates.",
-    "The site is provided \"as is\", without warranties of any kind, and may be unavailable or change without notice. To the extent the law allows, its owner is not liable for losses from using it, or from external sites it links to.",
-    "To report content that breaks someone's rights, message crazy117 on Discord or write to {mail}."
-  ]],
-  ["Changes", [
-    "If this page changes, the date below changes with it, and important changes are announced on the {updates} page."
-  ]]
-];
+let privacyState = "";
+function loadPrivacy() {
+  if (privacyState) return;
+  privacyState = "loading";
+  loadScript("data/privacy-data.js").then(() => { privacyState = "ready"; }, () => { privacyState = "failed"; }).then(() => route());
+}
 function privacyPage() {
+  loadPrivacy();
+  if (privacyState !== "ready") return `<div class="privacy-page"><h1>${t("Privacy")}</h1><p class="empty">${t(privacyState === "failed" ? "Could not load this page. Reload the page to try again." : "Loading...")}</p></div>`;
   const links = { mail: `<a href="mailto:info@dominiko.app">info@dominiko.app</a>`, credits: `<a href="/credits">${t("Credits")}</a>`, account: `<a href="/account">${t("Account")}</a>`, updates: `<a href="/news">${t("News")}</a>` };
   return `<div class="privacy-page"><h1>${t("Privacy")}</h1>
     <p class="sub">${t("How Dominik handles your data, under Brazil's LGPD, the EU's GDPR, US state laws and similar laws.")}</p>
@@ -5037,39 +3966,7 @@ function privacyPage() {
     <p class="sub">${t("Last updated: {date}", { date: postedOn(PRIVACY_UPDATED) })}</p></div>`;
 }
 
-/* ---------- Meta timeline: who held each class of an element or Effect, from timeline-data.js ---------- */
-// Vanguard (Uniframes) only shows with the "Vanguards" option on
-const TL_ROLES = ["Attacker", "Vanguard", "Tank", "Breaker", "Support", "Amplifier", "Overlinker", "Annihilator", "Originator", "Observer"];
-// Each class here is the next step of the one before it, so a newer frame of any of them replaces the older ones
-const TL_LINES = [["Tank", "Breaker"], ["Support", "Amplifier", "Overlinker"], ["Annihilator", "Originator"]];
-const roleLine = role => TL_LINES.find(line => line.includes(role)) || [role];
-const TL_VIEWS = {
-  element: { field: "element", rank: "S", name: "S-rank Energy", groups: () => ENERGY, dir: "energy-type", rule: "class and Energy", plural: "Energies", by: "Energy" },
-  effect: { field: "effect", rank: "S", name: "S-rank Effect", groups: () => [...EFFECT, ...SPECIAL_EFFECT], dir: "effects", rule: "class and Effect", plural: "Effects" },
-  elementA: { field: "element", rank: "A", name: "A-rank Energy", groups: () => ENERGY, dir: "energy-type", rule: "class and Energy", plural: "Energies", by: "Energy" }
-};
-// The characters a tab counts: its rank, and collabs and Uniframes only when their option is on
-// On the Global calendar a frame takes its Global date. `cn` keeps the China date, which orders frames that arrive on the same day
-// Frames announced but not out yet (UPCOMING in tools/update-timeline.mjs) show too: their release day is ahead of today
-const tlFrames = view => TIMELINE.filter(c => c.rank === view.rank && (timelineCollabs || !c.collab) && (timelineVanguards || c.role !== "Vanguard")).map(c => ({ ...c, cn: c.date, date: timelineServer === "global" ? c.gl : c.date, leap: timelineServer === "global" ? c.leapGl : c.leap })).sort((x, y) => x.date.localeCompare(y.date) || x.cn.localeCompare(y.cn));
-const TL_ZOOMS = [1, 2, 4, 8, 16];
-const TL_MONTHS = LANG === "pt" ? ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"] : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-// Effects with no color of their own on the home page
-const tlColor = group => TILE_COLOR[group] || { Disruption: TILE_COLOR.Nihil, Raydiance: "#e6bd52" }[group];
-const TL_SKIP = "Lee: Entropy", TL_SKIP_NOTE = () => `${timelineServer === "global" ? 18 : 19} days between Lee: Entropy and Lucia: Crimson Abyss`;
-// Frames the community moved on from before anything newer of their class took their place, and what took it over, by what the tab
-// groups by. The reign ends on the release date of that frame. the Tanks below: judged from what teams use today
-const TL_PRACTICAL = {
-  // Stigmata and Scire: the dates of the community's CN and Global "meta lifespan" sheets (by email, 2026-12)
-  "Bianca: Stigmata": { effect: "Selena: Pianissimo" },
-  // Only with "Vanguards" on: the same sheets end Ember's reign with Roland's patch
-  "Karenina: Ember": { element: "Roland: Flambeau" },
-  // A Tank kept after a Breaker (see timelineLanes), except where the Breaker took over in practice
-  "Watanabe: Epitaph": { element: "Kamui: Aeternion", effect: "Karenina: Effulgence" },
-  "Hanying: Solacetune": { element: "Karenina: Effulgence" },
-  "Wanshi: Lucid Dreamer": { element: "Leia: Fortunaster", effect: "Leia: Fortunaster" },
-  "Karenina: Scire": { element: "Rosetta: Arete", effect: "Lilith: Daemonissa" }
-};
+/* ---------- Meta timeline: who held each class of an element or Effect, from timeline-data.js (the page is in js/timeline.js) ---------- */
 // Frames Kuro lets anyone get without pulling, and how
 const TL_FREE = {
   "Selena: Capriccio": "farmable from the Recitativo di Fantasia mode",
@@ -5087,370 +3984,25 @@ const TL_FREE = {
   "A2": "the NieR:Automata collab",
   "9S": "the NieR:Automata collab"
 };
-const TL_CN_HISTORY = "https://wiki.biligame.com/zspms/%E6%88%98%E5%8F%8C%E5%A4%A7%E4%BA%8B%E8%AE%B0";
-// The first patch both servers got on the same day
-const TL_SYNC = "2025-11-13";
-let timelineView = "element", timelineGroup = "", timelineRole = "", timelineRank = "lasted", timelineOrder = "desc", timelineLeapBy = "until", timelineClassTab = "replaced", timelineRankAll = false, timelineNow = false, timelineCollabs = false, timelineZoom = 1;
-let timelineServer = "cn", timelinePractical = false, timelineVanguards = false;
-const TL_ROW = 46, TL_RANKED = 6;
-const monthYear = iso => new Date(`${iso}T00:00`).toLocaleDateString(loc("en-GB"), { month: "short", year: "numeric" });
-const roleArt = role => CLASS_ART[role] || classIcon(role);
-// A reign lasts until the next frame of the same class line. With no newer one, it is still running
-function timelineLanes(view, group) {
-  const today = dayNumber(calcToday()), all = tlFrames(view), frames = all.filter(c => c[view.field] === group);
-  return TL_ROLES.map(role => ({ role, reigns: frames.filter(c => c.role === role).map(c => {
-    // Two frames of a class line that reach Global the same day (an integration patch): the one released later in China counts as the newer
-    // In practical meta a Breaker does not push out the Tank before it: teams kept using them (Epitaph, Solacetune, Lucid Dreamer)
-    // A Vanguard ends at the next Attacker or Vanguard of its group, and replaces no one (Uniframes stopped after Noan: Arca)
-    const later = other => (other.date > c.date || other.date === c.date && other.cn > c.cn) && (roleLine(role).includes(other.role) || role === "Vanguard" && other.role === "Attacker");
-    const kept = other => timelinePractical && (role === "Tank" && other.role === "Breaker");
-    const real = frames.find(later);
-    let next = frames.find(other => later(other) && !kept(other)), practical = false;
-    const by = timelinePractical && all.find(other => other.name === TL_PRACTICAL[c.name]?.[view.field]);
-    // Same frame as the official replacement: nothing practical about it, so no tag
-    if (by && (!next || by.date < next.date)) { next = by; practical = by !== real; }
-    const start = dayNumber(c.date), end = next ? dayNumber(next.date) : Math.max(today, start);
-    // `special`: the reign differs from the official one because of the practical meta, and the page marks it
-    // days only counts up to today: a frame not out yet has none, and one whose replacement is announced is still in place
-    return { ...c, start, end, days: Math.max(0, Math.min(end, today) - start), next, practical, special: practical || Boolean(real && real !== next) };
-  }) })).filter(lane => lane.reigns.length);
-}
-// Days from a frame's release to its Leap (tools/update-timeline.mjs, LEAPS), on the server shown. None while the Leap is not out
-const leapDays = c => c.leap && c.leap <= calcToday() ? dayNumber(c.leap) - dayNumber(c.date) : null;
-const leapNote = c => c.leap ? (c.leap > calcToday() ? t("Leap on {date}", { date: longDate(c.leap) }) : t("Leap {date}, {n} days after release", { date: monthYear(c.leap), n: amount(leapDays(c)) })) : "";
-const reignInfo = r => r.start > dayNumber(calcToday()) ? `${t("Releases {date} in {patch}", { date: longDate(r.date), patch: r.patch })}` : `${t("Released in {patch}", r)} · ${t("{from} to {to}", { from: monthYear(r.date), to: r.next ? monthYear(r.next.date) : t("today") })} · ${t("{n} days", { n: amount(r.days) })}${r.next ? ` · ${t(r.next.date > calcToday() ? "to be replaced by {name}" : r.practical ? "replaced in practice by {name}" : r.days ? "replaced by {name}" : "arrived the same day as {name}", r.next)}${r.next.role === r.role ? "" : ` (${r.next.role})`}` : ` · ${t("still in place")}`}${r.leap ? ` · ${leapNote(r)}` : ""}${r.collab ? " · collab" : ""}${TL_FREE[r.name] ? ` · ${t("free from {where}", { where: t(TL_FREE[r.name]) })}` : ""}`;
-// The tag of a reign that the practical meta changed, in the colour of "Overdue"
-const practicalTag = (tag = "em") => `<${tag} class="tl-free tl-prac" title="${esc(t("Differs from the official count because of the practical meta"))}">${t("Practical")}</${tag}>`;
-// Expected replacement of whoever holds a class now, by "group|class", filled by timelineBody (see the forecast there)
-let tlForecast = new Map();
-function forecastNote(group, role) {
-  const r = tlForecast.get(group + "|" + role);
-  if (!r) return "";
-  const today = dayNumber(calcToday()), left = r.expected - today;
-  if (r.confirmed) return `<small class="tl-next ok" title="${esc(t("Confirmed: {name} comes out {date}, in {n} days", { name: r.next.name, date: longDate(r.next.date), n: amount(left) }))}">${t("Next: {date}", { date: monthYear(r.next.date) })}</small>`;
-  const text = left > 0 ? t("Next ≈ {date}", { date: monthYear(new Date(r.expected * 864e5).toISOString().slice(0, 10)) }) : t("Replacement overdue");
-  const tip = left > 0 ? t("in about {n} days", { n: amount(left) }) : t("{n} days past the class average", { n: amount(-left) });
-  return `<small class="tl-next${left > 0 ? "" : " late"}" title="${esc(t("Estimate: {name} released + average {role} line life ({n} days), {tip}", { name: r.name, role: t(role), n: amount(Math.round(r.average)), tip }))}">${text}</small>`;
-}
+/* exported reignHref */ // also used by data/roadmap-data.js
 const reignHref = name => CONSTRUCTS[name] ? ` href="${characterHref(name)}"` : "";
-// What the page shows after the filters. The numbers at the top always use every character
-function timelineShown(view) {
-  return view.groups().filter(group => !timelineGroup || group === timelineGroup).map(group => ({
-    group,
-    lanes: timelineLanes(view, group).filter(lane => !timelineRole || lane.role === timelineRole).map(lane => ({ ...lane, reigns: lane.reigns.filter(r => !timelineNow || !r.next || r.end > dayNumber(calcToday())) })).filter(lane => lane.reigns.length)
-  })).filter(({ lanes }) => lanes.length);
+// Day and month in the visitor's language ("5th November"). Used by js/timeline.js and js/export-image.js
+/* exported longDate */
+function longDate(iso) {
+  const date = new Date(`${iso}T00:00`), day = date.getDate(), month = date.toLocaleDateString(loc("en-GB"), { month: "long" });
+  if (LANG === "pt") return `${day} de ${month}`;
+  const teen = day % 100 > 10 && day % 100 < 14;
+  return `${day}${teen ? "th" : ["th", "st", "nd", "rd"][day % 10] || "th"} ${month}`;
 }
-// The day each class first appeared, and the day the Global server caught up with this one
-// Game systems that changed how teams were built, on both calendars: [China date, Global date, label, tab field (all tabs when empty)].
-// Source: the CN update notices (docs/patch-notes-cn.md); Global dates from GLOBAL_DATES in tools/update-timeline.mjs. Effects debut
-// in the patch the community sheet names (版本顺序统计), which is not the release of the first frame the site files under them
-const TL_EVENTS = [
-  ["2021-12-16", "2023-04-07", "Leap system", ""],
-  // Only with "Vanguards" on: from this patch Uniframes could join Omniframe teams, with a penalty lifted on 2024-05-30
-  ["2021-12-16", "2023-04-07", "Uniframes join Omniframe teams", "vanguards"],
-  ["2023-12-21", "2025-01-10", "Effects debut", "effect"],
-  ["2024-02-01", "2025-01-10", "{effect} debut|Disruption", "effect"],
-  ["2024-03-14", "2025-01-10", "{effect} debut|Ignition", "effect"],
-  ["2024-04-18", "2025-02-20", "{effect} debut|Ultima Slash, Plasma Beam", "effect"],
-  ["2024-05-30", "2025-02-20", "{effect} debut|Glaciation", "effect"],
-  ["2024-09-26", "2025-04-02", "{effect} debut|Darkflow", "effect"],
-  ["2025-07-03", "2025-09-19", "{effect} debut|Raydiance", "effect"]
-];
-function timelineMarks(view) {
-  const frames = tlFrames(view);
-  const debuts = TL_ROLES.filter(role => frames.some(c => c.role === role)).map(role => ({ date: frames.find(c => c.role === role).date, text: t("{role} debut", { role: t(role) }) })).filter(mark => mark.date > frames[0].date);
-  const events = TL_EVENTS.filter(([, , , field]) => field === "vanguards" ? timelineVanguards : !field || field === view.field).map(([cn, gl, label]) => {
-    const [text, effect] = label.split("|");
-    return { date: timelineServer === "global" ? gl : cn, text: t(text, { effect }) };
-  }).filter(mark => mark.date > frames[0].date);
-  return [...debuts, ...events, { date: TL_SYNC, text: t("Global/CN sync") }].sort((x, y) => x.date.localeCompare(y.date));
-}
-function timelineChart(view) {
-  const start = tlFrames(view)[0].date, first = dayNumber(start), marks = timelineMarks(view);
-  // An announced frame ahead of today stretches the chart, with a little room after it for its card
-  const ahead = Math.max(...tlFrames(view).map(c => dayNumber(c.date))), last = Math.max(dayNumber(calcToday()), ahead > dayNumber(calcToday()) ? ahead + 14 : 0);
-  const at = day => ((day - first) / (last - first) * 100).toFixed(2);
-  const years = Array.from({ length: Number(calcToday().slice(0, 4)) - Number(start.slice(0, 4)) }, (_, i) => Number(start.slice(0, 4)) + i + 1);
-  // Zoomed in far enough, every month gets its own line and name
-  const months = timelineZoom < 4 ? [] : Array.from({ length: (Number(calcToday().slice(0, 4)) - Number(start.slice(0, 4)) + 1) * 12 }, (_, i) => {
-    const month = i % 12, date = `${Number(start.slice(0, 4)) + Math.floor(i / 12)}-${String(month + 1).padStart(2, "0")}-01`;
-    return { month, day: dayNumber(date) };
-  }).filter(m => m.day > first && m.day < last && m.month);
-  const lines = months.map(m => `<i class="mo" style="left:${at(m.day)}%"></i>`).join("") + years.map(year => `<i style="left:${at(dayNumber(`${year}-01-01`))}%"></i>`).join("") + marks.map(mark => `<i class="mark" style="left:${at(dayNumber(mark.date))}%"></i>`).join("");
-  // A short reign is stretched to 40px and the next one would cover most of it: short ones go on top, so both stay easy to click
-  const reign = r => `<a class="tl-reign${r.next ? "" : " now"}${at(first + r.end - r.start) < 5 ? " short" : ""}" data-line="${roleLine(r.role)[0]}"${reignHref(r.name)} style="left:${at(r.start)}%;width:${at(first + r.end - r.start)}%"${tipAttr(r.name, reignInfo(r))}>${pic(r.head, `alt="${esc(r.name)}"`)}${r.collab ? `<em class="tl-free tl-collab">Collab</em>` : TL_FREE[r.name] ? `<em class="tl-free">${t("Free")}</em>` : ""}${r.special ? practicalTag() : ""}<span>${amount(r.days)}<small>${esc(r.patch)}</small></span></a>`;
-  // A line from a character down to whoever replaced them from the next class of the line
-  const link = (r, row, lanes) => {
-    const rows = lanes.findIndex(lane => lane.role === r.next?.role) - row;
-    return r.next && r.next.role !== r.role && rows > 0 ? `<b class="tl-link" style="left:${at(dayNumber(r.next.date))}%;height:${rows * TL_ROW - 36}px"></b>` : "";
-  };
-  const leap = r => r.leap ? `<i class="tl-leap${r.leap > calcToday() ? " soon" : ""}" style="left:${at(dayNumber(r.leap))}%"${tipAttr(`${r.name} · Leap`, leapNote(r))}></i>` : "";
-  const lane = ({ role, reigns }, row, lanes, group) => `<div class="tl-row"><span class="tl-role">${row && roleLine(role).includes(lanes[row - 1].role) ? "<em>↳</em>" : ""}<span>${pic(roleArt(role))}</span><span class="tl-rname">${esc(t(role))}${forecastNote(group, role)}</span></span><div class="tl-track">${lines}${reigns.map(r => link(r, row, lanes)).join("")}${reigns.map(reign).join("")}${reigns.map(leap).join("")}</div></div>`;
-  return `<div class="tl-scroll${timelineZoom > 1 ? " zoomed" : ""}"><div class="tl-chart" style="--z:${timelineZoom}">
-    <div class="tl-row tl-years"><span></span><div class="tl-track">${months.map(m => `<b class="mo" style="left:${at(m.day)}%">${TL_MONTHS[m.month]}</b>`).join("")}${years.map(year => `<b style="left:${at(dayNumber(`${year}-01-01`))}%">${year}</b>`).join("")}</div></div>
-    <div class="tl-row tl-marks"><span></span><div class="tl-track">${marks.map((mark, i) => `<b class="${i % 2 ? "low" : ""}" style="left:${at(dayNumber(mark.date))}%"${tipAttr(mark.text, monthYear(mark.date))}>${esc(mark.text)}</b>`).join("")}</div></div>
-    ${timelineShown(view).map(({ group, lanes }) => `<section class="tl-group" style="--c:${tlColor(group)}"><h2>${menuIcon(view.dir, group)}${esc(t(group))}</h2>${lanes.map((l, i, all) => lane(l, i, all, group)).join("")}</section>`).join("")}
-  </div></div>`;
-}
-function timelineList(view) {
-  const item = r => `<a class="tl-item${r.next ? "" : " now"}"${reignHref(r.name)}>${pic(r.head, 'alt=""')}<span><b>${esc(r.name)}${r.collab ? `<em class="tl-free tl-collab">Collab</em>` : TL_FREE[r.name] ? `<em class="tl-free">${t("Free")}</em>` : ""}${r.special ? practicalTag() : ""}</b><small>${esc(r.patch)}</small><small>${t("{from} to {to}", { from: monthYear(r.date), to: r.next ? monthYear(r.next.date) : t("today") })}</small>${r.next && r.next.role !== r.role ? `<small class="tl-by">↳ ${esc(r.next.name)} (${esc(r.next.role)})</small>` : ""}${r.leap ? `<small class="tl-by tl-leapby">◆ ${leapNote(r)}</small>` : ""}</span><em>${t("{n} days", { n: amount(r.days) })}</em></a>`;
-  return `<div class="tl-list"><p class="tl-chips">${timelineMarks(view).map(mark => `<span>${monthYear(mark.date)} · ${esc(mark.text)}</span>`).join("")}</p>
-    ${timelineShown(view).map(({ group, lanes }, i) => `<details class="tl-fold" style="--c:${tlColor(group)}"${i ? "" : " open"}><summary>${menuIcon(view.dir, group)}${esc(t(group))}</summary>
-      ${lanes.map(({ role, reigns }) => `<p class="tl-lane">${pic(roleArt(role))}${esc(role)}${forecastNote(group, role)}</p>${[...reigns].reverse().map(item).join("")}`).join("")}</details>`).join("")}</div>`;
-}
-function timelineBody() {
-  const view = TL_VIEWS[timelineView];
-  const reigns = view.groups().flatMap(group => timelineLanes(view, group).flatMap(lane => lane.reigns.map(r => ({ ...r, group }))));
-  // Only replaced characters have a final number, and the launch-window gap between Lee and Alpha says nothing about the meta
-  // Frames that reached Global on the same day as the next one of their line (integration patches) held nothing, so they are left out too
-  // A reign whose replacement is announced (release date ahead) is still in place, but its length is known: the numbers count it
-  // as replaced, with its full length up to that release day
-  const today = dayNumber(calcToday()), replaced = r => r.next && r.end <= today;
-  const done = reigns.filter(r => r.next && r.start <= today && r.name !== TL_SKIP).map(r => ({ ...r, days: r.end - r.start, confirmed: r.end > today })).filter(r => r.days > 0);
-  const mean = list => list.reduce((total, r) => total + r.days, 0) / list.length;
-  const days = n => t("{n} days", { n: amount(Math.round(n)) });
-  // Time from release to Leap: every frame of the tab (rank, collabs, server) that the chart shows and that has its Leap out
-  // A Leap already announced (date ahead) counts like one out, as an announced replacement does
-  const leaps = tlFrames(view).filter(c => c.leap && view.groups().includes(c[view.field])).map(c => ({ ...c, days: dayNumber(c.leap) - dayNumber(c.date), confirmed: c.leap > calcToday() })).sort((x, y) => y.days - x.days);
-  const byLength = [...done].sort((x, y) => y.days - x.days);
-  const groups = view.groups().map(group => [group, done.filter(r => r.group === group)]).filter(([, list]) => list.length)
-    .map(([group, list]) => ({ group, days: mean(list) })).sort((x, y) => y.days - x.days);
-  // The elements or Effects with frames but nobody replaced yet: no average, so they come last (past the first six, under "Show all")
-  const unranked = view.groups().filter(group => !groups.some(g => g.group === group) && reigns.some(r => r.group === group && r.start <= today));
-  // Frames not out yet have held nothing, so they stay out of the ranking and the forecast
-  const inPlace = reigns.filter(r => !replaced(r) && r.start <= today).sort((x, y) => y.days - x.days);
-  // One row per class, oldest class first, to show how the roster of classes changed over time
-  // On S-Rank, once a class has its next step (the first Breaker, Amplifier, Overlinker or Originator, announced ones too), Kuro stops
-  // releasing frames of the older one: it is retired, greyed out and listed last. The class that took over is the same line, so its
-  // average counts the classes before it too (Breakers: Tanks and Breakers)
-  const firstOf = name => reigns.filter(r => r.role === name).map(r => r.date).sort()[0];
-  const averages = TL_ROLES.map(name => {
-    const line = roleLine(name), step = line.indexOf(name);
-    const after = view.rank === "S" ? line.slice(step + 1).map(role => ({ role, first: firstOf(role) })).filter(next => next.first).sort((x, y) => x.first.localeCompare(y.first))[0] : null;
-    // A retired class keeps its own average; the one in use takes the whole line before it
-    const pooled = view.rank === "S" && step > 0 && !after ? line.slice(0, step + 1) : [name];
-    const list = done.filter(r => pooled.includes(r.role));
-    return { name, first: firstOf(name), replaced: done.filter(r => r.role === name).length, days: list.length ? mean(list) : 0, pooled: pooled.length > 1 ? pooled.slice(0, -1) : null, retired: after || null };
-  }).filter(row => row.first).sort((x, y) => Boolean(x.retired) - Boolean(y.retired) || x.first.localeCompare(y.first));
-  const top = Math.max(...averages.map(row => row.days), 1);
-  // Who is closest to the usual lifespan of their class line. Classes nobody has been replaced in have nothing to compare with
-  const watch = inPlace.map(r => {
-    const line = done.filter(other => roleLine(r.role).includes(other.role));
-    return { ...r, average: line.length ? mean(line) : 0 };
-  }).filter(r => r.average || r.next).sort((x, y) => y.days / y.average - x.days / x.average);
-  // Forecast: a character is expected to be replaced after the average life of their class line, counted from their release.
-  // It is an estimate from past patches, not an announcement, so a character past the average shows as overdue
-  const dayDate = day => new Date(day * 864e5).toISOString().slice(0, 10);
-  // A-Rank frames get no forecast: the replacement watch is about the S-Rank frames still ahead
-  // A replacement already announced (its frame comes out after today) is no estimate: it takes the frame's release day
-  const forecast = (view.rank === "S" ? watch : []).map(r => r.next ? { ...r, confirmed: true, expected: dayNumber(r.next.date) } : { ...r, expected: r.start + Math.round(r.average) }).sort((x, y) => x.expected - y.expected);
-  tlForecast = new Map(forecast.map(r => [r.group + "|" + r.role, r]));
-  const nextOf = role => forecast.filter(r => r.role === role)[0];
-  const when = r => r.confirmed ? t("{date}, in {n} days: {name}, confirmed", { date: longDate(r.next.date), n: amount(r.expected - today), name: r.next.name }) : r.expected > today ? t("about {date}, in {n} days", { date: monthYear(dayDate(r.expected)), n: amount(r.expected - today) }) : t("overdue by {n} days", { n: amount(today - r.expected) });
-  // The average gap from one Leap to the next, over the days Leaps came out (two Leaps of the same patch count once)
-  const leapDates = [...new Set(leaps.map(c => c.leap))].sort().map(dayNumber);
-  const gap = leapDates.length > 1 ? (leapDates.at(-1) - leapDates[0]) / (leapDates.length - 1) : 0;
-  // How long a frame stayed in place after its Leap, among the replaced ones. A frame replaced before its Leap came out is left out
-  const afterLeap = done.filter(r => leapDays(r) !== null && dayNumber(r.leap) < r.end).map(r => ({ ...r, days: r.end - dayNumber(r.leap) }));
-  // One ranking panel with a switch, so the page is not four boxes tall on a phone. Each list comes longest first, and the order switch flips it
-  const people = list => list.map(r => [pic(r.head), r.name, days(r.days), r.sub]);
-  // Days since the Leap before it, for each frame but those of the first Leap day
-  // Each one names the frame(s) of the Leap before it, so the gap reads from whom to whom
-  const leapGaps = leapDates.length > 1 ? leaps.map(c => {
-    const before = leapDates.filter(day => day < dayNumber(c.leap)).at(-1);
-    if (before === undefined) return null;
-    const from = leaps.filter(o => dayNumber(o.leap) === before).map(o => o.name).join(", ");
-    return { ...c, days: dayNumber(c.leap) - before, sub: t("from {name} ({from}) to {to}", { name: from, from: monthYear(dayDate(before)), to: monthYear(c.leap) }) };
-  }).filter(Boolean).sort((x, y) => y.days - x.days) : [];
-  const LEAP_BY = {
-    until: [t("Until Leap"), t("Longest wait from release to Leap"), t("Shortest wait from release to Leap"), leaps],
-    between: [t("Between Leaps"), t("Longest gap since the Leap before"), t("Shortest gap since the Leap before"), leapGaps],
-    after: [t("After Leap"), t("Lasted the longest after Leap"), t("Lasted the shortest after Leap"), [...afterLeap].sort((x, y) => y.days - x.days)]
-  };
-  const leapBy = LEAP_BY[timelineLeapBy] || LEAP_BY.until;
-  const RANKINGS = {
-    lasted: [t("Lasted"), t("Lasted the longest"), t("Lasted the shortest"), () => people(byLength)],
-    place: [t("In place"), t("Longest in place, not replaced yet"), t("Shortest in place, not replaced yet"), () => people(inPlace)],
-    group: [t(`By ${view.by || view.field}`), t(`Longest-lasting ${view.plural}, on average`), t(`Shortest-lasting ${view.plural}, on average`), () => groups.map(g => [menuIcon(view.dir, g.group), g.group, days(g.days)]), unranked.map(group => [menuIcon(view.dir, group), group, t("None yet")])],
-    ...leaps.length ? { leap: ["Leap", leapBy[1], leapBy[2], () => people(leapBy[3])] } : {}
-  };
-  const rankKey = RANKINGS[timelineRank] ? timelineRank : "lasted", [, longTitle, shortTitle, rankRows, extra = []] = RANKINGS[rankKey];
-  const asc = timelineOrder === "asc", rankTitle = asc ? shortTitle : longTitle;
-  // The top few by default; the whole list scrolls inside the box, so the page below stays where it is
-  const rows = [...asc ? rankRows().reverse() : rankRows(), ...extra], more = rows.length > TL_RANKED;
-  const shown = timelineRankAll ? rows : rows.slice(0, TL_RANKED);
-  const rankMore = more ? `<button class="tl-more" type="button" data-tl-rank-all aria-expanded="${timelineRankAll}">${timelineRankAll ? t("Show top {n}", { n: TL_RANKED }) : t("Show all ({n})", { n: rows.length })}</button>` : "";
-  const seg = (label, attr, list, on) => `<div class="tl-seg" role="group" aria-label="${esc(label)}">${list.map(([key, text]) => `<button class="tool${on === key ? " on" : ""}" type="button" ${attr}="${key}" aria-pressed="${on === key}">${esc(text)}</button>`).join("")}</div>`;
-  const rankOpts = `<div class="tl-rank-opts">${rankKey === "leap" ? seg(t("Leap"), "data-tl-leapby", Object.entries(LEAP_BY).map(([key, [text]]) => [key, text]), timelineLeapBy) : "<span></span>"}${seg(t("Sort by"), "data-tl-order", [["desc", t("Longest")], ["asc", t("Shortest")]], timelineOrder)}</div>`;
-  const ranking = `<div class="tl-rank">${seg(t("Ranking"), "data-tl-rank", Object.entries(RANKINGS).map(([key, [text]]) => [key, text]), rankKey)}${rankOpts}
-    <h3>${esc(rankTitle)}</h3><ol${timelineRankAll && more ? ' class="all"' : ""}>${shown.map(([art, name, value, sub]) => `<li>${art}<b>${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ""}</b><em>${value}</em></li>`).join("")}</ol>${rankMore}</div>`;
-  // The next replacements the estimate expects, narrowed by the same filters as the chart.
-  const soon = forecast.filter(r => (!timelineGroup || r.group === timelineGroup) && (!timelineRole || r.role === timelineRole)).slice(0, 4);
-  const soonCard = r => {
-    const left = r.expected - today;
-    return `<div class="tl-soon${r.confirmed ? " ok" : left > 0 ? "" : " late"}" title="${esc(r.name)}: ${when(r)}">${pic(r.head, `alt="${esc(r.name)}"`)}<span><b>${esc(r.name)}</b><small>${pic(roleArt(r.role), `alt="${esc(r.role)}" title="${esc(r.role)}"`)}${menuIcon(view.dir, r.group)}${r.special ? practicalTag("i") : ""}${r.confirmed ? `<i class="tl-free tl-ok">${t("Confirmed")}</i>` : ""}</small></span><em>${r.confirmed ? monthYear(r.next.date) : left > 0 ? "≈ " + monthYear(dayDate(r.expected)) : t("Overdue")}<small>${left > 0 ? t("{n} days", { n: amount(left) }) : t("{n} days past", { n: amount(-left) })}</small></em></div>`;
-  };
-  // Always four slots, so the boxes below do not move when a filter leaves fewer cards
-  const slots = Array.from({ length: 4 }, (_, i) => soon[i] ? soonCard(soon[i]) : `<div class="tl-soon empty">${i || soon.length ? "" : t("No replacement expected for this filter")}</div>`);
-  const forecastPanel = view.rank === "S" ? `<div class="tl-soonbox"><h3>${t("Next replacements, estimated")}</h3><div class="tl-soonlist">${slots.join("")}</div></div>` : "";
-  const stat = (label, value, tip, note = "", cls = "") => `<div class="tl-stat${cls}"${tip ? ` title="${esc(tip)}"` : ""}><small>${label}</small><b>${value}</b>${note ? `<small>${note}</small>` : ""}</div>`;
-  // Next Leap, estimated: the last Leap out plus the average gap between Leaps. Past that day the estimate is overdue, so a Leap is near.
-  // An announced Leap (release day ahead) is named under it
-  const announced = leaps.filter(c => c.confirmed).sort((x, y) => y.leap.localeCompare(x.leap))[0];
-  const nextLeap = gap ? leapDates.at(-1) + Math.round(gap) : 0, leapLeft = nextLeap - today;
-  const nextLeapStat = !nextLeap ? "" : stat(t("Next Leap"), leapLeft > 0 ? t("in {n} days", { n: amount(leapLeft) }) : t("{n} days late", { n: amount(-leapLeft) }),
-    t(announced ? "Estimate: last confirmed Leap ({date}) + average time between Leaps ({n} days)" : "Estimate: last Leap ({date}) + average time between Leaps ({n} days)", { date: longDate(dayDate(leapDates.at(-1))), n: amount(Math.round(gap)) }),
-    [leapLeft > 0 ? "≈ " + monthYear(dayDate(nextLeap)) : t("Past the estimate: a Leap should come soon"), announced ? t("after {name}, confirmed for {date}", { name: announced.name, date: longDate(announced.leap) }) : ""].filter(Boolean).join(" · "),
-    leapLeft > 0 ? " tl-next-leap" : " tl-next-leap tl-late");
-  const leapPanel = leaps.length ? `<div class="tl-leapbox"><h3><i class="tl-leap-ico" aria-hidden="true"></i>${t("Time until Leap")}</h3><div class="tl-stats">${nextLeapStat}${stat(t("Average"), days(mean(leaps)))}${gap ? stat(t("Between Leaps"), days(gap), t("Average time from one Leap to the next")) : ""}${afterLeap.length ? stat(t("Lasted after Leap"), days(mean(afterLeap)), t("Average time from the Leap until replaced, over {n} replaced frames: {names}", { n: afterLeap.length, names: afterLeap.map(r => r.name).join(", ") })) : ""}</div></div>` : "";
-  // Next frame of each class, estimated like the next Leap: the latest release of the class (an announced frame counts) plus the
-  // average time between its releases. A class that took over counts the releases of the line before it; a retired class gets none
-  const releaseRows = averages.filter(row => row.name !== "Vanguard").map(row => {
-    if (row.retired) return { ...row };
-    const line = roleLine(row.name), pooled = line.slice(0, line.indexOf(row.name) + 1);
-    const out = [...new Set(reigns.filter(r => pooled.includes(r.role)).map(r => r.date))].sort().map(dayNumber);
-    const every = out.length > 1 ? (out.at(-1) - out[0]) / (out.length - 1) : 0;
-    const latest = reigns.filter(r => r.role === row.name || pooled.includes(r.role)).sort((x, y) => y.date.localeCompare(x.date))[0];
-    const expected = every ? out.at(-1) + Math.round(every) : 0;
-    return { ...row, every, latest, expected, confirmed: latest && latest.start > today ? latest : null };
-  });
-  const releaseRow = row => {
-    if (row.retired) return `<div class="tl-average retired" title="${esc(t("Retired: no new {role} since the first {next} ({date})", { role: t(row.name), next: t(row.retired.role), date: monthYear(row.retired.first) }))}">${pic(roleArt(row.name))}<span>${esc(t(row.name))}<small>${t("replaced by {role}", { role: t(row.retired.role) })}</small></span><b>${t("No new frames")}</b><i style="width:0"></i></div>`;
-    if (!row.expected) return `<div class="tl-average">${pic(roleArt(row.name))}<span>${esc(t(row.name))}<small>${t("Last: {name} ({date})", { name: row.latest.name, date: monthYear(row.latest.date) })}</small></span><b>${t("Not enough data")}</b><i style="width:0"></i></div>`;
-    const left = row.expected - today, since = Math.min(1, Math.max(0, 1 - left / row.every));
-    const note = [row.confirmed ? t("after {name}, confirmed for {date}", { name: row.confirmed.name, date: longDate(row.confirmed.date) }) : t("Last: {name} ({date})", { name: row.latest.name, date: monthYear(row.latest.date) }), t("every ≈ {n} days", { n: amount(Math.round(row.every)) })];
-    return `<div class="tl-average${timelineRole && row.name !== timelineRole ? " dim" : ""}${left > 0 ? "" : " late"}" title="${esc(t("Estimate: latest {role} release + average time between releases ({n} days)", { role: t(row.name), n: amount(Math.round(row.every)) }))}">${pic(roleArt(row.name))}<span>${esc(t(row.name))}<small>${left > 0 ? "≈ " + monthYear(dayDate(row.expected)) + " · " : t("Past the estimate: a new frame should come soon") + " · "}${note.join(" · ")}</small></span><b>${left > 0 ? t("in {n} days", { n: amount(left) }) : t("{n} days late", { n: amount(-left) })}</b><i style="width:${(since * 100).toFixed(1)}%"></i></div>`;
-  };
-  const classTabs = `<div class="tl-seg tl-classtabs" role="group" aria-label="${t("Class")}">${[["replaced", t("Until replaced")], ["release", t("Next frame")]].map(([key, text]) => `<button class="tool${timelineClassTab === key ? " on" : ""}" type="button" data-tl-classtab="${key}" aria-pressed="${timelineClassTab === key}">${esc(text)}</button>`).join("")}</div>`;
-  // Filters are icons, with the name on hover. Clicking the one that is on turns it off
-  const iconButton = (attr, on, art, label) => `<button class="tool ico${on ? " on" : ""}" type="button" ${attr} title="${esc(label)}" aria-label="${esc(label)}" aria-pressed="${on}">${art}</button>`;
-  const groupFilters = `<button class="tool${timelineGroup ? "" : " on"}" type="button" data-tl-group="" aria-pressed="${!timelineGroup}">${t("All")}</button>${view.groups().filter(group => reigns.some(r => r.group === group)).map(group => iconButton(`data-tl-group="${esc(group)}"`, timelineGroup === group, menuIcon(view.dir, group), t(group))).join("")}`;
-  const roleFilters = TL_ROLES.filter(role => reigns.some(r => r.role === role)).map(role => iconButton(`data-tl-role="${esc(role)}"`, timelineRole === role, pic(roleArt(role), 'alt=""'), t(role))).join("");
-  return `<div class="tl-summary">
-    <div class="tl-records">${forecastPanel}${leapPanel}${ranking}</div>
-    <details class="tl-averages"${calcPhone.matches ? "" : " open"}><summary>${t(timelineClassTab === "release" ? "Next frame of each class, estimated" : "Average time until replaced, by class")}</summary>${classTabs}
-      ${timelineClassTab === "release" ? releaseRows.map(releaseRow).join("") : `${averages.map(row => `<div class="tl-average${timelineRole && row.name !== timelineRole ? " dim" : ""}${row.retired ? " retired" : ""}"${row.retired ? ` title="${esc(t("Retired: no new {role} since the first {next} ({date})", { role: t(row.name), next: t(row.retired.role), date: monthYear(row.retired.first) }))}"` : nextOf(row.name) ? ` title="${esc(t("Next: {when}", { when: when(nextOf(row.name)) }))}"` : ""}>${pic(roleArt(row.name))}<span>${esc(t(row.name))}<small>${t("Since {date} · {n} replaced", { date: monthYear(row.first), n: row.replaced })}${row.retired ? ` · ${t("replaced by {role}", { role: t(row.retired.role) })}` : ""}${row.pooled ? ` · ${t("average with {roles}", { roles: row.pooled.map(t).join(", ") })}` : ""}${nextOf(row.name) ? ` · ${t("next")} ${nextOf(row.name).expected > today ? (nextOf(row.name).confirmed ? "" : "≈ ") + monthYear(dayDate(nextOf(row.name).expected)) : t("overdue")}` : ""}</small></span><b>${row.days ? days(row.days) : t("None yet")}</b><i style="width:${(row.days / top * 100).toFixed(1)}%"></i></div>`).join("")}`}
-    </details>
-  </div>
-  ${calcMore("How replacement works", timelineNotes(view))}
-  <div class="tl-tools"><div class="tl-filters" role="group" aria-label="${esc(t(view.field === "effect" ? "Effect" : "Energy"))}">${groupFilters}</div><div class="tl-filters" role="group" aria-label="${t("Class")}">${roleFilters}</div>
-    <span class="tl-zoom"><button class="tool" type="button" data-tl-zoom="-1" aria-label="${t("Zoom out")}"${timelineZoom === TL_ZOOMS[0] ? " disabled" : ""}>−</button><b>${timelineZoom}×</b><button class="tool" type="button" data-tl-zoom="1" aria-label="${t("Zoom in")}"${timelineZoom === TL_ZOOMS.at(-1) ? " disabled" : ""}>+</button></span></div>
-  ${timelineChart(view)}${timelineList(view)}`;
-}
-// The sources and rules of the page, kept under "How replacement works" so the top of the page goes straight to the data.
-// Four blocks: the rule (with the class lines drawn as icons), what the numbers count, how to read the chart, and where the dates come from
-function timelineNotes(view) {
-  const link = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
-  const list = lines => `<ul class="tl-notes">${lines.filter(Boolean).map(line => `<li>${line}</li>`).join("")}</ul>`;
-  const block = (title, body, size) => `<section class="tl-help-block${size ? ` ${size}` : ""}"><h3>${t(title)}</h3>${body}</section>`;
-  const role = name => `<span class="tl-help-role">${pic(roleArt(name), 'alt=""')}${esc(t(name))}</span>`;
-  const lines = `<div class="tl-help-lines">${TL_LINES.map(([from, ...to]) => `<div>${role(from)}<span class="tl-help-arrow" aria-hidden="true">→</span>${to.map(role).join("")}</div>`).join("")}</div>`;
-  const rule = t(`A character counts as replaced when a new {rank}-Rank frame with the same ${view.rule} comes out. Breakers are the next step of Tanks, Amplifiers and Overlinkers of Supports, and Originators of Annihilators, so they replace them too.`, { rank: view.rank });
-  return `<div class="tl-help">
-    ${block("The rule", `<p class="tl-rule">${rule}</p>${lines}`, "wide")}
-    ${block("What counts", list([
-      t("Uniframes count only when you turn on \"Vanguards\", and collabs only when you turn on \"Collabs\"."),
-      timelineVanguards && t("A Vanguard is replaced by the next Attacker or Vanguard of its Energy, and replaces no one."),
-      view.field === "effect" && t("Frames with no Effect are left out."),
-      timelineCollabs && t("Collabs are counted like any other frame."),
-      view.rank === "S" && t("The numbers above leave out the {gap}. The watch is a guide, not a release date.", { gap: t(TL_SKIP_NOTE()) }),
-      view.rank === "S" && t("A replacement already announced counts in the averages, up to the release day of the new frame."),
-      timelineServer === "global" && t("On Global, frames of a class that arrive on the same day count as one release, and the one released later in China replaces the other."),
-      timelinePractical && t("Practical meta also counts as replaced the frames the community stopped using."),
-      t("Practical meta ends the reign of Bianca: Stigmata, the Tanks Epitaph, Solacetune, Lucid Dreamer and Scire, and, with \"Vanguards\" on, Karenina: Ember when the frame that replaced them in teams came out. Other Breakers do not replace the Tanks before them, which teams kept using. It is a judgment of what teams use today, not a rule of the game.")
-    ]), "tall")}
-    ${block("Reading the chart", list([
-      t("\"Free\" marks frames you can get without pulling."),
-      t("◆ marks the day a frame got its Leap. Leap dates come from the {roadmap} of the Gray Raven wiki, and the time until Leap counts from the frame's release on the server shown.", { roadmap: link("https://grayravens.com/wiki/PGR_Roadmap/Past_Content", t("roadmap")) }),
-      strong(t("**Click a filter icon again** to clear it."))
-    ]))}
-    ${block("Sources", list([
-      t("Dates come from the {sheet} and the {wiki}. The Global view uses the Global release dates of the Gray Raven wiki and of the Global Tickets Income sheet.", { sheet: link(CALC_SHEET, t("Tickets Income spreadsheet")), wiki: link(TL_CN_HISTORY, t("Chinese wiki")) }),
-      view.rank !== "S" && t("The dates of A-Rank frames and collabs come from the Fandom wiki.")
-    ]))}
-  </div>`;
-}
-const timelineSub = () => t(timelineServer === "global" ? "How long each character held their place in the meta on the Global server, where several patches of the Chinese server arrive at once." : "How long each character held their place in the meta on the Chinese server, the first to get each frame.");
-// Collabs, In place and Practical meta sit above the tabs, outside the body that is redrawn, so a click refreshes them by hand
-const timelineOpts = () => `<button class="tool tog collab${timelineCollabs ? " on" : ""}" type="button" data-tl-collab aria-pressed="${timelineCollabs}" title="${t("Count collab frames too")}">Collabs</button><button class="tool tog vanguard${timelineVanguards ? " on" : ""}" type="button" data-tl-vanguard aria-pressed="${timelineVanguards}" title="${t("Count Uniframes (Vanguard class) too")}">${t("Vanguards")}</button><button class="tool tog place${timelineNow ? " on" : ""}" type="button" data-tl-now aria-pressed="${timelineNow}" title="${t("Only characters not replaced yet")}">${t("In place")}</button><button class="tool tog practical${timelinePractical ? " on" : ""}" type="button" data-tl-practical aria-pressed="${timelinePractical}" title="${esc(t("Count as replaced the frames the community stopped using, even with nothing newer of their kind"))}">${t("Practical meta")}</button>`;
+let timelineCode = null, timelineCodeState = "";
 function timelinePage() {
-  const tab = key => `<button class="tool${timelineView === key ? " on" : ""}" type="button" data-tl-view="${key}">${t(TL_VIEWS[key].name)}</button>`;
-  return `<h1>${t("Meta Timeline")}</h1><p class="sub" id="timelineSub">${timelineSub()}</p>
-  <div id="timeline"><div class="tl-filters tl-opts" id="timelineOpts">${timelineOpts()}</div><div class="calc-tabs">${tab("element")}${tab("effect")}${tab("elementA")}<span class="tl-server" role="group" aria-label="${t("Server")}">${["cn", "global"].map(key => `<button class="tool${timelineServer === key ? " on" : ""}" type="button" data-tl-server="${key}" aria-pressed="${timelineServer === key}" title="${esc(t(key === "cn" ? "Release dates on the Chinese server" : "Release dates on the Global server, with integration patches"))}">${key === "cn" ? "CN" : "Global"}</button>`).join("")}</span></div><div id="timelineBody">${timelineBody()}</div></div>`;
-}
-$("#main").addEventListener("click", e => {
-  const view = e.target.closest("[data-tl-view]"), group = e.target.closest("[data-tl-group]"), now = e.target.closest("[data-tl-now]");
-  const collab = e.target.closest("[data-tl-collab]"), vanguard = e.target.closest("[data-tl-vanguard]"), zoom = e.target.closest("[data-tl-zoom]");
-  const role = e.target.closest("[data-tl-role]"), rank = e.target.closest("[data-tl-rank]");
-  const classTab = e.target.closest("[data-tl-classtab]"), order = e.target.closest("[data-tl-order]"), leapBy = e.target.closest("[data-tl-leapby]");
-  const rankAll = e.target.closest("[data-tl-rank-all]"), practical = e.target.closest("[data-tl-practical]"), server = e.target.closest("[data-tl-server]");
-  if (!view && !group && !now && !collab && !vanguard && !zoom && !role && !rank && !classTab && !order && !leapBy && !rankAll && !practical && !server) return;
-  if (rankAll) timelineRankAll = !timelineRankAll;
-  if (practical) timelinePractical = !timelinePractical;
-  if (server) {
-    timelineServer = server.dataset.tlServer;
-    $("#timelineSub").innerHTML = timelineSub();
-    document.querySelectorAll("[data-tl-server]").forEach(button => { button.classList.toggle("on", button === server); button.setAttribute("aria-pressed", button === server); });
+  if (timelineCodeState !== "ready") {
+    timelineCode ||= loadScript("js/timeline.js").then(() => { timelineCodeState = "ready"; }, () => { timelineCodeState = "failed"; }).then(() => route());
+    return `<h1>${t("Meta Timeline")}</h1><p class="empty">${t(timelineCodeState === "failed" ? "Could not load this page. Reload the page to try again." : "Loading...")}</p>`;
   }
-  if (view) {
-    timelineView = view.dataset.tlView;
-    timelineGroup = timelineRole = "";
-    document.querySelectorAll("[data-tl-view]").forEach(button => button.classList.toggle("on", button === view));
-  }
-  if (group) timelineGroup = timelineGroup === group.dataset.tlGroup ? "" : group.dataset.tlGroup;
-  if (role) timelineRole = timelineRole === role.dataset.tlRole ? "" : role.dataset.tlRole;
-  if (rank) timelineRank = rank.dataset.tlRank;
-  if (order) timelineOrder = order.dataset.tlOrder;
-  if (classTab) timelineClassTab = classTab.dataset.tlClasstab;
-  if (leapBy) timelineLeapBy = leapBy.dataset.tlLeapby;
-  if (now) timelineNow = !timelineNow;
-  if (collab) timelineCollabs = !timelineCollabs;
-  if (vanguard) { timelineVanguards = !timelineVanguards; if (timelineRole === "Vanguard") timelineRole = ""; }
-  if (zoom) timelineZoom = TL_ZOOMS[Math.max(0, Math.min(TL_ZOOMS.length - 1, TL_ZOOMS.indexOf(timelineZoom) + Number(zoom.dataset.tlZoom)))];
-  $("#timelineOpts").innerHTML = timelineOpts();
-  $("#timelineBody").innerHTML = timelineBody();
-  // Zooming in lands on the newest end, where the frames too short to see at 1× are
-  if (zoom) { const box = $(".tl-scroll", $("#timelineBody")); if (box) box.scrollLeft = box.scrollWidth; }
-});
-// Countdowns (next Leap, replacements) count from the day the page was drawn: a tab left open redraws when the day turns,
-// checked every minute and when the tab comes back into view, keeping the chart's scroll
-{
-  let drawnDay = calcToday();
-  const redrawOnNewDay = () => {
-    const day = calcToday(), body = $("#timelineBody");
-    if (day === drawnDay || document.hidden) return;
-    drawnDay = day;
-    if (!body) return;
-    const box = $(".tl-scroll", body), left = box?.scrollLeft;
-    body.innerHTML = timelineBody();
-    const again = $(".tl-scroll", body);
-    if (again && left) again.scrollLeft = left;
-  };
-  setInterval(redrawOnNewDay, 60e3);
-  document.addEventListener("visibilitychange", redrawOnNewDay);
+  return timelineHtml();
 }
-// Drag the zoomed chart with the mouse. Touch already scrolls it; a drag must not open the character under the pointer
-{
-  let drag = null, moved = false;
-  $("#main").addEventListener("pointerdown", e => {
-    moved = false;
-    const box = e.pointerType === "mouse" && e.button === 0 && e.target.closest(".tl-scroll.zoomed");
-    if (box) { drag = { box, x: e.clientX, left: box.scrollLeft }; moved = false; }
-  });
-  addEventListener("pointermove", e => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x;
-    if (!moved && Math.abs(dx) < 4) return;
-    if (!moved) { moved = true; drag.box.classList.add("dragging"); }
-    drag.box.scrollLeft = drag.left - dx;
-  });
-  const stop = () => { if (drag) drag.box.classList.remove("dragging"); drag = null; };
-  addEventListener("pointerup", stop);
-  addEventListener("pointercancel", stop);
-  $("#main").addEventListener("click", e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
-  // The browser would start dragging the links and pictures instead of the chart
-  $("#main").addEventListener("dragstart", e => { if (e.target.closest?.(".tl-scroll.zoomed")) e.preventDefault(); });
-}
+
 // The skills of a construct on its page, grouped like the game does. Damage values scale with the skill level
 const SKILL_GROUPS = [
   ["Basic", ["Red Orb", "Yellow Orb", "Blue Orb", "Basic Attack"]],
@@ -6014,11 +4566,12 @@ function characterPage(ch) {
 }
 
 /* ---------- damage: the calculator on a construct page ---------- */
-// The engine (damage-formulas.js) and its data (damage-data.js) load on the first construct page. Only the frames in
+// The engine (damage-formulas.js), its data (damage-data.js) and the panel (js/damage.js) load on the first construct page. Only the frames in
 // DAMAGE_KITS get the section; the others keep an empty placeholder
 // A failed load shows an error, and the next construct page tries again (only the scripts that didn't load)
 // Still being built: tools/deploy.mjs publishes this switched off and leaves damage-formulas.js and damage-data.js out,
-// so the published construct pages have no DMG Calculator tab. The local site keeps it on
+// so the published construct pages have no DMG Calculator tab. The local site keeps it on.
+// The panel itself (dmgPanel and what it uses) is in js/damage.js; what a construct page needs before the load stays here
 const DAMAGE_ENABLED = true;
 let damageState = "";
 const damageLoaded = new Set();
@@ -6033,44 +4586,8 @@ function loadDamage() {
     script.onerror = () => { script.remove(); damageState = "failed"; dmgFill(); };
     document.head.append(script);
   };
-  add("data/damage-formulas.js", () => add("data/damage-data.js", () => { damageState = "ready"; dmgFill(); }));
+  add("data/damage-formulas.js", () => add("data/damage-data.js", () => add("js/damage.js", () => { damageState = "ready"; dmgFill(); })));
 }
-const DMG_LEVELS = [["red", "Red Orb"], ["yellow", "Yellow Orb"], ["blue", "Blue Orb"], ["basic", "Basic Attack"], ["core", "Core Passive"],
-  ["signature", "Signature"], ["qte", "QTE"], ["class", "Class"]];
-// The result list, one box per skill: its level, its conditions and its hits. "fixed" holds the hits no skill level moves
-const DMG_SKILLS = [...DMG_LEVELS.filter(([key]) => key !== "class"), ["fixed", "Other hits"]];
-const DMG_CRIT = [["average", "Average"], ["crit", "Always CRIT"], ["normal", "Never CRIT"]];
-// Every skill starts at level 18; resonances and Harmony levels are the player's to add
-const DMG_BASE_LEVEL = 18;
-// Every frame starts at SS0, whatever rank its reference build has
-const DMG_START_RANK = "SS";
-// Choices per frame, kept while browsing
-const dmgChoices = new Map();
-// ATK and CRIT of the kit's reference build. A frame without FRAME_STATS has none: the player types the in-game ATK
-// A stat the player typed (s.typed) is kept
-function dmgStats(name, s) {
-  if (!FRAME_STATS[name]) return {};
-  const { atk, crit } = buildStats(FRAME_STATS[name], DAMAGE_KITS[name].build, s, WEAPON_STATS, MEMORY_STATS);
-  const stats = { atk: Math.round(atk), critStat: Math.round(crit) };
-  for (const key of Object.keys(s.typed ?? {})) if (s.typed[key]) delete stats[key];
-  return stats;
-}
-// Physical frames crit and take DEF; elemental and Effect hits never do
-const dmgCrits = name => (DAMAGE_KITS[name].element ?? "Physical") === "Physical";
-// Rank and Phase the way players write them: "SS", "SS3", "SSS+"
-const dmgRankValue = (rank, phase) => rank === "SSS+" || !phase ? rank : `${rank}${phase}`;
-function dmgChoicesOf(name) {
-  if (!dmgChoices.has(name)) {
-    const kit = DAMAGE_KITS[name];
-    // Rank bonuses have no switch: they follow the rank, so they are always in the set
-    const s = { rank: DMG_START_RANK, phase: 0, mode: "energy", crit: "average", target: "gardener", more: false, atk: 0, critStat: 0, typed: {},
-      levels: Object.fromEntries(DMG_LEVELS.map(([key]) => [key, DMG_BASE_LEVEL])),
-      on: new Set(kit.options.filter(o => o.on || o.group === "rank").map(o => o.id)) };
-    dmgChoices.set(name, Object.assign(s, dmgStats(name, s)));
-  }
-  return dmgChoices.get(name);
-}
-const dmgNumber = n => Math.round(n).toLocaleString("en-US");
 // The calculator is a tab beside the skill tabs (Basic, Special...): a red "DMG Calculator" button that shows the panel
 // in place of the skill cards. The button only appears once the data says the frame has a kit
 const DMG_TAB = "DMG";
@@ -6091,798 +4608,16 @@ function dmgFill() {
   if (tabs && dmgHasKit(name) && !$("[data-sk-tab=DMG]", tabs)) tabs.insertAdjacentHTML("beforeend", dmgTabButton());
   if (skillTab === DMG_TAB && damageState !== "failed" && !dmgHasKit(name)) $(".cx-tabs [data-sk-tab]")?.click();
 }
-// Two columns on a wide screen: the settings stay beside the results while the list scrolls
-function dmgPanel(name) {
-  const kit = DAMAGE_KITS[name], s = dmgChoicesOf(name), [, element] = CONSTRUCTS[name];
-  const ranks = RANKS.slice(RANKS.indexOf(FRAME_STATS[name]?.start ?? CONSTRUCTS[name][3]));
-  const crits = dmgCrits(name), hasStats = Boolean(FRAME_STATS[name]);
-  const options = (list, value) => list.map(([v, label]) => `<option value="${esc(v)}"${String(v) === String(value) ? " selected" : ""}>${esc(label)}</option>`).join("");
-  const field = (label, control, wide = false) => `<label class="dmg-field${wide ? " wide" : ""}"><span>${label}</span>${control}</label>`;
-  const { build } = kit;
-  const memories = Object.entries(build.memories.reduce((n, m) => ({ ...n, [m]: (n[m] ?? 0) + 1 }), {})).map(([m, n]) => `${n} ${m}`).join(" + ");
-  return `<section class="dmg">
-      <p class="dmg-note">${strong(t(crits ? "An estimate from the game's skill values. Set **ATK** and **CRIT** to the numbers your construct shows in the game." : "An estimate from the game's skill values. Set **ATK** to the number your construct shows in the game."))}${kit.verified ? "" : ` ${t("This construct's numbers were not checked in game yet.")}`}</p>
-      <div class="dmg-layout">
-        <div class="dmg-set">
-          <div class="dmg-seg dmg-mode" role="group" aria-label="${t("Damage type")}">
-            <button type="button" class="tool${s.mode === "energy" ? " on" : ""}" data-dmg-mode="energy">${esc(element)}</button>
-            <button type="button" class="tool${s.mode === "effect" ? " on" : ""}" data-dmg-mode="effect">${esc(`${kit.effect} (${t(kit.effectLabel)})`)}</button>
-          </div>
-          <div class="dmg-grid">
-            ${field(t("Rank"), `<select data-dmg="rank">${options(ranks.map(r => [r, r]), s.rank)}</select>`)}
-            ${field(t("Phase"), `<select data-dmg="phase"${s.rank === "SSS+" ? " disabled" : ""}>${options(Array.from({ length: 11 }, (_, i) => [i, i]), s.phase)}</select>`)}
-            ${field("ATK", `<input type="number" min="0" step="1" inputmode="numeric" data-dmg="atk" value="${s.atk || ""}" placeholder="${t("In-game ATK")}">`)}
-            ${crits ? field("CRIT", `<input type="number" min="0" step="1" inputmode="numeric" data-dmg="critStat" value="${s.critStat}">`) : ""}
-            ${crits ? field(t("CRIT hits"), `<select data-dmg="crit">${options(DMG_CRIT.map(([v, l]) => [v, t(l)]), s.crit)}</select>`) : ""}
-            ${field(t("Target"), `<select data-dmg="target">${options(ENEMY_PRESETS.map(p => [p.id, p.label]), s.target)}</select>`, true)}
-          </div>
-          ${dmgRanks(name)}
-          ${dmgTuning(name)}
-          <p class="dmg-ref">${hasStats
-            ? `${t(crits ? "ATK and CRIT start from this build: {weapon}, {memories}, every memory with 2 hypertunes and {resonances}." : "ATK starts from this build: {weapon}, {memories}, every memory with 2 hypertunes and {resonances}.", { weapon: build.weapon, memories, resonances: t(build.resonanceText) })}`
-            : t("The site doesn't have this construct's in-game stats yet: type the ATK it shows in the game. The buffs assume this build: {weapon}, {memories}.", { weapon: build.weapon, memories })}${crits ? "" : ` ${t("{element} DMG never crits and ignores DEF.", { element })}`}</p>
-          <div class="dmg-tune-foot"><button type="button" class="tool" data-dmg-reset>${t("Reset to this build")}</button></div>
-        </div>
-        <div class="dmg-out">
-          <div class="dmg-head">
-            <div class="dmg-stats" id="dmgSummary">${dmgSummary(name)}</div>
-            <div class="dmg-seg dmg-sort" role="group" aria-label="${t("Order")}">
-              <button type="button" class="tool${s.sort !== "damage" ? " on" : ""}" data-dmg-sort="kit">${t("Kit order")}</button>
-              <button type="button" class="tool${s.sort === "damage" ? " on" : ""}" data-dmg-sort="damage">${t("Highest first")}</button>
-            </div>
-          </div>
-          <p class="empty" id="dmgEmpty"${s.atk ? " hidden" : ""}>${strong(t("**Type the ATK** your construct shows in the game to see the damage."))}</p>
-          <div class="dmg-skills" id="dmgRows">${dmgSkills(name)}</div>
-          <div id="dmgNotes">${dmgResults(name).notes}</div>
-        </div>
-      </div>
-    </section>`;
-}
-const dmgOptOn = (s, o) => (o.group === "rank" || s.on.has(o.id)) && rankReached(s.rank, s.phase, o.rank);
-// A skill's level, as a stepper
-function dmgStepper(name, key, label) {
-  const s = dmgChoicesOf(name), changed = s.levels[key] !== DMG_BASE_LEVEL;
-  const skill = t(DMG_LEVELS.find(([k]) => k === key)[1]);
-  return `<div class="dmg-lv${changed ? " changed" : ""}" data-dmg-lv="${key}"><span class="dmg-lv-name">${esc(label)}</span>
-    <div class="dmg-step"><button type="button" class="tool" data-dmg-step="${key}" data-d="-1" aria-label="${esc(t("{name} level down", { name: skill }))}">−</button>
-      <input type="number" min="1" max="35" step="1" inputmode="numeric" data-dmg-level="${key}" value="${s.levels[key]}" aria-label="${esc(t("{name} level", { name: skill }))}">
-      <button type="button" class="tool" data-dmg-step="${key}" data-d="1" aria-label="${esc(t("{name} level up", { name: skill }))}">+</button></div></div>`;
-}
-// A buff's switch. A label "Name: what it does" shows the name in bold and the rest below it
-function dmgToggle(s, o) {
-  const open = rankReached(s.rank, s.phase, o.rank), on = dmgOptOn(s, o);
-  const cut = o.label.indexOf(": ");
-  const title = cut > 0 ? o.label.slice(0, cut) : o.label, detail = cut > 0 ? o.label.slice(cut + 2) : "";
-  const badge = o.rank ? `<span class="dmg-badge${open ? "" : " locked"}">${open ? "" : `<span aria-hidden="true">🔒</span> `}${esc(o.rank)}</span>` : "";
-  return `<label class="dmg-tog${on ? " on" : ""}${open ? "" : " locked"}"${open ? "" : ` title="${esc(t("Needs rank {rank}", { rank: o.rank }))}"`}>
-    <input type="checkbox" role="switch" data-dmg-opt="${o.id}"${on ? " checked" : ""}${open ? "" : " disabled"}><span class="dmg-sw" aria-hidden="true"></span>
-    <span class="dmg-tog-text"><b>${esc(title)}</b>${detail ? `<small>${esc(detail)}</small>` : ""}</span>${badge}</label>`;
-}
-// The levels of the three rank skills, from the game text (skills-data.js): "Lv. 1: [b]Unlocked at S5 Rank[/b]" starts
-// each one. Empty while skills-data.js hasn't loaded
-function dmgRankLevels(name) {
-  if (typeof CHARACTER_SKILLS === "undefined" || !CHARACTER_SKILLS[name]) return [];
-  const head = /Lv\.?\s*(\d+)\s*[:—–-]\s*\[b\]Unlocked at (\S+) Rank\[\/b\]\s*/g;
-  return CHARACTER_SKILLS[name].filter(([type]) => /Rank/.test(type)).flatMap(([, skill, text]) => {
-    const heads = [...text.matchAll(head)];
-    return heads.map((m, i) => ({ skill, level: m[1], rank: m[2], text: text.slice(m.index + m[0].length, heads[i + 1]?.index ?? text.length).trim() }));
-  });
-}
-// What the chosen rank unlocks, right under the Rank field: every level of the rank skills, lit once reached and
-// locked above it, each one closed until clicked (s.rankOpen keeps which are open). "DMG" marks a level whose damage
-// bonuses the kit counts. Rank bonuses have no switch: the rank decides them. Without the game text, the kit's own
-// rank bonuses stand in
-function dmgRanks(name) {
-  const kit = DAMAGE_KITS[name], s = dmgChoicesOf(name);
-  const reached = rank => rankReached(s.rank, s.phase, rank);
-  const badge = rank => `<span class="dmg-badge${reached(rank) ? "" : " locked"}">${reached(rank) ? "" : `<span aria-hidden="true">🔒</span> `}${esc(rank)}</span>`;
-  // A rank also counts when one buff of any option waits for it (Vera's Absolute Pyre carries her SS to SSS3 bonuses)
-  const counted = rank => kit.options.some(o => (o.group === "rank" && o.rank === rank) || o.buffs.some(b => b.rank === rank))
-    || kit.moves.some(m => m.rank === rank);
-  const levels = dmgRankLevels(name);
-  const items = levels.length
-    ? levels.map(l => `<li class="${reached(l.rank) ? "on" : "locked"}"><details data-dmg-rank-lv="${esc(`${l.skill} ${l.level}`)}"${s.rankOpen?.has(`${l.skill} ${l.level}`) ? " open" : ""}><summary>${badge(l.rank)}
-        <b>${esc(l.skill)} <small>Lv. ${l.level}</small></b>${counted(l.rank) ? `<span class="dmg-in" title="${esc(t("The calculator counts this level's damage bonuses"))}">DMG</span>` : ""}</summary>
-        <div class="cx-sk-body dmg-rank-text">${skillBody(l.text, false, undefined, { frame: name, type: null, name: l.skill })}</div></details></li>`)
-    : kit.options.filter(o => o.group === "rank").map(o => `<li class="${reached(o.rank) ? "on" : "locked"}"><div class="dmg-rank-plain">${badge(o.rank)}<span>${esc(o.label.slice(o.label.indexOf(": ") + 2))}</span></div></li>`);
-  if (!items.length) return "";
-  const ranks = levels.length ? levels.map(l => l.rank) : kit.options.filter(o => o.group === "rank").map(o => o.rank);
-  return `<section class="dmg-box dmg-rank-box" id="dmgRanks"><h4>${t("Rank effects at {rank}", { rank: dmgRankValue(s.rank, s.phase) })}<small>${ranks.filter(reached).length}/${ranks.length}</small></h4>
-    <ul class="dmg-ranks">${items.join("")}</ul></section>`;
-}
-// Buffs that don't belong to one skill: class (with the class level), weapon, memories and team
-const DMG_GROUPS = [["class", "Class"], ["weapon", "Weapon"], ["memories", "Memories"], ["cub", "CUB"], ["team", "Team"]];
-const dmgShared = o => DMG_GROUPS.some(([id]) => id === o.group);
-function dmgTuning(name) {
-  const kit = DAMAGE_KITS[name], s = dmgChoicesOf(name);
-  const groups = DMG_GROUPS.map(([id, label]) => {
-    const list = kit.options.filter(o => o.group === id);
-    if (!list.length) return "";
-    const count = list.filter(o => dmgOptOn(s, o)).length;
-    return `<section class="dmg-box" data-dmg-group="${id}"><h4>${esc(t(label))}<small data-dmg-count>${count}/${list.length}</small></h4>
-      ${id === "class" ? dmgStepper(name, "class", t("Class level")) : ""}
-      <div class="dmg-togs">${list.map(o => dmgToggle(s, o)).join("")}</div></section>`;
-  }).join("");
-  const total = kit.options.filter(o => dmgShared(o) && dmgOptOn(s, o)).length;
-  return `<details class="dmg-more" id="dmgTuning"${s.more ? " open" : ""}>
-    <summary><span>${t(kit.options.some(o => o.group === "cub") ? "Class, weapon, memories, CUB and team" : "Class, weapon, memories and team")}</span><small id="dmgOnCount">${t("{n} buffs on", { n: total })}</small></summary>
-    <div class="dmg-tune">${groups}</div></details>`;
-}
-// The skill box a skill condition sits in: "at" in the kit, or the first move its buffs name
-function dmgOptAt(kit, o) {
-  if (o.at) return o.at;
-  const names = o.buffs.flatMap(b => [b.skill ?? []].flat());
-  return kit.moves.find(m => names.includes(m.name))?.level ?? "fixed";
-}
-// After a switch or a level changes: the counters and the highlights, without redrawing (keeps the focus)
-function dmgTuningMarks(name) {
-  const kit = DAMAGE_KITS[name], s = dmgChoicesOf(name);
-  document.querySelectorAll("#cxDamage [data-dmg-opt]").forEach(input => input.closest(".dmg-tog").classList.toggle("on", input.checked));
-  document.querySelectorAll("#cxDamage [data-dmg-group]").forEach(box => {
-    const list = kit.options.filter(o => o.group === box.dataset.dmgGroup);
-    $("[data-dmg-count]", box).textContent = `${list.filter(o => dmgOptOn(s, o)).length}/${list.length}`;
-  });
-  $("#dmgOnCount").textContent = t("{n} buffs on", { n: kit.options.filter(o => dmgShared(o) && dmgOptOn(s, o)).length });
-  document.querySelectorAll("#cxDamage [data-dmg-lv]").forEach(box => box.classList.toggle("changed", s.levels[box.dataset.dmgLv] !== DMG_BASE_LEVEL));
-}
-// The skill type whose icon a move shows (skills/<type>.png in the character's folder); Effect hits show the Effect icon
-const DMG_ICON = { red: "Red Orb", yellow: "Yellow Orb", blue: "Blue Orb", basic: "Basic Attack", core: "Core", signature: "Signature", qte: "QTE" };
-const dmgPercent = value => `${(value * 100).toFixed(2).replace(/\.?0+$/, "")}%`;
-// The hits of each skill box as HTML, the box order and the assumptions behind the numbers.
-// Without ATK the boxes stay (levels and conditions can still change) but list no hits
-function dmgResults(name) {
-  const kit = DAMAGE_KITS[name], s = dmgChoicesOf(name);
-  const preset = ENEMY_PRESETS.find(p => p.id === s.target) ?? ENEMY_PRESETS[0];
-  const rows = kitDamage(kit, { ...s, atk: s.atk || 1, target: presetTarget(preset) });
-  const top = Math.max(...rows.map(r => r.damage), 1);
-  const notes = [...new Set(rows.flatMap(r => r.assumed))];
-  const icon = (move, r) => {
-    const type = move.icon ?? DMG_ICON[move.level];
-    if (type) return thumb(skillIcon(name, type, ""));
-    return `<div class="slot dmg-fx-icon">${r.kind === "energy" ? "" : filterIcon("Effect", kit.effect)}</div>`;
-  };
-  const factor = ([label, value]) => `<li><span>${esc(t(label))}</span><b>${label === "ATK" ? dmgNumber(value) : label === "Skill multiplier" ? dmgPercent(value) : `× ${value.toFixed(3)}`}</b></li>`;
-  const row = (r, move, withIcon) => {
-    const share = r.damage / top;
-    return `<details class="dmg-row${r.kind === "energy" ? "" : " fx-hit"}" style="--w:${(share * 100).toFixed(1)}%"><summary>
-      ${withIcon ? icon(move, r) : ""}
-      <span class="dmg-name">${esc(r.name)}<small>${dmgPercent(r.scale)} ${esc(r.kind === "energy" ? r.element : kit.effect)}</small></span>
-      <b class="dmg-val">${dmgNumber(r.damage)}</b>
-      <span class="dmg-bar" role="img" aria-label="${esc(t("{n}% of the highest", { n: Math.round(share * 100) }))}" title="${esc(t("{n}% of the highest", { n: Math.round(share * 100) }))}"></span></summary>
-      <ul class="dmg-factors">${r.factors.map(factor).join("")}<li class="dmg-total"><span>${t("Damage")}</span><b>${dmgNumber(r.damage)}</b></li></ul></details>`;
-  };
-  const groups = Object.fromEntries(DMG_SKILLS.map(([key]) => [key, []]));
-  for (const r of rows) {
-    const move = kit.moves.find(m => m.name === r.name);
-    (groups[move.level] ?? groups.fixed).push({ r, move });
-  }
-  const html = {}, best = {}, count = {};
-  for (const [key, list] of Object.entries(groups)) {
-    if (s.sort === "damage") list.sort((a, b) => b.r.damage - a.r.damage);
-    html[key] = s.atk ? list.map(({ r, move }) => row(r, move, key === "fixed")).join("") : "";
-    best[key] = Math.max(0, ...list.map(({ r }) => r.damage));
-    count[key] = list.length;
-  }
-  // "Highest first" puts the box with the strongest hit on top, and sorts the hits inside each box
-  const order = Object.fromEntries((s.sort === "damage" ? [...DMG_SKILLS].sort((a, b) => best[b[0]] - best[a[0]]) : DMG_SKILLS).map(([key], i) => [key, i]));
-  return { html, count, order, notes: s.atk && notes.length ? `<ul class="dmg-assumed">${notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : "" };
-}
-// One box per skill: icon, name and level, its hits, then the conditions of that skill below them. A box with no hit in the
-// chosen mode hides
-function dmgSkills(name) {
-  const kit = DAMAGE_KITS[name], s = dmgChoicesOf(name), res = dmgResults(name);
-  return DMG_SKILLS.map(([key, label]) => {
-    const conds = kit.options.filter(o => o.group === "skills" && dmgOptAt(kit, o) === key);
-    const head = key === "fixed" ? `<b>${esc(t(label))}</b>`
-      : `${thumb(skillIcon(name, DMG_ICON[key], ""))}<b>${esc(t(label))}</b>${dmgStepper(name, key, "Lv")}`;
-    return `<section class="dmg-sk${key === "fixed" ? " fixed" : ""}" data-dmg-sk="${key}" style="order:${res.order[key]}"${res.count[key] ? "" : " hidden"}>
-      <div class="dmg-sk-head">${head}</div>
-      <div class="dmg-rows${key === "fixed" ? " with-icon" : ""}" data-dmg-rows="${key}">${res.html[key]}</div>
-      ${conds.length ? `<div class="dmg-togs">${conds.map(o => dmgToggle(s, o)).join("")}</div>` : ""}</section>`;
-  }).join("");
-}
-// ATK, CRIT Rate and target in use, above the results
-function dmgSummary(name) {
-  const s = dmgChoicesOf(name), preset = ENEMY_PRESETS.find(p => p.id === s.target) ?? ENEMY_PRESETS[0];
-  const kit = DAMAGE_KITS[name];
-  const rate = Math.min(100, s.critStat * CRIT_PER_STAT * 100);
-  // The tiles follow the hits listed: a mode can show hits of another kind or element (energy-only moves in Effect
-  // mode, "always" Effect hits in Energy mode). Only Physical Energy hits crit and take DEF; one Resistance per element
-  const rows = kitDamage(kit, { ...s, atk: s.atk || 1, target: presetTarget(preset) });
-  const physical = rows.some(r => r.kind === "energy" && r.element === "Physical");
-  const elements = [...new Set(rows.map(r => r.element))];
-  if (!elements.length) elements.push(s.mode === "energy" ? kit.element ?? "Physical" : kit.effectElement);
-  const tile = (label, value) => `<div class="dmg-stat"><small>${label}</small><b>${value}</b></div>`;
-  const pct = n => `${(n * 100).toFixed(1)}%`;
-  return tile("ATK", s.atk ? dmgNumber(s.atk) : "—") + tile(t("CRIT Rate"), physical ? pct(rate / 100) : t("No CRIT"))
-    + tile(t("Target DEF"), physical ? pct(preset.def) : t("Ignored"))
-    + elements.map(el => tile(t("{name} Resistance", { name: el }),
-      pct(el === "Physical" ? preset.physRes : preset.res?.[el] ?? preset.elemRes))).join("");
-}
-// Rank changes the stats and the locks, so it redraws the whole panel; the other fields only refresh the results,
-// box by box, so a level being typed keeps the focus
-function dmgRefresh(name) {
-  const s = dmgChoicesOf(name), res = dmgResults(name);
-  document.querySelectorAll("#cxDamage [data-dmg-sk]").forEach(box => {
-    const key = box.dataset.dmgSk;
-    $("[data-dmg-rows]", box).innerHTML = res.html[key];
-    box.hidden = !res.count[key];
-    box.style.order = res.order[key];
-  });
-  $("#dmgNotes").innerHTML = res.notes;
-  $("#dmgEmpty").hidden = Boolean(s.atk);
-  $("#dmgSummary").innerHTML = dmgSummary(name);
-}
-$("#main").addEventListener("click", e => {
-  const button = e.target.closest("[data-dmg-mode],[data-dmg-sort]");
-  const box = button && $("#cxDamage");
-  if (!box) return;
-  const name = box.dataset.dmgChar, s = dmgChoicesOf(name), key = button.dataset.dmgMode ? "dmgMode" : "dmgSort";
-  if (key === "dmgMode") s.mode = button.dataset.dmgMode;
-  else s.sort = button.dataset.dmgSort;
-  document.querySelectorAll(`[data-${key === "dmgMode" ? "dmg-mode" : "dmg-sort"}]`).forEach(b => b.classList.toggle("on", b === button));
-  dmgRefresh(name);
-});
-// Level steppers and the reset button
-$("#main").addEventListener("click", e => {
-  const step = e.target.closest("[data-dmg-step]"), reset = e.target.closest("[data-dmg-reset]");
-  const box = (step || reset) && $("#cxDamage");
-  if (!box) return;
-  const name = box.dataset.dmgChar;
-  if (reset) {
-    // Without FRAME_STATS the ATK and CRIT can only come from the player, so they stay
-    const { mode, sort, more, atk, critStat, typed } = dmgChoicesOf(name);
-    dmgChoices.delete(name);
-    Object.assign(dmgChoicesOf(name), { mode, sort, more }, FRAME_STATS[name] ? {} : { atk, critStat, typed });
-    box.innerHTML = dmgPanel(name);
-    return;
-  }
-  const s = dmgChoicesOf(name), key = step.dataset.dmgStep;
-  s.levels[key] = Math.min(35, Math.max(1, s.levels[key] + Number(step.dataset.d)));
-  $(`[data-dmg-level="${key}"]`, box).value = s.levels[key];
-  dmgTuningMarks(name);
-  dmgRefresh(name);
-});
-$("#main").addEventListener("toggle", e => {
-  if (e.target.matches?.(".dmg-more")) dmgChoicesOf($("#cxDamage").dataset.dmgChar).more = e.target.open;
-  const level = e.target.dataset?.dmgRankLv;
-  if (level) {
-    const s = dmgChoicesOf($("#cxDamage").dataset.dmgChar);
-    s.rankOpen ??= new Set();
-    s.rankOpen[e.target.open ? "add" : "delete"](level);
-  }
-}, true);
-function dmgInput(e) {
-  const el = e.target, box = el.closest("#cxDamage");
-  if (!box || !el.matches("[data-dmg],[data-dmg-level],[data-dmg-opt]")) return;
-  const name = box.dataset.dmgChar, s = dmgChoicesOf(name);
-  if (el.dataset.dmgOpt) {
-    s.on[el.checked ? "add" : "delete"](el.dataset.dmgOpt);
-    const others = el.checked ? [DAMAGE_KITS[name].options.find(o => o.id === el.dataset.dmgOpt)?.excludes ?? []].flat() : [];
-    for (const other of others) {
-      s.on.delete(other);
-      const input = $(`[data-dmg-opt="${other}"]`, box);
-      if (input) input.checked = false;
-    }
-  }
-  else if (el.dataset.dmgLevel) {
-    const level = Math.round(Number(el.value));
-    if (el.value === "" || !Number.isFinite(level)) return;
-    s.levels[el.dataset.dmgLevel] = Math.min(35, Math.max(1, level));
-  }
-  else {
-    const key = el.dataset.dmg;
-    s[key] = ["atk", "critStat", "phase"].includes(key) ? Math.max(0, +el.value || 0) : el.value;
-    // A rank counts all the Phases of the ranks below it (phaseBonus in damage-formulas.js)
-    if (key === "rank" || key === "phase") {
-      if (s.rank === "SSS+") s.phase = 0;
-      Object.assign(s, dmgStats(name, s));
-      box.innerHTML = dmgPanel(name);
-      $(`[data-dmg="${key}"]`, box).focus();
-      return;
-    }
-    if (key === "atk" || key === "critStat") s.typed[key] = el.value !== "";
-  }
-  if (el.dataset.dmgOpt || el.dataset.dmgLevel) dmgTuningMarks(name);
-  dmgRefresh(name);
-}
-$("#main").addEventListener("input", e => { if (e.target.matches("input[type=number]")) dmgInput(e); });
-$("#main").addEventListener("change", e => {
-  if (!e.target.matches("input[type=number]")) return dmgInput(e);
-  const box = e.target.closest("#cxDamage"), key = e.target.dataset.dmgLevel;
-  if (box && key) e.target.value = dmgChoicesOf(box.dataset.dmgChar).levels[key];
-});
 
-/* ---------- export a build as an image ---------- */
-// Drawn on a canvas from the same art as the card, so it needs no library and passes the CSP in _headers.
-// The long description stays out: the image is the build itself, to post in a chat
-const EXPORT_W = 460, EXPORT_H = 552, EXPORT_PAD = 36, EXPORT_HEAD = 76, EXPORT_FOOT = 34, EXPORT_SCALE = 1.5;
-// Fill and edge of each bar, from its ends to its center
-const BAR_COLORS = { blue: ["#08367a", "#19c4ff", "#1368ff", "#45e6ff"], red: ["#7d0e0e", "#ff5a5a", "#ff2020", "#ffb0a8"], gold: ["#7a4a08", "#ffc400", "#ff9d00", "#fff06a"] };
-const TAG_COLORS = { captain: ["#0d7433", "#24dc64", "#dcffe7"], starter: ["#3a3a3f", "#b4b4b9", "#fff"] };
-const exportFont = (size, weight = 700) => `${weight} ${size}px Quantico, sans-serif`;
-const loadImage = src => new Promise(done => {
-  const img = new Image();
-  img.onload = () => done(img);
-  img.onerror = () => {
-    if (img.src.endsWith(encodeURI(src))) return done(null);
-    img.src = src;
-  };
-  img.src = web(src);
+/* ---------- export as an image: js/export-image.js loads when an export button is pressed ---------- */
+let exportImageLoad = null;
+const loadExportImage = () => exportImageLoad ||= loadScript("js/export-image.js").catch(error => { exportImageLoad = null; throw error; });
+// Runs an export of that file; if it can't load, the button says so, like a failed export
+const runExport = (button, run) => loadExportImage().then(run, () => {
+  const label = button.innerHTML;
+  button.textContent = t("Export failed");
+  setTimeout(() => { button.innerHTML = label; }, 3000);
 });
-const cardArt = c => [c.symbol, c.portrait, rankArt(c), c.weapon, c.resonance, c.core, c.construct, c.wh && memFile(c.wh, "WH", "png"),
-  ...(c.memories || []), ...(c.matrix || []), ...cardSkills(c)].filter(src => src?.startsWith("assets/"));
-function drawArt(g, img, x, y, w, h, { fit = "cover", zoom = 1, ox = 50, oy = 50 } = {}) {
-  if (!img) return;
-  const r = (fit === "cover" ? Math.max : Math.min)(w / img.width, h / img.height), dw = img.width * r, dh = img.height * r;
-  const px = x + w * ox / 100, py = y + h * oy / 100;
-  g.save();
-  g.beginPath();
-  g.rect(x, y, w, h);
-  g.clip();
-  g.translate(px, py);
-  g.scale(zoom, zoom);
-  g.translate(-px, -py);
-  g.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
-  g.restore();
-}
-function drawSlot(g, x, y, w, h) {
-  g.fillStyle = "#0000004b";
-  g.fillRect(x, y, w, h);
-  g.strokeStyle = "#ffffff30";
-  g.strokeRect(x + .5, y + .5, w - 1, h - 1);
-}
-function drawText(g, text, x, y, font, color = "#ececee", align = "center") {
-  g.font = font;
-  g.fillStyle = color;
-  g.textAlign = align;
-  g.fillText(text, x, y);
-}
-// A shape with an inner edge: the stroke is twice as wide and the clip keeps only its inner half
-function drawFramed(g, points, fill, edge) {
-  g.beginPath();
-  points.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py));
-  g.closePath();
-  g.fillStyle = fill;
-  g.fill();
-  g.save();
-  g.clip();
-  g.strokeStyle = edge;
-  g.lineWidth = 4;
-  g.stroke();
-  g.restore();
-}
-function drawCard(g, c, art, cardColor, x, y, flare) {
-  const w = EXPORT_W, h = EXPORT_H, inner = w - 32, left = x + 16;
-  g.fillStyle = cardColor;
-  g.fillRect(x, y, w, h);
-  if (!flare || c.bar !== "red") {
-    g.strokeStyle = "#ffffff14";
-    g.strokeRect(x + .5, y + .5, w - 1, h - 1);
-  }
-  const [dark, bright, edgeDark, edgeBright] = BAR_COLORS[c.bar];
-  const gradient = (ends, center) => {
-    const bar = g.createLinearGradient(x, 0, x + w, 0);
-    bar.addColorStop(0, ends); bar.addColorStop(.5, center); bar.addColorStop(1, ends);
-    return bar;
-  };
-  // Like the page, only the outer ends of a team's bars flare out
-  const outL = flare && c.bar === "blue" ? 10 : 0, outR = flare && c.bar === "gold" ? 10 : 0;
-  [[y - 10, y], [y + h + 10, y + h]].forEach(([outer, inner]) =>
-    drawFramed(g, [[x - outL, outer], [x + w + outR, outer], [x + w, inner], [x, inner]], gradient(dark, bright), gradient(edgeDark, edgeBright)));
-  drawText(g, c.name, x + w / 2, y + 38, exportFont(22));
-  // Class, portrait and rank
-  const top = y + 54, size = 130, px = x + (w - size) / 2;
-  drawArt(g, art.get(c.symbol), x + 40, top + 20, 90, 90, { fit: "contain" });
-  drawSlot(g, px, top, size, size);
-  drawArt(g, art.get(c.portrait), px, top, size, size);
-  if (c.leap) {
-    const chip = g.createLinearGradient(0, top + size - 18, 0, top + size);
-    chip.addColorStop(0, "#ffc93c"); chip.addColorStop(1, "#f29a12");
-    g.fillStyle = chip;
-    g.fillRect(px + size / 2 - 30, top + size - 18, 60, 18);
-    drawText(g, "LEAP", px + size / 2, top + size - 4, exportFont(12), "#2a1400");
-  }
-  const rankX = x + w - 130;
-  drawArt(g, art.get(rankArt(c)), rankX, top + 30, 90, 70, { fit: "contain" });
-  // Memories, weapon, Weapon Harmony, resonances
-  const boxY = top + size + 14, boxH = 212, pad = 8;
-  g.fillStyle = "#ffffff0d";
-  g.fillRect(left, boxY, inner, boxH);
-  const memW = 196, gap = 4, cellW = (memW - gap * 2) / 3, cellH = (boxH - pad * 2 - gap) / 2;
-  (c.memories || []).forEach((piece, i) => {
-    const mx = left + pad + (i % 3) * (cellW + gap), my = boxY + pad + Math.floor(i / 3) * (cellH + gap), isArt = piece.startsWith("assets/");
-    drawSlot(g, mx, my, cellW, cellH);
-    if (isArt) drawArt(g, art.get(piece), mx, my, cellW, cellH, { zoom: piece.endsWith(".webp") ? 1.34 : 1.07 });
-    else drawText(g, piece, mx + cellW / 2, my + cellH / 2, exportFont(10, 400), "#dcdaf0");
-    g.fillStyle = "#000000b3";
-    g.fillRect(mx + cellW - 15, my + cellH - 15, 15, 15);
-    drawText(g, i + 1, mx + cellW - 7.5, my + cellH - 3.5, exportFont(11));
-  });
-  const wpX = left + pad + memW + 8, wpW = 92, weaponH = 96;
-  drawSlot(g, wpX, boxY + pad, wpW, weaponH);
-  drawArt(g, art.get(c.weapon), wpX, boxY + pad, wpW, weaponH, { fit: "contain" });
-  const barH = wpW * BAR_RATIO;
-  const weaponBar = c.wh ? art.get(WH_STARS_BAR) : art.get(STAR_BARS[weaponRank(WEAPONS.find(w => w[0] === c.name)?.[1], c.weapon, c.weaponRank)]);
-  if (weaponBar) drawArt(g, weaponBar, wpX, boxY + pad + weaponH - barH, wpW, barH, { fit: "contain" });
-  if (c.weapon && resonanceCount(c)) {
-    const w = 13, h = w * RESONANCE_ARROW_RATIO, ax = wpX + wpW - w - 5, ay = boxY + pad + 5;
-    g.save();
-    g.shadowColor = "#000000b3";
-    g.shadowBlur = 3;
-    for (let i = 0; i < resonanceCount(c); i++) drawArt(g, art.get(RESONANCE_ARROW), ax, ay + i * w * RESONANCE_ARROW_STEP, w, h, { fit: "contain" });
-    g.restore();
-  }
-  const whY = boxY + pad + weaponH + gap, whH = boxH - pad * 2 - weaponH - gap;
-  drawSlot(g, wpX, whY, wpW, whH);
-  if (c.wh) {
-    const [ox, oy, zoom] = WH_FRAME[c.wh] || [50, 50, 1];
-    drawArt(g, art.get(memFile(c.wh, "WH", "png")), wpX, whY, wpW, whH, { fit: "contain", ox, oy, zoom });
-    drawArt(g, art.get(WH_BAR), wpX, whY, wpW, barH, { fit: "contain" });
-    drawText(g, "WEAPON HARMONY", wpX + wpW * .6, whY + barH - 2.6, exportFont(7));
-  }
-  const mxX = wpX + wpW + 8, mxW = left + inner - pad - mxX, mxCell = (mxW - gap * 2) / 3;
-  for (let i = 0; i < 3; i++) {
-    const cx = mxX + i * (mxCell + gap);
-    drawSlot(g, cx, boxY + pad, mxCell, mxCell);
-    drawArt(g, art.get((c.matrix || [])[i]), cx, boxY + pad, mxCell, mxCell);
-    drawText(g, i + 1, cx + mxCell / 2, boxY + pad + mxCell + 13, exportFont(11));
-  }
-  const resY = boxY + pad + mxCell + 22, resH = boxH - pad * 2 - mxCell - 22, resW = (mxW - gap) / 2, icon = Math.min(resW, resH - 18);
-  g.fillStyle = "#0000002b";
-  g.fillRect(mxX, resY, mxW, resH);
-  [c.resonance, c.core].forEach((src, i) => {
-    const cx = mxX + i * (resW + gap);
-    const textY = resY + (resH - icon - 18) / 2 + 12;
-    drawText(g, "6×", cx + resW / 2, textY, exportFont(12));
-    drawArt(g, art.get(src), cx + (resW - icon) / 2, textY + 6, icon, icon, { fit: "contain" });
-  });
-  // CUB and its skills
-  const kitY = boxY + boxH + 10, kitH = 92;
-  g.fillStyle = "#ffffff0d";
-  g.fillRect(left, kitY, inner, kitH);
-  const unit = (inner - pad * 2 - gap * 6) / 7.2, cubW = unit * 1.2;
-  drawSlot(g, left + pad, kitY + pad, cubW, kitH - pad * 2);
-  drawArt(g, art.get(c.construct), left + pad, kitY + pad, cubW, kitH - pad * 2);
-  for (let i = 0; i < 6; i++) {
-    const cx = left + pad + cubW + gap + i * (unit + gap);
-    drawSlot(g, cx, kitY + pad, unit, unit);
-    drawArt(g, art.get(cardSkills(c)[i]), cx, kitY + pad, unit, unit);
-    if ((c.skillsOff || [])[i]) {
-      g.fillStyle = "#000000b8";
-      g.fillRect(cx, kitY + pad, unit, unit);
-    }
-    drawText(g, i + 1, cx + unit / 2, kitY + pad + unit + 14, exportFont(11));
-  }
-  // Role tags
-  const tags = c.role.split(" ").filter(Boolean), tagW = 110, tagX = x + (w - tags.length * (tagW + 4) + 4) / 2;
-  tags.forEach((tag, i) => {
-    const [fill, edge, text] = TAG_COLORS[tag], left = tagX + i * (tagW + 4), slope = 11;
-    drawFramed(g, [[left + slope, y + h - 24], [left + tagW - slope, y + h - 24], [left + tagW, y + h], [left, y + h]], fill, edge);
-    drawText(g, TAG_LABEL[tag] || tag.toUpperCase(), left + tagW / 2, y + h - 8, exportFont(12, 800), text);
-  });
-}
-async function renderBuild(cards, { id, title, theme = COMPS[id] }) {
-  await Promise.all([document.fonts.load(exportFont(16)), document.fonts.load(exportFont(13, 400))]);
-  const sources = [...new Set([...cards.flatMap(cardArt), ...Object.values(STAR_BARS), WH_BAR, WH_STARS_BAR, RESONANCE_ARROW])];
-  const art = new Map(await Promise.all(sources.map(async src => [src, await loadImage(src)])));
-  const width = EXPORT_PAD * 2 + cards.length * EXPORT_W;
-  const height = EXPORT_HEAD + EXPORT_H + EXPORT_FOOT + 16;
-  const canvas = document.createElement("canvas");
-  canvas.width = width * EXPORT_SCALE;
-  canvas.height = height * EXPORT_SCALE;
-  const g = canvas.getContext("2d");
-  g.scale(EXPORT_SCALE, EXPORT_SCALE);
-  const background = g.createLinearGradient(0, 0, 0, height);
-  background.addColorStop(0, `${theme.c1}38`);
-  background.addColorStop(1, `${theme.c2}`);
-  g.fillStyle = "#0b0b0c";
-  g.fillRect(0, 0, width, height);
-  g.fillStyle = background;
-  g.fillRect(0, 0, width, height);
-  drawText(g, cards.length > 1 ? title : `${cards[0].name} · ${title}`, EXPORT_PAD, 44, exportFont(cards.length > 1 ? 26 : 16), "#fff", "left");
-  cards.forEach((c, i) => drawCard(g, c, art, theme.cp, EXPORT_PAD + i * EXPORT_W, EXPORT_HEAD, cards.length > 1));
-  drawText(g, "dominiko.app", width - EXPORT_PAD, height - 14, exportFont(13, 400), "#c4c4ca", "right");
-  return canvas;
-}
-// The image opens in a preview first. Nothing is downloaded until the visitor chooses Save: the browser's file dialog then lets them
-// pick the folder and the name, and the image can be copied instead of saved
-// "options" adds controls over the image: "html" is their markup, and "change" redraws after one changes, returning the new { canvas, blob }
-function exportPreview(canvas, blob, fileName, opener, options) {
-  $("#exportPreview")?.remove();
-  const box = document.createElement("div");
-  box.id = "exportPreview";
-  box.setAttribute("role", "dialog");
-  box.setAttribute("aria-modal", "true");
-  box.setAttribute("aria-label", t("Image preview"));
-  box.innerHTML = `<div class="xp-panel"><h2>${t("Image preview")}</h2>${options ? `<div class="xp-options">${options.html}</div>` : ""}<div class="xp-frame"></div>
-    <p class="xp-meta"></p><p class="xp-status" role="status"></p>
-    <div class="xp-actions"><button type="button" class="tool ed-primary" data-xp="save">${t("Save as…")}</button>
-      <button type="button" class="tool" data-xp="copy">${t("Copy image")}</button><button type="button" class="tool" data-xp="close">${t("Close")}</button></div></div>`;
-  const show = () => {
-    const size = blob.size > 1048576 ? `${(blob.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(blob.size / 1024))} KB`;
-    $(".xp-frame", box).replaceChildren(canvas);
-    $(".xp-meta", box).textContent = `${fileName} · PNG · ${canvas.width}×${canvas.height} px · ${size}`;
-  };
-  show();
-  const status = text => { $(".xp-status", box).textContent = t(text); };
-  if (options) box.addEventListener("change", async e => {
-    status("");
-    try {
-      ({ canvas, blob } = await options.change(e));
-      show();
-    } catch {
-      status("Export failed");
-    }
-  });
-  const close = () => {
-    box.remove();
-    removeEventListener("keydown", onKey, true);
-    opener?.focus({ preventScroll: true });
-  };
-  const onKey = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
-  const download = () => {
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = fileName;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-    status("Download started.");
-  };
-  box.addEventListener("click", async e => {
-    if (e.target === box) return close();
-    const action = e.target.closest("[data-xp]")?.dataset.xp;
-    if (action === "close") return close();
-    if (action === "save") {
-      if (!window.showSaveFilePicker) return download(); // browsers without the file dialog fall back to a plain download
-      try {
-        const handle = await window.showSaveFilePicker({ suggestedName: fileName, types: [{ description: t("PNG image"), accept: { "image/png": [".png"] } }] });
-        const file = await handle.createWritable();
-        await file.write(blob);
-        await file.close();
-        status("Saved.");
-      } catch (error) {
-        status(error?.name === "AbortError" ? "Save cancelled. Nothing was downloaded." : "The file could not be saved.");
-      }
-    }
-    if (action === "copy") {
-      try {
-        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-        status("Image copied. Paste it where you want it.");
-      } catch {
-        status("This browser cannot copy images. Use Save as instead.");
-      }
-    }
-  });
-  addEventListener("keydown", onKey, true);
-  document.body.append(box);
-  $("[data-xp=save]", box).focus({ preventScroll: true });
-}
-async function exportBuild(button, cards) {
-  // innerHTML, not textContent, so an icon in the button comes back too
-  const label = button.innerHTML, team = shownTeam;
-  button.disabled = true;
-  button.textContent = t("Exporting...");
-  try {
-    const canvas = await renderBuild(cards, team);
-    const blob = await new Promise(done => canvas.toBlob(done, "image/png"));
-    const name = cards.length > 1 ? team.title : `${cards[0].name} ${team.title}`;
-    exportPreview(canvas, blob, `${linkId(name.replace(/ · /g, " ").replace(":", ""))}.png`, button);
-    button.innerHTML = label;
-  } catch {
-    button.textContent = t("Export failed");
-    setTimeout(() => { button.innerHTML = label; }, 3000);
-  }
-  button.disabled = false;
-}
-
-/* ---------- export the planner as an image ---------- */
-// One panel per patch, read left to right: what it buys, the balance it starts with, plus what it earns, minus what it spends,
-// and under it the balance it leaves, next to the one the patch before left. Same canvas route as the builds
-const CALC_RED = "#ff6b6b", CALC_GREEN = "#5fd68a", CALC_DIM = "#a4a4aa";
-// Sizes in px. Column x positions count from the panel's left edge; "line" is the height of one currency in a column
-const CALC_IMG = { w: 1180, pad: 32, head: 100, gap: 16, name: 220, list: 232, listW: 186, buys: 432, buysW: 172, cols: [622, 792, 962], colW: 122, top: 58, line: 30, pass: 34, foot: 84 };
-// Cuts text with an ellipsis until it fits "max" pixels, in the font already set on g
-function fitText(g, text, max) {
-  if (g.measureText(text).width <= max) return text;
-  let cut = text.length;
-  while (cut > 1 && g.measureText(`${text.slice(0, cut)}…`).width > max) cut--;
-  return `${text.slice(0, cut)}…`;
-}
-// Splits text into lines that fit "max" pixels, in the font already set on g
-function wrapText(g, text, max) {
-  const lines = [];
-  for (const word of text.split(" ")) {
-    const last = lines.at(-1);
-    if (last !== undefined && g.measureText(`${last} ${word}`).width <= max) lines[lines.length - 1] = `${last} ${word}`;
-    else lines.push(word);
-  }
-  return lines;
-}
-// "17th December", or "17 de dezembro" in Portuguese
-function longDate(iso) {
-  const date = new Date(`${iso}T00:00`), day = date.getDate(), month = date.toLocaleDateString(loc("en-GB"), { month: "long" });
-  if (LANG === "pt") return `${day} de ${month}`;
-  const teen = day % 100 > 10 && day % 100 < 14;
-  return `${day}${teen ? "th" : ["th", "st", "nd", "rd"][day % 10] || "th"} ${month}`;
-}
-// What one patch's panel lists: what was bought ("items"), the passes paid in RC ("passes") and plain "notes"
-function patchUsed({ patch, plan }, now, today) {
-  const count = key => plan[key] || 0, items = [], notes = [];
-  const passes = CALC_PASSES.filter(({ key }) => count(key)).map(({ key, rc, art }) => ({ art, n: count(key), rc: count(key) * rc }));
-  if (count("themed")) items.push(`×${count("themed")} ${patch.collab ? t("Frame copies") : t("Themed Construct")}`);
-  if (count("arrival")) items.push(`×${count("arrival")} ${t("Arrival Construct")}`);
-  if (count("member")) items.push(`×${count("member")} Member Target`);
-  if (count("uniframes")) items.push(`×${count("uniframes")} Target Uniframe`);
-  if (count("basicWeapons")) items.push(`×${count("basicWeapons")} Weapon Research`);
-  if (count("weapons")) items.push(`×${count("weapons")} ${t("Weapon Target")}${calc.calibration ? t(" (calibration)") : ""}`);
-  if (count("cubs")) items.push(`×${count("cubs")} ${t("CUB Target")}`);
-  if (count("resonance")) items.push(`×${count("resonance")} ${t("6★ Resonance")}`);
-  if (count("shards")) items.push(`×${count("shards")} ${t("Frame shards")}`);
-  if (count("custom")) items.push(t("Other BC spend"));
-  const note = text => notes.push(text);
-  if (!patch.collab && levelOf(patch)) note(t("Tactical Assessment level {n}", { n: levelOf(patch) }));
-  const marks = patch.collab ? [] : patchEvents(patch).map(event => calc.doneEvents[event.id]).filter(Boolean), skipped = marks.filter(mark => mark === "skip").length;
-  if (marks.length) note(t("Events: {done} done, {skipped} skipped (rewards left out)", { done: marks.length - skipped, skipped }));
-  // Only the patch running now can hold what was bought or done before today
-  if (patch === now) {
-    const isoDate = date => /^\d{4}-\d{2}-\d{2}$/.test(date || "");
-    const bought = DAILY_PASSES.filter(({ key }) => isoDate(calc.owned[key])).map(({ key, name: label }) => `${label} (${shortDate(calc.owned[key])})`);
-    if (bought.length) note(t("Already bought: {list}", { list: bought.join(", ") }));
-    const rounds = ROUND_MODES.filter(({ key }) => calc.owned.done?.[key] && calc.owned.done[key] === roundDay(key, dayNumber(today))).map(({ name: label }) => label);
-    if (rounds.length) note(t("Rounds done: {list}", { list: rounds.join(", ") }));
-  }
-  return { items, passes, notes };
-}
-// "until" is the id of the last patch drawn; an id the plan no longer has draws them all
-async function renderCalc(until) {
-  await Promise.all([document.fonts.load(exportFont(16)), document.fonts.load(exportFont(13, 400))]);
-  const all = calcRun(), stop = all.findIndex(({ patch }) => calcId(patch) === until), run = stop < 0 ? all : all.slice(0, stop + 1), today = calcToday(), now = runningPatch(run.map(entry => entry.patch), today);
-  // Every icon the panels can show, loaded once
-  const arts = [...new Set([RC_ART, ...CALC_PASSES.map(pass => pass.art), ...CURRENCIES.map(c => c.art)])];
-  const pics = Object.fromEntries(await Promise.all(arts.map(async src => [src, await loadImage(src)])));
-  const { w, pad, head, gap, name, list, listW, buys, buysW, cols, colW, top, line, pass, foot } = CALC_IMG, panelW = w - pad * 2;
-  const canvas = document.createElement("canvas"), g = canvas.getContext("2d");
-  // Each panel is as tall as its longest column. What a patch spent is what it started with and earned, less what it left
-  let before = CURRENCIES.map(({ key }) => calc.balance[key] || 0);
-  const panels = run.map(entry => {
-    const { items, passes, notes } = patchUsed(entry, now, today);
-    g.font = exportFont(12, 400);
-    const noteLines = notes.flatMap(text => wrapText(g, text, listW - 10));
-    const left = CURRENCIES.map(({ key }) => entry.left[key]);
-    const earned = CURRENCIES.map(({ key }) => entry.patch.collab ? 0 : (entry.patch.gains[key] || 0) + (entry.bonus[key] || 0));
-    const spent = left.map((value, i) => before[i] + earned[i] - value);
-    const listH = items.length * 28 + (noteLines.length ? 6 + noteLines.length * 17 : 0);
-    const body = Math.max(top + CURRENCIES.length * line, top + 8 + listH, top + passes.length * pass) + 16;
-    const panel = { patch: entry.patch, items, passes, noteLines, begin: before, earned, spent, left, body };
-    before = left;
-    return panel;
-  });
-  const tableEnd = head + panels.reduce((total, { body }) => total + body + foot + gap, 0), height = tableEnd + 60;
-  canvas.width = w * EXPORT_SCALE;
-  canvas.height = height * EXPORT_SCALE;
-  g.scale(EXPORT_SCALE, EXPORT_SCALE);
-  g.fillStyle = "#0b0b0c";
-  g.fillRect(0, 0, w, height);
-  drawText(g, "BC Planner", pad, 46, exportFont(26), "#fff", "left");
-  const totalRc = run.reduce((total, { plan }) => total + passCost(plan), 0), lastBc = run.at(-1).left.bc;
-  drawText(g, `${t("{n} RC on passes", { n: amount(totalRc) })} · ${t("{n} BC left after the last patch", { n: amount(lastBc) })}`, pad, 72, exportFont(13, 400), "#c4c4ca", "left");
-  const icon = (src, x, y, size) => drawArt(g, pics[src], x, y, size, size, { fit: "contain" });
-  // The three balance columns share one box. Each is as wide as the widest value in any panel, so they line up from panel to panel,
-  // and what is left is split evenly between them, where the + and − go
-  const showStart = value => [amount(value), value < 0 ? CALC_RED : "#ececee"], showEarned = value => [amount(value), "#ececee"];
-  const showSpent = value => value > 0 ? [`-${amount(value)}`, CALC_RED] : value < 0 ? [`+${amount(-value)}`, CALC_GREEN] : ["0", "#ececee"];
-  g.font = exportFont(15);
-  const widest = Math.max(...panels.flatMap(p => [...p.begin.map(showStart), ...p.earned.map(showEarned), ...p.spent.map(showSpent)]).map(([text]) => g.measureText(text).width));
-  const boxX = cols[0] - 8, boxW = cols[2] + colW + 8 - boxX, boxPad = 22, block = 32 + widest;
-  const space = Math.max(24, (boxW - boxPad * 2 - block * 3) / 2), blockX = i => boxX + boxPad + i * (block + space);
-  const draw =({ patch, items, passes, noteLines, begin, earned, spent, left, body }, x, y) => {
-    g.fillStyle = "#1b1b1d";
-    g.fillRect(x, y, panelW, body + foot);
-    g.strokeStyle = "#ffffff12";
-    g.strokeRect(x + .5, y + .5, panelW - 1, body + foot - 1);
-    // Name and dates, centered on the left
-    const title = patch.collab ? patch.frame || "Collab" : patch.patch;
-    const dates = patch.collab ? (patch.frame ? ["Collab"] : []) : [longDate(patch.start), "|", longDate(patch.end)];
-    // A long name takes two lines, and only a longer one is cut
-    g.font = exportFont(26);
-    const names = wrapText(g, title, name - 24), shown = names.length > 2 ? [names[0], fitText(g, names.slice(1).join(" "), name - 24)] : names;
-    const nameY = y + body / 2 - dates.length * 9 - (shown.length - 1) * 15 + 6;
-    shown.forEach((text, i) => drawText(g, text, x + name / 2, nameY + i * 30, g.font, "#fff"));
-    dates.forEach((text, i) => drawText(g, text, x + name / 2, nameY + (shown.length - 1) * 30 + 28 + i * 18, exportFont(14), "#c4c4ca"));
-    // A darker box under the three balance columns, with the same margin above the first line and below the last
-    g.fillStyle = "#0e0e10";
-    g.beginPath();
-    g.roundRect(x + boxX, y + top - 10, boxW, CURRENCIES.length * line + 20, 12);
-    g.fill();
-    g.strokeStyle = "#ffffff0d";
-    g.stroke();
-    // What the patch buys, then the notes on how it was counted
-    g.font = exportFont(16, 400);
-    items.forEach((text, i) => drawText(g, fitText(g, text, listW - 10), x + list, y + top + 20 + i * 28, exportFont(16, 400), "#c8c8ce", "left"));
-    noteLines.forEach((text, i) => drawText(g, text, x + list, y + top + 20 + items.length * 28 + (items.length ? 2 : -6) + i * 17, exportFont(12, 400), CALC_DIM, "left"));
-    // Column titles
-    const label = (text, cx) => drawText(g, text, cx, y + 34, exportFont(15), "#9a9aa0");
-    label(t("Currency Purchases"), x + buys + buysW / 2);
-    label(t("Patch Start"), x + blockX(0) + block / 2);
-    label(t("Patch Earnings"), x + blockX(1) + block / 2);
-    label(t("Expenses"), x + blockX(2) + block / 2);
-    // Passes: the pass and how many, then what they cost in RC
-    passes.forEach(({ art, n, rc }, i) => {
-      const cy = y + top + i * pass + pass / 2;
-      let px = x + buys + 4;
-      icon(art, px, cy - 14, 28);
-      px += 34;
-      drawText(g, `×${n}`, px, cy + 5, exportFont(15), "#ececee", "left");
-      px += 32;
-      icon(RC_ART, px, cy - 13, 26);
-      px += 32;
-      drawText(g, `-${amount(rc)} RC`, px, cy + 5, exportFont(15), CALC_RED, "left");
-    });
-    // Start + earnings - expenses, one currency per line
-    const column = (values, at, show) => CURRENCIES.forEach((c, i) => {
-      const cy = y + top + i * line + line / 2, [text, color] = show(values[i]);
-      icon(c.art, x + at, cy - 12, 24);
-      drawText(g, text, x + at + 32, cy + 5, exportFont(15), color, "left");
-    });
-    column(begin, blockX(0), showStart);
-    column(earned, blockX(1), showEarned);
-    column(spent, blockX(2), showSpent);
-    // The signs sit in the middle of the space between two columns, level with the middle line
-    const signY = y + top + CURRENCIES.length * line / 2 + 8;
-    drawText(g, "+", x + blockX(0) + block + space / 2, signY, exportFont(22), "#ececee");
-    drawText(g, "−", x + blockX(1) + block + space / 2, signY, exportFont(22), "#ececee");
-    // Under a line, the balance the patch leaves, and how far it moved from the one the patch before left
-    g.fillStyle = "#ffffff1c";
-    g.fillRect(x + 16, y + body, panelW - 32, 1);
-    const fy = y + body + foot / 2;
-    drawText(g, t("Final balance").toUpperCase(), x + name / 2, fy - 6, exportFont(15), "#77777d");
-    g.font = exportFont(9, 400);
-    wrapText(g, t("( Compared to final balance of previous patch )"), name - 70).forEach((text, i) => drawText(g, text, x + name / 2, fy + 8 + i * 11, g.font, "#77777d"));
-    const cell = (panelW - name) / CURRENCIES.length;
-    left.forEach((value, i) => {
-      const cx = x + name + cell * (i + .5), change = value - begin[i];
-      drawText(g, amount(value), cx, fy + 2, exportFont(20), value < 0 ? CALC_RED : CURRENCIES[i].color);
-      if (change) drawText(g, `${change > 0 ? "+" : "-"}${amount(Math.abs(change))}`, cx, fy + 22, exportFont(13), change > 0 ? CALC_GREEN : CALC_RED);
-    });
-  };
-  let y = head;
-  for (const panel of panels) {
-    draw(panel, pad, y);
-    y += panel.body + foot + gap;
-  }
-  // How the plan was counted, which the panels can't say
-  drawText(g, t(`Calibration mode ${calc.calibration ? "on" : "off"} · Missing Shards bought with Vouchers ${calc.useVouchers ? "yes" : "no"} · Tickets are spent first and BC covers any shortfall`), pad, tableEnd + 8, exportFont(11, 400), CALC_DIM, "left");
-  drawText(g, t("Plan made on {date}", { date: shortDate(today) }), pad, tableEnd + 26, exportFont(11, 400), CALC_DIM, "left");
-  drawText(g, "dominiko.app/calculator", w - pad, height - 18, exportFont(13, 400), "#c4c4ca", "right");
-  return canvas;
-}
-async function exportCalc(button) {
-  const label = button.textContent;
-  button.disabled = true;
-  button.textContent = t("Exporting...");
-  try {
-    // The last patch in the image, picked in the preview and kept for the next export
-    const ids = calcRun().map(({ patch }) => calcId(patch));
-    if (!ids.includes(calc.exportUntil)) calc.exportUntil = ids.at(-1);
-    const draw = async () => {
-      const canvas = await renderCalc(calc.exportUntil);
-      return { canvas, blob: await new Promise(done => canvas.toBlob(done, "image/png")) };
-    };
-    const { canvas, blob } = await draw();
-    const html = `<label class="xp-field"><span>${t("Export up to")}</span><select data-xp-until>${ids.map(id => `<option value="${esc(id)}"${id === calc.exportUntil ? " selected" : ""}>${esc(id)}</option>`).join("")}</select></label>`;
-    exportPreview(canvas, blob, "bc-planner.png", button, { html, change: e => {
-      calc.exportUntil = e.target.value;
-      saveCalc();
-      return draw();
-    } });
-    button.textContent = label;
-  } catch {
-    button.textContent = t("Export failed");
-    setTimeout(() => { button.textContent = label; }, 3000);
-  }
-  button.disabled = false;
-}
 
 function theme(id) {
   const m = $("#main"), c = id && COMPS[id];

@@ -3,9 +3,9 @@
 import { DAY, json, needUser, readJson } from "../../server/session.js";
 
 const PER_DAY = 10;
-// Keep in step with REPORT_REASONS in app.js
+// Keep in step with REPORT_REASONS in js/comments.js
 const REASONS = ["Offensive or hateful", "Spam or advertising", "Wrong or misleading build", "Copied from someone else", "Other"];
-// Keep in step with COMMENT_REASONS in app.js
+// Keep in step with COMMENT_REASONS in js/comments.js
 const COMMENT_REASONS = ["Offensive or hateful", "Spam or advertising", "Other"];
 
 export async function onRequestPost({ request, env }) {
